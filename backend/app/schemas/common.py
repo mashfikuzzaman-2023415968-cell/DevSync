@@ -49,8 +49,9 @@ def _is_date_type(kind: object) -> bool:
 
 
 def wrong_json_type(value: object, annotation: object) -> bool:
-    """True for the two coercions pydantic allows but the API contract does not: a true/false value
-    in a field that is not boolean (`false` would become 0), and a number in a date field (`0`
+    """True for the coercions pydantic allows but the API contract does not: a true/false value
+    in a field that is not boolean (`false` would become 0), a number or text in a field that is
+    only boolean (`0` or `"no"` would become false, D179), and a number in a date field (`0`
     would become 1970-01-01). Everything else is left to the field's own rules."""
     if value is None:
         return False
@@ -59,6 +60,8 @@ def wrong_json_type(value: object, annotation: object) -> bool:
         return False
     if isinstance(value, bool):
         return bool not in kinds
+    if bool in kinds and kinds <= {bool, type(None)}:
+        return True
     if isinstance(value, (int, float)):
         takes_date = any(_is_date_type(k) for k in kinds)
         takes_number = any(isinstance(k, type) and issubclass(k, (int, float)) for k in kinds)

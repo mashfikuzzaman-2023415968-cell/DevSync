@@ -2129,3 +2129,12 @@ run (the WSL laptop was too slow); on the gate laptop it found these, each fixed
    their dates follow the run's start day). Axe, the viewport matrix and the E2E cover them, but
    §16.5 step 15 asks for screenshots of built screens: give them stand-ins for every date (the
    `[data-volatile]` pattern) and baselines.
+
+**D179 · A number or text in a boolean-only field is a 422 (2026-11-29).** The gate's API contract
+step found `PUT /api/v1/notification-preferences` accepting `{"email": 0}` as `false`: pydantic's
+lax mode turns `0`, `1`, `"no"`, `"true"` and the like into booleans. `wrong_json_type` (the
+`StrictRequest` guard) already refused the other direction (a boolean where a number or text is
+expected) and a number in a date field; it now also refuses any non-boolean value in a field whose
+only types are `bool` (or `bool | None`). Fields that also accept numbers or text are untouched,
+and form fields don't use `StrictRequest`. It applies to every JSON request body, which fails
+closed, and is covered by unit cases for both the guard and a model.
