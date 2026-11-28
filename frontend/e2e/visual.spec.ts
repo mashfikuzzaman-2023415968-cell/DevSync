@@ -132,7 +132,12 @@ for (const scheme of ["light", "dark"] as const) {
       await snap(page, `create-project-${scheme}-${String(width)}`);
       const id = await createOrderingProject(page, baseURL ?? "");
       await page.goto(`/client/projects/${id}/plan`);
-      await page.getByLabel("Frontend: days 4–13, slack 4 days").waitFor();
+      // Phones open the plan as a list (D158), wider screens as a Gantt; wait for the view shown.
+      await (
+        width < 768
+          ? page.getByText("Planned 6 Nov 2026 to 14 Nov 2026; can slip 4 days.")
+          : page.getByLabel("Frontend: days 4–13, slack 4 days")
+      ).waitFor();
       await snap(page, `project-plan-${scheme}-${String(width)}`);
     });
 

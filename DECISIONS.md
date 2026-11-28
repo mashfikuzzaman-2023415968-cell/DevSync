@@ -2120,3 +2120,12 @@ run (the WSL laptop was too slow); on the gate laptop it found these, each fixed
    apart, and uploaded a damaged PNG that the server rightly refused (422). It now waits for the
    move's response, for `aria-pressed` and dnd-kit's "over In progress" announcement, for the box
    to empty, and uploads a valid image. No timeout was raised and no check was removed.
+5. **Visual baselines:** 21 re-created and reviewed by eye, all intended: developer home (active
+   projects first), settings (the notification preferences card, D153), the plan page (the
+   List/Gantt/Table switch; phones open on the list, D158; the finish chip now shows the inclusive
+   last day, a fix the old 23 October baseline predated) and the workspace Team tab (real tab
+   links). The plan test waits for the list on phones. Each matched twice in a row on fresh data.
+   **Open for Phase 10:** the nine Phase 9 workspace tabs are `randomContent` (no pixel baseline;
+   their dates follow the run's start day). Axe, the viewport matrix and the E2E cover them, but
+   §16.5 step 15 asks for screenshots of built screens: give them stand-ins for every date (the
+   `[data-volatile]` pattern) and baselines.
