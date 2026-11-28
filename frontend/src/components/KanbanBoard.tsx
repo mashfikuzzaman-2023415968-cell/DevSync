@@ -8,7 +8,8 @@
  * Every card also has a "Move to…" menu, so moving never depends on dragging. A refused target
  * says why ("Move it to Review first") instead of silently snapping back. Read-only viewers (the
  * client, §1.6) get no handles and no menus. On phones the board shows one column per screen
- * with snap scrolling and column tabs.
+ * with snap scrolling and column tabs; below laptop width (xl) the columns scroll sideways, because
+ * four columns beside the sidebar would squeeze each card below a 44 px touch target (§13.14).
  */
 import {
   closestCorners,
@@ -145,7 +146,7 @@ function TaskTile({
           {...attributes}
           {...listeners}
           aria-label={`Move ${card.title}`}
-          className="flex w-8 shrink-0 cursor-grab touch-none items-center justify-center rounded-l-lg text-text-subtle hover:bg-surface-2 hover:text-text active:cursor-grabbing"
+          className="flex w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-l-lg text-text-subtle hover:bg-surface-2 hover:text-text active:cursor-grabbing"
         >
           <GripVertical className="size-4" aria-hidden="true" />
         </button>
@@ -224,7 +225,7 @@ function Column({
       aria-labelledby={headingId}
       data-column={column.status}
       className={cn(
-        "flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col rounded-xl border border-border bg-surface-2 p-3 md:w-auto md:shrink",
+        "flex w-[calc(100vw-2rem)] shrink-0 snap-start flex-col rounded-xl border border-border bg-surface-2 p-3 md:w-80 xl:w-auto xl:shrink",
         isOver && refusedReason === null && "border-primary",
         isOver && refusedReason !== null && "border-danger",
       )}
@@ -252,7 +253,7 @@ function Column({
         <Button
           variant="ghost"
           size="sm"
-          className="mt-2"
+          className="mt-2 min-h-11"
           loading={column.loadingMore}
           onClick={column.onShowMore}
         >
@@ -382,12 +383,13 @@ export function KanbanBoard({
         },
       }}
     >
-      <nav aria-label="Board columns" className="mb-3 flex gap-2 overflow-x-auto md:hidden">
+      <nav aria-label="Board columns" className="mb-3 flex gap-2 overflow-x-auto xl:hidden">
         {columns.map((c) => (
           <Button
             key={c.status}
             variant="outline"
             size="sm"
+            className="min-h-11 shrink-0"
             onClick={() =>
               scroller.current
                 ?.querySelector(`[data-column="${c.status}"]`)
@@ -400,7 +402,7 @@ export function KanbanBoard({
       </nav>
       <div
         ref={scroller}
-        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-4 md:overflow-visible md:px-0"
+        className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 xl:mx-0 xl:grid xl:grid-cols-4 xl:overflow-visible xl:px-0"
       >
         {columns.map((column) => (
           <Column

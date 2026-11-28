@@ -2092,3 +2092,31 @@ Phase 9 build.
 *Rejected:* `zap-baseline.py` with `-z` replacer flags (the cookie would show in the process
 list, and there's no way to exclude paths from the spider); an API key instead of a session
 (the app has none, and adding one for a scanner would widen the attack surface).
+
+**D178 · Phase 9 gate fixes on the native Linux laptop (2026-11-29).** The Phase 9 E2E had never
+run (the WSL laptop was too slow); on the gate laptop it found these, each fixed at its cause:
+1. **Makefile:** removing `zap` from the placeholder line left it starting with `load`, which GNU
+   make reads as its `load` directive, so every `make` command failed. Targets reordered.
+2. **Stream slots leaked (since D107).** Each user's live-update streams count against a limit of
+   three (`sse:concurrent:{user}`). Three page loads in a row left three slots taken for up to 31
+   minutes, so the user got 429 instead of live notifications or job progress. Two causes: the
+   slot was taken in the endpoint, before the response began streaming, so a browser that left
+   first never ran the generator's `finally`; and when a browser leaves, Starlette cancels the
+   stream while it waits, and under anyio every later `await` in a cancelled scope fails at once,
+   so the cleanup itself was cancelled. Now the endpoint only checks `streams_full`, the generator
+   takes the slot inside the `try` that gives it back, the cleanup runs shielded
+   (`anyio.CancelScope(shield=True)`), and `SseResponse` always closes its generator when the
+   response ends. Tests: a cancelled stream and a never-started stream give their slot back (both
+   fail on the old code), and the response closes its stream on disconnect.
+3. **Touch targets (§13.14):** the Kanban column tabs and "Show more" (36 px), the drag handle (32
+   px), the mention-remove button (24 px), the shared `Switch` (its label was one 20 px line) and
+   Phase 9's other small buttons now give 44 px below laptop width. The board shows four columns
+   side by side from `xl` (1280 px); below that the columns scroll, as on phones, because four
+   columns beside the sidebar squeezed each card's title to 18 px at 768 px. The design system's
+   `sm` button size is unchanged, so Phase 1–8 screens keep their layout.
+4. **The Phase 9 E2E itself:** it navigated away before the keyboard move's response arrived
+   (the navigation cancelled the request), pressed keys without waiting for the board to pick the
+   card up, asserted the comment text before the optimistic copy and the comment box could be told
+   apart, and uploaded a damaged PNG that the server rightly refused (422). It now waits for the
+   move's response, for `aria-pressed` and dnd-kit's "over In progress" announcement, for the box
+   to empty, and uploads a valid image. No timeout was raised and no check was removed.

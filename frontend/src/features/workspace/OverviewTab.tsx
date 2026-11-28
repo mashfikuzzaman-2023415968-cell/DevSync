@@ -121,7 +121,7 @@ export default function OverviewTab() {
           <CardHeader
             title="Top risks"
             action={
-              <Button asChild size="sm" variant="ghost">
+              <Button asChild size="sm" className="min-h-11 lg:min-h-9" variant="ghost">
                 <Link to="../risks" relative="path">
                   All risks
                 </Link>

@@ -150,6 +150,7 @@ export function Comments({
               <Button
                 variant="ghost"
                 size="sm"
+                className="min-h-11 lg:min-h-9"
                 aria-label="Stop replying"
                 onClick={() => {
                   setReplyTo(null);
@@ -178,7 +179,7 @@ export function Comments({
                 <button
                   type="button"
                   aria-label={`Don’t mention ${m.name}`}
-                  className="inline-flex size-6 items-center justify-center"
+                  className="-my-2.5 -mr-2 inline-flex size-11 items-center justify-center lg:my-0 lg:mr-0 lg:size-6"
                   onClick={() => {
                     setMentions((all) => all.filter((x) => x.id !== m.id));
                   }}
@@ -275,6 +276,7 @@ function CommentRow({
             <div className="flex gap-2">
               <Button
                 size="sm"
+                className="min-h-11 lg:min-h-9"
                 loading={edit.isPending}
                 disabled={!draft.trim()}
                 onClick={() => {
@@ -295,6 +297,7 @@ function CommentRow({
               </Button>
               <Button
                 size="sm"
+                className="min-h-11 lg:min-h-9"
                 variant="ghost"
                 onClick={() => {
                   setEditing(false);
@@ -315,13 +318,14 @@ function CommentRow({
         {!comment.deleted ? (
           <div className="mt-1 flex gap-1">
             {canReply ? (
-              <Button size="sm" variant="ghost" onClick={onReply}>
+              <Button size="sm" className="min-h-11 lg:min-h-9" variant="ghost" onClick={onReply}>
                 <Reply className="size-4" aria-hidden="true" /> Reply
               </Button>
             ) : null}
             {comment.can_edit && !editing ? (
               <Button
                 size="sm"
+                className="min-h-11 lg:min-h-9"
                 variant="ghost"
                 onClick={() => {
                   setDraft(comment.body);
@@ -334,7 +338,7 @@ function CommentRow({
             {mine ? (
               <ConfirmDialog
                 trigger={
-                  <Button size="sm" variant="ghost">
+                  <Button size="sm" className="min-h-11 lg:min-h-9" variant="ghost">
                     Delete
                   </Button>
                 }

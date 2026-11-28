@@ -6,16 +6,25 @@ so a reconnecting browser resumes with `Last-Event-ID`. Events carry only ids, a
 progress, iteration and best fitness — never candidate data, prices or names.
 
 `acquire_stream`/`release_stream` count each user's open streams (`sse.concurrent`, max 3).
+A stream takes its slot inside its own generator, in the same `try/finally` that gives it back;
+the endpoint only checks `streams_full` first, so it can answer 429 before the response starts.
+Taking the slot in the endpoint leaked it whenever the browser left before the response began
+streaming (a quick reload): the generator never started, so its `finally` never ran, and the
+slot stayed taken until its 31-minute expiry (Phase 9 gate, D178).
 """
 
 from __future__ import annotations
 
 import json
 import uuid
+from collections.abc import AsyncGenerator
 from typing import Any
 
+import anyio
 from redis import Redis as SyncRedis
 from redis.asyncio import Redis
+from starlette.responses import StreamingResponse
+from starlette.types import Receive, Scope, Send
 
 MAX_EVENTS = 500
 TTL_SECONDS = 3600
@@ -73,6 +82,11 @@ async def read_from(redis: Redis, job_id: uuid.UUID, start: int) -> list[dict[st
     return out
 
 
+async def streams_full(redis: Redis, user_id: uuid.UUID) -> bool:
+    """Whether all of the user's stream slots are taken (checked before a stream starts)."""
+    return int(await redis.get(_streams_key(user_id)) or 0) >= MAX_STREAMS_PER_USER
+
+
 async def acquire_stream(redis: Redis, user_id: uuid.UUID) -> bool:
     """Take one of the user's stream slots; False when all are in use."""
     key = _streams_key(user_id)
@@ -88,3 +102,29 @@ async def release_stream(redis: Redis, user_id: uuid.UUID) -> None:
     key = _streams_key(user_id)
     if int(await redis.decr(key)) <= 0:
         await redis.delete(key)
+
+
+SSE_HEADERS = {"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
+
+
+class SseResponse(StreamingResponse):
+    """A Server-Sent Events response that always closes its stream when the response ends.
+
+    When the browser goes away, Starlette cancels the streaming task but leaves the generator
+    suspended at its `yield`; its `finally` (which gives the stream slot back) then runs only
+    when the garbage collector gets to it, or never. So three quick reloads left three slots
+    taken for up to 31 minutes and the user got 429 instead of live updates (Phase 9 gate,
+    D178). Closing the generator here, shielded from the cancellation, runs that `finally`
+    deterministically.
+    """
+
+    def __init__(self, content: AsyncGenerator[str, None]) -> None:
+        super().__init__(content, media_type="text/event-stream", headers=SSE_HEADERS)
+        self._events = content
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self._events.aclose()

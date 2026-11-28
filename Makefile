@@ -173,5 +173,5 @@ fuzz: test-stack-up ## Contract fuzzing (schemathesis) + property tests on the t
 zap: test-stack-up ## DAST: ZAP's passive scan of the test stack, signed in (D157); reports in runs/zap/
 	python3 backend/scripts/zap_scan.py
 
-load chaos experiments backup restore-drill docs deps-update ledger-report: ## Arrive in later phases
+chaos load experiments backup restore-drill docs deps-update ledger-report: ## Arrive in later phases
 	@echo "make $@: available from the phase that builds it (see DEVSYNC_BUILD_SPEC.md §16.6 / §17)"

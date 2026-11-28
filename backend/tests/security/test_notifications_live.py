@@ -26,8 +26,10 @@ import os
 import threading
 import time
 import uuid
+from types import SimpleNamespace
 from typing import Any
 
+import anyio
 import pytest
 import redis
 
@@ -241,6 +243,65 @@ def test_the_fourth_stream_is_refused_and_slots_come_back(api: Api, w: dict[str,
     assert ok.headers["content-type"].startswith("text/event-stream")
     assert ok.headers["cache-control"] == "no-store"
     assert int(store.get(key) or 0) == 0  # the ended stream gave its slot back
+
+
+class _GoneRequest:
+    """A browser that has already left (the stream loop ends at its first check)."""
+
+    async def is_disconnected(self) -> bool:
+        return True
+
+
+async def test_a_stream_that_never_starts_holds_no_slot(w: dict[str, Any]) -> None:
+    """D178: a quick reload leaves before the response streams. The slot is taken inside the
+    stream itself, so a stream that never starts can't leak one (it used to hold it for 31
+    minutes, and three reloads locked the user out of live updates)."""
+    member = w["member"]
+    principal = SimpleNamespace(user_id=member.user_id, role="DEVELOPER")
+    key = f"sse:concurrent:{member.user_id}"
+    store = _redis()
+    store.delete(key)
+    for _ in range(MAX_STREAMS_PER_USER + 1):  # more abandoned streams than there are slots
+        never = stream_api._stream(_GoneRequest(), principal, None, 60)  # type: ignore[arg-type]
+        await never.aclose()
+    assert int(store.get(key) or 0) == 0
+    started = stream_api._stream(_GoneRequest(), principal, None, 60)  # type: ignore[arg-type]
+    first = await started.__anext__()
+    assert first.startswith("retry:") or first.startswith("id:")
+    assert int(store.get(key) or 0) == 1  # a stream that started holds exactly one slot
+    await started.aclose()
+    assert int(store.get(key) or 0) == 0  # and gives it back when it ends
+
+
+class _HereRequest:
+    """A browser that is still connected."""
+
+    async def is_disconnected(self) -> bool:
+        return False
+
+
+async def test_a_stream_cancelled_while_waiting_gives_its_slot_back(w: dict[str, Any]) -> None:
+    """D178: a browser that leaves cancels its stream while the stream waits for Redis. Under
+    anyio every await in a cancelled scope fails at once, so an unshielded cleanup never gave
+    the slot back (the Phase 9 gate's E2E got 429 after three page loads)."""
+    member = w["member"]
+    principal = SimpleNamespace(user_id=member.user_id, role="DEVELOPER")
+    key = f"sse:concurrent:{member.user_id}"
+    store = _redis()
+    store.delete(key)
+    for _ in range(MAX_STREAMS_PER_USER + 1):  # more cancelled streams than there are slots
+        events = stream_api._stream(_HereRequest(), principal, None, 60)  # type: ignore[arg-type]
+
+        async def run(gen: Any = events) -> None:
+            async for _ in gen:
+                pass
+
+        async with anyio.create_task_group() as tg:
+            tg.start_soon(run)
+            await anyio.sleep(1.5)  # streaming: it holds its slot and waits for messages
+            assert int(store.get(key) or 0) == 1
+            tg.cancel_scope.cancel()
+        assert int(store.get(key) or 0) == 0
 
 
 def test_last_event_id_replays_only_your_newer_notifications(api: Api, w: dict[str, Any]) -> None:

@@ -103,11 +103,21 @@ test("Phase 9: the team works on the board and the client watches progress @e2e"
   await member.page.goto(`/w/${projectId}/tasks`);
   const handle = member.page.getByRole("button", { name: `Move ${TASK}`, exact: true });
   await handle.focus(LOAD);
+  // The board moves the card at once (optimistic); wait for the server's answer before leaving
+  // the page, or the navigation cancels the request in flight.
+  const memberMoved = member.page.waitForResponse(
+    (r) => r.url().endsWith("/move") && r.request().method() === "POST",
+  );
+  // Each key waits for the board to react, as a keyboard user would: the handle is pressed
+  // once the card is picked up, and dnd-kit announces the column it is over.
   await member.page.keyboard.press("Space");
+  await expect(handle).toHaveAttribute("aria-pressed", "true", LOAD);
   await member.page.keyboard.press("ArrowRight");
+  await expect(member.page.getByText(`${TASK} is over In progress.`)).toBeAttached(LOAD);
   await member.page.keyboard.press("Space");
   const doing = member.page.getByRole("list", { name: "In progress tasks" });
   await expect(doing.getByText(TASK)).toBeVisible(LOAD);
+  expect((await memberMoved).status()).toBe(200);
 
   // The member posts this week's check-in.
   await member.page.goto(`/w/${projectId}/check-ins`);
@@ -127,20 +137,28 @@ test("Phase 9: the team works on the board and the client watches progress @e2e"
   await drawer.getByRole("combobox", { name: "Mention someone" }).click();
   await member.page.getByRole("option", { name: lead }).click();
   await drawer.getByRole("button", { name: "Post comment" }).click();
-  await expect(drawer.getByText("Paging is ready to review.")).toBeVisible(LOAD);
+  // The comment shows at once (optimistic) while the box still holds it; the box empties when
+  // the server has saved it, and then the comment is in the thread.
+  await expect(drawer.getByRole("textbox", { name: "Write a comment" })).toHaveValue("", LOAD);
+  await expect(
+    drawer.getByRole("listitem").filter({ hasText: "Paging is ready to review." }),
+  ).toBeVisible();
   await member.page.keyboard.press("Escape");
 
   // The member uploads a file to the project's Files.
   await member.page.goto(`/w/${projectId}/files`);
   const png = Buffer.from(
-    "89504e470d0a1a0a0000000d4948445200000001000000010806000000" +
-      "1f15c4890000000d49444154789c6360f8cf00000301010018dd8db00000000049454e44ae426082",
+    // A valid 1×1 PNG (made with Pillow; the server re-encodes images and refuses damaged ones).
+    "89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de" +
+      "0000000c49444154789c63e02fcb0300018b00f43cc5202a0000000049454e44ae426082",
     "hex",
   );
   await member.page
     .getByLabel(/Choose a file to upload/)
     .setInputFiles({ name: "board.png", mimeType: "image/png", buffer: png });
-  await expect(member.page.getByText("Uploaded board.png")).toBeVisible(LOAD);
+  await expect(member.page.getByText("Done: Uploaded board.png", { exact: true })).toBeVisible(
+    LOAD,
+  );
   await expect(member.page.getByRole("link", { name: "Download board.png" })).toBeVisible();
   expect(await problems(member.page)).toEqual([]);
   expect(memberWatch.consoleErrors).toEqual([]);

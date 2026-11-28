@@ -157,6 +157,7 @@ function Details({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="min-h-11 lg:min-h-9"
                   disabled={!o.allowed}
                   onClick={() => {
                     onMove(task, o.status);
@@ -192,6 +193,7 @@ function Details({
                   <Button
                     variant="ghost"
                     size="sm"
+                    className="min-h-11 lg:min-h-9"
                     aria-label={`Stop waiting for ${d.title}`}
                     onClick={() => {
                       removeDep.mutate(d.id, {

@@ -55,7 +55,13 @@ export function RiskList({
                 .map((a) => target(a, r))
                 .filter((t): t is { to: string; label: string } => t !== null)
                 .map((t) => (
-                  <Button key={t.label} asChild size="sm" variant="outline">
+                  <Button
+                    key={t.label}
+                    asChild
+                    size="sm"
+                    className="min-h-11 lg:min-h-9"
+                    variant="outline"
+                  >
                     <Link to={t.to}>{t.label}</Link>
                   </Button>
                 ))}

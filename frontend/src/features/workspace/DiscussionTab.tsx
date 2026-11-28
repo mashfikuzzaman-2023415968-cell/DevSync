@@ -96,6 +96,7 @@ export default function DiscussionTab() {
           {writable && !starting ? (
             <Button
               size="sm"
+              className="min-h-11 lg:min-h-9"
               onClick={() => {
                 setStarting(true);
               }}
@@ -153,7 +154,7 @@ export default function DiscussionTab() {
             <Button
               variant="ghost"
               size="sm"
-              className="mb-3 lg:hidden"
+              className="mb-3 lg:hidden min-h-11 lg:min-h-9"
               onClick={() => {
                 select(null);
               }}

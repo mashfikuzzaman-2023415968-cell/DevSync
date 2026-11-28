@@ -14,9 +14,10 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Annotated, Any
 
+import anyio
 from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
@@ -24,7 +25,7 @@ from app.api.deps import acting, app_settings, require
 from app.core.authz import Principal
 from app.core.csrf import origin_allowed
 from app.core.errors import ErrorCode, ForbiddenError
-from app.core.job_events import acquire_stream, release_stream
+from app.core.job_events import SseResponse, acquire_stream, release_stream, streams_full
 from app.core.ratelimit import RateLimited
 from app.core.redis import get_redis
 from app.schemas.common import Page, error_responses
@@ -109,10 +110,16 @@ def _resume_from(last_event_id: str | None) -> uuid.UUID | None:
 
 async def _stream(
     request: Request, principal: Principal, last: uuid.UUID | None, max_seconds: int
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str, None]:
     redis = get_redis()
     pubsub = redis.pubsub()
+    held = False
     try:
+        # The slot is taken here, inside the try that gives it back (D178).
+        held = await acquire_stream(redis, principal.user_id)
+        if not held:
+            yield f"retry: {RETRY_MS}\n\n"
+            return  # lost a race for the last slot; the browser retries after `retry`
         # Subscribe before the catch-up query, so nothing committed in between is missed; the
         # catch-up ids are remembered to drop the duplicate the subscription may also bring.
         await pubsub.subscribe(svc.channel(principal.user_id))
@@ -134,11 +141,15 @@ async def _stream(
                 last_beat = time.monotonic()
                 yield ": heartbeat\n\n"
     finally:
-        try:
-            await pubsub.unsubscribe()
-            await pubsub.aclose()  # type: ignore[no-untyped-call]  # redis-py leaves it untyped
-        finally:
-            await release_stream(redis, principal.user_id)
+        # A browser that leaves cancels this stream while it waits. Under anyio every await in a
+        # cancelled scope fails at once, so unshielded, the slot was never given back (D178).
+        with anyio.CancelScope(shield=True):
+            try:
+                await pubsub.unsubscribe()
+                await pubsub.aclose()  # type: ignore[no-untyped-call]  # redis-py leaves it untyped
+            finally:
+                if held:
+                    await release_stream(redis, principal.user_id)
 
 
 @router.get(
@@ -170,12 +181,10 @@ async def stream(
         sec_fetch_site is not None and sec_fetch_site not in SAME_SITE
     ):
         raise ForbiddenError("Open this page from DevSync.", code=ErrorCode.CSRF_FAILED)
-    if not await acquire_stream(get_redis(), principal.user_id):
+    if await streams_full(get_redis(), principal.user_id):
         raise RateLimited(30)
-    return StreamingResponse(
-        _stream(request, principal, _resume_from(last_event_id), settings.SSE_MAX_SECONDS),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    return SseResponse(
+        _stream(request, principal, _resume_from(last_event_id), settings.SSE_MAX_SECONDS)
     )
 
 

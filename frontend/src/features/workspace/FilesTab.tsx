@@ -177,7 +177,12 @@ function FileRow({ projectId, file }: { projectId: string; file: ProjectFile }) 
         ) : null}
       </div>
       <div className="flex gap-2">
-        <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="flex-1 sm:flex-none min-h-11 lg:min-h-9"
+        >
           <a href={fileUrl(file.id)} download aria-label={`Download ${file.name}`}>
             <Download className="size-4" aria-hidden="true" /> Download
           </a>

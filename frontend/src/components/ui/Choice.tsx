@@ -147,7 +147,10 @@ export const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch
   const switchId = id ?? autoId;
   return (
     <div className={cn("flex min-h-11 items-center justify-between gap-4", className)}>
-      <label htmlFor={switchId} className="cursor-pointer text-body-sm text-text">
+      <label
+        htmlFor={switchId}
+        className="flex min-h-11 cursor-pointer flex-col justify-center text-body-sm text-text"
+      >
         {label}
         {description ? (
           <span className="mt-0.5 block text-caption text-text-muted">{description}</span>
