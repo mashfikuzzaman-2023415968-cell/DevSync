@@ -2,48 +2,11 @@
 
 ## Current state
 - **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
-- **Current phase:** 9 (workspace and monitoring) is **built; finishing** on `phase-9` (Sara with
-  Claude Code; plan `docs/plans/phase-09.md`, decisions D141–D177).
-  - **Committed:** all 12 D159 items; the docs; the security review (0 unresolved high); sprint
-    notes 07–08; the Phase 9 E2E and the workspace screens.
-  - **Pre-push gate subset** (lint, types, static security, forbidden/layers/RLS/module tests,
-    migrations): PASS on 2026-11-28, after fixes at their causes (Prettier on 24 files, two mypy
-    errors in the seed, f-string SQL in `demo_reset`, two `target=_blank` links and the ZAP
-    session's TLS exception given the repo's `forbidden-ok` markers, workspace enums moved to
-    `core` for the layer rules, the risk engine's `today` field renamed to `day`).
-  - **Full suites on this laptop (2026-11-29):** backend 2,381 passed with 27 failures. Two
-    were real and are fixed (`42d3f35`): the monitoring snapshot still read the risk engine's
-    old `today` field, causing 500s on the monitoring and my-projects routes; the notifications
-    route-list test now includes the stream and preferences routes. The other 25 were load
-    timeouts and 500s from a starved API. Re-running the 11 affected files alone: 370/370
-    passed. Vitest 644 passed (5 skipped). Types (mypy + tsc) PASS after the fix.
-  - **Not done here:** the Phase 9 E2E and the visual baselines. Chromium in the pinned
-    Playwright image on this WSL laptop takes minutes to launch and to open a page, even with
-    nothing else running. One local-only diagnostic run with a 5-minute test timeout reached
-    the task board; there "New task" rendered after the spec's 20 s action timeout. No timeout
-    in the repo was changed. As in earlier phases, the baselines are re-created on the gate
-    machine.
-- **Phase 8:** done (gate PASS 2026-11-25 05:11 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-8`.
-- **Last gate result:** Phase 8 PASS, 2026-11-25 05:11 Asia/Dhaka (`runs/gate-p8b.log`): backend 2,105 (95.1%), security 600, contract 701, frontend 568 (81.0%), E2E 93, a11y 36, visual 143 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, phase checks (repair, lead, team RLS/API) and regression guard clean. One fix was needed (D140). Both tests Raisa flagged as timing-sensitive on WSL passed here.
+- **Current phase:** 10 (not started; Sara, from `main` after the Phase 9 merge).
+- **Phase 9:** done (gate PASS 2026-11-29 08:08 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-9`.
+- **Last gate result:** Phase 9 PASS, 2026-11-29 08:08 Asia/Dhaka (`runs/gate-p9c-pass.log`): backend 2,423 (94.8%), security 712, contract 866, frontend 649 (80.1%), E2E 103 + edge 25, a11y 45, visual 197 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, ZAP 0 high/medium/low, phase checks (workspace RLS, API and engine; Inventory dashboard) and regression guard clean. Fixes needed: D178 (Makefile, SSE stream slots, touch targets, E2E synchronisation, baselines) and D179 (booleans in request bodies).
+- **Open for Phase 10 (D178 item 5):** the nine Phase 9 workspace tabs have no pixel baselines (`randomContent`); give their dates stand-ins and add baselines.
 - **Verified on Raisa's laptop (WSL 2, 2026-11-24):** backend suite 2,103 passed, 1 failed (`test_admin_limit_is_per_user`, the timing-sensitive test already listed under Known issues; it failed the same way here in Phase 6), coverage 95.25 %; the Phase 8 API/unit/RLS/algorithm/authz tests 59/59 after the last changes; repair perf (10 candidates, 4 members: PSO ≈ 1.4 s, exact 0.05 s, budget 5 s); frontend 568 Vitest; full Chromium `@e2e|@a11y` 128 passed, 1 failed (`phase5 › after the bidding deadline the bid sheet is closed`, a 5 s wait against this laptop's 3–5 s repaint after a reload; it failed the same way in the Phase 6 gate attempt here, untouched); Phase 8 E2E passes (the whole flow, axe and layout on the new screens); visual: 122 existing screenshot tests match, 3 baselines updated (bell badge, team-card order), 12 new reviewed by eye; stage-2 seed builds the repair demo and `repair_check.py` passes (seeded READY with 1 candidate; scripted decline → 2 ranked); `formation_check.py` reproduces the D116 team; OpenAPI 0 problems; fuzz + property 715 passed and 1 real bug found (the admin removal list returned 500 once a request existed; fixed and tested, its 20 fuzz cases pass).
-- **In progress:** `phase-9` pushed for the gate.
-- **Very next step (Taeen, native Linux):**
-  1. `git pull`, `make up`, `make migrate`, pull the ZAP image;
-  2. `make e2e` (`e2e/phase9.spec.ts` has not yet passed anywhere);
-  3. `make visual-update`, then review each diff. Expected changes: developer-home, settings,
-     client-settings, notifications-empty, the new my-projects-empty, the plan page and
-     workspace-team. Commit them to `phase-9`;
-  4. `make gate PHASE=9`.
-
-  The gate runs on Taeen's native Linux laptop, plugged into the original Dell charger. Pull the
-  ZAP image first (Known issues).
-- **This laptop under load (2026-11-28):** E2E attempts failed before the test proper:
-  - the API stalled once on startup;
-  - Chromium once didn't launch within 3 minutes;
-  - test-user seeding twice went over the 10 s route timeout.
-
-  These came from heavy Windows-side load and from running the gate's 30-minute ESLint step
-  next to Docker. Run heavy steps one at a time.
 - **Open human tasks:** review the 128 drafted test questions (D34); tester's human check of the Phase 3–8 security reviews; sanity-check D39 (simulated payment-method verification). `make demo-reset STAGE=2` was measured on Sara's laptop on 2026-11-27 before Phase 9 at 23 s (target < 30 s); measure it again with the Inventory project.
 - **Sprint notes:** they stopped at `sprint-03.md`; from Phase 9 they resume at `sprint-07.md` (23–29 Nov) without back-filling sprints 4–6.
 
@@ -59,12 +22,16 @@
 | 6 Reputation & simulator | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-22 | phase-6 |
 | 7 Team formation | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-23 | phase-7 |
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
-| 9–15 | — | not started | — | — | — |
+| 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
+| 10–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-11-29T02:08:31+00:00 | phase 9 | PASS | backend 2423 / frontend 649 tests |
+| 2026-11-28T23:48:56+00:00 | phase 9 | FAIL (step 11) | backend 2413 / frontend - tests |
+| 2026-11-28T22:15:01+00:00 | phase 9 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-11-24T23:11:54+00:00 | phase 8 | PASS | backend 2105 / frontend 568 tests |
 | 2026-11-24T21:28:46+00:00 | phase 8 | FAIL (step 15) | backend 2104 / frontend 568 tests |
 | 2026-11-23T15:09:43+00:00 | phase 7 | PASS | backend 2044 / frontend 545 tests |
@@ -192,6 +159,10 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-11-29 — Taeen (with Claude Code), Phase 9 gate on the native Linux laptop
+- E2E and visual baselines finished here (D178): Makefile `load` directive, SSE stream slots that leaked on cancellation (shielded cleanup, `SseResponse`), 44 px touch targets, the Phase 9 E2E synchronised on the app's own signals, 21 baselines re-created and reviewed.
+- Gate attempts: step 7 (Wi-Fi drop, then a Debian `libzstd1` CVE fixed by rebuilding the images without cache), step 11 (`{"email": 0}` accepted as false; fixed in `wrong_json_type`, D179), then PASS (`runs/gate-p9c-pass.log`).
+- Merged to `main`, tagged `phase-9`, pushed.
 ### 2026-11-28/29 — Sara (with Claude Code), Phase 9 finishing (WSL 2 laptop)
 - Items 8–12 built and committed: project files, discussion, live notifications and
   preferences, My projects with the pulse and virtual lists, DAST with ZAP. Then the docs, the
