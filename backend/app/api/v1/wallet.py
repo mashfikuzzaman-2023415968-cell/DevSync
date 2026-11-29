@@ -66,7 +66,7 @@ async def list_transactions(
     summary="Add simulated money (clients)",
     status_code=201,
     response_model=Wallet,
-    responses=_ok(EX_WALLET, 400, 401, 403, 409, 422, 429, code=201),
+    responses=_ok(EX_WALLET, 400, 401, 403, 404, 409, 422, 429, code=201),
 )
 async def deposit(
     body: DepositIn, ctx: Depositor, idempotency_key: IdempotencyKey, response: Response

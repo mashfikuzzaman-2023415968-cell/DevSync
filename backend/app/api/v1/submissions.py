@@ -44,7 +44,7 @@ def _ok(example: object, *errors: int, code: int = 200) -> dict[int | str, dict[
     "/milestones/{milestone_id}/submissions",
     summary="A milestone's submissions",
     response_model=list[SubmissionOut],
-    responses=_ok([EX_SUBMISSION], 401, 403, 404, 429),
+    responses=_ok([EX_SUBMISSION], 401, 403, 404, 422, 429),
 )
 async def history(milestone_id: uuid.UUID, ctx: Reader) -> list[SubmissionOut]:
     """Every round, newest first, with its decision (participants and admins)."""

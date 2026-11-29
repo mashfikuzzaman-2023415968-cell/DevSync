@@ -44,12 +44,13 @@ from app.models.projects import (
     Milestone,
     MilestoneSkill,
     MilestoneStatus,
+    Project,
     ProjectSlot,
     ProjectStatus,
 )
 from app.models.workspace import ActivityEvent, Task, TaskStatus
 from app.schemas.money import DisputeOut, ObjectIn, SplitIn, SplitOut, SplitShareOut
-from app.services import activity, monitoring, platform_settings
+from app.services import activity, money_notify, monitoring, platform_settings
 from app.services import workspace as wsp
 from app.services.context import Ctx
 
@@ -356,18 +357,29 @@ async def propose(
             row.status = SplitStatus.AGREED
             row.deadline_at = None
         await db.flush()
-        activity.record_system(
-            db, project_id=project_id, type="split.proposed", entity_type="SPLIT",
-            entity_id=row.id, actor_id=ctx.uid, subject_id=None,
-            data={"milestone_id": milestone_id, "split_id": row.id}, at=ctx.now,
-        )  # fmt: skip
-        await write_audit(
-            db, action="split.propose", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
-            actor_role="DEVELOPER",
-            after={"proposal": row.proposals, "members": len(members), "status": row.status.value},
-        )  # fmt: skip
+        await _proposed(db, ctx, locked.project, milestone, row)
         await db.commit()
     return await get_split(ctx, milestone_id)
+
+
+async def _proposed(
+    db: AsyncSession, ctx: Ctx, project: Project, milestone: Milestone, row: ContributionSplit
+) -> None:
+    """The evidence event, the audit and — while agreement is still open — the members' notice."""
+    activity.record_system(
+        db, project_id=project.id, type="split.proposed", entity_type="SPLIT",
+        entity_id=row.id, actor_id=ctx.uid, subject_id=None,
+        data={"milestone_id": milestone.id, "split_id": row.id}, at=ctx.now,
+    )  # fmt: skip
+    await write_audit(
+        db, action="split.propose", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
+        actor_role="DEVELOPER",
+        after={"proposal": row.proposals, "members": len(row.members), "status": row.status.value},
+    )  # fmt: skip
+    if row.status is SplitStatus.PROPOSED:
+        await money_notify.split_proposed(
+            db, project, milestone, row.members, proposer=ctx.uid, now=ctx.now
+        )
 
 
 async def _load_member_split(
@@ -459,6 +471,14 @@ async def _object(
         db, action="split.object", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
         actor_role="DEVELOPER", after={"dispute_id": str(dispute.id)},
     )  # fmt: skip
+    milestone = locked.milestones[row.milestone_id]
+    told = await money_notify.split_objection(
+        db, locked.project, locked.team, milestone, objector=ctx.uid, now=ctx.now
+    )
+    await money_notify.dispute_opened(
+        db, locked.project, locked.team, milestone, opened_by=ctx.uid, already_told=told,
+        now=ctx.now,
+    )  # fmt: skip
     return dispute
 
 
@@ -473,10 +493,11 @@ async def object_split(
         _check_version(row, if_match)
         if me.is_lead:
             raise ForbiddenError("The lead proposes; propose again instead of objecting.")
-        await _object(db, ctx, locked, row, claim=body.reason,
-                      requested_outcome="A different split")  # fmt: skip
-        milestone_id, project_id = row.milestone_id, row.project_id
+        dispute = await _object(db, ctx, locked, row, claim=body.reason,
+                                requested_outcome="A different split")  # fmt: skip
+        milestone_id, project_id, dispute_id = row.milestone_id, row.project_id, dispute.id
         await db.commit()
+    money_notify.queue_admin_notice(dispute_id)
     await monitoring.mark_dirty(project_id, ctx.now)
     return await get_split(ctx, milestone_id)
 
@@ -501,6 +522,7 @@ async def object_by_milestone(
         out = _out(dispute, ctx.uid)
         project_id = row.project_id
         await db.commit()
+    money_notify.queue_admin_notice(out.id)
     await monitoring.mark_dirty(project_id, ctx.now)
     return out
 

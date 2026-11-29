@@ -488,6 +488,118 @@
         "title": "AnswerTraceOut",
         "type": "object"
       },
+      "ApprovalOut": {
+        "description": "The result of an approval: the milestone's state and, when released, the payouts.",
+        "properties": {
+          "held": {
+            "description": "True when the split is disputed: nothing was released",
+            "title": "Held",
+            "type": "boolean"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "milestone_status": {
+            "enum": [
+              "PLANNED",
+              "FUNDED",
+              "ACTIVE",
+              "SUBMITTED",
+              "CHANGES_REQUESTED",
+              "APPROVED",
+              "AUTO_APPROVED",
+              "PAID",
+              "DISPUTED",
+              "REFUNDED"
+            ],
+            "title": "Milestone Status",
+            "type": "string"
+          },
+          "payment_stage": {
+            "enum": [
+              "NOT_FUNDED",
+              "FUNDED",
+              "IN_REVIEW",
+              "PAID",
+              "FROZEN",
+              "REFUNDED"
+            ],
+            "title": "Payment Stage",
+            "type": "string"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutForClient"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "project_status": {
+            "title": "Project Status",
+            "type": "string"
+          },
+          "refund_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Refund Paisa",
+            "type": "integer"
+          },
+          "rewards_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Rewards Paisa",
+            "type": "integer"
+          },
+          "rewards_scaled": {
+            "title": "Rewards Scaled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "milestone_status",
+          "payment_stage",
+          "project_status",
+          "held",
+          "payouts",
+          "refund_paisa",
+          "rewards_paisa",
+          "rewards_scaled"
+        ],
+        "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApproveIn": {
+        "additionalProperties": false,
+        "description": "Approve and release payment (the client): a rating of 1 to 5 stars and an optional note.",
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "rating": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "ApproveIn",
+        "type": "object"
+      },
       "AssessmentLineOut": {
         "description": "A newcomer's role assessment as the client sees it (role assessment spec §8.5): the\nresult only — never answers, focus events or flags.",
         "properties": {
@@ -1228,6 +1340,71 @@
           "leave_limit"
         ],
         "title": "AttemptStateOut",
+        "type": "object"
+      },
+      "AwaitingApproval": {
+        "description": "Your milestones in review, soonest automatic approval first (D193 \"Awaiting your\napproval\"); `server_time` drives the countdowns (D199).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AwaitingItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "server_time"
+        ],
+        "title": "AwaitingApproval",
+        "type": "object"
+      },
+      "AwaitingItem": {
+        "description": "A submitted milestone waiting for your review, with its automatic approval time.",
+        "properties": {
+          "auto_approve_at": {
+            "format": "date-time",
+            "title": "Auto Approve At",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "milestone_name": {
+            "title": "Milestone Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "project_title",
+          "milestone_id",
+          "milestone_name",
+          "round",
+          "auto_approve_at"
+        ],
+        "title": "AwaitingItem",
         "type": "object"
       },
       "BidCreate": {
@@ -2094,6 +2271,43 @@
         "title": "Body_upload_file_api_v1_projects__project_id__files_post",
         "type": "object"
       },
+      "BonusPoolOut": {
+        "description": "The project's bonus pool: funded once at the start, used by rewards, returned at the end.",
+        "properties": {
+          "funded_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Funded Paisa",
+            "type": "integer"
+          },
+          "remaining_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Remaining Paisa",
+            "type": "integer"
+          },
+          "returned_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Returned Paisa",
+            "type": "integer"
+          },
+          "rewards_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Rewards Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "funded_paisa",
+          "rewards_paisa",
+          "returned_paisa",
+          "remaining_paisa"
+        ],
+        "title": "BonusPoolOut",
+        "type": "object"
+      },
       "BotCheck": {
         "additionalProperties": false,
         "description": "Fields every public form carries (spec §14.16).",
@@ -2234,7 +2448,14 @@
           "blockers",
           "checkin_reminder",
           "critical_risk",
-          "verification"
+          "verification",
+          "platform_alerts",
+          "milestone_review",
+          "milestone_decision",
+          "payments",
+          "splits",
+          "disputes",
+          "funding"
         ],
         "title": "Category",
         "type": "string"
@@ -2352,6 +2573,35 @@
           "new_password"
         ],
         "title": "ChangePasswordRequest",
+        "type": "object"
+      },
+      "ChangesIn": {
+        "additionalProperties": false,
+        "description": "Request changes (the client): why, and what to change.",
+        "properties": {
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Comment",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "MISUNDERSTOOD_REQUIREMENTS",
+              "BUGS",
+              "INCOMPLETE",
+              "DESIGN_QUALITY",
+              "OTHER"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "comment"
+        ],
+        "title": "ChangesIn",
         "type": "object"
       },
       "CheckinCreate": {
@@ -3762,6 +4012,25 @@
         "title": "DependencyOut",
         "type": "object"
       },
+      "DepositIn": {
+        "additionalProperties": false,
+        "description": "Add simulated money to your wallet: ৳100 to ৳10,00,000 per deposit (D183).",
+        "properties": {
+          "amount_paisa": {
+            "description": "Paisa: 10,000 (৳100) to 100,000,000 (৳10,00,000).",
+            "format": "int64",
+            "maximum": 100000000.0,
+            "minimum": 10000.0,
+            "title": "Amount Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_paisa"
+        ],
+        "title": "DepositIn",
+        "type": "object"
+      },
       "DeveloperProfileOut": {
         "description": "The caller's own developer profile.",
         "properties": {
@@ -4183,6 +4452,125 @@
         "title": "DeveloperSkillOut",
         "type": "object"
       },
+      "DisputeIn": {
+        "additionalProperties": false,
+        "description": "Open a dispute (D189). Phase 10 takes MILESTONE_QUALITY (the client, on a submitted\nmilestone) and PAYMENT_SPLIT (a member of the milestone's split); the rest arrive in\nPhase 12.",
+        "properties": {
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Claim",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "requested_outcome": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Requested Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "milestone_id",
+          "claim",
+          "requested_outcome"
+        ],
+        "title": "DisputeIn",
+        "type": "object"
+      },
+      "DisputeOut": {
+        "description": "A dispute as its parties and admins see it (Phase 12 adds statements and the decision).",
+        "properties": {
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "opened_by_you": {
+            "title": "Opened By You",
+            "type": "boolean"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "requested_outcome": {
+            "title": "Requested Outcome",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "DECIDED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "milestone_id",
+          "category",
+          "status",
+          "claim",
+          "requested_outcome",
+          "opened_by_you",
+          "created_at"
+        ],
+        "title": "DisputeOut",
+        "type": "object"
+      },
       "DraftOut": {
         "description": "Everything the create-project wizard needs to reopen a saved draft.",
         "properties": {
@@ -4218,6 +4606,134 @@
           "dependencies"
         ],
         "title": "DraftOut",
+        "type": "object"
+      },
+      "EarningLine": {
+        "description": "One of your payments for a milestone: what was paid and any reward (your own only).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "case": {
+            "enum": [
+              "REWARD",
+              "BASE",
+              "PENALTY"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "milestone_name": {
+            "title": "Milestone Name",
+            "type": "string"
+          },
+          "paid_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Paid Paisa",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "reward_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Reward Paisa",
+            "type": "integer"
+          },
+          "total_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Total Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "project_title",
+          "milestone_id",
+          "milestone_name",
+          "case",
+          "paid_paisa",
+          "reward_paisa",
+          "total_paisa",
+          "at"
+        ],
+        "title": "EarningLine",
+        "type": "object"
+      },
+      "Earnings": {
+        "description": "Your earnings (D191): what is in your wallet, an estimate of what funded milestones will\npay you (by the agreed split or the suggestion, before any reward or reduction), this\nAsia/Dhaka month's total, and your payments, newest first.",
+        "properties": {
+          "available_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Available Paisa",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/EarningLine"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "month_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Month Paisa",
+            "type": "integer"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "pending_is_estimate": {
+            "default": true,
+            "title": "Pending Is Estimate",
+            "type": "boolean"
+          },
+          "pending_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Pending Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "available_paisa",
+          "pending_paisa",
+          "month_paisa",
+          "history"
+        ],
+        "title": "Earnings",
         "type": "object"
       },
       "EligibilityIn": {
@@ -4388,7 +4904,13 @@
           "DEPENDENCY_CYCLE",
           "DEPENDENCIES_BLOCK_MOVE",
           "CHECKIN_EXISTS",
-          "EDIT_WINDOW_CLOSED"
+          "EDIT_WINDOW_CLOSED",
+          "INSUFFICIENT_FUNDS",
+          "AMOUNT_CHANGED",
+          "ESCROW_NOT_FUNDED",
+          "ESCROW_FROZEN",
+          "SPLIT_INVALID",
+          "DEPOSIT_LIMIT"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -4447,6 +4969,98 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EscrowOut": {
+        "description": "A milestone's escrow after funding: G, F and A as funded, and the stage (D199, D206).",
+        "properties": {
+          "amount_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Amount Paisa",
+            "type": "integer"
+          },
+          "escrow_status": {
+            "enum": [
+              "UNFUNDED",
+              "FUNDED",
+              "FROZEN",
+              "RELEASED",
+              "PARTIALLY_RELEASED",
+              "REFUNDED"
+            ],
+            "title": "Escrow Status",
+            "type": "string"
+          },
+          "fee_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Fee Paisa",
+            "type": "integer"
+          },
+          "funded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funded At"
+          },
+          "gross_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Gross Paisa",
+            "type": "integer"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "milestone_status": {
+            "enum": [
+              "PLANNED",
+              "FUNDED",
+              "ACTIVE",
+              "SUBMITTED",
+              "CHANGES_REQUESTED",
+              "APPROVED",
+              "AUTO_APPROVED",
+              "PAID",
+              "DISPUTED",
+              "REFUNDED"
+            ],
+            "title": "Milestone Status",
+            "type": "string"
+          },
+          "payment_stage": {
+            "enum": [
+              "NOT_FUNDED",
+              "FUNDED",
+              "IN_REVIEW",
+              "PAID",
+              "FROZEN",
+              "REFUNDED"
+            ],
+            "title": "Payment Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "milestone_status",
+          "escrow_status",
+          "payment_stage",
+          "gross_paisa",
+          "fee_paisa",
+          "amount_paisa",
+          "funded_at"
+        ],
+        "title": "EscrowOut",
         "type": "object"
       },
       "EvidenceCreate": {
@@ -5613,6 +6227,24 @@
         "title": "FormationRunSummary",
         "type": "object"
       },
+      "FundIn": {
+        "additionalProperties": false,
+        "description": "Fund one milestone: the gross amount (G) the dialog showed (D184, D199).",
+        "properties": {
+          "expected_gross_paisa": {
+            "format": "int64",
+            "maximum": 30000000000.0,
+            "minimum": 0.0,
+            "title": "Expected Gross Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_gross_paisa"
+        ],
+        "title": "FundIn",
+        "type": "object"
+      },
       "HealthResponse": {
         "description": "Liveness result.",
         "properties": {
@@ -6441,6 +7073,185 @@
         "title": "MilestoneIn",
         "type": "object"
       },
+      "MilestoneMoneyOut": {
+        "description": "One milestone's money (visible to every participant, D181). While unfunded the amounts are\nwhat funding would charge now (`is_quote`); once funded, what it was funded with (D206).",
+        "properties": {
+          "amount_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Amount Paisa",
+            "type": "integer"
+          },
+          "can_fund": {
+            "title": "Can Fund",
+            "type": "boolean"
+          },
+          "can_open_dispute": {
+            "default": false,
+            "title": "Can Open Dispute",
+            "type": "boolean"
+          },
+          "can_review": {
+            "default": false,
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "can_submit": {
+            "default": false,
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "escrow_status": {
+            "enum": [
+              "UNFUNDED",
+              "FUNDED",
+              "FROZEN",
+              "RELEASED",
+              "PARTIALLY_RELEASED",
+              "REFUNDED"
+            ],
+            "title": "Escrow Status",
+            "type": "string"
+          },
+          "fee_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Fee Paisa",
+            "type": "integer"
+          },
+          "frozen_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Reason"
+          },
+          "funded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Funded At"
+          },
+          "gross_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Gross Paisa",
+            "type": "integer"
+          },
+          "is_quote": {
+            "title": "Is Quote",
+            "type": "boolean"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payment_stage": {
+            "enum": [
+              "NOT_FUNDED",
+              "FUNDED",
+              "IN_REVIEW",
+              "PAID",
+              "FROZEN",
+              "REFUNDED"
+            ],
+            "title": "Payment Stage",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "revision_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Revision Count",
+            "type": "integer"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "PLANNED",
+              "FUNDED",
+              "ACTIVE",
+              "SUBMITTED",
+              "CHANGES_REQUESTED",
+              "APPROVED",
+              "AUTO_APPROVED",
+              "PAID",
+              "DISPUTED",
+              "REFUNDED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingSubmissionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting_for_funding": {
+            "title": "Waiting For Funding",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "name",
+          "position",
+          "share_bp",
+          "status",
+          "escrow_status",
+          "payment_stage",
+          "waiting_for_funding",
+          "gross_paisa",
+          "fee_paisa",
+          "amount_paisa",
+          "is_quote",
+          "funded_at",
+          "released_at",
+          "can_fund"
+        ],
+        "title": "MilestoneMoneyOut",
+        "type": "object"
+      },
       "MilestoneOut": {
         "description": "A stored milestone.",
         "properties": {
@@ -7024,6 +7835,23 @@
         "title": "NotificationOut",
         "type": "object"
       },
+      "ObjectIn": {
+        "additionalProperties": false,
+        "description": "An objection: why (it becomes the dispute's claim, D187, D189).",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ObjectIn",
+        "type": "object"
+      },
       "Page_ActivityItem_": {
         "properties": {
           "items": {
@@ -7348,6 +8176,396 @@
         "title": "Page[ThreadOut]",
         "type": "object"
       },
+      "Page_WalletLine_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WalletLine"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Page[WalletLine]",
+        "type": "object"
+      },
+      "PaymentsForClient": {
+        "description": "The client's (and an admin's) view: also the wallet, and the start quote while the project\nwaits to start (D199).",
+        "properties": {
+          "bonus_pool": {
+            "$ref": "#/components/schemas/BonusPoolOut"
+          },
+          "budget_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "fee_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Fee Bp",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneMoneyOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutForClient"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_status": {
+            "title": "Project Status",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "start_quote": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartQuote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wallet_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wallet Paisa"
+          }
+        },
+        "required": [
+          "project_id",
+          "project_status",
+          "budget_paisa",
+          "fee_bp",
+          "milestones",
+          "bonus_pool",
+          "server_time",
+          "wallet_paisa",
+          "start_quote"
+        ],
+        "title": "PaymentsForClient",
+        "type": "object"
+      },
+      "PaymentsForMember": {
+        "description": "The project's money as a member sees it (D181).",
+        "properties": {
+          "bonus_pool": {
+            "$ref": "#/components/schemas/BonusPoolOut"
+          },
+          "budget_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "fee_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Fee Bp",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneMoneyOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "payouts": {
+            "description": "Paid milestones' payouts: yours in full, a teammate's share, base and case",
+            "items": {
+              "$ref": "#/components/schemas/PayoutForMember"
+            },
+            "title": "Payouts",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_status": {
+            "title": "Project Status",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "project_status",
+          "budget_paisa",
+          "fee_bp",
+          "milestones",
+          "bonus_pool",
+          "server_time"
+        ],
+        "title": "PaymentsForMember",
+        "type": "object"
+      },
+      "PayoutForClient": {
+        "description": "A member's payout as the client and admins see it (everything, D181).",
+        "properties": {
+          "adjustment_paisa": {
+            "format": "int64",
+            "title": "Adjustment Paisa",
+            "type": "integer"
+          },
+          "base_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Base Paisa",
+            "type": "integer"
+          },
+          "case": {
+            "enum": [
+              "REWARD",
+              "BASE",
+              "PENALTY"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "developer_id": {
+            "format": "uuid",
+            "title": "Developer Id",
+            "type": "string"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "paid_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Paid Paisa",
+            "type": "integer"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicyOut"
+          },
+          "reward_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Reward Paisa",
+            "type": "integer"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "member_id",
+          "developer_id",
+          "name",
+          "share_bp",
+          "base_paisa",
+          "paid_paisa",
+          "reward_paisa",
+          "adjustment_paisa",
+          "case",
+          "policy"
+        ],
+        "title": "PayoutForClient",
+        "type": "object"
+      },
+      "PayoutForMember": {
+        "description": "A payout as a member sees it (D181): their own in full; a teammate's share, base and case\nonly — never a teammate's reward, V or claimed cost (sealed bid prices, D130).",
+        "properties": {
+          "adjustment_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjustment Paisa"
+          },
+          "base_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Base Paisa",
+            "type": "integer"
+          },
+          "case": {
+            "enum": [
+              "REWARD",
+              "BASE",
+              "PENALTY"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "is_you": {
+            "title": "Is You",
+            "type": "boolean"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "paid_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Paisa"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reward_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reward Paisa"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "member_id",
+          "name",
+          "is_you",
+          "share_bp",
+          "base_paisa",
+          "case"
+        ],
+        "title": "PayoutForMember",
+        "type": "object"
+      },
+      "PendingSubmissionOut": {
+        "description": "The round waiting for the client's review, with its automatic approval time.",
+        "properties": {
+          "auto_approve_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Approve At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "round",
+          "submitted_at",
+          "auto_approve_at"
+        ],
+        "title": "PendingSubmissionOut",
+        "type": "object"
+      },
       "PersonRef": {
         "description": "A participant shown on a card: their user id and display name only.",
         "properties": {
@@ -7561,6 +8779,103 @@
           "milestones"
         ],
         "title": "PlanPreviewIn",
+        "type": "object"
+      },
+      "PolicyOut": {
+        "description": "The payment policy's details for one payout (\"Policy details\", §13.10): decimal strings.",
+        "properties": {
+          "branch": {
+            "title": "Branch",
+            "type": "integer"
+          },
+          "c_reward_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "C Reward Paisa"
+          },
+          "case": {
+            "enum": [
+              "REWARD",
+              "BASE",
+              "PENALTY"
+            ],
+            "title": "Case",
+            "type": "string"
+          },
+          "epsilon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Epsilon"
+          },
+          "on_time": {
+            "title": "On Time",
+            "type": "boolean"
+          },
+          "q": {
+            "title": "Q",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
+          },
+          "scaled": {
+            "title": "Scaled",
+            "type": "boolean"
+          },
+          "u": {
+            "title": "U",
+            "type": "string"
+          },
+          "v_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "V Paisa"
+          }
+        },
+        "required": [
+          "q",
+          "branch",
+          "case",
+          "reason",
+          "u",
+          "epsilon",
+          "v_paisa",
+          "c_reward_paisa",
+          "on_time",
+          "rating",
+          "revisions",
+          "scaled"
+        ],
+        "title": "PolicyOut",
         "type": "object"
       },
       "PortfolioImageOut": {
@@ -7912,7 +9227,7 @@
             "items": {
               "$ref": "#/components/schemas/PreferenceSet"
             },
-            "maxItems": 13,
+            "maxItems": 20,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -9368,6 +10683,47 @@
         "title": "QuestionPatch",
         "type": "object"
       },
+      "QuoteLine": {
+        "description": "What funding one milestone charges: G = F + A.",
+        "properties": {
+          "amount_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Amount Paisa",
+            "type": "integer"
+          },
+          "fee_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Fee Paisa",
+            "type": "integer"
+          },
+          "gross_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Gross Paisa",
+            "type": "integer"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "name",
+          "gross_paisa",
+          "fee_paisa",
+          "amount_paisa"
+        ],
+        "title": "QuoteLine",
+        "type": "object"
+      },
       "RaiseBudgetIn": {
         "additionalProperties": false,
         "properties": {
@@ -10532,6 +11888,29 @@
         "title": "SessionList",
         "type": "object"
       },
+      "ShareIn": {
+        "additionalProperties": false,
+        "description": "One member's share in basis points (1 bp = 0.01 %).",
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "share_bp"
+        ],
+        "title": "ShareIn",
+        "type": "object"
+      },
       "SkillCompetency": {
         "description": "Per-skill competency C_{i,s} (§9.1.7), 0–1.",
         "properties": {
@@ -10930,26 +12309,238 @@
         "title": "SlotsReplace",
         "type": "object"
       },
-      "StartIn": {
+      "SplitIn": {
         "additionalProperties": false,
+        "description": "A proposed split (the lead): shares for exactly the split's members, summing to 10000\n(100.00 %). A list of objects, never a free-form map (D199).",
         "properties": {
-          "consent": {
-            "description": "The candidate accepted the rules shown on the consent screen.",
-            "title": "Consent",
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/ShareIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Shares",
+            "type": "array"
+          }
+        },
+        "required": [
+          "shares"
+        ],
+        "title": "SplitIn",
+        "type": "object"
+      },
+      "SplitOut": {
+        "description": "A milestone's split with the suggestion beside it, and what you may do (D199).",
+        "properties": {
+          "can_agree": {
+            "title": "Can Agree",
             "type": "boolean"
           },
-          "rules_version": {
-            "maximum": 100.0,
-            "minimum": 1.0,
-            "title": "Rules Version",
+          "can_object": {
+            "title": "Can Object",
+            "type": "boolean"
+          },
+          "can_propose": {
+            "title": "Can Propose",
+            "type": "boolean"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/SplitShareOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "proposals": {
+            "minimum": 0.0,
+            "title": "Proposals",
+            "type": "integer"
+          },
+          "proposals_left": {
+            "minimum": 0.0,
+            "title": "Proposals Left",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "split_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Split Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PROPOSED",
+                  "AGREED",
+                  "DISPUTED",
+                  "DEFAULT_APPLIED",
+                  "WITHDRAWN",
+                  "OVERRIDDEN"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "split_id",
+          "status",
+          "version",
+          "members",
+          "deadline_at",
+          "proposals",
+          "proposals_left",
+          "can_propose",
+          "can_agree",
+          "can_object",
+          "server_time"
+        ],
+        "title": "SplitOut",
+        "type": "object"
+      },
+      "SplitShareOut": {
+        "description": "One member of the split: the proposal, the suggestion beside it, and whether they agreed.\nShares are visible to every member (they agree to them, D181).",
+        "properties": {
+          "agreed": {
+            "title": "Agreed",
+            "type": "boolean"
+          },
+          "is_lead": {
+            "title": "Is Lead",
+            "type": "boolean"
+          },
+          "is_you": {
+            "title": "Is You",
+            "type": "boolean"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "share_bp": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Bp"
+          },
+          "suggested_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Suggested Bp",
             "type": "integer"
           }
         },
         "required": [
-          "consent",
-          "rules_version"
+          "member_id",
+          "name",
+          "is_lead",
+          "is_you",
+          "suggested_bp",
+          "agreed"
         ],
-        "title": "StartIn",
+        "title": "SplitShareOut",
+        "type": "object"
+      },
+      "StartQuote": {
+        "description": "The start's charge for a TEAM_PENDING project (client only, D199): the first milestones,\nthe bonus pool and both totals, so the dialog never computes an amount itself.",
+        "properties": {
+          "bonus_pool_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Bonus Pool Paisa",
+            "type": "integer"
+          },
+          "fee_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Fee Bp",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLine"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "total_with_pool_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Total With Pool Paisa",
+            "type": "integer"
+          },
+          "total_without_pool_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Total Without Pool Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "milestones",
+          "bonus_pool_paisa",
+          "total_without_pool_paisa",
+          "total_with_pool_paisa",
+          "fee_bp"
+        ],
+        "title": "StartQuote",
         "type": "object"
       },
       "StartedOut": {
@@ -11042,6 +12633,176 @@
           "attempt_token"
         ],
         "title": "StartedOut",
+        "type": "object"
+      },
+      "SubmissionOut": {
+        "description": "One round of a milestone's submission and its decision. `server_time` lets the\ncountdown run on the server's clock (D186, D199).",
+        "properties": {
+          "auto": {
+            "title": "Auto",
+            "type": "boolean"
+          },
+          "auto_approve_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Approve At"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decision": {
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "CHANGES",
+              "DISPUTED",
+              "AUTO_APPROVED"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MISUNDERSTOOD_REQUIREMENTS",
+                  "BUGS",
+                  "INCOMPLETE",
+                  "DESIGN_QUALITY",
+                  "OTHER"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "unfinished_tasks": {
+            "minimum": 0.0,
+            "title": "Unfinished Tasks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "milestone_id",
+          "round",
+          "description",
+          "evidence_ids",
+          "decision",
+          "rating",
+          "reason",
+          "comment",
+          "submitted_at",
+          "auto_approve_at",
+          "decided_at",
+          "auto",
+          "unfinished_tasks",
+          "server_time"
+        ],
+        "title": "SubmissionOut",
+        "type": "object"
+      },
+      "SubmitIn": {
+        "additionalProperties": false,
+        "description": "Submit a milestone (the lead): what was delivered, and evidence from this project's tasks\nor files (D173). Unfinished tasks don't block it.",
+        "properties": {
+          "description": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Evidence Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "SubmitIn",
         "type": "object"
       },
       "TaskCard": {
@@ -12764,6 +14525,126 @@
         "title": "VoidOut",
         "type": "object"
       },
+      "Wallet": {
+        "description": "Your simulated wallet: the balance, and whether you may add money (clients only).",
+        "properties": {
+          "balance_paisa": {
+            "format": "int64",
+            "minimum": 0.0,
+            "title": "Balance Paisa",
+            "type": "integer"
+          },
+          "can_deposit": {
+            "title": "Can Deposit",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "balance_paisa",
+          "can_deposit"
+        ],
+        "title": "Wallet",
+        "type": "object"
+      },
+      "WalletLine": {
+        "description": "One of your own wallet entries (D183, D199). `amount_paisa` is signed: money in is\npositive. `is_refund` marks a RELEASE that reached you as the client (the rest after a\nreduced payment), so the label can say \"Refund after a reduced payment\".",
+        "properties": {
+          "amount_paisa": {
+            "format": "int64",
+            "title": "Amount Paisa",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_refund": {
+            "title": "Is Refund",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "DEPOSIT",
+              "ESCROW_FUND",
+              "FEE",
+              "RELEASE",
+              "REWARD",
+              "PENALTY_REFUND",
+              "REFUND",
+              "DISPUTE_PARTIAL",
+              "BONUS_FUND",
+              "BONUS_RETURN"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "milestone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Name"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "project_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Title"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "amount_paisa",
+          "is_refund",
+          "project_id",
+          "project_title",
+          "milestone_id",
+          "milestone_name",
+          "at"
+        ],
+        "title": "WalletLine",
+        "type": "object"
+      },
       "WeightsIn": {
         "additionalProperties": false,
         "description": "Priority weights C1–C4 (0–1 each); normalised to sum 1 by the server.",
@@ -12862,6 +14743,29 @@
         "title": "WeightsOut",
         "type": "object"
       },
+      "app__schemas__money__StartIn": {
+        "additionalProperties": false,
+        "description": "\"Start project\" with its funding (D184): the total the dialog showed, and whether to fund\nthe bonus pool (only possible now). A different total is 409 AMOUNT_CHANGED.",
+        "properties": {
+          "bonus_pool": {
+            "default": false,
+            "title": "Bonus Pool",
+            "type": "boolean"
+          },
+          "expected_total_paisa": {
+            "format": "int64",
+            "maximum": 30000000000.0,
+            "minimum": 0.0,
+            "title": "Expected Total Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_total_paisa"
+        ],
+        "title": "StartIn",
+        "type": "object"
+      },
       "app__schemas__role_assessments__AnswerIn": {
         "additionalProperties": false,
         "properties": {
@@ -12890,6 +14794,28 @@
           "choice"
         ],
         "title": "AnswerIn",
+        "type": "object"
+      },
+      "app__schemas__role_assessments__StartIn": {
+        "additionalProperties": false,
+        "properties": {
+          "consent": {
+            "description": "The candidate accepted the rules shown on the consent screen.",
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "rules_version": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Rules Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consent",
+          "rules_version"
+        ],
+        "title": "StartIn",
         "type": "object"
       },
       "app__schemas__skill_tests__AnswerIn": {
@@ -22466,6 +24392,349 @@
         ]
       }
     },
+    "/api/v1/disputes": {
+      "post": {
+        "description": "The client disputes a milestone in review (its escrow freezes and it stops auto-approving);\na member of the milestone's split objects to it. Five a day.",
+        "operationId": "open_dispute_api_v1_disputes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "category": "MILESTONE_QUALITY",
+                  "claim": "The delivered screens don't match the agreed designs at all.",
+                  "created_at": "2026-11-29T06:00:00Z",
+                  "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "opened_by_you": true,
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "requested_outcome": "Rework or a partial refund",
+                  "status": "OPEN"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Open a dispute",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/disputes/{dispute_id}": {
+      "get": {
+        "description": "For its parties and admins.",
+        "operationId": "get_dispute_api_v1_disputes__dispute_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "category": "MILESTONE_QUALITY",
+                  "claim": "The delivered screens don't match the agreed designs at all.",
+                  "created_at": "2026-11-29T06:00:00Z",
+                  "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "opened_by_you": true,
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "requested_outcome": "Rework or a partial refund",
+                  "status": "OPEN"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A dispute",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/api/v1/files/blob/{storage_key}": {
       "get": {
         "description": "Only the signature is checked: links are short-lived and bound to one file.",
@@ -25110,6 +27379,143 @@
         ]
       }
     },
+    "/api/v1/me/awaiting-approval": {
+      "get": {
+        "description": "Submitted milestones on your projects, soonest automatic approval first, with the server\ntime for the countdowns.",
+        "operationId": "get_awaiting_api_v1_me_awaiting_approval_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "auto_approve_at": "2026-12-06T06:00:00Z",
+                      "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "milestone_name": "UI design",
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "project_title": "Inventory tracker for a pharmacy",
+                      "round": 1
+                    }
+                  ],
+                  "server_time": "2026-11-29T06:00:00Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AwaitingApproval"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your milestones awaiting approval (clients)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/api/v1/me/bids": {
       "get": {
         "description": "Newest first, cursor-paged (§10.1). `project_id`: only my bids on that project;\n`status`: only bids in that state (e.g. ACTIVE for the dashboard's open-bid count).",
@@ -26682,6 +29088,456 @@
         "summary": "Update my developer profile",
         "tags": [
           "profiles"
+        ]
+      }
+    },
+    "/api/v1/me/earnings": {
+      "get": {
+        "description": "Available (your wallet), pending (an estimate from funded milestones), this month's total\nand your payments, newest first. You only ever see your own amounts.",
+        "operationId": "get_earnings_api_v1_me_earnings_get",
+        "parameters": [
+          {
+            "description": "Only this project",
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this project",
+              "title": "Project Id"
+            }
+          },
+          {
+            "description": "From this day (Asia/Dhaka), inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this day (Asia/Dhaka), inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Up to this day (Asia/Dhaka), inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this day (Asia/Dhaka), inclusive",
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "available_paisa": 1215854,
+                  "history": [
+                    {
+                      "at": "2026-11-29T06:00:00Z",
+                      "case": "REWARD",
+                      "id": "5c4b3a29-1807-4f6e-9d5c-4b3a29180f6e",
+                      "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "milestone_name": "Requirements",
+                      "paid_paisa": 1140000,
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "project_title": "Inventory tracker for a pharmacy",
+                      "reward_paisa": 75854,
+                      "total_paisa": 1215854
+                    }
+                  ],
+                  "month_paisa": 1215854,
+                  "pending_is_estimate": true,
+                  "pending_paisa": 912000
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Earnings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your earnings (developers)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/me/earnings.csv": {
+      "get": {
+        "description": "The same history, one row per payment and per reward; spreadsheet-safe text.",
+        "operationId": "get_earnings_csv_api_v1_me_earnings_csv_get",
+        "parameters": [
+          {
+            "description": "Only this project",
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this project",
+              "title": "Project Id"
+            }
+          },
+          {
+            "description": "From this day (Asia/Dhaka), inclusive",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this day (Asia/Dhaka), inclusive",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Up to this day (Asia/Dhaka), inclusive",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this day (Asia/Dhaka), inclusive",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your earnings as CSV (developers)",
+        "tags": [
+          "money"
         ]
       }
     },
@@ -29752,6 +32608,1005 @@
         "summary": "My projects' teams",
         "tags": [
           "team"
+        ]
+      }
+    },
+    "/api/v1/milestones/{milestone_id}/escrow/fund": {
+      "post": {
+        "description": "Pay the milestone's gross amount from your wallet: the platform fee (5 %) and the rest held\nin escrow for the team. Send the amount the dialog showed; it is refused if it changed.",
+        "operationId": "fund_api_v1_milestones__milestone_id__escrow_fund_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "amount_paisa": 2280000,
+                  "escrow_status": "FUNDED",
+                  "fee_paisa": 120000,
+                  "funded_at": "2026-11-29T06:00:00Z",
+                  "gross_paisa": 2400000,
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "milestone_status": "FUNDED",
+                  "payment_stage": "FUNDED"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/EscrowOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Fund a milestone's escrow (client)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/milestones/{milestone_id}/split": {
+      "get": {
+        "description": "The proposal with the suggestion (from finished task hours) beside it, who agreed, the\nobjection deadline and what you may do.",
+        "operationId": "get_split_api_v1_milestones__milestone_id__split_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_agree": false,
+                  "can_object": false,
+                  "can_propose": true,
+                  "deadline_at": "2026-12-02T06:00:00Z",
+                  "members": [
+                    {
+                      "agreed": true,
+                      "is_lead": true,
+                      "is_you": true,
+                      "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                      "name": "Arif Hossain",
+                      "share_bp": 6000,
+                      "suggested_bp": 5000
+                    },
+                    {
+                      "agreed": false,
+                      "is_lead": false,
+                      "is_you": false,
+                      "member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e",
+                      "name": "Nusrat Jahan",
+                      "share_bp": 4000,
+                      "suggested_bp": 5000
+                    }
+                  ],
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "proposals": 1,
+                  "proposals_left": 4,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
+                  "status": "PROPOSED",
+                  "version": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A milestone's split",
+        "tags": [
+          "money"
+        ]
+      },
+      "post": {
+        "description": "Shares in basis points for exactly the split's members, adding up to 100.00 %. Members\nhave 72 hours to object; silence is agreement. A new proposal sends If-Match.",
+        "operationId": "propose_api_v1_milestones__milestone_id__split_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Split version",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Split version",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_agree": false,
+                  "can_object": false,
+                  "can_propose": true,
+                  "deadline_at": "2026-12-02T06:00:00Z",
+                  "members": [
+                    {
+                      "agreed": true,
+                      "is_lead": true,
+                      "is_you": true,
+                      "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                      "name": "Arif Hossain",
+                      "share_bp": 6000,
+                      "suggested_bp": 5000
+                    },
+                    {
+                      "agreed": false,
+                      "is_lead": false,
+                      "is_you": false,
+                      "member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e",
+                      "name": "Nusrat Jahan",
+                      "share_bp": 4000,
+                      "suggested_bp": 5000
+                    }
+                  ],
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "proposals": 1,
+                  "proposals_left": 4,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
+                  "status": "PROPOSED",
+                  "version": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Propose a split (the lead)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/milestones/{milestone_id}/submissions": {
+      "get": {
+        "description": "Every round, newest first, with its decision (participants and admins).",
+        "operationId": "history_api_v1_milestones__milestone_id__submissions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "auto": false,
+                    "auto_approve_at": "2026-12-06T06:00:00Z",
+                    "decision": "PENDING",
+                    "description": "Dashboard screens and the low-stock alert, as agreed.",
+                    "evidence_ids": [],
+                    "id": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a",
+                    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                    "round": 1,
+                    "server_time": "2026-11-29T06:00:00Z",
+                    "submitted_at": "2026-11-29T06:00:00Z",
+                    "unfinished_tasks": 0
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionOut"
+                  },
+                  "title": "Response History Api V1 Milestones  Milestone Id  Submissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A milestone's submissions",
+        "tags": [
+          "money"
+        ]
+      },
+      "post": {
+        "description": "For review by the client; it approves itself automatically after 7 days unless the client\ndecides first. Unfinished tasks don't block it.",
+        "operationId": "submit_api_v1_milestones__milestone_id__submissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "milestone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Milestone Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "auto": false,
+                  "auto_approve_at": "2026-12-06T06:00:00Z",
+                  "decision": "PENDING",
+                  "description": "Dashboard screens and the low-stock alert, as agreed.",
+                  "evidence_ids": [],
+                  "id": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "round": 1,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "submitted_at": "2026-11-29T06:00:00Z",
+                  "unfinished_tasks": 0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Submit a milestone (the lead)",
+        "tags": [
+          "money"
         ]
       }
     },
@@ -37621,6 +41476,186 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/payments": {
+      "get": {
+        "description": "Every milestone's escrow and stage, the bonus pool and (for the client) the wallet and, while\nthe project waits to start, what starting will charge. Members see the same amounts without\nthe wallet (D181).",
+        "operationId": "payments_api_v1_projects__project_id__payments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "bonus_pool": {
+                    "funded_paisa": 1200000,
+                    "remaining_paisa": 1124146,
+                    "returned_paisa": 0,
+                    "rewards_paisa": 75854
+                  },
+                  "budget_paisa": 12000000,
+                  "fee_bp": 500,
+                  "milestones": [
+                    {
+                      "amount_paisa": 2280000,
+                      "can_fund": false,
+                      "can_open_dispute": false,
+                      "can_review": false,
+                      "can_submit": true,
+                      "escrow_status": "FUNDED",
+                      "fee_paisa": 120000,
+                      "funded_at": "2026-11-29T06:00:00Z",
+                      "gross_paisa": 2400000,
+                      "is_quote": false,
+                      "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "name": "UI design",
+                      "payment_stage": "FUNDED",
+                      "position": 1,
+                      "revision_count": 0,
+                      "share_bp": 2000,
+                      "status": "ACTIVE",
+                      "waiting_for_funding": false
+                    }
+                  ],
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "project_status": "IN_PROGRESS",
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "wallet_paisa": 5000000
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PaymentsForClient"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PaymentsForMember"
+                    }
+                  ],
+                  "title": "Response Payments Api V1 Projects  Project Id  Payments Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The project's payments",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/plan": {
       "get": {
         "description": "The project's client, an admin, or its members (D142); 404 for anyone else.",
@@ -39053,7 +43088,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StartIn"
+                "$ref": "#/components/schemas/app__schemas__role_assessments__StartIn"
               }
             }
           },
@@ -39509,7 +43544,7 @@
     },
     "/api/v1/projects/{project_id}/start": {
       "post": {
-        "description": "Once every place is accepted and a lead chosen: the project starts today (or on its planned\ndate if later), the first milestones activate and the workspace opens (D118, D119).",
+        "description": "Once every place is accepted and a lead chosen: the project starts today (or on its planned\ndate if later), the first milestones are funded from your wallet and activate, and the\nworkspace opens (D118, D119, D184). Send the total the dialog showed\n(`GET /projects/{id}/payments` → `start_quote`) and whether to fund the bonus pool.",
         "operationId": "start_api_v1_projects__project_id__start_post",
         "parameters": [
           {
@@ -39519,6 +43554,18 @@
             "schema": {
               "format": "uuid",
               "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+              "format": "uuid",
+              "title": "Idempotency-Key",
               "type": "string"
             }
           },
@@ -39543,6 +43590,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__schemas__money__StartIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -39557,6 +43614,23 @@
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
           },
           "401": {
             "content": {
@@ -39695,7 +43769,7 @@
             "description": "Too many requests. Please wait and try again."
           }
         },
-        "summary": "Start the project",
+        "summary": "Start the project (and fund its first milestones)",
         "tags": [
           "team"
         ]
@@ -42068,6 +46142,935 @@
         ]
       }
     },
+    "/api/v1/splits/{split_id}/agree": {
+      "post": {
+        "description": "Agree with the proposed shares.",
+        "operationId": "agree_api_v1_splits__split_id__agree_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "split_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Split Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Split version",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Split version",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_agree": false,
+                  "can_object": false,
+                  "can_propose": true,
+                  "deadline_at": "2026-12-02T06:00:00Z",
+                  "members": [
+                    {
+                      "agreed": true,
+                      "is_lead": true,
+                      "is_you": true,
+                      "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                      "name": "Arif Hossain",
+                      "share_bp": 6000,
+                      "suggested_bp": 5000
+                    },
+                    {
+                      "agreed": false,
+                      "is_lead": false,
+                      "is_you": false,
+                      "member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e",
+                      "name": "Nusrat Jahan",
+                      "share_bp": 4000,
+                      "suggested_bp": 5000
+                    }
+                  ],
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "proposals": 1,
+                  "proposals_left": 4,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
+                  "status": "PROPOSED",
+                  "version": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Agree to a split",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/splits/{split_id}/object": {
+      "post": {
+        "description": "Object with a reason (20–1000 characters): the payment is held until an admin decides\n(Phase 12); the work and the review go on.",
+        "operationId": "object_split_api_v1_splits__split_id__object_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "split_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Split Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Split version",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2147483647,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Split version",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObjectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_agree": false,
+                  "can_object": false,
+                  "can_propose": true,
+                  "deadline_at": "2026-12-02T06:00:00Z",
+                  "members": [
+                    {
+                      "agreed": true,
+                      "is_lead": true,
+                      "is_you": true,
+                      "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                      "name": "Arif Hossain",
+                      "share_bp": 6000,
+                      "suggested_bp": 5000
+                    },
+                    {
+                      "agreed": false,
+                      "is_lead": false,
+                      "is_you": false,
+                      "member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e",
+                      "name": "Nusrat Jahan",
+                      "share_bp": 4000,
+                      "suggested_bp": 5000
+                    }
+                  ],
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "proposals": 1,
+                  "proposals_left": 4,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
+                  "status": "PROPOSED",
+                  "version": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SplitOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Object to a split",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/submissions/{submission_id}/approve": {
+      "post": {
+        "description": "Rate the work (1–5 stars) and pay the team from the milestone's escrow, by the payment\npolicy: on time and good quality can earn a reward from the bonus pool; low quality is paid\nless and the rest comes back to you.",
+        "operationId": "approve_api_v1_submissions__submission_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Submission Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "held": false,
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "milestone_status": "PAID",
+                  "payment_stage": "PAID",
+                  "payouts": [
+                    {
+                      "adjustment_paisa": 75854,
+                      "base_paisa": 1368000,
+                      "case": "REWARD",
+                      "developer_id": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+                      "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+                      "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "name": "Arif Hossain",
+                      "paid_paisa": 1368000,
+                      "policy": {
+                        "branch": 1,
+                        "c_reward_paisa": 720000,
+                        "case": "REWARD",
+                        "on_time": true,
+                        "q": "0",
+                        "rating": 5,
+                        "reason": "REWARD",
+                        "revisions": 0,
+                        "scaled": false,
+                        "u": "75854.4670594269214085371475",
+                        "v_paisa": 840000
+                      },
+                      "reward_paisa": 75854,
+                      "share_bp": 6000
+                    }
+                  ],
+                  "project_status": "IN_PROGRESS",
+                  "refund_paisa": 0,
+                  "rewards_paisa": 75854,
+                  "rewards_scaled": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Approve and release payment (the client)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/submissions/{submission_id}/request-changes": {
+      "post": {
+        "description": "Send the work back with a reason; the team resubmits.",
+        "operationId": "request_changes_api_v1_submissions__submission_id__request_changes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "submission_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Submission Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "auto": false,
+                  "auto_approve_at": "2026-12-06T06:00:00Z",
+                  "decision": "PENDING",
+                  "description": "Dashboard screens and the low-stock alert, as agreed.",
+                  "evidence_ids": [],
+                  "id": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "round": 1,
+                  "server_time": "2026-11-29T06:00:00Z",
+                  "submitted_at": "2026-11-29T06:00:00Z",
+                  "unfinished_tasks": 0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Request changes (the client)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
     "/api/v1/tasks/{task_id}": {
       "delete": {
         "operationId": "delete_task_api_v1_tasks__task_id__delete",
@@ -44355,6 +49358,508 @@
         "summary": "Post in a thread (participants)",
         "tags": [
           "discussion"
+        ]
+      }
+    },
+    "/api/v1/wallet": {
+      "get": {
+        "description": "Your simulated balance and whether you may add money (clients). Admins have no wallet.",
+        "operationId": "get_wallet_api_v1_wallet_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "balance_paisa": 5000000,
+                  "can_deposit": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your wallet",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/wallet/deposit": {
+      "post": {
+        "description": "Simulated deposit: no real money moves. ৳100 to ৳10,00,000 at a time, 20 times a day.",
+        "operationId": "deposit_api_v1_wallet_deposit_post",
+        "parameters": [
+          {
+            "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per intent; a repeat returns the stored response, the same key with another body is 409 (§10.1).",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DepositIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "balance_paisa": 5000000,
+                  "can_deposit": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Add simulated money (clients)",
+        "tags": [
+          "money"
+        ]
+      }
+    },
+    "/api/v1/wallet/transactions": {
+      "get": {
+        "description": "Newest first; each entry with its project and milestone.",
+        "operationId": "list_transactions_api_v1_wallet_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "amount_paisa": 1368000,
+                      "at": "2026-11-29T06:00:00Z",
+                      "id": "6a3d1c2e-0b4f-4f6e-9a1d-2c3b4a5d6e7f",
+                      "is_refund": false,
+                      "kind": "RELEASE",
+                      "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "milestone_name": "UI design",
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "project_title": "Inventory dashboard"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Page_WalletLine_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your wallet entries",
+        "tags": [
+          "money"
         ]
       }
     }

@@ -34,7 +34,7 @@ def _ok(*errors: int) -> dict[int | str, dict[str, object]]:
     "/milestones/{milestone_id}/split",
     summary="A milestone's split",
     response_model=SplitOut,
-    responses=_ok(401, 403, 404, 429),
+    responses=_ok(401, 403, 404, 422, 429),
 )
 async def get_split(milestone_id: uuid.UUID, ctx: Reader) -> SplitOut:
     """The proposal with the suggestion (from finished task hours) beside it, who agreed, the

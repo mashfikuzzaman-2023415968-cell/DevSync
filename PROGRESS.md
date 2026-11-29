@@ -22,7 +22,13 @@
     route takes `as_of` (D195).
   - **Done (item 9):** `ledger.verify` (the six invariants, nightly at 03:30, one alert per
     problem), `make ledger-report`.
-  - **Next:** item 10 (monitoring money inputs, notifications and emails), then 11–13.
+  - **Done (item 10):** monitoring reads the escrows and wallet (D193, D205); money
+    notifications and emails (D192, D213, D214; admins via the `dispute.notify_admins` job);
+    activity sentences for every type; `GET /me/earnings`, `/me/earnings.csv`,
+    `/me/awaiting-approval` (D215, D216); the payments overview's flags and role-shaped
+    payouts for the screens (D217). Full backend suite: all green but the edge tests,
+    which need the nginx stack.
+  - **Next:** item 11 (the money screens), then 12–13.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite

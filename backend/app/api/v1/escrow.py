@@ -59,7 +59,7 @@ async def fund(
     "/projects/{project_id}/payments",
     summary="The project's payments",
     response_model=PaymentsForClient | PaymentsForMember,
-    responses=_ok(EX_PAYMENTS, 401, 403, 404, 429),
+    responses=_ok(EX_PAYMENTS, 401, 403, 404, 422, 429),
 )
 async def payments(project_id: uuid.UUID, ctx: Reader) -> PaymentsForClient | PaymentsForMember:
     """Every milestone's escrow and stage, the bonus pool and (for the client) the wallet and, while

@@ -43,7 +43,7 @@ from app.models.formation import MemberStatus, Team, TeamMember
 from app.models.money import Dispute, Escrow, MilestoneSubmission
 from app.models.projects import Milestone, MilestoneStatus, Project, ProjectStatus
 from app.schemas.money import DisputeIn, DisputeOut
-from app.services import monitoring
+from app.services import money_notify, monitoring
 from app.services.context import Ctx
 
 HOLDABLE = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
@@ -190,8 +190,13 @@ async def open_dispute(ctx: Ctx, body: DisputeIn) -> DisputeOut:
             actor_role="CLIENT",
             now=ctx.now,
         )
+        await money_notify.dispute_opened(
+            db, project, locked.team, locked.milestones[body.milestone_id], opened_by=ctx.uid,
+            already_told=set(), now=ctx.now,
+        )  # fmt: skip
         out = _out(dispute, ctx.uid)
         await db.commit()
+    money_notify.queue_admin_notice(out.id)
     await monitoring.mark_dirty(project_id, ctx.now)
     return out
 

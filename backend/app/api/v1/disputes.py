@@ -44,7 +44,7 @@ async def open_dispute(body: DisputeIn, ctx: Opener) -> DisputeOut:
     "/disputes/{dispute_id}",
     summary="A dispute",
     response_model=DisputeOut,
-    responses=_ok(401, 403, 404, 429),
+    responses=_ok(401, 403, 404, 422, 429),
 )
 async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> DisputeOut:
     """For its parties and admins."""

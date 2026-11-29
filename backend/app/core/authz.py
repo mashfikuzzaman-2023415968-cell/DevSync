@@ -479,6 +479,12 @@ def _wallet_deposit(p: Principal, _r: Any) -> None:
     _require_role(p, "CLIENT")
 
 
+@policy("earnings.read")
+def _earnings_read(p: Principal, _r: Any) -> None:
+    """Your own earnings: developers (D191)."""
+    _require_role(p, "DEVELOPER")
+
+
 @policy("escrow.fund")
 def _escrow_fund(p: Principal, _r: Any) -> None:
     """Funding a milestone: the project's client (decided per project, D184)."""

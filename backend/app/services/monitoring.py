@@ -80,6 +80,7 @@ from app.schemas.monitoring import (
     TaskCounts,
 )
 from app.schemas.tasks import PersonRef
+from app.services import escrow as escrow_svc
 from app.services import team as team_svc
 from app.services import workspace as wsp
 from app.services.context import Ctx
@@ -230,13 +231,32 @@ async def load_input(db: AsyncSession, project: Project, team: Team, now: dateti
                 inactive_days=await team_svc.member_inactive_days(db, member, now) or 0,
             )
         )
+    # Money from the ledger and escrows, in escrow amounts (D193, D205).
+    money = await escrow_svc.project_money(db, project)
     data = engine.ProjectIn(
         day=today,
         baseline_duration=cpm.duration,
         milestones=milestone_in,
         tasks=task_in,
         members=tuple(member_in),
-        money=engine.MoneyIn(budget_paisa=project.budget_paisa),
+        money=engine.MoneyIn(
+            budget_paisa=project.budget_paisa,
+            released_paisa=money.released_paisa,
+            committed_paisa=money.committed_paisa,
+            wallet_paisa=money.client_wallet_paisa,
+            next_milestone_paisa=money.next_unfunded_gross,
+        ),
+        submitted=tuple(
+            engine.SubmittedIn(
+                milestone_id=str(mm.milestone.id),
+                name=mm.milestone.name,
+                hours_to_auto_approval=(mm.pending_submission.auto_approve_at - now).total_seconds()
+                / 3600,
+            )
+            for mm in money.milestones
+            if mm.pending_submission is not None
+            and mm.pending_submission.auto_approve_at is not None
+        ),
         thresholds=engine.Thresholds(
             inactive_days=settings.alerts.inactive_days,
             repair_days=settings.alerts.repair_days,
@@ -563,6 +583,7 @@ async def _build_dashboard(
         # Read the rows while the session is open (they can't be read once it closes).
         top_risks = [_risk_out(r) for r in open_rows[:3]]
         as_engine = _as_engine(open_rows)
+        money = await escrow_svc.project_money(db, project) if client else None
         counts = dict(
             (
                 await db.execute(
@@ -610,17 +631,20 @@ async def _build_dashboard(
         ),
         "evaluated_at": evaluated_at,
     }
-    if not client:
+    if not client or money is None:
         return DashboardForMember(**base)
-    # Phase 10 brings escrow: released and committed are honestly zero until then (D151).
-    return DashboardForClient(
-        **base,
-        budget=Budget(
-            budget_paisa=project.budget_paisa,
-            released_paisa=0,
-            committed_paisa=0,
-            remaining_paisa=project.budget_paisa,
-        ),
+    return DashboardForClient(**base, budget=budget_of(money))
+
+
+def budget_of(money: escrow_svc.ProjectMoney) -> Budget:
+    """The donut (D193, D199, D205): released to members and committed in escrow, both in escrow
+    amounts; what is left of the budget for them."""
+    budget = money.project.budget_paisa
+    return Budget(
+        budget_paisa=budget,
+        released_paisa=money.released_paisa,
+        committed_paisa=money.committed_paisa,
+        remaining_paisa=max(budget - money.released_paisa - money.committed_paisa, 0),
     )
 
 
@@ -667,6 +691,20 @@ SUMMARY = {
     "blocker.answered": "{actor} helped with a blocker",
     "member.left": "{subject} left the team",
     "member.replaced": "{subject} joined as a replacement",
+    "github.pr_merged": "{actor} merged a pull request",
+    "github.review_given": "{actor} reviewed a pull request",
+    # Phase 10 (D192, D199): no amounts, shares, ratings or reasons.
+    "milestone.submitted": "{actor} submitted a milestone for review",
+    "milestone.changes_requested": "{actor} asked for changes to a milestone",
+    "milestone.approved": "{actor} approved a milestone",
+    "milestone.auto_approved": "A milestone was approved automatically",
+    "split.proposed": "{actor} proposed a split",
+    "split.agreed": "{actor} agreed to a split",
+    "split.objected": "{actor} objected to a split",
+}
+# Events DevSync itself caused (no actor, D149).
+SUMMARY_SYSTEM = {
+    "split.agreed": "A split was agreed when its objection window closed",
 }
 
 
@@ -710,7 +748,9 @@ async def activity(
     items = []
     for ev in rows:
         actor, subject = person(ev.actor_id), person(ev.subject_id)
-        template = SUMMARY.get(ev.type, "Project activity")
+        template = (SUMMARY_SYSTEM.get(ev.type) if ev.actor_id is None else None) or SUMMARY.get(
+            ev.type, "Project activity"
+        )
         items.append(
             ActivityItem(
                 id=ev.id,

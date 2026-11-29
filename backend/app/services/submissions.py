@@ -29,6 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import weeks
+from app.algorithms.risks import AUTO_APPROVAL_WINDOW_HOURS
 from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import authorize
@@ -58,16 +59,49 @@ from app.schemas.money import (
     ApproveIn,
     ChangesIn,
     PayoutForClient,
+    PayoutForMember,
     PolicyOut,
     SubmissionOut,
     SubmitIn,
 )
-from app.services import activity, escrow, monitoring, payouts, platform_settings
+from app.services import activity, escrow, money_notify, monitoring, payouts, platform_settings
 from app.services import workspace as wsp
 from app.services.context import Ctx
 
 SUBMITTABLE = frozenset({MilestoneStatus.ACTIVE, MilestoneStatus.CHANGES_REQUESTED})
 SUBMIT_ESCROW = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
+HOLDABLE = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
+
+
+def may_submit(
+    project: Project, milestone: Milestone, escrow_status: EscrowStatus, pending: bool
+) -> bool:
+    """The lead's Submit button (D199): the same conditions `submit` checks, in order."""
+    return (
+        project.status == ProjectStatus.IN_PROGRESS
+        and milestone.status in SUBMITTABLE
+        and escrow_status in SUBMIT_ESCROW
+        and not pending
+    )
+
+
+def may_review(project: Project, milestone: Milestone, pending: bool) -> bool:
+    """The client's Approve / Request changes (D199): `_check_pending`'s conditions."""
+    return (
+        project.status == ProjectStatus.IN_PROGRESS
+        and milestone.status == MilestoneStatus.SUBMITTED
+        and pending
+    )
+
+
+def may_dispute(project: Project, milestone: Milestone, escrow_status: EscrowStatus) -> bool:
+    """The client's Open dispute (D189, D199): `disputes.open_hold`'s MILESTONE_QUALITY
+    conditions."""
+    return (
+        project.status == ProjectStatus.IN_PROGRESS
+        and milestone.status == MilestoneStatus.SUBMITTED
+        and escrow_status in HOLDABLE
+    )
 
 
 def _system() -> Any:
@@ -238,6 +272,7 @@ async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> Submissio
             actor_id=ctx.uid, actor_role="DEVELOPER",
             after={"round": sub.round, "evidence": len(body.evidence_ids)},
         )  # fmt: skip
+        await money_notify.submitted(db, project, milestone, sub)
         out = _out(sub, await _unfinished(db, milestone_id), ctx.now)
         await db.commit()
     await monitoring.mark_dirty(project_id, ctx.now)
@@ -308,6 +343,7 @@ async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -
             after={"round": sub.round, "reason": body.reason,
                    "revisions": milestone.revision_count},
         )  # fmt: skip
+        await money_notify.changes_requested(db, locked.project, locked.team, milestone, ctx.now)
         out = _out(sub, await _unfinished(db, milestone.id), ctx.now)
         project_id = locked.project.id
         await db.commit()
@@ -360,8 +396,9 @@ async def decide_approval(
     )
     # Held (a disputed split): the milestone stays APPROVED / AUTO_APPROVED with its escrow
     # frozen until Phase 12's decision; nothing was released (D187, D189).
+    waiting: list[Milestone] = []
     if locked.project.status == ProjectStatus.IN_PROGRESS:
-        await escrow.activate_ready(db, locked.project, weeks.dhaka_date(now))
+        _activated, waiting = await escrow.activate_ready(db, locked.project, weeks.dhaka_date(now))
     activity.record_system(
         db, project_id=locked.project.id,
         type="milestone.auto_approved" if auto else "milestone.approved",
@@ -375,6 +412,15 @@ async def decide_approval(
         after={"round": sub.round, "rating": rating, "released": result.released,
                "actual_finish": milestone.actual_finish.isoformat()},
     )  # fmt: skip
+    await money_notify.approved(
+        db, locked.project, locked.team, milestone, auto=auto, released=result.released, now=now
+    )
+    if result.released:
+        await money_notify.payments(
+            db, locked.project, milestone, result.payouts, refund_paisa=result.refund_paisa,
+            rewards_paisa=result.rewards_paisa, now=now,
+        )  # fmt: skip
+    await money_notify.waiting_for_funding(db, locked.project, waiting)
     return Decision(result, milestone, esc)
 
 
@@ -382,6 +428,7 @@ async def payouts_for_client(db: AsyncSession, rows: list[Payout]) -> list[Payou
     names = await _names(db, [p.developer_id for p in rows])
     return [
         PayoutForClient(
+            milestone_id=p.milestone_id,
             member_id=p.member_id,
             developer_id=p.developer_id,
             name=names.get(p.developer_id, "Developer"),
@@ -395,6 +442,33 @@ async def payouts_for_client(db: AsyncSession, rows: list[Payout]) -> list[Payou
         )
         for p in sorted(rows, key=lambda r: str(r.member_id))
     ]
+
+
+async def payouts_for_member(
+    db: AsyncSession, rows: list[Payout], uid: uuid.UUID
+) -> list[PayoutForMember]:
+    """A member's view (D181): their own payouts in full; a teammate's share, base and case
+    only, never their reward, V or c (sealed bid prices, D130)."""
+    names = await _names(db, [p.developer_id for p in rows])
+    out = []
+    for p in sorted(rows, key=lambda r: str(r.member_id)):
+        mine = p.developer_id == uid
+        out.append(
+            PayoutForMember(
+                milestone_id=p.milestone_id,
+                member_id=p.member_id,
+                name=names.get(p.developer_id, "Developer"),
+                is_you=mine,
+                share_bp=p.share_bp,
+                base_paisa=p.base_paisa,
+                case=p.payout_case.value,
+                paid_paisa=p.paid_paisa if mine else None,
+                reward_paisa=max(p.adjustment_paisa, 0) if mine else None,
+                adjustment_paisa=p.adjustment_paisa if mine else None,
+                policy=policy_out(p) if mine else None,
+            )
+        )
+    return out
 
 
 def policy_out(p: Payout) -> PolicyOut:
@@ -541,3 +615,34 @@ async def auto_approve_due(now: datetime) -> int:
         await monitoring.mark_dirty(project_id, now)
         done += 1
     return done
+
+
+async def warn_auto_approval_soon(now: datetime) -> int:
+    """`lifecycle.expire` (D186, D213): tell the client once per round when a submission
+    approves itself within 2 days. `warned_at` is stamped in the same transaction; rows another
+    worker holds are skipped (it is warning them)."""
+    horizon = now + timedelta(hours=AUTO_APPROVAL_WINDOW_HOURS)
+    told = 0
+    async with _system() as db:
+        rows = list(
+            await db.scalars(
+                select(MilestoneSubmission)
+                .where(
+                    MilestoneSubmission.decision == SubmissionDecision.PENDING,
+                    MilestoneSubmission.warned_at.is_(None),
+                    MilestoneSubmission.auto_approve_at > now,
+                    MilestoneSubmission.auto_approve_at <= horizon,
+                )
+                .order_by(MilestoneSubmission.auto_approve_at, MilestoneSubmission.id)
+                .with_for_update(skip_locked=True)
+            )
+        )
+        for sub in rows:
+            project = await db.get(Project, sub.project_id)
+            milestone = await db.get(Milestone, sub.milestone_id)
+            if project is None or milestone is None or project.status != ProjectStatus.IN_PROGRESS:
+                continue
+            await money_notify.auto_approval_soon(db, project, milestone, sub, now)
+            told += 1
+        await db.commit()
+    return told

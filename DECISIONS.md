@@ -2773,3 +2773,73 @@ the hold one opening path, used two ways.
   committed together.
 - *Rejected:* letting any member open MILESTONE_QUALITY (§2.2 allows members to open disputes, but
   D189 names only these two paths for Phase 10; the rest is Phase 12's workflow).
+
+**D213 · "Sent once" is stored, not inferred (2026-11-29).** D192 sends the 2-day auto-approval
+warning once, and waiting-for-funding once.
+- **The warning:** `milestone_submissions.warned_at` (a column added to `0017_money`, which is
+  not merged yet) is stamped in the same SYSTEM transaction as the notification and its email.
+  `lifecycle.expire` warns rounds that auto-approve within 48 h (§9.11's window, the same constant
+  as the risk) and skips rows another worker holds (`SKIP LOCKED`). Once per round: a resubmission
+  is a new round and is warned again.
+- **Waiting for funding** (in-app only, D192) is sent after an approval leaves a successor ready
+  but unfunded, through `notify_once` with the milestone's link and no time limit.
+- *Rejected:* `notify_once` for the warning. It finds the earlier in-app row, so a client who
+  switched the in-app notice off but kept the email would be emailed on every run of the job.
+
+**D214 · Who hears about a dispute (2026-11-29).** D192 says "dispute opened (parties in-app and
+email; admins in-app)" and "split objection (lead; in-app)".
+- **A split objection:** the lead and the client get `SPLIT_OBJECTION` (in-app). The other
+  parties (the remaining members) get `DISPUTE_OPENED`, in-app and by email. The objector gets
+  nothing. Nobody is told twice.
+- **A quality dispute** (the client's): every active member gets `DISPUTE_OPENED`, in-app and by
+  email; the client, who opened it, gets nothing.
+- **Admins** get `DISPUTE_OPENED` in-app for both, linking to `/admin/disputes/{id}` (Phase 12's
+  page). A job does this (`dispute.notify_admins`, queued after the commit; 2 minutes, one
+  retry, idempotent per admin and dispute), so a request never waits on the number of admins.
+  The first full run timed out an objection with hundreds of test admins. If queueing fails,
+  only the admins' notice is lost and the dispute stands.
+- The client is added to the split objection's recipients (the plan's table already names "lead
+  and client"): an objection freezes the client's escrow, so they need to know.
+
+**D215 · The client's "Awaiting your approval" has its own read (2026-11-29).** D193 puts it on
+the client's dashboard (screen 9), which spans projects, so the project dashboard can't carry it.
+- `GET /me/awaiting-approval` (clients, `milestone.review`): the client's PENDING submissions on
+  IN_PROGRESS projects, soonest `auto_approve_at` first (at most 50), with `server_time` for the
+  countdowns (D199).
+- The wallet card reads `GET /wallet`; the developer's "Earnings this month" reads
+  `GET /me/earnings` `month_paisa`.
+- *Rejected:* adding the list to `GET /projects/mine` (it would make every project list query
+  the submissions).
+
+**D216 · The earnings figures (2026-11-29).** D191 leaves the exact sums open.
+- **available** = the developer's wallet balance.
+- **pending** (`pending_is_estimate` always true) = Σ over FUNDED escrows of unpaid milestones on
+  the developer's active IN_PROGRESS teams of ⌊A × share / 10000⌋. The share comes from the
+  AGREED or OVERRIDDEN split, otherwise from the §9.13 suggestion. Rewards and reductions are left
+  out because they aren't known until the review. FROZEN escrows are left out: a dispute decides
+  them.
+- **month** = Σ (payment + reward) of the developer's payouts dated in this Asia/Dhaka month.
+- **history** = the developer's payouts, newest first (time, then id; D140), filtered by project
+  and by Asia/Dhaka dates (inclusive). "from" after "to" is a 422.
+- **The CSV** has the same filters and no cursor, at most 5,000 payouts. Columns are Date (Asia/
+  Dhaka), Project, Milestone, Type (Payment or Reward) and Amount (BDT, "12500.00"). Every text
+  cell is made formula-safe (`app/core/csv_safe.py`).
+- Payouts are read through the developer's own web session (RLS `developer_id`), so a former
+  member keeps their history. The names and the estimate are read as SYSTEM.
+
+**D217 · The money screens read the payments overview (2026-11-29).** D193 says the Milestones
+tab reads its escrow state, submission and countdown "from the plan response". Every fact comes
+from `escrow.project_money` either way (D199), so the screens read them from
+`GET /projects/{id}/payments` instead of a second copy in the plan.
+- **Each milestone gains** `submission` (the pending round: id, round, submitted, auto-approves
+  at), `frozen_reason`, `revision_count` and the caller's `can_submit`, `can_review` and
+  `can_open_dispute`. These sit beside `can_fund` and are computed by `submissions.may_submit`,
+  `may_review` and `may_dispute`, which are the write paths' own conditions. A test checks each
+  flag against its write.
+- **Payouts are role-shaped:** the client and admins get `PayoutForClient` (everything, with the
+  policy); a member gets `PayoutForMember` (their own in full; a teammate's share, base and case
+  only). Every payout carries its `milestone_id`.
+- The plan keeps the dates and progress. The Milestones tab joins the two responses by milestone
+  id.
+- *Rejected:* `ForecastNode.money` (it would duplicate the payments overview, and the plan is
+  cached for the forecast, not for flags).

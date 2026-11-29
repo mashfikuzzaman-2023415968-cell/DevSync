@@ -139,6 +139,7 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
     team_counts = await team_svc.expire_due(now)
     team_counts["slots_closed"] = await repair_svc.close_reopened(now)
     team_counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
+    team_counts["auto_approval_warned"] = await submissions_svc.warn_auto_approval_soon(now)
     team_counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     async with open_session(DbContext.system(), job=True) as db:
         sessions = await db.execute(

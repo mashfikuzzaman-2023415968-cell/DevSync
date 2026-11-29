@@ -12,28 +12,40 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy import select
+
 from app.core.money_types import EscrowStatus
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.models.projects import ProjectStatus
+from app.models.money import Payout
+from app.models.projects import Project, ProjectStatus
 from app.schemas.money import (
     BonusPoolOut,
     MilestoneMoneyOut,
     PaymentsForClient,
     PaymentsForMember,
+    PendingSubmissionOut,
     QuoteLine,
     StartQuote,
 )
-from app.services import escrow
+from app.services import escrow, submissions
 from app.services import workspace as wsp
 from app.services.context import Ctx
 from app.services.workspace import WorkspaceRole
 
 
-def _milestone_out(mm: escrow.MilestoneMoney, *, client_live: bool) -> MilestoneMoneyOut:
+def _milestone_out(
+    mm: escrow.MilestoneMoney, project: Project, role: WorkspaceRole
+) -> MilestoneMoneyOut:
+    """One milestone's money and the caller's flags (D199: the write paths' own conditions)."""
     esc = mm.escrow
-    funded = esc is not None and esc.status is not EscrowStatus.UNFUNDED
-    can_fund = client_live and not funded and mm.milestone.status in escrow.FUNDABLE
+    m = mm.milestone
+    status = esc.status if esc else EscrowStatus.UNFUNDED
+    funded = status is not EscrowStatus.UNFUNDED
+    client = role is WorkspaceRole.CLIENT
+    client_live = client and project.status == ProjectStatus.IN_PROGRESS
+    can_fund = client_live and not funded and m.status in escrow.FUNDABLE
+    pending = mm.pending_submission
     return MilestoneMoneyOut(
         milestone_id=mm.milestone.id,
         name=mm.milestone.name,
@@ -49,7 +61,21 @@ def _milestone_out(mm: escrow.MilestoneMoney, *, client_live: bool) -> Milestone
         is_quote=not funded,
         funded_at=esc.funded_at if esc else None,
         released_at=esc.released_at if esc else None,
+        frozen_reason=esc.frozen_reason if esc else None,
+        revision_count=m.revision_count,
+        submission=PendingSubmissionOut(
+            id=pending.id,
+            round=pending.round,
+            submitted_at=pending.submitted_at,
+            auto_approve_at=pending.auto_approve_at,
+        )
+        if pending is not None
+        else None,
         can_fund=can_fund,
+        can_submit=role is WorkspaceRole.LEAD
+        and submissions.may_submit(project, m, status, pending is not None),
+        can_review=client and submissions.may_review(project, m, pending is not None),
+        can_open_dispute=client and submissions.may_dispute(project, m, status),
     )
 
 
@@ -82,15 +108,21 @@ async def overview(ctx: Ctx, project_id: uuid.UUID) -> PaymentsForClient | Payme
                 fee_bp=q.fee_bp,
             )
         # Built while the session is open: the rows expire when it closes.
-        client_live = (
-            ws.role is WorkspaceRole.CLIENT and project.status == ProjectStatus.IN_PROGRESS
-        )
+        rows = list(await db.scalars(select(Payout).where(Payout.project_id == project.id)))
+        order = {mm.milestone.id: i for i, mm in enumerate(money.milestones)}
+        rows.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
+        if ws.role in (WorkspaceRole.CLIENT, WorkspaceRole.ADMIN):
+            client_payouts = await submissions.payouts_for_client(db, rows)
+            client_payouts.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
+        else:
+            member_payouts = await submissions.payouts_for_member(db, rows, ctx.uid)
+            member_payouts.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
         common = {
             "project_id": project.id,
             "project_status": project.status.value,
             "budget_paisa": project.budget_paisa,
             "fee_bp": money.fee_bp,
-            "milestones": [_milestone_out(mm, client_live=client_live) for mm in money.milestones],
+            "milestones": [_milestone_out(mm, project, ws.role) for mm in money.milestones],
             "bonus_pool": BonusPoolOut(
                 funded_paisa=money.bonus_funded,
                 rewards_paisa=money.bonus_rewards,
@@ -104,5 +136,6 @@ async def overview(ctx: Ctx, project_id: uuid.UUID) -> PaymentsForClient | Payme
             **common,
             wallet_paisa=money.client_wallet_paisa if ws.role is WorkspaceRole.CLIENT else None,
             start_quote=quote,
+            payouts=client_payouts,
         )
-    return PaymentsForMember(**common)
+    return PaymentsForMember(**common, payouts=member_payouts)

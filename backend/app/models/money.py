@@ -277,6 +277,8 @@ class MilestoneSubmission(UUIDPrimaryKey, Timestamps, Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # The client was told "approves itself in 2 days" (once per round, D213).
+    warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         UniqueConstraint("milestone_id", "round", name="uq_milestone_submissions_round"),

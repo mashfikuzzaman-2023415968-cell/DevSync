@@ -232,6 +232,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/splits/{split_id}/object"): ({DEV}, "auth", True),
     ("POST", "/api/v1/disputes"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/disputes/{dispute_id}"): (ACTIVE, "auth", True),
+    # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
+    ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/me/awaiting-approval"): ({CLIENT}, "auth", False),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),

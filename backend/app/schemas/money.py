@@ -144,6 +144,15 @@ class StartQuote(BaseModel):
     fee_bp: int = Field(ge=0, le=10_000)
 
 
+class PendingSubmissionOut(BaseModel):
+    """The round waiting for the client's review, with its automatic approval time."""
+
+    id: uuid.UUID
+    round: int
+    submitted_at: datetime
+    auto_approve_at: datetime | None
+
+
 class MilestoneMoneyOut(BaseModel):
     """One milestone's money (visible to every participant, D181). While unfunded the amounts are
     what funding would charge now (`is_quote`); once funded, what it was funded with (D206)."""
@@ -162,7 +171,13 @@ class MilestoneMoneyOut(BaseModel):
     is_quote: bool
     funded_at: datetime | None
     released_at: datetime | None
+    frozen_reason: str | None = None
+    revision_count: int = Field(default=0, ge=0)
+    submission: PendingSubmissionOut | None = None
     can_fund: bool
+    can_submit: bool = False
+    can_review: bool = False
+    can_open_dispute: bool = False
 
 
 class BonusPoolOut(BaseModel):
@@ -183,6 +198,10 @@ class PaymentsForMember(BaseModel):
     fee_bp: int = Field(ge=0, le=10_000)
     milestones: list[MilestoneMoneyOut]
     bonus_pool: BonusPoolOut
+    payouts: list[PayoutForMember] = Field(
+        default_factory=list,
+        description="Paid milestones' payouts: yours in full, a teammate's share, base and case",
+    )
     server_time: datetime
 
 
@@ -192,6 +211,7 @@ class PaymentsForClient(PaymentsForMember):
 
     wallet_paisa: Paisa | None
     start_quote: StartQuote | None
+    payouts: list[PayoutForClient] = Field(default_factory=list)  # type: ignore[assignment]
 
 
 EX_ESCROW = {
@@ -221,7 +241,13 @@ EX_MILESTONE_MONEY = {
     "is_quote": False,
     "funded_at": "2026-11-29T06:00:00Z",
     "released_at": None,
+    "frozen_reason": None,
+    "revision_count": 0,
+    "submission": None,
     "can_fund": False,
+    "can_submit": True,
+    "can_review": False,
+    "can_open_dispute": False,
 }
 EX_PAYMENTS = {
     "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
@@ -313,6 +339,7 @@ class PolicyOut(BaseModel):
 class PayoutForClient(BaseModel):
     """A member's payout as the client and admins see it (everything, D181)."""
 
+    milestone_id: uuid.UUID
     member_id: uuid.UUID
     developer_id: uuid.UUID
     name: str
@@ -329,6 +356,7 @@ class PayoutForMember(BaseModel):
     """A payout as a member sees it (D181): their own in full; a teammate's share, base and case
     only — never a teammate's reward, V or claimed cost (sealed bid prices, D130)."""
 
+    milestone_id: uuid.UUID
     member_id: uuid.UUID
     name: str
     is_you: bool
@@ -389,6 +417,7 @@ EX_APPROVAL = {
     "held": False,
     "payouts": [
         {
+            "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
             "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
             "developer_id": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
             "name": "Arif Hossain",
@@ -536,3 +565,84 @@ EX_DISPUTE = {
     "opened_by_you": True,
     "created_at": "2026-11-29T06:00:00Z",
 }
+
+
+# --------------------------------------------------------------------------- earnings (D191)
+
+
+class EarningLine(BaseModel):
+    """One of your payments for a milestone: what was paid and any reward (your own only)."""
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    project_title: str
+    milestone_id: uuid.UUID
+    milestone_name: str
+    case: PayoutCaseName
+    paid_paisa: Paisa = Field(ge=0)
+    reward_paisa: Paisa = Field(ge=0)
+    total_paisa: Paisa = Field(ge=0)
+    at: datetime
+
+
+class Earnings(BaseModel):
+    """Your earnings (D191): what is in your wallet, an estimate of what funded milestones will
+    pay you (by the agreed split or the suggestion, before any reward or reduction), this
+    Asia/Dhaka month's total, and your payments, newest first."""
+
+    available_paisa: Paisa = Field(ge=0)
+    pending_paisa: Paisa = Field(ge=0)
+    pending_is_estimate: bool = True
+    month_paisa: Paisa = Field(ge=0)
+    history: list[EarningLine]
+    next_cursor: str | None = None
+
+
+class AwaitingItem(BaseModel):
+    """A submitted milestone waiting for your review, with its automatic approval time."""
+
+    project_id: uuid.UUID
+    project_title: str
+    milestone_id: uuid.UUID
+    milestone_name: str
+    round: int
+    auto_approve_at: datetime
+
+
+class AwaitingApproval(BaseModel):
+    """Your milestones in review, soonest automatic approval first (D193 "Awaiting your
+    approval"); `server_time` drives the countdowns (D199)."""
+
+    items: list[AwaitingItem]
+    server_time: datetime
+
+
+EX_EARNING_LINE = {
+    "id": "5c4b3a29-1807-4f6e-9d5c-4b3a29180f6e",
+    "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+    "project_title": "Inventory tracker for a pharmacy",
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "milestone_name": "Requirements",
+    "case": "REWARD",
+    "paid_paisa": 1_140_000,
+    "reward_paisa": 75_854,
+    "total_paisa": 1_215_854,
+    "at": "2026-11-29T06:00:00Z",
+}
+EX_EARNINGS = {
+    "available_paisa": 1_215_854,
+    "pending_paisa": 912_000,
+    "pending_is_estimate": True,
+    "month_paisa": 1_215_854,
+    "history": [EX_EARNING_LINE],
+    "next_cursor": None,
+}
+EX_AWAITING = {
+    "items": [
+        {"project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+         "project_title": "Inventory tracker for a pharmacy",
+         "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", "milestone_name": "UI design",
+         "round": 1, "auto_approve_at": "2026-12-06T06:00:00Z"},
+    ],
+    "server_time": "2026-11-29T06:00:00Z",
+}  # fmt: skip
