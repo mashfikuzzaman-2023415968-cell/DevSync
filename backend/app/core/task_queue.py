@@ -35,6 +35,8 @@ TASKS: dict[str, TaskSpec] = {
     "monitoring.evaluate": TaskSpec(
         "app.jobs.workspace_jobs.monitoring_evaluate", "default", 60, 1
     ),
+    # D190: the nightly reconciliation, 10 minutes, one retry.
+    "ledger.verify": TaskSpec("app.jobs.money_jobs.ledger_verify_job", "low", 600, 1),
 }
 
 

@@ -774,7 +774,9 @@ async def test_former_members_keep_reading_their_own_payouts() -> None:
 
 
 async def test_a_funded_escrow_keeps_its_amounts_and_frozen_never_releases() -> None:
-    w = await money_world()
+    # Funded for real (rows 0-1), so the escrow row matches the ledger: the shared test database
+    # must always pass `ledger.verify` (the gate runs it after the E2E).
+    w = await funded_world()
     async with system() as db:
         esc = Escrow(project_id=w["pid"], milestone_id=w["m2"])
         db.add(esc)

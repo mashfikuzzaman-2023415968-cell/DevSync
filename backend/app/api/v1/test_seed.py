@@ -157,6 +157,15 @@ class AsOfRequest(StrictRequest):
     as_of: datetime | None = None
 
 
+@router.post("/ledger/verify")
+async def ledger_verify_now() -> dict[str, object]:
+    """Run `ledger.verify` now and return its result (D195; the gate reads it after the E2E)."""
+    from app.services import ledger_verify  # noqa: PLC0415
+
+    result = await ledger_verify.verify(get_clock().now())
+    return {"ok": result.ok, "counts": result.counts, "mismatches": result.mismatches}
+
+
 @router.post("/lifecycle/expire")
 async def lifecycle_expire(body: AsOfRequest | None = None) -> dict[str, int]:
     """Send unsent and expire overdue invitations, close reopened places, auto-approve due

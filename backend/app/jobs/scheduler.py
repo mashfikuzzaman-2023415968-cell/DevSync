@@ -19,6 +19,7 @@ from app.jobs import (
     bid_notice_jobs,
     bidding_jobs,
     email_jobs,
+    money_jobs,
     profile_jobs,
     tasks,
     workspace_jobs,
@@ -37,6 +38,7 @@ BID_DIGEST_HOUR = 8  # Asia/Dhaka, the morning after
 CHECKIN_REMINDER_HOUR = 10  # Mondays, Asia/Dhaka (§11)
 MONITORING_SWEEP_MINUTES = 15  # §11
 MONITORING_FLUSH_SECONDS = 30  # D165: changed projects, debounced 30 s
+LEDGER_VERIFY_HOUR, LEDGER_VERIFY_MINUTE = 3, 30  # daily, Asia/Dhaka (D190)
 
 
 def enqueue_checkin_reminders() -> None:
@@ -94,6 +96,13 @@ def enqueue_monitoring_sweep() -> None:
 def enqueue_monitoring_flush() -> None:
     """Evaluate projects changed at least 30 s ago (D165)."""
     get_queue("default").enqueue(workspace_jobs.monitoring_flush, job_timeout=30, result_ttl=600)
+
+
+def enqueue_ledger_verify() -> None:
+    """The six ledger invariants, nightly (D190: 10 min, 1 retry)."""
+    get_queue("low").enqueue(
+        money_jobs.ledger_verify_job, job_timeout=600, result_ttl=86400, retry=Retry(max=1)
+    )
 
 
 def build_scheduler() -> BlockingScheduler:
@@ -166,6 +175,15 @@ def build_scheduler() -> BlockingScheduler:
         hour=CHECKIN_REMINDER_HOUR,
         minute=0,
         id="checkin.reminders",
+        coalesce=True,
+        max_instances=1,
+    )
+    scheduler.add_job(
+        enqueue_ledger_verify,
+        "cron",
+        hour=LEDGER_VERIFY_HOUR,
+        minute=LEDGER_VERIFY_MINUTE,
+        id="ledger.verify",
         coalesce=True,
         max_instances=1,
     )

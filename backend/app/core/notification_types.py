@@ -26,6 +26,7 @@ class Category(StrEnum):
     CHECKIN_REMINDER = "checkin_reminder"
     CRITICAL_RISK = "critical_risk"
     VERIFICATION = "verification"
+    PLATFORM_ALERTS = "platform_alerts"
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,8 @@ CATEGORIES: dict[Category, CategoryInfo] = {
         "A critical risk opened on your project", True, True, True
     ),
     Category.VERIFICATION: CategoryInfo("Assessment and verification results", True, False, False),
+    # §12 "Integrity flag / platform alert": admins, in-app (D190).
+    Category.PLATFORM_ALERTS: CategoryInfo("Platform alerts (admins)", True, False, False),
 }
 
 
@@ -97,6 +100,8 @@ class NotificationType(StrEnum):
     BLOCKER_REPORTED = "BLOCKER_REPORTED"
     CHECKIN_REMINDER = "CHECKIN_REMINDER"
     RISK_CRITICAL = "RISK_CRITICAL"
+    # Phase 10: money
+    PLATFORM_ALERT = "PLATFORM_ALERT"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -132,6 +137,7 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.BLOCKER_REPORTED: Category.BLOCKERS,
     NotificationType.CHECKIN_REMINDER: Category.CHECKIN_REMINDER,
     NotificationType.RISK_CRITICAL: Category.CRITICAL_RISK,
+    NotificationType.PLATFORM_ALERT: Category.PLATFORM_ALERTS,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row

@@ -98,6 +98,9 @@ visual-update: ## Re-create visual baselines in the pinned image (review the dif
 reputation-recalculate: ## Recompute every reputation from its history (job reputation.recalculate_all, §11)
 	$(COMPOSE) run --rm worker python scripts/reputation_recalculate.py
 
+ledger-report: ## Trace the money through the ledger: make ledger-report [PROJECT=<id>] (§17 Phase 10, D190)
+	$(COMPOSE) run --rm worker python scripts/ledger_report.py $(if $(PROJECT),--project $(PROJECT),)
+
 create-admin: ## Create an administrator (prints TOTP setup and recovery codes once)
 	$(COMPOSE) run --rm worker python scripts/create_admin.py
 
@@ -173,5 +176,5 @@ fuzz: test-stack-up ## Contract fuzzing (schemathesis) + property tests on the t
 zap: test-stack-up ## DAST: ZAP's passive scan of the test stack, signed in (D157); reports in runs/zap/
 	python3 backend/scripts/zap_scan.py
 
-chaos load experiments backup restore-drill docs deps-update ledger-report: ## Arrive in later phases
+chaos load experiments backup restore-drill docs deps-update: ## Arrive in later phases
 	@echo "make $@: available from the phase that builds it (see DEVSYNC_BUILD_SPEC.md §16.6 / §17)"
