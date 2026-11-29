@@ -2,7 +2,18 @@
 
 ## Current state
 - **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
-- **Current phase:** 10 (not started; Sara, from `main` after the Phase 9 merge).
+- **Current phase:** 10 (deliverables, escrow, payments) is **in progress** on `phase-10`
+  (Sara with Claude Code; plan `docs/plans/phase-10.md`, approved 2026-11-29; decisions D180–D210).
+  - **Done (D198 items 1–3):** migration `0017_money` (ledger, `post_transaction()` definer,
+    triggers, RLS, grants), the money vocabulary and one money format (`5b1d386`); the payment
+    policy and splits, pure, with every §9.12.1 number (`d727e35`); the ledger service and the
+    wallet with deposits (`85c99ef`).
+  - **Next:** item 4, funding and the start (every caller of `POST /projects/{id}/start` changes
+    with it), then items 5–13 in D198's order.
+  - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
+    with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
+    with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
+    `docs/design/erd.svg`; regenerate it with `--user $(id -u):$(id -g)`.
 - **Phase 9:** done (gate PASS 2026-11-29 08:08 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-9`.
 - **Last gate result:** Phase 9 PASS, 2026-11-29 08:08 Asia/Dhaka (`runs/gate-p9c-pass.log`): backend 2,423 (94.8%), security 712, contract 866, frontend 649 (80.1%), E2E 103 + edge 25, a11y 45, visual 197 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, ZAP 0 high/medium/low, phase checks (workspace RLS, API and engine; Inventory dashboard) and regression guard clean. Fixes needed: D178 (Makefile, SSE stream slots, touch targets, E2E synchronisation, baselines) and D179 (booleans in request bodies).
 - **Open for Phase 10 (D178 item 5):** the nine Phase 9 workspace tabs have no pixel baselines (`randomContent`); give their dates stand-ins and add baselines.
