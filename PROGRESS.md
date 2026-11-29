@@ -16,12 +16,18 @@
   - **Done (item 5, `8d2090f`):** submission, request changes, approval with the release
     through the payment policy (rewards, penalty refunds, REVIEW_WINDOW with the pool
     returned); D211 (an exact slot median).
-  - **Next:** item 6 (split propose / agree / object, with item 8's dispute hold for the
-    objection), then items 7–13.
+  - **Done (items 6 and 8):** splits (propose, agree, object, silence, withdraw on a team
+    change) and the dispute hold (D212).
+  - **Next:** item 7 (auto-approval and the lifecycle job), then items 9–13.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
     `docs/design/erd.svg`; regenerate it with `--user $(id -u):$(id -g)`.
+  - **After a WSL or Docker Desktop restart** the test stack's database can come back
+    empty (no roles): recreate it with `docker compose -p devsync-test -f
+    docker-compose.yml -f docker-compose.test.yml up -d --force-recreate --wait
+    postgres redis`. If `docker` is missing inside Ubuntu, quit Docker Desktop, run
+    `wsl --shutdown` and start Docker Desktop again.
 - **Phase 9:** done (gate PASS 2026-11-29 08:08 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-9`.
 - **Last gate result:** Phase 9 PASS, 2026-11-29 08:08 Asia/Dhaka (`runs/gate-p9c-pass.log`): backend 2,423 (94.8%), security 712, contract 866, frontend 649 (80.1%), E2E 103 + edge 25, a11y 45, visual 197 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, ZAP 0 high/medium/low, phase checks (workspace RLS, API and engine; Inventory dashboard) and regression guard clean. Fixes needed: D178 (Makefile, SSE stream slots, touch targets, E2E synchronisation, baselines) and D179 (booleans in request bodies).
 - **Open for Phase 10 (D178 item 5):** the nine Phase 9 workspace tabs have no pixel baselines (`randomContent`); give their dates stand-ins and add baselines.

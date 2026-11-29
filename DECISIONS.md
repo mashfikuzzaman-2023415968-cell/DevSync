@@ -2759,3 +2759,17 @@ passes the median as an exact `Decimal`. The payment policy then floors V = medi
 - *Rejected:*
   - flooring the median first: two roundings, and a 90 % milestone can lose a paisa;
   - the lower middle value: not the median.
+
+**D212 · `POST /disputes` in Phase 10, and items 6 and 8 in one commit (2026-11-29).** D189 gives
+the hold one opening path, used two ways.
+- `POST /disputes` with `MILESTONE_QUALITY` is the project's client on a SUBMITTED milestone. A
+  member asking for it is refused (403).
+- `PAYMENT_SPLIT` through `POST /disputes` is a member of the milestone's split objecting to a
+  PROPOSED split: exactly `/splits/{id}/object`, found by milestone, without `If-Match`. The lead
+  proposes again instead of objecting (403).
+- The other §7.8 categories are 422, "arrives in Phase 12". Admins never open one (403).
+- Both routes count against `ratelimit.dispute` (5 a day).
+- The split objection opens the dispute hold, so items 6 (splits) and 8 (the hold) are built and
+  committed together.
+- *Rejected:* letting any member open MILESTONE_QUALITY (§2.2 allows members to open disputes, but
+  D189 names only these two paths for Phase 10; the rest is Phase 12's workflow).

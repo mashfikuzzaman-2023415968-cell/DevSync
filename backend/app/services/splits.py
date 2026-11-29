@@ -17,18 +17,41 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.algorithms.splits import suggest_shares
-from app.core.money_types import SplitStatus
+from app.algorithms.splits import SplitError, suggest_shares, validate_shares
+from app.core.audit import write_audit
+from app.core.authz import authorize
+from app.core.errors import (
+    DomainError,
+    ErrorCode,
+    ForbiddenError,
+    InvalidStateTransition,
+    NotFoundError,
+)
+from app.core.money_types import MAX_SPLIT_PROPOSALS, DisputeCategory, SplitStatus
+from app.db.context import DbContext
+from app.db.session import open_session
 from app.models.formation import MemberStatus, Team, TeamMember
-from app.models.money import ContributionSplit
-from app.models.projects import Milestone, MilestoneSkill, ProjectSlot
+from app.models.identity import User
+from app.models.money import ContributionSplit, Dispute
+from app.models.projects import (
+    Milestone,
+    MilestoneSkill,
+    MilestoneStatus,
+    ProjectSlot,
+    ProjectStatus,
+)
 from app.models.workspace import ActivityEvent, Task, TaskStatus
+from app.schemas.money import DisputeOut, ObjectIn, SplitIn, SplitOut, SplitShareOut
+from app.services import activity, monitoring, platform_settings
+from app.services import workspace as wsp
+from app.services.context import Ctx
 
 
 async def split_members(db: AsyncSession, team: Team, milestone: Milestone) -> list[TeamMember]:
@@ -144,9 +167,414 @@ async def shares_for_release(
     return shares, row
 
 
-def member_ids(members: Sequence[TeamMember]) -> list[str]:
-    return [str(m.id) for m in members]
+# --------------------------------------------------------------------------- the split's routes
 
 
-def now_iso(now: datetime) -> str:
-    return now.isoformat()
+def _system_session() -> Any:
+    return open_session(DbContext.system(), job=True)
+
+
+PROPOSABLE = frozenset(
+    {MilestoneStatus.ACTIVE, MilestoneStatus.SUBMITTED, MilestoneStatus.CHANGES_REQUESTED}
+)
+
+
+def _check_version(row: ContributionSplit, if_match: int | None) -> None:
+    """D172's rule for splits (D187): the version is required on a change and must be current."""
+    if if_match is None:
+        raise DomainError(
+            "Send the split's version in If-Match.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"If-Match": "Required"},
+        )
+    if if_match != row.version:
+        raise DomainError(
+            "This split changed since you loaded it. Reload and try again.",
+            code=ErrorCode.VERSION_CONFLICT,
+            extra={"current_version": row.version},
+        )
+
+
+async def _names(db: AsyncSession, members: Sequence[TeamMember]) -> dict[uuid.UUID, str]:
+    if not members:
+        return {}
+    rows = await db.execute(
+        select(User.id, User.display_name).where(User.id.in_([m.developer_id for m in members]))
+    )
+    return {row[0]: row[1] for row in rows.all()}
+
+
+async def _me(db: AsyncSession, team: Team, uid: uuid.UUID) -> TeamMember | None:
+    return await db.scalar(
+        select(TeamMember).where(
+            TeamMember.team_id == team.id,
+            TeamMember.developer_id == uid,
+            TeamMember.status == MemberStatus.ACTIVE,
+        )
+    )
+
+
+def _all_agreed(row: ContributionSplit) -> bool:
+    return all(str(m) in row.agreements for m in row.members)
+
+
+async def get_split(ctx: Ctx, milestone_id: uuid.UUID) -> SplitOut:
+    """The split with the suggestion beside it (participants and admins; 404 otherwise)."""
+    async with _system_session() as db:
+        milestone = await db.get(Milestone, milestone_id)
+        if milestone is None:
+            raise NotFoundError
+        project_id = milestone.project_id
+    ws = await wsp.load(ctx, project_id, admin_read=True)
+    async with _system_session() as db:
+        milestone = await db.get(Milestone, milestone_id)
+        team = await db.get(Team, ws.team.id)
+        if milestone is None or team is None:  # pragma: no cover - just read
+            raise NotFoundError
+        row = await db.scalar(
+            select(ContributionSplit).where(ContributionSplit.milestone_id == milestone_id)
+        )
+        members, suggested = await suggestion(db, team, milestone)
+        if row is not None and row.status is not SplitStatus.WITHDRAWN:
+            by_id = {
+                str(m.id): m
+                for m in await db.scalars(select(TeamMember).where(TeamMember.id.in_(row.members)))
+            }
+            members = [by_id[str(m)] for m in row.members if str(m) in by_id]
+        names = await _names(db, members)
+        me = await _me(db, team, ctx.uid)
+        live = ws.project.status == ProjectStatus.IN_PROGRESS
+        open_ = row is not None and row.status is SplitStatus.PROPOSED
+        mine = me is not None and row is not None and me.id in row.members
+        out = SplitOut(
+            milestone_id=milestone_id,
+            split_id=row.id if row else None,
+            status=row.status.value if row else None,
+            version=row.version if row else None,
+            members=[
+                SplitShareOut(
+                    member_id=m.id,
+                    name=names.get(m.developer_id, "Developer"),
+                    is_lead=m.is_lead and m.status == MemberStatus.ACTIVE,
+                    is_you=m.developer_id == ctx.uid,
+                    share_bp=(
+                        row.shares.get(str(m.id))
+                        if row and row.status is not SplitStatus.WITHDRAWN
+                        else None
+                    ),
+                    suggested_bp=suggested.get(str(m.id), 0),
+                    agreed=bool(row and str(m.id) in row.agreements),
+                )
+                for m in members
+            ],
+            deadline_at=row.deadline_at if open_ and row else None,
+            proposals=row.proposals if row else 0,
+            proposals_left=MAX_SPLIT_PROPOSALS - (row.proposals if row else 0),
+            can_propose=(
+                live
+                and ws.role is wsp.WorkspaceRole.LEAD
+                and milestone.status in PROPOSABLE
+                and (row is None or row.status in (SplitStatus.PROPOSED, SplitStatus.WITHDRAWN))
+                and (row.proposals if row else 0) < MAX_SPLIT_PROPOSALS
+            ),
+            can_agree=live and open_ and mine and str(me.id) not in row.agreements,  # type: ignore[union-attr]
+            can_object=live and open_ and mine and not (me is not None and me.is_lead),
+            server_time=ctx.now,
+        )
+    return out
+
+
+async def propose(
+    ctx: Ctx, milestone_id: uuid.UUID, body: SplitIn, if_match: int | None
+) -> SplitOut:
+    """The lead proposes a split (D187): shares for exactly the split's members, Σ 10000; while
+    the milestone is in progress, in review or sent back; at most 5 proposals; a re-proposal sends
+    If-Match and resets the agreements. The lead's proposal counts as their agreement."""
+    authorize(ctx.principal, "split.propose")
+    from app.services.submissions import lock_project_money  # noqa: PLC0415 - import cycle
+
+    async with _system_session() as db:
+        project_id = await db.scalar(
+            select(Milestone.project_id).where(Milestone.id == milestone_id)
+        )
+        if project_id is None:
+            raise NotFoundError
+        locked = await lock_project_money(db, project_id)
+        me = await _me(db, locked.team, ctx.uid)
+        if me is None:
+            raise NotFoundError
+        if not me.is_lead:
+            raise ForbiddenError("Only the team lead proposes a split.")
+        milestone = locked.milestones[milestone_id]
+        if locked.project.status != ProjectStatus.IN_PROGRESS or milestone.status not in PROPOSABLE:
+            raise InvalidStateTransition(
+                milestone.status.value,
+                [],
+                "A split is proposed while the milestone is in progress or in review.",
+            )
+        row = await lock_split(db, milestone_id)
+        if row is not None and row.status not in (SplitStatus.PROPOSED, SplitStatus.WITHDRAWN):
+            raise InvalidStateTransition(row.status.value, [], "This split is settled.")
+        if row is not None and row.status is SplitStatus.PROPOSED:
+            _check_version(row, if_match)
+        if row is not None and row.proposals >= MAX_SPLIT_PROPOSALS:
+            raise DomainError(
+                f"A split can be proposed {MAX_SPLIT_PROPOSALS} times per milestone.",
+                code=ErrorCode.LIMIT_REACHED,
+            )
+        members = await split_members(db, locked.team, milestone)
+        shares = {str(s.member_id): s.share_bp for s in body.shares}
+        try:
+            validate_shares(shares, [str(m.id) for m in members])
+        except SplitError as exc:
+            raise DomainError(str(exc), code=ErrorCode.SPLIT_INVALID) from exc
+        _version, values = await platform_settings.get_active(db)
+        agreements = {str(me.id): ctx.now.isoformat()} if me.id in {m.id for m in members} else {}
+        if row is None:
+            row = ContributionSplit(
+                project_id=project_id,
+                milestone_id=milestone_id,
+                proposed_by=ctx.uid,
+                members=[m.id for m in members],
+                shares=shares,
+                agreements=agreements,
+                status=SplitStatus.PROPOSED,
+                deadline_at=ctx.now + timedelta(hours=values.split.objection_hours),
+                proposals=1,
+            )
+            db.add(row)
+        else:
+            row.proposed_by = ctx.uid
+            row.members = [m.id for m in members]
+            row.shares = shares
+            row.agreements = agreements
+            row.status = SplitStatus.PROPOSED
+            row.deadline_at = ctx.now + timedelta(hours=values.split.objection_hours)
+            row.proposals += 1
+            row.version += 1
+        if _all_agreed(row):
+            row.status = SplitStatus.AGREED
+            row.deadline_at = None
+        await db.flush()
+        activity.record_system(
+            db, project_id=project_id, type="split.proposed", entity_type="SPLIT",
+            entity_id=row.id, actor_id=ctx.uid, subject_id=None,
+            data={"milestone_id": milestone_id, "split_id": row.id}, at=ctx.now,
+        )  # fmt: skip
+        await write_audit(
+            db, action="split.propose", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
+            actor_role="DEVELOPER",
+            after={"proposal": row.proposals, "members": len(members), "status": row.status.value},
+        )  # fmt: skip
+        await db.commit()
+    return await get_split(ctx, milestone_id)
+
+
+async def _load_member_split(
+    db: AsyncSession, uid: uuid.UUID, split_id: uuid.UUID
+) -> tuple[Any, ContributionSplit, TeamMember]:
+    from app.services.submissions import lock_project_money  # noqa: PLC0415 - import cycle
+
+    found = await db.scalar(
+        select(ContributionSplit.project_id).where(ContributionSplit.id == split_id)
+    )
+    if found is None:
+        raise NotFoundError
+    locked = await lock_project_money(db, found)
+    me = await _me(db, locked.team, uid)
+    row = await db.scalar(
+        select(ContributionSplit).where(ContributionSplit.id == split_id).with_for_update()
+    )
+    if me is None or row is None:
+        raise NotFoundError
+    if me.id not in row.members:
+        raise ForbiddenError("Only the members of this split agree or object to it.")
+    if locked.project.status != ProjectStatus.IN_PROGRESS or row.status is not SplitStatus.PROPOSED:
+        raise InvalidStateTransition(row.status.value, [], "This split isn't open any more.")
+    return locked, row, me
+
+
+async def agree(ctx: Ctx, split_id: uuid.UUID, if_match: int | None) -> SplitOut:
+    """A member agrees (D187); when everyone has, the split is AGREED."""
+    authorize(ctx.principal, "split.respond")
+    async with _system_session() as db:
+        locked, row, me = await _load_member_split(db, ctx.uid, split_id)
+        _check_version(row, if_match)
+        if str(me.id) in row.agreements:
+            raise InvalidStateTransition("AGREED", [], "You already agreed to this split.")
+        row.agreements = {**row.agreements, str(me.id): ctx.now.isoformat()}
+        row.version += 1
+        if _all_agreed(row):
+            row.status = SplitStatus.AGREED
+            row.deadline_at = None
+        await db.flush()
+        activity.record_system(
+            db, project_id=row.project_id, type="split.agreed", entity_type="SPLIT",
+            entity_id=row.id, actor_id=ctx.uid, subject_id=ctx.uid,
+            data={"milestone_id": row.milestone_id, "split_id": row.id}, at=ctx.now,
+        )  # fmt: skip
+        await write_audit(
+            db, action="split.agree", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
+            actor_role="DEVELOPER", after={"status": row.status.value},
+        )  # fmt: skip
+        milestone_id = row.milestone_id
+        del locked
+        await db.commit()
+    return await get_split(ctx, milestone_id)
+
+
+async def _object(
+    db: AsyncSession,
+    ctx: Ctx,
+    locked: Any,
+    row: ContributionSplit,
+    *,
+    claim: str,
+    requested_outcome: str,
+) -> Dispute:
+    from app.services import disputes  # noqa: PLC0415 - disputes imports this module
+
+    row.status = SplitStatus.DISPUTED
+    row.deadline_at = None
+    row.version += 1
+    await db.flush()
+    dispute = await disputes.open_hold(
+        db,
+        project=locked.project,
+        milestone=locked.milestones[row.milestone_id],
+        escrow=locked.escrows[row.milestone_id],
+        category=DisputeCategory.PAYMENT_SPLIT,
+        claim=claim,
+        requested_outcome=requested_outcome,
+        opened_by=ctx.uid,
+        actor_role="DEVELOPER",
+        now=ctx.now,
+    )
+    activity.record_system(
+        db, project_id=row.project_id, type="split.objected", entity_type="SPLIT",
+        entity_id=row.id, actor_id=ctx.uid, subject_id=ctx.uid,
+        data={"milestone_id": row.milestone_id, "split_id": row.id}, at=ctx.now,
+    )  # fmt: skip
+    await write_audit(
+        db, action="split.object", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
+        actor_role="DEVELOPER", after={"dispute_id": str(dispute.id)},
+    )  # fmt: skip
+    return dispute
+
+
+async def object_split(
+    ctx: Ctx, split_id: uuid.UUID, body: ObjectIn, if_match: int | None
+) -> SplitOut:
+    """A member objects (D187, D189): the split is DISPUTED and the escrow frozen; the reason is
+    the dispute's claim. The work and the review go on; an approval releases nothing."""
+    authorize(ctx.principal, "split.respond")
+    async with _system_session() as db:
+        locked, row, me = await _load_member_split(db, ctx.uid, split_id)
+        _check_version(row, if_match)
+        if me.is_lead:
+            raise ForbiddenError("The lead proposes; propose again instead of objecting.")
+        await _object(db, ctx, locked, row, claim=body.reason,
+                      requested_outcome="A different split")  # fmt: skip
+        milestone_id, project_id = row.milestone_id, row.project_id
+        await db.commit()
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return await get_split(ctx, milestone_id)
+
+
+async def object_by_milestone(
+    ctx: Ctx, milestone_id: uuid.UUID, *, claim: str, requested_outcome: str
+) -> DisputeOut:
+    """`POST /disputes` with PAYMENT_SPLIT (D212): the same objection, found by milestone."""
+    from app.services.disputes import _out  # noqa: PLC0415 - import cycle
+
+    async with _system_session() as db:
+        split_id = await db.scalar(
+            select(ContributionSplit.id).where(ContributionSplit.milestone_id == milestone_id)
+        )
+        if split_id is None:
+            raise InvalidStateTransition("NONE", [], "There is no proposed split to object to.")
+        locked, row, me = await _load_member_split(db, ctx.uid, split_id)
+        if me.is_lead:
+            raise ForbiddenError("The lead proposes; propose again instead of objecting.")
+        dispute = await _object(db, ctx, locked, row, claim=claim,
+                                requested_outcome=requested_outcome)  # fmt: skip
+        out = _out(dispute, ctx.uid)
+        project_id = row.project_id
+        await db.commit()
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return out
+
+
+async def withdraw_on_team_change(
+    db: AsyncSession, project_id: uuid.UUID, team: Team, now: datetime
+) -> int:
+    """D187: a PROPOSED split whose members no longer match the milestone's split members (a
+    member left, was removed or replaced) is WITHDRAWN; the lead proposes again. AGREED splits
+    stay: the work they describe was done."""
+    rows = list(
+        await db.scalars(
+            select(ContributionSplit)
+            .where(
+                ContributionSplit.project_id == project_id,
+                ContributionSplit.status == SplitStatus.PROPOSED,
+            )
+            .with_for_update()
+        )
+    )
+    withdrawn = 0
+    for row in rows:
+        milestone = await db.get(Milestone, row.milestone_id)
+        if milestone is None:  # pragma: no cover - FK
+            continue
+        current = {m.id for m in await split_members(db, team, milestone)}
+        if current != set(row.members):
+            row.status = SplitStatus.WITHDRAWN
+            row.deadline_at = None
+            row.version += 1
+            withdrawn += 1
+            await write_audit(
+                db, action="split.withdraw", entity_type="split", entity_id=row.id,
+                actor_id=None, actor_role="SYSTEM", after={"reason": "team changed"},
+            )  # fmt: skip
+    await db.flush()
+    del now
+    return withdrawn
+
+
+async def agree_by_silence(now: datetime) -> int:
+    """`lifecycle.expire` (D187): a PROPOSED split past its deadline with no objection is
+    AGREED ("silence is agreement"). SYSTEM, idempotent, re-checked under the lock."""
+    count = 0
+    async with _system_session() as db:
+        due = list(
+            await db.scalars(
+                select(ContributionSplit.id).where(
+                    ContributionSplit.status == SplitStatus.PROPOSED,
+                    ContributionSplit.deadline_at <= now,
+                )
+            )
+        )
+    for split_id in due:
+        async with _system_session() as db:
+            row = await db.scalar(
+                select(ContributionSplit).where(ContributionSplit.id == split_id).with_for_update()
+            )
+            if row is None or row.status is not SplitStatus.PROPOSED or row.deadline_at is None:
+                continue
+            if row.deadline_at > now:
+                continue
+            row.status = SplitStatus.AGREED
+            row.deadline_at = None
+            row.version += 1
+            activity.record_system(
+                db, project_id=row.project_id, type="split.agreed", entity_type="SPLIT",
+                entity_id=row.id, actor_id=None, subject_id=None,
+                data={"milestone_id": row.milestone_id, "split_id": row.id}, at=now,
+            )  # fmt: skip
+            await write_audit(
+                db, action="split.agree", entity_type="split", entity_id=row.id, actor_id=None,
+                actor_role="SYSTEM", after={"status": "AGREED", "by": "deadline"},
+            )  # fmt: skip
+            await db.commit()
+            count += 1
+    return count

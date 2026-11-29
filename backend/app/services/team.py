@@ -87,6 +87,7 @@ from app.schemas.team import (
 )
 from app.services import activity, escrow, monitoring, outbox, reputation_read
 from app.services import repair as repair_svc
+from app.services import splits as splits_svc
 from app.services.context import Ctx
 from app.services.notifications import notify
 
@@ -471,6 +472,8 @@ async def accept(ctx: Ctx, invitation_id: uuid.UUID) -> ActionOut:
         res.status = ReservationStatus.CONFIRMED
         res.from_date, res.to_date = period.from_, period.to
         if a.invitation.is_replacement:  # D149: the team was repaired
+            await db.flush()
+            await splits_svc.withdraw_on_team_change(db, a.project.id, a.team, ctx.now)
             activity.record_system(
                 db,
                 project_id=a.project.id,
@@ -1553,6 +1556,7 @@ async def _depart(
         at=now,
     )
     await _unassign_tasks(db, project, team, member, now=now)
+    await splits_svc.withdraw_on_team_change(db, project.id, team, now)
     return await repair_svc.open_repair(db, project, team, member, now=now, settings=settings)
 
 

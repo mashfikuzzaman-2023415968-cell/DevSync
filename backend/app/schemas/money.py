@@ -405,3 +405,134 @@ EX_APPROVAL = {
     "rewards_paisa": 75_854,
     "rewards_scaled": False,
 }
+
+
+# --------------------------------------------------------------------------- splits (D187)
+
+SplitStatusName = Literal[
+    "PROPOSED", "AGREED", "DISPUTED", "DEFAULT_APPLIED", "WITHDRAWN", "OVERRIDDEN"
+]
+DisputeCategoryName = Literal[
+    "MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"
+]
+
+
+class ShareIn(StrictRequest):
+    """One member's share in basis points (1 bp = 0.01 %)."""
+
+    member_id: uuid.UUID
+    share_bp: StrictInt = Field(ge=0, le=10_000)
+
+
+class SplitIn(StrictRequest):
+    """A proposed split (the lead): shares for exactly the split's members, summing to 10000
+    (100.00 %). A list of objects, never a free-form map (D199)."""
+
+    shares: list[ShareIn] = Field(min_length=1, max_length=50)
+
+
+class ObjectIn(StrictRequest):
+    """An objection: why (it becomes the dispute's claim, D187, D189)."""
+
+    reason: str = Field(min_length=20, max_length=1000)
+
+
+class SplitShareOut(BaseModel):
+    """One member of the split: the proposal, the suggestion beside it, and whether they agreed.
+    Shares are visible to every member (they agree to them, D181)."""
+
+    member_id: uuid.UUID
+    name: str
+    is_lead: bool
+    is_you: bool
+    share_bp: int | None = Field(default=None, ge=0, le=10_000)
+    suggested_bp: int = Field(ge=0, le=10_000)
+    agreed: bool
+
+
+class SplitOut(BaseModel):
+    """A milestone's split with the suggestion beside it, and what you may do (D199)."""
+
+    milestone_id: uuid.UUID
+    split_id: uuid.UUID | None
+    status: SplitStatusName | None
+    version: int | None
+    members: list[SplitShareOut]
+    deadline_at: datetime | None
+    proposals: int = Field(ge=0)
+    proposals_left: int = Field(ge=0)
+    can_propose: bool
+    can_agree: bool
+    can_object: bool
+    server_time: datetime
+
+
+class DisputeIn(StrictRequest):
+    """Open a dispute (D189). Phase 10 takes MILESTONE_QUALITY (the client, on a submitted
+    milestone) and PAYMENT_SPLIT (a member of the milestone's split); the rest arrive in
+    Phase 12."""
+
+    category: DisputeCategoryName
+    milestone_id: uuid.UUID
+    claim: str = Field(min_length=20, max_length=4000)
+    requested_outcome: str = Field(min_length=1, max_length=1000)
+
+
+class DisputeOut(BaseModel):
+    """A dispute as its parties and admins see it (Phase 12 adds statements and the decision)."""
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    milestone_id: uuid.UUID | None
+    category: DisputeCategoryName
+    status: Literal["OPEN", "DECIDED", "WITHDRAWN"]
+    claim: str
+    requested_outcome: str
+    opened_by_you: bool
+    created_at: datetime
+
+
+EX_SPLIT_IN = {
+    "shares": [
+        {"member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d", "share_bp": 6000},
+        {"member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e", "share_bp": 4000},
+    ]
+}
+EX_SPLIT = {
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
+    "status": "PROPOSED",
+    "version": 1,
+    "members": [
+        {"member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d", "name": "Arif Hossain",
+         "is_lead": True, "is_you": True, "share_bp": 6000, "suggested_bp": 5000, "agreed": True},
+        {"member_id": "8c7b6a5d-4e3f-4b2c-8d9e-0f1a2b3c4d5e", "name": "Nusrat Jahan",
+         "is_lead": False, "is_you": False, "share_bp": 4000, "suggested_bp": 5000,
+         "agreed": False},
+    ],
+    "deadline_at": "2026-12-02T06:00:00Z",
+    "proposals": 1,
+    "proposals_left": 4,
+    "can_propose": True,
+    "can_agree": False,
+    "can_object": False,
+    "server_time": "2026-11-29T06:00:00Z",
+}  # fmt: skip
+EX_OBJECT = {"reason": "I built the stock screens; the split gives me far too little."}
+EX_DISPUTE_IN = {
+    "category": "MILESTONE_QUALITY",
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "claim": "The delivered screens don't match the agreed designs at all.",
+    "requested_outcome": "Rework or a partial refund",
+}
+EX_DISPUTE = {
+    "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+    "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "category": "MILESTONE_QUALITY",
+    "status": "OPEN",
+    "claim": "The delivered screens don't match the agreed designs at all.",
+    "requested_outcome": "Rework or a partial refund",
+    "opened_by_you": True,
+    "created_at": "2026-11-29T06:00:00Z",
+}

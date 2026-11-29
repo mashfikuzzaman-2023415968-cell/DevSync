@@ -501,3 +501,29 @@ def _milestone_submit(p: Principal, _r: Any) -> None:
 def _milestone_review(p: Principal, _r: Any) -> None:
     """Approving or requesting changes: the project's client (decided per project, D185)."""
     _require_role(p, "CLIENT")
+
+
+@policy("split.propose")
+def _split_propose(p: Principal, _r: Any) -> None:
+    """Proposing a split: the project's lead (decided per project, D187)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("split.respond")
+def _split_respond(p: Principal, _r: Any) -> None:
+    """Agreeing or objecting: the members of the split (decided per split, D187)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("dispute.open")
+def _dispute_open(p: Principal, _r: Any) -> None:
+    """Opening a dispute: the client or a member (decided per project, D189); never an admin."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("dispute.read")
+def _dispute_read(p: Principal, _r: Any) -> None:
+    """A dispute: its parties and admins (decided per dispute)."""
+    _require_active(p)

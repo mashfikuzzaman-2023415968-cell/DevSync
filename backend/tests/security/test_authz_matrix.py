@@ -226,6 +226,12 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/milestones/{milestone_id}/submissions"): ({DEV}, "auth", True),
     ("POST", "/api/v1/submissions/{submission_id}/approve"): ({CLIENT}, "auth", True),
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/milestones/{milestone_id}/split"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/milestones/{milestone_id}/split"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/splits/{split_id}/agree"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/splits/{split_id}/object"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/disputes"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}"): (ACTIVE, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -274,6 +280,16 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/wallet/deposit"): {"amount_paisa": 10_000},
     ("POST", "/api/v1/milestones/{milestone_id}/submissions"): {"description": "Done"},
     ("POST", "/api/v1/submissions/{submission_id}/approve"): {"rating": 5},
+    ("POST", "/api/v1/milestones/{milestone_id}/split"): {
+        "shares": [{"member_id": str(uuid.uuid4()), "share_bp": 10_000}]
+    },
+    ("POST", "/api/v1/splits/{split_id}/object"): {"reason": "Not fair at all, I did most."},
+    ("POST", "/api/v1/disputes"): {
+        "category": "MILESTONE_QUALITY",
+        "milestone_id": str(uuid.uuid4()),
+        "claim": "The delivered work is not what we agreed.",
+        "requested_outcome": "Rework",
+    },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",
