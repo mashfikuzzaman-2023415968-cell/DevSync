@@ -460,3 +460,20 @@ def _workspace_write(p: Principal, _r: Any) -> None:
     _require_active(p)
     if p.role not in ("CLIENT", "DEVELOPER"):
         raise ForbiddenError("Admins see workspace conversations with disputes (Phase 12).")
+
+
+# --------------------------------------------------------------------------- Phase 10 money
+# The account side of D181; the project decides the rest in the services (participants, the
+# project's client or lead, IN_PROGRESS), and RLS is the second gate. Admins never write money.
+
+
+@policy("wallet.read")
+def _wallet_read(p: Principal, _r: Any) -> None:
+    """Your own wallet: clients and developers (an admin's is 404 in the service, D183)."""
+    _require_active(p)
+
+
+@policy("wallet.deposit")
+def _wallet_deposit(p: Principal, _r: Any) -> None:
+    """Simulated deposits: clients only (D183)."""
+    _require_role(p, "CLIENT")

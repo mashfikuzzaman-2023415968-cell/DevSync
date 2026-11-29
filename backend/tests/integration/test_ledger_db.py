@@ -705,8 +705,10 @@ async def test_project_money_rows_are_for_participants_and_admins() -> None:
             project_id=w["pid"], milestone_id=w["m2"], round=1, submitted_by=w["dev_a"],
             description="Done", submitted_at=NOW,
         )  # fmt: skip
-        alert = PlatformAlert(type="ledger.invariant", severity=AlertSeverity.CRITICAL,
-                              entity_type="ledger", message="test", last_seen_at=NOW)  # fmt: skip
+        # Its own type and entity: never a real "ledger.invariant" alert in the gate's database.
+        alert = PlatformAlert(type="test.visibility", severity=AlertSeverity.LOW,
+                              entity_type="test", entity_id=uuid.uuid4(), message="test",
+                              last_seen_at=NOW)  # fmt: skip
         db.add_all([esc, sub, alert])
         await db.flush()
         ids = {"escrow": esc.id, "submission": sub.id, "alert": alert.id}

@@ -214,6 +214,11 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/assessment-attempts/{attempt_id}/heartbeat"): (DEV_ANY, "auth", True),
     ("GET", "/api/v1/assessment-attempts/{attempt_id}/result"): (DEV_ANY, "auth", True),
     ("GET", "/api/v1/me/role-assessments"): (DEV_ANY, "auth", False),
+    # Phase 10 money (D181, D183). Admins have no wallet: reading it is a 404 (allowed through
+    # the gate, then "not found", hence object-scoped); depositing is a client's right only.
+    ("GET", "/api/v1/wallet"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/wallet/transactions"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/wallet/deposit"): ({CLIENT}, "auth", False),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),

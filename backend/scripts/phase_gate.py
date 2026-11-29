@@ -73,6 +73,7 @@ CRITICAL_MODULES = (
     "app/core/ratelimit.py",
     "app/core/redirects.py",
     "app/core/money.py",
+    "app/core/idempotency.py",  # money endpoints' replay protection (Phase 10)
     "app/services/ledger",
     "app/uploads/",
     "app/algorithms/",

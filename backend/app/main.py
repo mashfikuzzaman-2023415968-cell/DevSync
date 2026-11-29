@@ -49,6 +49,7 @@ from app.api.v1 import (
     skill_tests,
     tasks,
     team,
+    wallet,
 )
 from app.core.auth_middleware import CsrfMiddleware, GlobalRateLimitMiddleware, SessionMiddleware
 from app.core.config import (
@@ -227,6 +228,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tasks,
         notifications,
         jobs,
+        wallet,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.DEVSYNC_ENV is Environment.TEST:
