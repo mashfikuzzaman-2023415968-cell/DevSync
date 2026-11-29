@@ -8,8 +8,12 @@
     triggers, RLS, grants), the money vocabulary and one money format (`5b1d386`); the payment
     policy and splits, pure, with every §9.12.1 number (`d727e35`); the ledger service and the
     wallet with deposits (`85c99ef`).
-  - **Next:** item 4, funding and the start (every caller of `POST /projects/{id}/start` changes
-    with it), then items 5–13 in D198's order.
+  - **Done (item 4, `19e2176`):** funding and the start (escrow rows, activation by §8, the
+    payments overview with the start quote).
+  - **Known gap until item 11:** the frontend Start dialog and the E2E helper `startedProject()`
+    don't send `expected_total_paisa` / `Idempotency-Key` yet, so the E2E can't start a project
+    until the screens are done.
+  - **Next:** item 5 (submission, approval with the release, request changes), then items 6–13.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
