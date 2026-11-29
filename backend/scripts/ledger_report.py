@@ -26,8 +26,7 @@ from app.models.identity import User
 from app.models.money import Escrow, Payout
 from app.models.projects import Project
 from app.services import escrow as escrow_svc
-from app.services import ledger
-from app.services import ledger_verify
+from app.services import ledger, ledger_verify
 
 
 def _line(label: str, paisa: int) -> str:
