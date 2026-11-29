@@ -1,16 +1,21 @@
-# Sprint 8 (Mon 30 Nov – Sun 6 Dec 2026) — planned
+# Sprint 8 (Mon 30 Nov – Sun 6 Dec 2026) — in progress
 
-**Goal:** the Phase 9 gate passes and Demo 2 (Mon 7 Dec) is rehearsed.
+**Goal:** Phase 10 (deliverables, escrow, payments) built and gated, and Demo 2 (Mon 7 Dec)
+rehearsed. Payments never move to a later demo (§17.0).
 
 ## Items
 
 | Item | Proposed owner | Notes |
 |---|---|---|
-| `make gate PHASE=9` on the native Linux laptop; fix any failure at its cause; merge and tag `phase-9` | Taeen with Sara | Pull the ZAP image first (Known issues) |
-| Review and refresh the screenshot baselines that Phase 9 changes (Settings, Notifications, developer home, My projects, the plan page) | Sara | `make visual-update`, then review each diff |
+| ~~`make gate PHASE=9` on the native Linux laptop; merge and tag `phase-9`~~ | Taeen with Sara | Done 2026-11-29 (D178, D179) |
+| ~~Phase 9 screenshot baselines~~ | Taeen | Done in D178 item 5; the workspace tabs' baselines move to Phase 10 (D197) |
 | Tester's human check of `docs/security-reviews/phase-09.md` | Sara | |
-| Demo 2 rehearsal: `make demo-reset STAGE=2` (under 30 s), the walkthrough, a recorded fallback | team | §17.0 |
-| Plan Phase 10 (escrow and payments) in Plan Mode | Sara | After the gate |
+| Phase 10 plan (`docs/plans/phase-10.md`) and approval | Sara | D180–D199 decided by Taeen and Sara; own decisions from D200 |
+| Phase 10 items 1–4: migration 0017 (ledger, `post_transaction()`, RLS), payment policy and splits, wallet, funding and the start | Sara with Claude Code | Demo path first (D198) |
+| Phase 10 items 5–10: submission and review, splits, auto-approval, dispute hold, `ledger.verify` and the ledger report, monitoring and notifications | Sara with Claude Code | Every §9.12.1 number as a test |
+| Phase 10 items 11–13: Milestones and Payments tabs, client Payments, Earnings, dashboards, the seed, `phase10_checks`, the workspace baselines | Sara with Claude Code | `demo-reset STAGE=2` was 28 s on 2026-11-29; it must stay under 30 s |
+| `make gate PHASE=10` on the native Linux laptop | Taeen | |
+| Demo 2 rehearsal: `make demo-reset STAGE=2`, the walkthrough (submit → changes → resubmit → approve → payout with reward → split objection), a recorded fallback | team | §17.0 |
 
 ## Review
 
