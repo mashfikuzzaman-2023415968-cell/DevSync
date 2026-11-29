@@ -24,6 +24,22 @@ describe("format (spec §13.1, §13.8 #4)", () => {
     expect(formatMoney(0)).toBe("৳0");
   });
 
+  // D199: the same vectors as backend/tests/unit/test_money_and_clock.py (format_taka); both
+  // sides must give the identical string.
+  it.each([
+    [0, "৳0"],
+    [1, "৳0.01"],
+    [99, "৳0.99"],
+    [100, "৳1"],
+    [75_854, "৳758.54"],
+    [1_147_787, "৳11,477.87"],
+    [12_000_000, "৳1,20,000"],
+    [-50, "−৳0.50"],
+    [20_000_000_000, "৳20,00,00,000"],
+  ])("formats %i paisa exactly as the server does", (paisa, text) => {
+    expect(formatMoney(paisa)).toBe(text);
+  });
+
   it("abbreviates large counts and keeps small ones exact", () => {
     expect(formatCount(999)).toBe("999");
     expect(formatCount(12_400)).toBe("12.4k");

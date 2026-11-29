@@ -72,19 +72,39 @@ def test_basis_point_split_never_creates_money(amount: int, bp: int) -> None:
     assert part + rest <= amount
 
 
+# D199: one money format on every layer. These vectors are repeated verbatim in
+# frontend/src/lib/lib.test.ts (formatMoney); both sides must give the identical string. Whole
+# taka are unchanged from before; paisa now show (99 was "৳0") and negatives use "−" (was "-").
+SHARED_MONEY_VECTORS = [
+    (0, "৳0"),
+    (1, "৳0.01"),
+    (99, "৳0.99"),
+    (100, "৳1"),
+    (75_854, "৳758.54"),
+    (1_147_787, "৳11,477.87"),
+    (12_000_000, "৳1,20,000"),
+    (-50, "−৳0.50"),
+    (20_000_000_000, "৳20,00,00,000"),
+]
+
+
 @pytest.mark.parametrize(
     ("paisa", "text"),
     [
-        (0, "৳0"),
-        (99, "৳0"),
+        *SHARED_MONEY_VECTORS,
         (1_250_000, "৳12,500"),
-        (12_000_000, "৳1,20,000"),
         (1_234_567_800, "৳1,23,45,678"),
-        (-50_000, "-৳500"),
+        (-50_000, "−৳500"),
     ],
 )
 def test_format_taka_uses_bangladeshi_grouping(paisa: int, text: str) -> None:
     assert format_taka(paisa) == text
+
+
+@pytest.mark.parametrize("bad", [1.5, "100", True, None])
+def test_format_taka_takes_integer_paisa_only(bad: object) -> None:
+    with pytest.raises(TypeError):
+        format_taka(bad)  # type: ignore[arg-type]
 
 
 def test_frozen_clock() -> None:

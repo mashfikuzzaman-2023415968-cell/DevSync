@@ -21,23 +21,49 @@ from sqlalchemy import Connection, MetaData, Table, create_engine, select, text
 PRESERVED = ("question_bank",)
 # Tables with a statement-level TRUNCATE guard that the cascade reaches (their triggers are
 # switched off by name in `reset`).
-APPEND_ONLY = ("audit_log", "activity_events")
+APPEND_ONLY = ("audit_log", "activity_events", "ledger_transactions", "ledger_entries")
+# The whole ledger goes (D194). The PLATFORM and EXTERNAL accounts belong to no user, and the
+# alerts and verify runs reference none, so they are named here: otherwise old balances would
+# survive and the platform-wide sum (§9.12.1 invariant 5) would stop being 0.
+LEDGER_TABLES = (
+    "accounts", "account_balances", "ledger_transactions", "ledger_entries", "escrows",
+    "payouts", "contribution_splits", "milestone_submissions", "disputes", "platform_alerts",
+    "ledger_verify_runs",
+)  # fmt: skip
 
 
 def reset(conn: Connection) -> None:
-    """Truncate every user and what cascades from them, keeping the preserved catalog rows."""
+    """Truncate every user and what cascades from them, and the whole ledger, keeping the
+    preserved catalog rows; then re-create the ledger's two singleton accounts (migration 0017)."""
     # Held in memory (a few hundred rows): the migrator may not create temporary tables.
     bank = Table("question_bank", MetaData(), autoload_with=conn)
     rows = [{**row, "reviewed_by_user": None} for row in conn.execute(select(bank)).mappings()]
-    # The cascade reaches audit_log and activity_events, whose append-only triggers block
-    # TRUNCATE; disable their user triggers for this transaction (the migrator owns the tables)
-    # and re-enable them.
+    # The cascade reaches the append-only tables, whose triggers block TRUNCATE; disable their
+    # user triggers for this transaction (the migrator owns the tables) and re-enable them.
     # Fixed statements, one per table (no SQL built from strings).
     conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE activity_events DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE ledger_transactions DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE ledger_entries DISABLE TRIGGER USER"))
     conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
+    conn.execute(
+        text(
+            "TRUNCATE accounts, account_balances, ledger_transactions, ledger_entries, escrows, "
+            "payouts, contribution_splits, milestone_submissions, disputes, platform_alerts, "
+            "ledger_verify_runs CASCADE"
+        )
+    )
     conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE activity_events ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE ledger_transactions ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE ledger_entries ENABLE TRIGGER USER"))
+    conn.execute(text("INSERT INTO accounts (owner_type) VALUES ('PLATFORM'), ('EXTERNAL')"))
+    conn.execute(
+        text(
+            "INSERT INTO account_balances (account_id, may_go_negative) "
+            "SELECT id, owner_type = 'EXTERNAL' FROM accounts"
+        )
+    )
     if rows:
         conn.execute(bank.insert(), rows)
 
