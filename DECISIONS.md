@@ -2862,3 +2862,31 @@ choices:
   shortfall with "Add money" prefilled.
 - **Dashboards:** the client gets a Wallet stat and "Awaiting your approval"; the developer gets
   "Earnings this month".
+
+**D219 · The stage-2 seed's money history, as built (2026-11-30).** D204 holds, with three
+changes found while building it.
+- **The second React bid is Nadia's** (৳32,000), not two bids from experienced developers. No
+  experienced seed developer besides Arif and Nusrat has React, and giving one React would
+  change the golden reputations. Nadia is a newcomer, so she first passes the Inventory React
+  slot's role assessment with a real attempt, exactly as a newcomer must before bidding. Her bid
+  is then eligible, and the slot median is (৳20,000 + ৳32,000) / 2 = ৳26,000 > Arif's ৳20,000:
+  the on-time, 5-star Requirements pays Arif a reward. The seed asserts that formation still
+  picks D154's team.
+- **The UI design split is agreed by silence:** Arif proposes 60/40 on day 5 and it becomes
+  AGREED when the 72-hour window closes on day 8. Nusrat agreeing herself would be activity
+  after day 3, and INACTIVE_MEMBER (8 days) would no longer hold.
+- **The history runs through the money services**, and the D154 SYSTEM shortcut is gone:
+  - Requirements is submitted and approved with 5 stars on day 3;
+  - UI design is funded on day 3 and the Inventory API on day 4;
+  - UI design is submitted on day 7 and changes requested (one revision), resubmitted on day 8,
+    approved with 4 stars after the split is agreed;
+  - the Dashboard frontend is funded on day 8.
+
+  The day-12 risk set, the forecast 25 (+2) and the health are unchanged; `BUDGET` stays quiet
+  (D205). The seed asserts one AGREED and one DEFAULT_APPLIED split, a reward, and a clean
+  `ledger.verify`.
+- **Timing:** on this laptop the stage-2 seed takes about 63 s inside the test container. That
+  is mostly Phase 9's task history; the money adds about 7 s. This machine runs roughly twice as
+  slow as the one where the 28 s figure was measured, so the 30 s target is measured on Taeen's
+  machine at the gate. If it fails there, the fix is to speed up the task history, not to cut the
+  money history.

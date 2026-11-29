@@ -37,8 +37,16 @@
     - E2E `startedProject()` deposits and starts with the quote.
     - Vitest: 716 pass. The build test passes alone; in the full parallel run it can hit
       its 20 s limit on this laptop.
-  - **Next:** item 12 (seed money, `ledger_check.py`, `phase10_checks`), item 13
-    (`[data-volatile]`, baselines), the Phase 10 E2E spec, then Step 7–8.
+  - **Done (item 12):**
+    - The stage-2 seed's money history runs through the services (D219). `_system_milestone`
+      is gone.
+    - Seed assertions: the risk set is unchanged; one AGREED and one DEFAULT_APPLIED split;
+      a reward for Arif; `ledger.verify` clean.
+    - `scripts/ledger_check.py` reconciles each funded milestone from payouts and entries
+      and fails if nothing was paid. `phase10_checks` runs it on the tests' ledger and the
+      seed, plus the money tests.
+    - The stage-2 seed takes about 63 s on this laptop: Taeen measures the 30 s target.
+  - **Next:** item 13 (`[data-volatile]`, baselines), the Phase 10 E2E spec, then Step 7–8.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
