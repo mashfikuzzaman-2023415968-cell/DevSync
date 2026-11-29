@@ -2707,3 +2707,45 @@ Nothing changes them after funding.
   `FOR UPDATE`.
 - `post_transaction()` checks the bounds and the ceiling again as the second gate.
 - *Rejected:* a Redis counter, which isn't transactional with the posting.
+
+**D208 · The pure algorithms keep their own copy of the money arithmetic (2026-11-29).** This
+refines D188's "only through `core/money.py`". `app/algorithms/` may import only
+`app/algorithms/` (the PURE layer rule that `scripts/check_layers.py` enforces), so
+`payment_policy.py` and `splits.py` can't import `core/money.py`. Instead,
+`app/algorithms/decimal_money.py` repeats its arithmetic unchanged:
+- the same fixed `Decimal` context (precision 28);
+- `ROUND_FLOOR` once per amount;
+- basis points in exact integers;
+- floats refused.
+
+`tests/algorithms/test_decimal_money.py` proves the two agree (the context, flooring on shared
+values, and basis points under Hypothesis).
+- *Rejected:*
+  - loosening the layer rule for one module;
+  - moving the policy into `services/`, where it would no longer be pure or unit-testable
+    without a database.
+
+**D209 · "On time" uses the forecast's day convention (2026-11-29).** §9.12's `on_time =
+actual_finish ≤ baseline EF` is evaluated in project days: (`actual_finish` − start date) ≤ the
+baseline EF of the milestone. This is exactly how the monitoring forecast compares a finished
+milestone with its plan (`days_late = forecast_finish − planned_ef`), so a milestone finishing on
+day EF is on time, and one day later is late. "On time" for pay and "days late" in monitoring can
+never disagree.
+
+D185 makes `actual_finish` the Asia/Dhaka date of the approved round's submission, so a client's
+review time never makes a team late. D9 item 4 (Eq. 21's on-time condition) stays open for the
+supervisor.
+- *Rejected:* the inclusive "last day" of D178's finish chip (EF − 1). It's a display choice, and
+  it would call every milestone that finishes on its planned day late.
+
+**D210 · The reward's c and V use the milestone's share of the budget (2026-11-29).** This makes
+D188 precise. For the reward:
+- cᵣ = floor(accepted price × milestone share_bp / 10000);
+- V = floor(slot median × milestone share_bp / 10000).
+
+A bid prices the whole project, so its part for one milestone uses that milestone's share of the
+budget. §9.12 says "V_i = median … × milestone share", and §9.12.1 row 3 multiplies both bids by
+0.2, M2's share, while the split is 60/40. The member's split share sets only the payout base
+(cᵢ = floor(A × split bp / 10000)), as D9 item 5's "two different c values" requires.
+- *Rejected:* the member's split share, which would turn row 3's 720,000 / 840,000 into 432,000 /
+  504,000 and break the mandatory 75,854.
