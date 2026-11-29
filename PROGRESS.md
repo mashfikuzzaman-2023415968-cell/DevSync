@@ -1,13 +1,14 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Raisa Tabassum (frontend developer), Phases 6–8, from 2026-11-21 (hand-off from Taeen: `docs/handoffs/handoff-02-taeen-to-raisa.md`).
-- **Current phase:** 8 (invitations, team lead, team repair) is **done**: built by Raisa on `phase-8`, **gate PASS 2026-11-25 05:11 Asia/Dhaka** on Taeen's laptop (native Linux), merged to `main`, tagged `phase-8`. Plan `docs/plans/phase-08.md`, decisions D118–D140, security review `docs/security-reviews/phase-08.md` (0 unresolved high). Next: Phase 9 (project workspace).
-- **Last gate result:** Phase 8 PASS, 2026-11-25 05:11 Asia/Dhaka (`runs/gate-p8b.log`): backend 2,105 (95.1%), security 600, contract 701, frontend 568 (81.0%), E2E 93, a11y 36, visual 143 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, phase checks (repair, lead, team RLS/API) and regression guard clean. One fix was needed (D140). Both tests Raisa flagged as timing-sensitive on WSL passed here.
+- **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
+- **Current phase:** 10 (not started; Sara, from `main` after the Phase 9 merge).
+- **Phase 9:** done (gate PASS 2026-11-29 08:08 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-9`.
+- **Last gate result:** Phase 9 PASS, 2026-11-29 08:08 Asia/Dhaka (`runs/gate-p9c-pass.log`): backend 2,423 (94.8%), security 712, contract 866, frontend 649 (80.1%), E2E 103 + edge 25, a11y 45, visual 197 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, ZAP 0 high/medium/low, phase checks (workspace RLS, API and engine; Inventory dashboard) and regression guard clean. Fixes needed: D178 (Makefile, SSE stream slots, touch targets, E2E synchronisation, baselines) and D179 (booleans in request bodies).
+- **Open for Phase 10 (D178 item 5):** the nine Phase 9 workspace tabs have no pixel baselines (`randomContent`); give their dates stand-ins and add baselines.
 - **Verified on Raisa's laptop (WSL 2, 2026-11-24):** backend suite 2,103 passed, 1 failed (`test_admin_limit_is_per_user`, the timing-sensitive test already listed under Known issues; it failed the same way here in Phase 6), coverage 95.25 %; the Phase 8 API/unit/RLS/algorithm/authz tests 59/59 after the last changes; repair perf (10 candidates, 4 members: PSO ≈ 1.4 s, exact 0.05 s, budget 5 s); frontend 568 Vitest; full Chromium `@e2e|@a11y` 128 passed, 1 failed (`phase5 › after the bidding deadline the bid sheet is closed`, a 5 s wait against this laptop's 3–5 s repaint after a reload; it failed the same way in the Phase 6 gate attempt here, untouched); Phase 8 E2E passes (the whole flow, axe and layout on the new screens); visual: 122 existing screenshot tests match, 3 baselines updated (bell badge, team-card order), 12 new reviewed by eye; stage-2 seed builds the repair demo and `repair_check.py` passes (seeded READY with 1 candidate; scripted decline → 2 ranked); `formation_check.py` reproduces the D116 team; OpenAPI 0 problems; fuzz + property 715 passed and 1 real bug found (the admin removal list returned 500 once a request existed; fixed and tested, its 20 fuzz cases pass).
-- **In progress:** nothing.
-- **Very next step:** pull `main` (it has the D140 fix), branch `phase-9` from it and plan Phase 9 in Plan Mode. Gates run on Taeen's native Linux laptop, plugged into the original Dell charger.
-- **Open human tasks:** review the 128 drafted test questions (D34); tester's human check of the Phase 3–8 security reviews; sanity-check D39 (simulated payment-method verification); measure `make demo-reset STAGE=2` on the demo stack (the stage-2 seed now takes ≈ 27 s in the test stack, was ≈ 20 s; target < 30 s with the reset).
+- **Open human tasks:** review the 128 drafted test questions (D34); tester's human check of the Phase 3–8 security reviews; sanity-check D39 (simulated payment-method verification). `make demo-reset STAGE=2` was measured on Sara's laptop on 2026-11-27 before Phase 9 at 23 s (target < 30 s); measure it again with the Inventory project.
+- **Sprint notes:** they stopped at `sprint-03.md`; from Phase 9 they resume at `sprint-07.md` (23–29 Nov) without back-filling sprints 4–6.
 
 ## Phase table
 | Phase | Owner | Status | Gate | Date | Tag |
@@ -21,12 +22,16 @@
 | 6 Reputation & simulator | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-22 | phase-6 |
 | 7 Team formation | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-23 | phase-7 |
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
-| 9–15 | — | not started | — | — | — |
+| 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
+| 10–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-11-29T02:08:31+00:00 | phase 9 | PASS | backend 2423 / frontend 649 tests |
+| 2026-11-28T23:48:56+00:00 | phase 9 | FAIL (step 11) | backend 2413 / frontend - tests |
+| 2026-11-28T22:15:01+00:00 | phase 9 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-11-24T23:11:54+00:00 | phase 8 | PASS | backend 2105 / frontend 568 tests |
 | 2026-11-24T21:28:46+00:00 | phase 8 | FAIL (step 15) | backend 2104 / frontend 568 tests |
 | 2026-11-23T15:09:43+00:00 | phase 7 | PASS | backend 2044 / frontend 545 tests |
@@ -147,9 +152,151 @@
 - **Gate step 16 can't pass on WSL 2 (checked 2026-11-21).** `/dev/dri/renderD128` exists under WSLg, but inside the GPU Playwright image Chromium falls back to `llvmpipe` (software), and the `@perf|@gpu` tests correctly refuse it (5 failed). The real GPU is reached through `/dev/dxg` (Direct3D 12); the image has no Vulkan-on-D3D12 driver. Run the gate on a native Linux laptop (D28), or decide (with Taeen) whether to extend the GPU image for WSL.
 - **Load flakes seen on this WSL laptop (2026-11-21), all Phase 1–5 screens, none changed:** `login-totp` responsive (the sign-in CAPTCHA asked to "complete the verification check again"), `app shell light 390` visual (profile page slow to load) and `assessment-required light 768` visual (a 401 while its setup published a project). Each passed 2/2 when re-run alone, matching its baseline. Watch them in the gate.
 - **Visual baselines (2026-11-21):** 6 new — `reputation-experienced-{light,dark}-{390,768,1440}.png`, reviewed by eye (labels 12 px at every width after the chart-sizing fix); no existing baseline changed (the full `@visual` run matched all 202).
+- **Gate step 17 (DAST, Phase 9) needs the ZAP image, about 3.7 GB.** Pull it before the gate:
+  `docker pull zaproxy/zap-stable:2.17.0@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4c31befa9923489f328af`.
+  On Sara's laptop the pull took 55 minutes, and the scan takes about 3–4 minutes (D157, D171,
+  D177).
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-11-29 — Taeen (with Claude Code), Phase 9 gate on the native Linux laptop
+- E2E and visual baselines finished here (D178): Makefile `load` directive, SSE stream slots that leaked on cancellation (shielded cleanup, `SseResponse`), 44 px touch targets, the Phase 9 E2E synchronised on the app's own signals, 21 baselines re-created and reviewed.
+- Gate attempts: step 7 (Wi-Fi drop, then a Debian `libzstd1` CVE fixed by rebuilding the images without cache), step 11 (`{"email": 0}` accepted as false; fixed in `wrong_json_type`, D179), then PASS (`runs/gate-p9c-pass.log`).
+- Merged to `main`, tagged `phase-9`, pushed.
+### 2026-11-28/29 — Sara (with Claude Code), Phase 9 finishing (WSL 2 laptop)
+- Items 8–12 built and committed: project files, discussion, live notifications and
+  preferences, My projects with the pulse and virtual lists, DAST with ZAP. Then the docs, the
+  security review, sprint notes 07–08 and the Phase 9 E2E.
+- Pre-push gate subset (steps 3, 4, 5, 6, 8) and `--only dast` PASS; fixes are listed under
+  Current state (D175–D177 recorded).
+- Full backend suite and Vitest: see Current state. Two real bugs found and fixed: a stale
+  `today` field in the monitoring snapshot and the notifications route list.
+- The E2E and the visual baselines can't run on this laptop (Chromium is too slow in the WSL
+  container); handed to the gate machine.
+### 2026-11-27 — Sara (with Claude Code), Phase 9 start and build (WSL 2 laptop)
+- **Setup:**
+  - Laptop set up: Ubuntu 26.04 on WSL 2, Docker 29.6, Node 22, uv, make, jq and mkcert; there is
+    no `/dev/dri`, so gate step 16 runs on Taeen's laptop.
+  - `main` at `f7fedc1`.
+  - Unit tests 1,003 passed; Vitest 563 + 5 skipped.
+  - Stage 2 verified by hand, including starting the Clinic team through the API.
+  - `demo-reset STAGE=2` takes 23 s.
+- **Plan and decisions:** written and approved; D141–D159 (the brief's decisions), D160–D161 from
+  the study, D162–D172 from planning, D173–D174 during the build.
+- **Item 1:**
+  - Migration 0016 with RLS, `record_activity()` and the guard triggers, plus settings v6.
+  - 15 RLS tests; migrating up, down and up again is clean; `check_rls` reports 0 unprotected
+    tables.
+- **Items 2–7, built:**
+  - tasks and the Kanban board (one-step moves, fractional positions, dependencies, evidence);
+  - weekly check-ins and the Monday reminders job;
+  - comments with mentions and the safe linkifier;
+  - all 22 evidence event schemas, plus the Phase 8 hooks (`member.left`, `member.replaced`,
+    unassigning a departing member's tasks);
+  - `member_inactive_days` with its real body (D150);
+  - the pure risk engine, `monitoring.evaluate` (sweep, debounced flush, CRITICAL notices) and the
+    cached role-shaped dashboard;
+  - the forecast on the plan, which members can now read;
+  - the Overview, Tasks, Timeline, Milestones, Check-ins and Risks tabs, and the plan page's
+    baseline-vs-forecast view;
+  - the Inventory dashboard seed (`DAY`, D170, D174), `monitoring_check.py` and `phase9_checks`.
+- **Tests on this laptop:**
+  - the backend set for items 2–6 plus the Phase 8 team suite: 665 passed and 6 failed, all six
+    in my new tests or reads; all fixed, and the comments, monitoring, sessions and HTTP-hardening
+    files pass (92 + 19);
+  - one of the six was a bug in the test helper, not the app: `Api.request` called
+    `headers.setdefault("X-CSRF-Token", self.csrf_token())`, which fetches a new cookie even
+    when the caller sends its own token, so the two never matched. It now fetches only when no
+    token was given;
+  - full backend suite in the test stack: 3,139 passed, 2 failed. The `comment` scope was still
+    listed as pending in `test_rate_limits.py` (moved to tested). The other was a schemathesis
+    10 s read timeout on `POST /me/certificates`, which schemathesis itself couldn't reproduce;
+    both pass on a re-run;
+  - frontend: lint and typecheck clean, Vitest 48 files passed and 1 skipped;
+  - `demo-reset` + `seed_demo.py --stage 2` in the test stack: Inventory day 12 forecasts 25
+    (+2), CRITICAL_PATH_DELAY CRITICAL, DEADLINE_IMPACT, INACTIVE_MEMBER and SLACK_EATEN MEDIUM,
+    health At risk; `monitoring_check.py` passes and is idempotent; `formation_check.py`
+    unchanged (16.18 %).
+- **Item 8 (project files, 2026-11-28):**
+  - upload, list and soft delete;
+  - §14.9 types only (Markdown keeps `.md`, served as plain text);
+  - 20 uploads an hour and a reserved daily byte budget (D175), failing closed when Redis is
+    down;
+  - evidence links shown in the list; the orphan cleanup keeps deleted project files;
+  - the Files tab, and file or screenshot evidence in the task drawer.
+  - Fixed on the way:
+    - the upload path was missing from `UPLOAD_PATHS`, so it got 415 (Nginx already had it);
+    - a lead couldn't soft-delete a member's file under RLS. PostgreSQL checks the updated
+      row against the SELECT policies, so `project_file_select` in 0016 now lets the lead see
+      deleted rows of the project (D175). The test stack's database got the same policy by
+      hand; the gate migrates a fresh one.
+  - Tests:
+    - backend: 110 passed (project files, RLS workspace, authz matrix, profile files, jobs);
+    - unit and rate limits: 943 passed;
+    - frontend workspace: 96 passed;
+    - OpenAPI check: 0 problems.
+- **Item 9 (discussion, 2026-11-28):**
+  - threads with a first post, ordered by latest activity; posts with mentions, replies,
+    15-minute edits (revisions kept) and soft delete;
+  - `comment.posted` / `comment.replied` recorded with `DISCUSSION_POST`;
+  - shares the 60/hour `comment` limit;
+  - admins: 403 on the project's thread list, and 404 on a thread id (RLS hides thread rows
+    from them);
+  - the Discussion tab (list and thread, `?thread=` from notifications, 15-second polling)
+    reuses `Comments`, which gained optional labels.
+  - Tests: backend 24 passed (and 117 with the rate-limit and event-schema suites); frontend
+    173 passed; OpenAPI check: 0 problems.
+- **Item 10 (notifications, 2026-11-28):**
+  - the catalogue (`core/notification_types.py`): 32 types in 13 §12 categories; anything
+    outside it is refused;
+  - `notify` is now async and honours the in-app switch;
+  - `outbox.enqueue` honours the email switch for every non-account template (the six account
+    templates are always sent);
+  - new emails: `mentioned` (opt-in), `checkin_reminder`, `risk_critical`;
+  - the new-bids job now goes through `notify`;
+  - new notifications are published to Redis after commit (dropped on rollback);
+  - `GET /notifications/stream` (SSE, D107 rules, shared 3-stream limit, `Last-Event-ID`
+    replay) with its own Nginx location;
+  - preferences GET/PUT, audited;
+  - frontend: `useNotificationStream` in the app shell, with backoff when the browser gives up
+    and the 60 s refresh kept as the fallback; the notification switches on Settings; a link
+    from Notifications. Decisions: D176.
+  - Tests: backend 125 passed (catalogue, live and preference tests plus every suite that sends
+    notifications) and 47 with the edge tests; frontend 27 passed; OpenAPI check: 0 problems.
+- **Item 11 (Evidence tab, My projects, dashboards, 2026-11-28):**
+  - `GET /me/projects` (developers; active/completed; progress, next deadline, health and
+    risk from the member-shaped dashboard, never money);
+  - `/dev/projects` page (nav marker dropped);
+  - the developer home's "Your projects";
+  - progress, days late and risk on the client's dashboard and project list;
+  - the client's "Recent activity" includes team events;
+  - the Evidence tab (per-member facts and the full activity feed);
+  - `@tanstack/react-virtual` 3.14.26 installed exactly (npm 10). `VirtualList` virtualizes past
+    50 items: the activity feed, notifications and the check-ins feed.
+  - Tests: backend 14 passed (My projects, monitoring); frontend 268 passed; no Phase 9
+    placeholders left.
+- **Item 12 (DAST, 2026-11-28):**
+  - `make zap` and gate step 17: `backend/scripts/zap_scan.py` runs a ZAP Automation Framework
+    plan, signed in through `zap_session.py`, passive rules only, against
+    `https://localhost:8443`;
+  - High or Medium fails; `infra/zap/ignore.json` (empty) accepts an alert only with a
+    DECISIONS entry. D177.
+  - Result: `--only dast` PASS (High 0, Medium 0, Low 0, Informational 2: "modern web
+    application" and the cache-control review), in about 3 minutes.
+  - A run with a bogus session fails as intended ("wasn't signed in").
+  - ZAP echoes its plan, so the session cookie is redacted from its output and the reports. The
+    reports were checked to hold no cookie value, and the earlier runs' output was redacted too.
+  - D158's remaining lists now virtualize past 50: project files and discussion posts (and
+    comments, through `Comments`).
+  - Tests: 32 unit tests (scan rules and module checks); workspace and component Vitest 78 of
+    79. The one failure, `WorkspaceTeamPage` "lists members without prices", is a timing flake
+    on this laptop: alone it failed once and passed once, on a page none of this touches.
+- **Laptop notes:**
+  - BuildKit crashes ("frontend grpc server closed") when `tests` and `api` are built in one
+    `compose build`, or alongside other load; building them one at a time works every time.
+  - The ZAP image took 55 minutes to pull here.
+  - Long suites need the dev stack stopped (memory).
+
 ### 2026-11-25 — Taeen (with Claude Code), Phase 8 gate on the native Linux laptop
 - Ran `make gate PHASE=8` on Raisa's `phase-8` (`495cc4b`); two full runs. The first failed step 15: the 12 new `client-team-repair` and `workspace-team` baselines showed the same content in another order. Members created together tie on `created_at` and fell back to random ids; open slots were listed by random id; the recommended lead followed the acceptance order and changed too. Fix (D140): the team view sorts members by role, then name, and the blockers by role; a test pins it; the 12 baselines were re-created and matched twice on fresh data. Second run PASS (`runs/gate-p8b.log`).
 ### 2026-11-23 to 2026-11-24 — Raisa (with Claude Code), Phase 8 build

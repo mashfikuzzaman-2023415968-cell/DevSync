@@ -16,9 +16,10 @@ import asyncio
 import json
 import time
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Annotated
 
+import anyio
 from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import StreamingResponse
 
@@ -26,7 +27,14 @@ from app.api.deps import DbSession, app_settings, require
 from app.core.authz import Principal
 from app.core.csrf import origin_allowed
 from app.core.errors import ErrorCode, ForbiddenError
-from app.core.job_events import TERMINAL, acquire_stream, read_from, release_stream
+from app.core.job_events import (
+    TERMINAL,
+    SseResponse,
+    acquire_stream,
+    read_from,
+    release_stream,
+    streams_full,
+)
 from app.core.ratelimit import RateLimited
 from app.core.redis import get_redis
 from app.db.context import DbContext
@@ -77,10 +85,15 @@ def _resume_index(last_event_id: str | None) -> int:
 
 async def _stream(
     request: Request, principal: Principal, job: JobOut, start: int
-) -> AsyncIterator[str]:
+) -> AsyncGenerator[str, None]:
     redis = get_redis()
+    held = False
     try:
         yield f"retry: {RETRY_MS}\n\n"
+        # The slot is taken here, inside the try that gives it back (D178).
+        held = await acquire_stream(redis, principal.user_id)
+        if not held:
+            return  # lost a race for the last slot; the browser retries after `retry`
         yield _event(job.model_dump(mode="json", include={"status", "progress"}), name="status")
         if job.status in TERMINAL:
             return
@@ -105,7 +118,10 @@ async def _stream(
                     return
             await asyncio.sleep(POLL_SECONDS)
     finally:
-        await release_stream(redis, principal.user_id)
+        if held:
+            # Shielded: a cancelled scope fails every await in it, so the slot stayed taken (D178).
+            with anyio.CancelScope(shield=True):
+                await release_stream(redis, principal.user_id)
 
 
 @router.get(
@@ -135,10 +151,6 @@ async def job_events(
     ):
         raise ForbiddenError("Open this page from DevSync.", code=ErrorCode.CSRF_FAILED)
     job = await _current(principal, job_id)  # 404 before taking a stream slot
-    if not await acquire_stream(get_redis(), principal.user_id):
+    if await streams_full(get_redis(), principal.user_id):
         raise RateLimited(30)
-    return StreamingResponse(
-        _stream(request, principal, job, _resume_index(last_event_id)),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
-    )
+    return SseResponse(_stream(request, principal, job, _resume_index(last_event_id)))

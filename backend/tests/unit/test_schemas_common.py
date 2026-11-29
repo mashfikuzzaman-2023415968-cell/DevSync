@@ -103,6 +103,12 @@ class _Typed(StrictRequest):
         ({"day": 1.5}, "day"),
         ({"when": 0}, "when"),
         ({"day": True}, "day"),
+        ({"flag": 0}, "flag"),
+        ({"flag": 1}, "flag"),
+        ({"flag": "false"}, "flag"),
+        ({"flag": "yes"}, "flag"),
+        ({"flag": 0.0}, "flag"),
+        ({"maybe_flag": 0}, "maybe_flag"),
     ],
 )
 def test_the_wrong_json_type_is_refused_not_coerced(payload: dict[str, object], field: str) -> None:
@@ -146,6 +152,10 @@ def test_right_values_still_pass(payload: dict[str, object]) -> None:
         (None, int, False),
         ("x", int, False),
         (3, str, False),
+        (0, bool, True),
+        ("true", bool | None, True),
+        (1, bool | int, False),
+        ("on", bool | str, False),
     ],
 )
 def test_wrong_json_type(value: object, annotation: object, wrong: bool) -> None:

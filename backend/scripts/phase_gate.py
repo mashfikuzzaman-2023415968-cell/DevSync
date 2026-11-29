@@ -728,9 +728,22 @@ def step_performance(g: Gate) -> str:
 
 
 def step_dast(g: Gate) -> str:
+    """ZAP's passive scan of the running test stack, signed in (D157, D171): any High or Medium
+    alert fails unless `infra/zap/ignore.json` names it with a DECISIONS entry."""
     if g.phase < 9:
         raise NotApplicable("ZAP baseline starts in phase 9")
-    raise StepFailed("DAST step not implemented yet")
+    if g.offline:
+        raise NotApplicable(
+            "--offline: the ZAP image and the scan need the full machine (recorded)"
+        )
+    run([*COMPOSE, "up", "-d", "--wait", "postgres", "redis", "api", "nginx"], timeout=600)
+    proc = run(["python3", "backend/scripts/zap_scan.py"], timeout=2400, check=False)
+    lines = (proc.stdout or "").strip().splitlines()
+    verdict = next((ln for ln in reversed(lines) if ln.startswith("zap: ")), "")
+    if proc.returncode != 0:
+        tail = "\n".join(lines[-15:])
+        raise StepFailed(f"ZAP found High/Medium alerts or could not run:\n{tail}")
+    return verdict.removeprefix("zap: ") or "ZAP baseline passed"
 
 
 def step_phase_checks(g: Gate) -> str:
@@ -744,6 +757,7 @@ def step_phase_checks(g: Gate) -> str:
         6: phase6_checks,
         7: phase7_checks,
         8: phase8_checks,
+        9: phase9_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1006,6 +1020,37 @@ def phase8_checks(g: Gate) -> str:
         if not (ROOT / doc).exists():
             raise StepFailed(f"{doc} is missing")
     return f"{p7}; {line.removeprefix('repair-check: ')}; lead, repair, team RLS and API checks"
+
+
+def phase9_checks(g: Gate) -> str:
+    """Phase 9 checks (spec §17): everything of Phase 8 (which chains 7 and 6, so the D116 team,
+    the homepage figures and the Clinic repair stay guarded); the seeded "Inventory dashboard"
+    shows the documented risks and impact (scripts/monitoring_check.py, D154); the named Phase 9
+    security, RLS and engine tests hold."""
+    p8 = phase8_checks(g)
+    proc = in_tests(["python", "scripts/monitoring_check.py"])
+    line = next((x for x in proc.stdout.splitlines() if x.startswith("monitoring-check: ")), "")
+    if not line:
+        raise StepFailed("monitoring_check printed no result")
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/algorithms/test_risks.py", "tests/algorithms/test_positions.py",
+            "tests/algorithms/test_forecast.py", "tests/algorithms/test_weeks.py",
+            "tests/unit/test_activity_schemas.py",
+            "tests/integration/test_rls_workspace.py",
+            "tests/security/test_tasks_api.py", "tests/security/test_checkins_api.py",
+            "tests/security/test_comments_api.py", "tests/security/test_monitoring_api.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-09.md",
+        "docs/ALGORITHMS.md",
+        "docs/security-reviews/phase-09.md",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return f"{p8}; {line.removeprefix('monitoring-check: ')}; workspace RLS, API and engine checks"
 
 
 def role_assessment_checks() -> str:

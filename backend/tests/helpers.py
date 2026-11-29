@@ -36,6 +36,9 @@ def stack_settings(**overrides: Any) -> Settings:
         "SECRET_KEY": os.environ.get("SECRET_KEY", "test-secret-key-" * 4),
         "CAPTCHA_HMAC_KEY": os.environ.get("CAPTCHA_HMAC_KEY", "test-captcha-key-" * 2),
         "SMS_PROVIDER": "noop",
+        # Notification streams end after 2 s in tests (30 min in production), so a test that
+        # opens one gets the whole response back (D153).
+        "SSE_MAX_SECONDS": 2,
     }
     values.update(overrides)
     return Settings(**values)
@@ -92,8 +95,10 @@ class Api:
         """Send a request; unsafe methods get `X-CSRF-Token` and `Origin` unless disabled."""
         headers = dict(kw.pop("headers", {}) or {})
         if method.upper() not in {"GET", "HEAD", "OPTIONS"}:
-            if csrf:
-                headers.setdefault("X-CSRF-Token", self.csrf_token())
+            if csrf and "X-CSRF-Token" not in headers:
+                # Not setdefault: that would fetch (and replace) the cookie even when the caller
+                # sends its own token, so the two would no longer match.
+                headers["X-CSRF-Token"] = self.csrf_token()
             if origin:
                 headers.setdefault("Origin", origin)
         return self.client.request(method, path, headers=headers, **kw)

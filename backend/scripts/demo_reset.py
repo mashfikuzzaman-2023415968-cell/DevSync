@@ -19,6 +19,9 @@ from sqlalchemy import Connection, MetaData, Table, create_engine, select, text
 # tests/integration/test_demo_reset.py fails when another one appears, so it can't be emptied
 # unnoticed.
 PRESERVED = ("question_bank",)
+# Tables with a statement-level TRUNCATE guard that the cascade reaches (their triggers are
+# switched off by name in `reset`).
+APPEND_ONLY = ("audit_log", "activity_events")
 
 
 def reset(conn: Connection) -> None:
@@ -26,11 +29,15 @@ def reset(conn: Connection) -> None:
     # Held in memory (a few hundred rows): the migrator may not create temporary tables.
     bank = Table("question_bank", MetaData(), autoload_with=conn)
     rows = [{**row, "reviewed_by_user": None} for row in conn.execute(select(bank)).mappings()]
-    # The cascade reaches audit_log, whose append-only trigger blocks TRUNCATE; disable the user
-    # triggers for this transaction (the migrator owns the table) and re-enable them.
+    # The cascade reaches audit_log and activity_events, whose append-only triggers block
+    # TRUNCATE; disable their user triggers for this transaction (the migrator owns the tables)
+    # and re-enable them.
+    # Fixed statements, one per table (no SQL built from strings).
     conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE activity_events DISABLE TRIGGER USER"))
     conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE activity_events ENABLE TRIGGER USER"))
     if rows:
         conn.execute(bank.insert(), rows)
 
