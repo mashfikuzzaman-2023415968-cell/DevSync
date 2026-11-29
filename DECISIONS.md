@@ -2633,3 +2633,77 @@ So in Phase 10 the project stays `IN_PROGRESS` with a frozen escrow and the team
 - *Rejected:* `ON_HOLD` on every dispute. It would stop all workspace writes (D142) over one
   milestone's money, and Phase 10 has no admin path to leave `ON_HOLD`, so the project would
   stay stuck until Phase 12.
+
+**D202 · Which session posts (2026-11-29).**
+- **Deposits** run in the client's own web session (`devsync_app`), so `post_transaction()`'s web
+  branch really enforces "DEPOSIT, own account, role CLIENT".
+- **Every other money action** (start, fund, approve, request changes, auto-approve, release,
+  splits, the dispute hold) runs in one SYSTEM transaction (`open_session(DbContext.system(),
+  job=True)`, the D149 pattern), because it changes milestone, escrow and submission rows that
+  only SYSTEM writes. The `idempotency_keys` row (its `own_rows` policy allows SYSTEM) is
+  reserved and completed in that same transaction, so a crash leaves neither the key nor the
+  posting.
+- The definer takes the acting user (→ `created_by`) only from SYSTEM. On the web branch,
+  `created_by` is always `app_uid()`.
+- *Rejected:*
+  - everything through the web session: it can't write the state tables;
+  - deposits as SYSTEM: the web branch D182 describes would never be used.
+
+**D203 · Ledger entries name their accounts by owner, and the definer resolves them
+(2026-11-29).**
+- `post_transaction(kind, reference_type, reference_id, key, entries jsonb, note, acting_for)`
+  takes entries of the form `{"account": {"type": "USER", "user_id": …} | {"type": "ESCROW",
+  "milestone_id": …} | {"type": "BONUS", "project_id": …} | {"type": "PLATFORM"} | {"type":
+  "EXTERNAL"}, "amount_paisa": n}`.
+- It resolves the accounts, creating USER, ESCROW and BONUS accounts on first use. PLATFORM and
+  EXTERNAL are inserted once by the migration.
+- The per-kind sign rules are checked on owner types, and no caller can point an entry at a raw
+  account id.
+- *Rejected:* callers passing account ids. That needs a second definer to create accounts, and the
+  rules couldn't see who owns an account.
+
+**D204 · The stage-2 seed's reward and its two kinds of split (2026-11-29).** D194 needs one
+agreed split, one `DEFAULT_APPLIED` split and at least one reward on Inventory's two paid
+milestones. But Requirements' only skill is React and only Arif finished its tasks, which would
+give a one-person split. And every bid was ৳24,000, one per slot, so V = c and no reward is
+possible. Therefore:
+- **Requirements:** Nusrat finishes its second task ("Screens to build") on day 2. That is before
+  her last activity on day 3, so `INACTIVE_MEMBER` stays at 8 days. Nobody proposes a split, so
+  approval applies the suggestion (`DEFAULT_APPLIED`).
+- **UI design:** Arif (lead) proposes and Nusrat agrees (`AGREED`).
+- **The reward:** Arif's React bid becomes ৳20,000, and two more eligible React bids (existing
+  seed developers) at ৳26,000 and ৳28,000 put the slot median at ৳26,000. Requirements is on time
+  with 5 stars and no revisions, so Arif's u > 0.
+- The seed asserts that formation still picks the D154 team; the D116 ordering project is
+  untouched.
+- *Fallback, if formation changes:* put the extra bids on the UI/UX slot instead.
+- *Rejected:* changing D154's milestone skills or dates, which would change the documented risk
+  set.
+
+**D205 · The risk engine's money inputs are measured in escrow amounts (2026-11-29).** This refines
+D193.
+- `released_paisa` = Σ member base payouts after any penalty. Rewards come from the bonus pool,
+  not the budget.
+- `committed_paisa` = Σ escrow amounts (A) while `FUNDED` or `FROZEN`. Frozen money is still held.
+- `next_milestone_paisa` = the G of the earliest unfunded milestone by baseline ES, because the
+  wallet must cover G.
+- On the Inventory seed at day 12 this is (2 paid + 2 funded milestones) × 0.95 ≈ 66.5 % against
+  progress ≈ 49 % + 20 points, so `BUDGET` doesn't fire, as D194 requires.
+- *Rejected:* gross amounts (70 % would fire `BUDGET` on the seed, and the fee is the platform's
+  money, not spending on the work); leaving `FROZEN` out (frozen money would look unspent).
+
+**D206 · Escrow rows keep G, F and A (2026-11-29).** §7.6 gives `escrows` only `amount_paisa`. D184
+("a funded escrow keeps the amount it was funded with") and §9.12.1 invariant 3 (G = fee + payouts
++ refunds + remaining) need all three. So `escrows` has `gross_paisa`, `fee_paisa` and
+`amount_paisa` (A), written at funding, with `CHECK (gross_paisa = fee_paisa + amount_paisa)`.
+Nothing changes them after funding.
+- *Rejected:* recomputing G from the current budget, which breaks after a D127 budget raise.
+
+**D207 · The daily deposit cap and the wallet ceiling are checked under a per-user advisory lock
+(2026-11-29).**
+- The deposit service takes `pg_advisory_xact_lock` keyed on the user, then counts today's
+  (Asia/Dhaka) `DEPOSIT` transactions and reads the balance.
+- `devsync_app` has no UPDATE right on `account_balances`, so it can't lock the balance row
+  `FOR UPDATE`.
+- `post_transaction()` checks the bounds and the ceiling again as the second gate.
+- *Rejected:* a Redis counter, which isn't transactional with the posting.
