@@ -548,10 +548,15 @@ async def test_the_web_session_posts_only_its_own_deposits_and_fundings() -> Non
          [e(escrow(w["m2"]), -2_280_000), e(user(client), 2_280_000)], "may not post"),
         (DbContext(user_id=client, role="CLIENT"), "BONUS_RETURN", "project", w["pid"],
          [e(bonus(w["pid"]), -1_200_000), e(user(client), 1_200_000)], "may not post"),
+        # fundings are SYSTEM writes only (D202), even by the project's own client
+        (DbContext(user_id=client, role="CLIENT"), "ESCROW_FUND", "milestone", w["m3"],
+         [e(user(client), -100), e(escrow(w["m3"]), 100)], "may not post"),
+        (DbContext(user_id=client, role="CLIENT"), "BONUS_FUND", "project", w["pid"],
+         [e(user(client), -100), e(bonus(w["pid"]), 100)], "may not post"),
         # another client's project
         (DbContext(user_id=w["other_client"], role="CLIENT"), "ESCROW_FUND", "milestone",
          w["m3"], [e(user(w["other_client"]), -100), e(escrow(w["m3"]), 100)],
-         "breaks the rules"),
+         "may not post"),
         # a guest
         (DbContext.guest(), "DEPOSIT", "user", client,
          [e(EXTERNAL, -10_000), e(user(client), 10_000)], "only the money services"),

@@ -10,11 +10,11 @@ the table"). Every number below is mandatory and must match to the paisa.
 
 from __future__ import annotations
 
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
-from app.algorithms.decimal_money import apply_bp
+from app.algorithms.decimal_money import MONEY_CONTEXT, apply_bp
 from app.algorithms.payment_policy import (
     AUTO_APPROVAL_RATING,
     MemberIn,
@@ -163,6 +163,47 @@ def test_penalty_epsilon_follows_A11() -> None:  # noqa: N802
     paid = [by_id(o)["m1"].paid_paisa for o in gaps]  # type: ignore[attr-defined]
     assert paid == sorted(paid, reverse=True)
     assert all(0 < by_id(o)["m1"].epsilon <= 1 for o in gaps)  # type: ignore[attr-defined]
+
+
+# --------------------------------------------------------------------------- one test per equation
+
+
+def test_eq20_quality_gap_is_one_minus_the_assessed_quality() -> None:
+    """Eq. 20: q = Π − Π̂ with assigned Π = 1; Π̂ = 0.7·r̂ + 0.3·max(0, 1 − 0.25·revisions)."""
+    assert quality(5, 0) == (Decimal("1"), Decimal("0"))
+    assert quality(3, 1) == (Decimal("0.575"), Decimal("0.425"))  # §9.12.1 row 4
+    assert quality(1, 4) == (Decimal("0"), Decimal("1"))
+
+
+def test_eq21_three_branches() -> None:
+    """Eq. 21: branch 1 when q ≤ q_max and on time, 2 when q > q_max, 3 otherwise (late)."""
+    on_time = evaluate(m2(5, 0, on_time=True), PARAMS)
+    penalty = evaluate(m2(3, 1, on_time=True), PARAMS)
+    late = evaluate(m2(5, 0, on_time=False), PARAMS)
+    assert {m.branch for m in on_time.members} == {1}
+    assert {m.branch for m in penalty.members} == {2}
+    assert {m.branch for m in late.members} == {3}
+    # q exactly at q_max stays in branch 1 (≤): rating 4 with one revision is q = 0.25.
+    assert quality(4, 1)[1] == PARAMS.q_max
+    assert {m.branch for m in evaluate(m2(4, 1, on_time=True), PARAMS).members} == {1}
+
+
+def test_eq22_reward_is_the_price_gap_times_one_minus_e() -> None:
+    """Eq. 22: u = (V − cᵣ)·(1 − e^{(q − q_max)·θ1}) when V > cᵣ; §9.12.1 row 3 → 75,854."""
+    one = by_id(evaluate(m2(5, 0, on_time=True), PARAMS))["m1"]
+    with localcontext(MONEY_CONTEXT):  # the module's precision
+        u = (Decimal(840_000) - Decimal(720_000)) * (1 - (Decimal("-0.25") * 4).exp())
+    assert one.u == u  # type: ignore[attr-defined]
+    assert one.u_paisa == 75_854  # type: ignore[attr-defined]
+
+
+def test_eq23_penalty_factor_follows_A11() -> None:  # noqa: N802
+    """Eq. 23 with A11's sign: ε = e^{−(q − q_max)·θ2}; §9.12.1 row 4: q 0.425 → 0.4965853037…"""
+    one = by_id(evaluate(m2(3, 1, on_time=True), PARAMS))["m1"]
+    with localcontext(MONEY_CONTEXT):
+        epsilon = (-(Decimal("0.425") - Decimal("0.25")) * 4).exp()
+    assert one.epsilon == epsilon  # type: ignore[attr-defined]
+    assert one.paid_paisa == 679_328  # type: ignore[attr-defined]
 
 
 def test_quality_for_zero_to_five_revisions() -> None:

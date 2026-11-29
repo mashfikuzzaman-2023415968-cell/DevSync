@@ -91,3 +91,17 @@ Off: repair, the v_max clamp, the newcomer minimum and fairness dial, slot/budge
 feasibility (only Eq. 13 and distinct developers remain); presets only choose the weights C1–C4.
 Kept: A3 (−∞), A13 (inertia 1.0), the D111 initialisation.
 Tests: `test_replication_checks_only_eq13`, `test_replication_switches_off_repair_and_clamp`.
+
+## Phase 10 — the payment policy (Eq. 20–23, [PCS] §4.4; spec §9.12, §9.12.1)
+
+All four are computed in `app/algorithms/payment_policy.py` with `Decimal` in one money context
+and floored to paisa once per amount. §9.12.1's worked rows reproduce to the paisa in
+`tests/algorithms/test_payment_policy.py` (row 3's reward 75,854; row 4's ε 0.4965853037… and
+the refund 1,147,787).
+
+| Equation | Status | Function | Tests |
+|---|---|---|---|
+| Eq. 20 q = Π − Π̂, Π̂ = 0.7·r̂ + 0.3·max(0, 1 − 0.25·revisions) | exact with documented resolution (assigned quality Π = 1; auto-approval rates 4 stars, r̂ = 0.75, D186) | `quality` | `test_eq20_quality_gap_is_one_minus_the_assessed_quality`, `test_quality_for_zero_to_five_revisions`, `test_auto_approval_counts_as_four_stars` |
+| Eq. 21 the three branches: reward, penalty, claimed price | exact with documented resolution (on time = actual finish ≤ the baseline EF in the forecast's convention, D209; q = q_max is branch 1) | `evaluate` | `test_eq21_three_branches`, `test_late_is_one_day_after_the_baseline_EF_FR_PAY_3`, `test_payout_normal` |
+| Eq. 22 u = (V − c)·(1 − e^{(q − q_max)·θ1}) | exact with documented resolution (V and the reward's c are the slot median and the bid price × the milestone's share, D210; the median is exact, V floored once, D211; rewards come from the bonus pool, scaled when it runs short, D188) | `evaluate` | `test_eq22_reward_is_the_price_gap_times_one_minus_e`, `test_payout_reward`, `test_rewards_are_scaled_when_the_pool_runs_short`, `test_an_even_median_is_exact_and_v_is_floored_once` |
+| Eq. 23 ε = e^{−(q − q_max)·θ2} | exact with documented resolution (A11's sign; the rest of the escrow is refunded to the client inside the same release, D188, D200) | `evaluate` | `test_eq23_penalty_factor_follows_A11`, `test_payout_penalty`, `test_penalty_epsilon_follows_A11` |

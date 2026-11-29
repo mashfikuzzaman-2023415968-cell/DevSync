@@ -578,12 +578,52 @@ negatives with "−". Integer arithmetic on both sides, with the shared vectors 
 
 ## Hand-over to Phases 11 and 12
 
-Written in Step 8. It covers:
-- the functions they call (release, `dispute_partial`, `refund_unstarted`, `unfreeze`,
-  `bonus_return`);
-- what they read (`milestone_submissions.rating`, `decided_at`, `auto`, `revision_count`,
-  `actual_start` / `actual_finish`, `payouts.policy`);
-- what was left to them (D180, D185, D189, D194).
+Written in Step 8 (2026-11-30). Every money write runs in one SYSTEM transaction after the
+caller's checks, with the locks in this order: project → milestones (by id) → escrows (by
+milestone id) → submission → split → balances. `submissions.lock_project_money(db, project_id)`
+takes the first three. Call `monitoring.mark_dirty(project_id, now)` after the commit.
+
+**Functions to call (all in `app/services/payouts.py`, each idempotent by its ledger key):**
+- `release(db, project=, team=, milestone=, escrow=, submission=, rating=, now=, actor=)`: the
+  D188 payout. It goes through `submissions.decide_approval`, which also stamps the round and
+  activates the successors. It releases nothing while the split is DISPUTED or the escrow FROZEN.
+- `unfreeze(db, escrow)`: FROZEN → FUNDED. Phase 12 calls it before its decision.
+- `dispute_partial(db, project=, milestone=, escrow=, dispute_id=, release_bp=, shares=,
+  lead_member_id=, now=, actor=)`: the admin's partial release (§9.12.1 row 5). It returns the
+  payments by member and the client's refund.
+- `refund_unstarted(db, project=, milestone=, escrow=, now=, actor=)`: a cancellation refunds a
+  funded, un-started escrow (the fee stays with the platform).
+- `finish_if_all_paid(db, project, now=, actor=)` (it calls `bonus_return`): IN_PROGRESS →
+  REVIEW_WINDOW when every milestone is PAID. Members and reservations are left for Phase 11's
+  completion.
+- `splits.withdraw_on_team_change`, `splits.agree_by_silence`,
+  `submissions.auto_approve_due` and `submissions.warn_auto_approval_soon`. The last three run in
+  `lifecycle.expire`.
+
+**What Phase 11 reads:**
+- `milestone_submissions`: `rating` (1–5; automatic approval is 4), `decided_at`, `auto` and the
+  rounds.
+- `milestones`: `revision_count`, `actual_start` and `actual_finish` (the date of the approved
+  round's submission, D185).
+- `payouts`: `policy` (q, branch, case, reason, u, ε, V, c; decimal strings).
+- The activity events `milestone.*` and `split.*`, for Γₘ and §9.1.4's milestone rows.
+
+**Left to them:**
+- **Phase 11:** reviews and completion (the REVIEW_WINDOW end, members COMPLETED, reservations
+  released), reputation updates from the ratings, and the post-mortem.
+- **Phase 12** (D180, D189, D194):
+  - the dispute workflow: statements, evidence, the 72-hour window, withdrawal, the admin's
+    decision and `OVERRIDDEN` splits;
+  - the admin Payments page and platform-alert resolution;
+  - cancellation refunds during IN_PROGRESS;
+  - `ON_HOLD`;
+  - the per-user wallet support view.
+- **Phase 12, the remaining dispute categories:** UNFAIR_REVIEW, MEMBER_LEFT and OTHER (422 until
+  then).
+- **Open on the gate laptop** (PROGRESS lists the commands):
+  - the visual baselines for the workspace and money screens;
+  - the Phase 10 E2E on three browsers;
+  - `make demo-reset STAGE=2` against its 30 s target (D219).
 
 ## Verification (end to end)
 

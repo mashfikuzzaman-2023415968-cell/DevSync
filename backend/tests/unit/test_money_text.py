@@ -30,6 +30,9 @@ pytestmark = pytest.mark.unit
         ("Inventory tracker", "Inventory tracker"),
         ("", ""),
         ("a=b", "a=b"),  # only a leading character matters
+        ("  =1+1", "'  =1+1"),  # leading spaces don't hide a formula
+        ("\u00a0@SUM(A1)", "'\u00a0@SUM(A1)"),
+        ("  plain", "  plain"),
         ("1500.50", "1500.50"),
         ("bell\x07 and nul\x00", "bell and nul"),  # control characters dropped
     ],

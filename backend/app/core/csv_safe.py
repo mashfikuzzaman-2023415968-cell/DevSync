@@ -18,7 +18,8 @@ FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
 def safe_cell(value: str) -> str:
     """The text, made inert for spreadsheets; control characters other than tab are dropped."""
     text = "".join(ch for ch in value if ch == "\t" or ch >= " " or ch == "\r")
-    return f"'{text}" if text.startswith(FORMULA_STARTS) else text
+    # Some spreadsheets skip leading spaces before reading a formula: look past them too.
+    return f"'{text}" if text.lstrip(" \u00a0").startswith(FORMULA_STARTS) else text
 
 
 def rows_to_csv(header: Sequence[str], rows: Iterable[Sequence[str]]) -> Iterator[str]:

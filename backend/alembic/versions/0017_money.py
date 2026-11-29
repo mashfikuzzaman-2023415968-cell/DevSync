@@ -141,7 +141,9 @@ BEGIN
   IF v_kind IN ('FEE', 'PENALTY_REFUND') THEN
     RAISE EXCEPTION '% is never posted on its own', p_kind USING ERRCODE = 'insufficient_privilege';
   END IF;
-  IF v_web AND v_kind NOT IN ('DEPOSIT', 'ESCROW_FUND', 'BONUS_FUND') THEN
+  -- D202: a web session posts its client's own deposits only; every other kind is a service's
+  -- SYSTEM write after its own checks (the security review's note: deny what no route uses).
+  IF v_web AND v_kind <> 'DEPOSIT' THEN
     RAISE EXCEPTION 'a web session may not post %', p_kind USING ERRCODE = 'insufficient_privilege';
   END IF;
   IF p_key IS NULL OR char_length(p_key) NOT BETWEEN 1 AND 200
@@ -294,10 +296,6 @@ BEGIN
       RAISE EXCEPTION 'entry % breaks the rules for %', i, p_kind USING ERRCODE = 'insufficient_privilege';
     END IF;
   END LOOP;
-  IF v_web AND v_kind IN ('ESCROW_FUND', 'BONUS_FUND') AND v_client <> app_uid() THEN
-    RAISE EXCEPTION 'only the project''s client funds it' USING ERRCODE = 'insufficient_privilege';
-  END IF;
-
   -- A repeated key returns the original transaction when the entries are the same (§9.12.1
   -- row 6); with other entries it is refused.
   SELECT id INTO v_existing FROM ledger_transactions WHERE idempotency_key = p_key;
