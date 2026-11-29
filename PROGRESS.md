@@ -28,7 +28,17 @@
     `/me/awaiting-approval` (D215, D216); the payments overview's flags and role-shaped
     payouts for the screens (D217). Full backend suite: all green but the edge tests,
     which need the nginx stack.
-  - **Next:** item 11 (the money screens), then 12–13.
+  - **Done (item 11):**
+    - Screens: the Milestones tab (fund, submit, review, dispute, rounds, countdown,
+      `?milestone=`), the Payments tab (totals, payouts by role, splits), `/client/payments`,
+      `/dev/earnings`, the dashboards and the Start dialog's funding.
+    - Components EscrowTimeline, RatingStars, Countdown, PayoutBreakdown, SplitEditor,
+      WalletCard / DepositDialog.
+    - E2E `startedProject()` deposits and starts with the quote.
+    - Vitest: 716 pass. The build test passes alone; in the full parallel run it can hit
+      its 20 s limit on this laptop.
+  - **Next:** item 12 (seed money, `ledger_check.py`, `phase10_checks`), item 13
+    (`[data-volatile]`, baselines), the Phase 10 E2E spec, then Step 7–8.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite

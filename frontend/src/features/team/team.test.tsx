@@ -87,6 +87,67 @@ describe("ClientTeamPage", () => {
     expect(screen.getByText("Newcomer")).toBeInTheDocument();
   });
 
+  it("starts with the server's quote, the bonus pool choice and the shortfall", async () => {
+    const user = userEvent.setup();
+    const sent: { body: unknown; ifMatch: string | null; key: string | null }[] = [];
+    const ready = team({ can_start: true, start_blockers: [], lead_member_id: "m1" });
+    const quote = {
+      milestones: [{ milestone_id: "a", name: "Design", gross_paisa: 2_400_000, fee_paisa: 120_000,
+                     amount_paisa: 2_280_000 }],
+      bonus_pool_paisa: 1_200_000, total_without_pool_paisa: 2_400_000,
+      total_with_pool_paisa: 3_600_000, fee_bp: 500,
+    }; // prettier-ignore
+    server.use(
+      csrf(),
+      http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(ready)),
+      http.get(
+        `${API}/projects/${PID}/payments`,
+        () =>
+        HttpResponse.json({ project_id: PID, project_status: "TEAM_PENDING", budget_paisa: 12_000_000,
+          fee_bp: 500, milestones: [], payouts: [], server_time: "2026-11-29T06:00:00Z",
+          bonus_pool: { funded_paisa: 0, rewards_paisa: 0, returned_paisa: 0, remaining_paisa: 0 },
+          wallet_paisa: 3_000_000, start_quote: quote }), // prettier-ignore
+      ),
+      http.post(`${API}/projects/${PID}/start`, async ({ request }) => {
+        sent.push({
+          body: await request.json(),
+          ifMatch: request.headers.get("If-Match"),
+          key: request.headers.get("Idempotency-Key"),
+        });
+        if (sent.length === 1) {
+          return HttpResponse.json(
+            {
+              error: {
+                code: "INSUFFICIENT_FUNDS",
+                message: "Not enough.",
+                shortfall_paisa: 600_000,
+              },
+            },
+            { status: 409 },
+          );
+        }
+        return HttpResponse.json({ status: "IN_PROGRESS", message: "ok" });
+      }),
+    );
+    page();
+    await user.click(await screen.findByRole("button", { name: "Start project" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("“Design” (fee ৳1,200 included)")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Start and pay ৳36,000" }));
+    expect(await within(dialog).findByText(/Your wallet is ৳6,000 short/)).toBeInTheDocument();
+    // Without the pool the total is the milestones' only.
+    await user.click(within(dialog).getByRole("switch", { name: /Fund the bonus pool/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Start and pay ৳24,000" }));
+    expect(await screen.findByText("Project started")).toBeInTheDocument();
+    expect(sent.map((s) => s.body)).toEqual([
+      { expected_total_paisa: 3_600_000, bonus_pool: true },
+      { expected_total_paisa: 2_400_000, bonus_pool: false },
+    ]);
+    expect(sent.every((s) => s.ifMatch === "4")).toBe(true);
+    expect(sent[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
+    expect(sent[1]?.key).not.toBe(sent[0]?.key); // another amount, another intent
+  });
+
   it("confirms the lead with the project version", async () => {
     let ifMatch: string | null = null;
     let body: unknown = null;

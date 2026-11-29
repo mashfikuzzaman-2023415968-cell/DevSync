@@ -113,14 +113,20 @@ export function useDeclineLead(projectId: string) {
   );
 }
 
+/** Start with its funding (D184, D199): the total the dialog showed, the bonus pool choice, the
+ * team's version (If-Match) and one Idempotency-Key per intent. */
 export function useStartProject(projectId: string) {
   const qc = useQueryClient();
   return useMutation(
-    action(qc, projectId, (version: number) =>
-      api<ActionResult>(`/projects/${projectId}/start`, {
-        method: "POST",
-        headers: { "If-Match": String(version) },
-      }),
+    action(
+      qc,
+      projectId,
+      (v: { version: number; expectedTotal: number; bonusPool: boolean; key: string }) =>
+        api<ActionResult>(`/projects/${projectId}/start`, {
+          method: "POST",
+          headers: { "If-Match": String(v.version), "Idempotency-Key": v.key },
+          body: { expected_total_paisa: v.expectedTotal, bonus_pool: v.bonusPool },
+        }),
     ),
   );
 }

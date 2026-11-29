@@ -2843,3 +2843,22 @@ from `escrow.project_money` either way (D199), so the screens read them from
   id.
 - *Rejected:* `ForecastNode.money` (it would duplicate the payments overview, and the plan is
   cached for the forecast, not for flags).
+
+**D218 · The money screens' smaller choices (2026-11-30).** Item 11 follows the plan, with these
+choices:
+- **Submit milestone** takes what was delivered. `evidence_ids` is sent empty: the milestone's
+  task evidence is already on its tasks, and D173 makes evidence optional. A picker can come
+  later without an API change.
+- **Dialogs stay centred dialogs on phones** (full width less 16 px gutters, scrolling body).
+  Bottom sheets are not used, because the shared `Dialog` already meets the 375 px checks and
+  one pattern is simpler.
+- **The approval's confirmation is the toast** ("Payment released", or "Approved" with the hold
+  explained). There is no extra animation, which keeps reduced motion trivially right.
+- **Rounds and splits load on demand:** a milestone's rounds when "Rounds" is opened, a split
+  only for milestones still in play.
+- **The Start dialog:** switching the bonus pool changes the amount, so it starts a new intent
+  (a new Idempotency-Key). The server refuses a reused key with another body.
+- **`can_fund` doesn't look at the wallet** (D217). The fund and start dialogs show the
+  shortfall with "Add money" prefilled.
+- **Dashboards:** the client gets a Wallet stat and "Awaiting your approval"; the developer gets
+  "Earnings this month".

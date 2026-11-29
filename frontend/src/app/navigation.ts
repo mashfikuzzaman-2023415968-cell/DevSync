@@ -75,7 +75,7 @@ const developer: NavItem[] = [
     keywords: ["skills", "certificates", "reviews"],
   },
   { label: "Reputation", to: "/dev/reputation", icon: Medal },
-  { label: "Earnings", to: "/dev/earnings", icon: Wallet, phase: 10 },
+  { label: "Earnings", to: "/dev/earnings", icon: Wallet },
   notifications,
   settings,
 ];
@@ -90,7 +90,7 @@ const client: NavItem[] = [
   },
   { label: "My projects", to: "/client/projects", icon: FolderKanban },
   { label: "Teams", to: "/client/teams", icon: Users },
-  { label: "Payments", to: "/client/payments", icon: CreditCard, phase: 10, keywords: ["escrow"] },
+  { label: "Payments", to: "/client/payments", icon: CreditCard, keywords: ["escrow", "wallet"] },
   { label: "Disputes", to: "/client/disputes", icon: BriefcaseBusiness, phase: 12 },
   { label: "Analytics", to: "/client/analytics", icon: ChartColumn, phase: 11 },
   notifications,

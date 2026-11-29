@@ -68,6 +68,24 @@ Built in Phase 9 (use these rather than new ones):
   following the page scroll.
 - **`MyProjectRow`** and **`ClientProjectPulse`** (`features/projects/ProjectPulse.tsx`).
 
+Built in Phase 10 (money; amounts always integer paisa through `formatMoney`, labels through
+`features/payments/labels.ts`, flags from the server — never compute an amount or a permission):
+- **`EscrowTimeline`:** `stage` (Not funded → Funded → In review → Paid; Frozen or Refunded end
+  the path); the current step is `aria-current="step"`.
+- **`RatingStars`:** a native radio group (arrow keys), `value`, `onChange`, `legend`, `error`;
+  `readOnly` renders stars with a text alternative.
+- **`Countdown`:** `deadline` + the response's `server_time` (monotonic clock, refetch with
+  `onExpire`), `prefix`; marked `data-volatile` for screenshots.
+- **`PayoutBreakdown`:** `PayoutForClient[]` or `PayoutForMember[]`; one "why" sentence per row
+  and a "Policy details" disclosure for the paper's numbers.
+- **`SplitEditor`:** percentages to two decimals as basis points, a live total that must be
+  exactly 100 %, "Use the suggestion".
+- **`WalletCard`** / **`DepositDialog`** (`features/payments/WalletCard.tsx`; `prefill` opens it
+  at a shortfall), **`AwaitingApprovalCard`**, and in `features/payments/MilestoneActions.tsx`
+  `FundButton`, `SubmitButton`, `ReviewPanel`, `Rounds`; `SplitPanel`.
+- Money hooks are in `features/payments/api.ts`; writes that move money take a key from
+  `useIntentKey()` (the same key across retries of one intent, a new one after success).
+
 ## 3. Shell and navigation
 
 - `AppShell nav={…}`: top bar (logo → role home, Ctrl/⌘K palette, bell, account menu),

@@ -351,8 +351,12 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
   ...PHASE9_SCREENS(),
 ];
 
+const DEPOSIT_MIN_PAISA = 10_000; // ৳100 (D183)
+const DEPOSIT_MAX_PAISA = 100_000_000; // ৳10,00,000 per deposit
+
 /** A started ordering project (§13.5 #29–39 need one): the confirmed team accepts, the client
- * confirms the recommended lead and starts the project. Leaves the client signed in. */
+ * confirms the recommended lead, adds the quoted amount to their wallet and starts the project
+ * with the bonus pool. Leaves the client signed in. */
 export async function startedProject(
   page: Page,
   baseURL: string,
@@ -385,11 +389,33 @@ export async function startedProject(
   const now = (await (await page.request.get(`/api/v1/projects/${projectId}/team`)).json()) as {
     project_version: number;
   };
+  // Phase 10 (D184): the start funds the first milestones and the bonus pool from the client's
+  // wallet. Add exactly the quoted total (deposits are ৳10,00,000 at most), then start with it.
+  const money = (await (
+    await page.request.get(`/api/v1/projects/${projectId}/payments`)
+  ).json()) as {
+    start_quote: { total_with_pool_paisa: number } | null;
+    wallet_paisa: number | null;
+  };
+  const total = money.start_quote?.total_with_pool_paisa ?? 0;
+  for (let left = total - (money.wallet_paisa ?? 0); left > 0; left -= DEPOSIT_MAX_PAISA) {
+    const deposit = await page.request.post("/api/v1/wallet/deposit", {
+      headers: {
+        ...(await csrfHeaders(page.request, baseURL)),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: { amount_paisa: Math.max(Math.min(left, DEPOSIT_MAX_PAISA), DEPOSIT_MIN_PAISA) },
+    });
+    if (!deposit.ok())
+      throw new Error(`deposit → ${String(deposit.status())} ${await deposit.text()}`);
+  }
   const start = await page.request.post(`/api/v1/projects/${projectId}/start`, {
     headers: {
       ...(await csrfHeaders(page.request, baseURL)),
       "If-Match": String(now.project_version),
+      "Idempotency-Key": crypto.randomUUID(),
     },
+    data: { expected_total_paisa: total, bonus_pool: true },
   });
   if (!start.ok()) throw new Error(`start → ${String(start.status())} ${await start.text()}`);
   const leadName = view.members.find((m) => m.id === leadId)?.developer_name ?? "";
