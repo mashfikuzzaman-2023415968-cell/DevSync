@@ -222,6 +222,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/milestones/{milestone_id}/escrow/fund"): ({CLIENT}, "auth", True),
     # The project decides: participants and admins read (404 for anyone else, D181).
     ("GET", "/api/v1/projects/{project_id}/payments"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/milestones/{milestone_id}/submissions"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/milestones/{milestone_id}/submissions"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/submissions/{submission_id}/approve"): ({CLIENT}, "auth", True),
+    ("POST", "/api/v1/submissions/{submission_id}/request-changes"): ({CLIENT}, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -268,6 +272,12 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/milestones/{milestone_id}/escrow/fund"): {"expected_gross_paisa": 100},
     ("POST", "/api/v1/projects/{project_id}/start"): {"expected_total_paisa": 0},
     ("POST", "/api/v1/wallet/deposit"): {"amount_paisa": 10_000},
+    ("POST", "/api/v1/milestones/{milestone_id}/submissions"): {"description": "Done"},
+    ("POST", "/api/v1/submissions/{submission_id}/approve"): {"rating": 5},
+    ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
+        "reason": "BUGS",
+        "comment": "Fix it",
+    },
     ("POST", "/api/v1/projects/{project_id}/bidding-terms/preview"): {"budget_paisa": 13_000_000},
     ("PATCH", "/api/v1/projects/{project_id}/bidding-terms"): {"budget_paisa": 13_000_000},
     ("POST", "/api/v1/projects/{project_id}/slots/{slot_id}/assessment/attempts"): {

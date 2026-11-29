@@ -203,6 +203,19 @@ def test_a_used_up_pool_and_an_unknown_median() -> None:
     assert by_id(out)["m1"].reason == "NO_MARKET_PRICE"  # type: ignore[attr-defined]
 
 
+def test_an_even_median_is_exact_and_v_is_floored_once() -> None:
+    """D211: bids ৳42,000 and ৳42,000.03 → median 4,200,001.5 paisa. With a 90 % milestone,
+    V = floor(4,200,001.5 × 0.9) = floor(3,780,001.35) = 3,780,001; flooring the median first
+    would lose a paisa (4,200,001 × 0.9 = 3,780,000.9 → 3,780,000)."""
+    member = MemberIn("m1", 10_000, price_paisa=3_600_000, slot_median_paisa=Decimal("4200001.5"))
+    out = evaluate(MilestoneIn(A, 9000, 5, 0, True, "m1", (member,), POOL), PARAMS)
+    assert by_id(out)["m1"].v_paisa == 3_780_001  # type: ignore[attr-defined]
+    # An integer median gives the same V as the exact basis-point rule.
+    whole = MemberIn("m1", 10_000, price_paisa=3_600_000, slot_median_paisa=4_200_000)
+    out = evaluate(MilestoneIn(A, 9000, 5, 0, True, "m1", (whole,), POOL), PARAMS)
+    assert by_id(out)["m1"].v_paisa == apply_bp(4_200_000, 9000)  # type: ignore[attr-defined]
+
+
 def test_a_tiny_reward_floors_to_nothing() -> None:
     # cᵣ = floor(4,199,995 × 0.2) = 839,999 against V = 840,000: u = 1 × 0.632… → 0 paisa.
     near = MemberIn("m1", 6000, price_paisa=4_199_995, slot_median_paisa=4_200_000)

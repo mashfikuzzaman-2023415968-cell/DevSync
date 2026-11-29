@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from decimal import Decimal, localcontext
 from typing import Any, Literal
 
-from app.algorithms.decimal_money import MONEY_CONTEXT, apply_bp, dec, floor_paisa
+from app.algorithms.decimal_money import BASIS_POINTS, MONEY_CONTEXT, apply_bp, dec, floor_paisa
 from app.algorithms.splits import split_amount
 
 Case = Literal["REWARD", "BASE", "PENALTY"]
@@ -75,7 +75,9 @@ class MemberIn:
     member_id: str
     share_bp: int
     price_paisa: int  # the member's accepted bid price (a replacement: their own)
-    slot_median_paisa: int | None  # median eligible bid for their slot at formation
+    # Median eligible bid for their slot at formation; with an even count it is the mean of the
+    # middle two, which may end in half a paisa, so it is exact here and V is floored once (D211).
+    slot_median_paisa: int | Decimal | None
 
 
 @dataclass(frozen=True)
@@ -156,7 +158,8 @@ def _reward(
     c_reward = apply_bp(m.price_paisa, milestone_bp)
     if m.slot_median_paisa is None:
         return Decimal(0), None, c_reward
-    v = apply_bp(m.slot_median_paisa, milestone_bp)
+    with localcontext(MONEY_CONTEXT):
+        v = floor_paisa(dec(m.slot_median_paisa) * milestone_bp / BASIS_POINTS)
     if v <= c_reward:
         return Decimal(0), v, c_reward
     with localcontext(MONEY_CONTEXT):

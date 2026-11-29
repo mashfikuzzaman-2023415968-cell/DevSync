@@ -239,3 +239,169 @@ EX_PAYMENTS = {
     "wallet_paisa": 5_000_000,
     "start_quote": None,
 }
+
+
+# --------------------------------------------------------------------------- review (D185)
+
+ChangesReasonName = Literal[
+    "MISUNDERSTOOD_REQUIREMENTS", "BUGS", "INCOMPLETE", "DESIGN_QUALITY", "OTHER"
+]
+SubmissionDecisionName = Literal["PENDING", "APPROVED", "CHANGES", "DISPUTED", "AUTO_APPROVED"]
+PayoutCaseName = Literal["REWARD", "BASE", "PENALTY"]
+
+
+class SubmitIn(StrictRequest):
+    """Submit a milestone (the lead): what was delivered, and evidence from this project's tasks
+    or files (D173). Unfinished tasks don't block it."""
+
+    description: str = Field(min_length=1, max_length=4000)
+    evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+
+
+class ApproveIn(StrictRequest):
+    """Approve and release payment (the client): a rating of 1 to 5 stars and an optional note."""
+
+    rating: StrictInt = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class ChangesIn(StrictRequest):
+    """Request changes (the client): why, and what to change."""
+
+    reason: ChangesReasonName
+    comment: str = Field(min_length=1, max_length=2000)
+
+
+class SubmissionOut(BaseModel):
+    """One round of a milestone's submission and its decision. `server_time` lets the
+    countdown run on the server's clock (D186, D199)."""
+
+    id: uuid.UUID
+    milestone_id: uuid.UUID
+    round: int
+    description: str
+    evidence_ids: list[uuid.UUID]
+    decision: SubmissionDecisionName
+    rating: int | None
+    reason: ChangesReasonName | None
+    comment: str | None
+    submitted_at: datetime
+    auto_approve_at: datetime | None
+    decided_at: datetime | None
+    auto: bool
+    unfinished_tasks: int = Field(ge=0)
+    server_time: datetime
+
+
+class PolicyOut(BaseModel):
+    """The payment policy's details for one payout ("Policy details", §13.10): decimal strings."""
+
+    q: str
+    branch: int
+    case: PayoutCaseName
+    reason: str
+    u: str
+    epsilon: str | None
+    v_paisa: Paisa | None
+    c_reward_paisa: Paisa | None
+    on_time: bool
+    rating: int
+    revisions: int
+    scaled: bool
+
+
+class PayoutForClient(BaseModel):
+    """A member's payout as the client and admins see it (everything, D181)."""
+
+    member_id: uuid.UUID
+    developer_id: uuid.UUID
+    name: str
+    share_bp: int = Field(ge=0, le=10_000)
+    base_paisa: Paisa = Field(ge=0)
+    paid_paisa: Paisa = Field(ge=0)
+    reward_paisa: Paisa = Field(ge=0)
+    adjustment_paisa: Paisa
+    case: PayoutCaseName
+    policy: PolicyOut
+
+
+class PayoutForMember(BaseModel):
+    """A payout as a member sees it (D181): their own in full; a teammate's share, base and case
+    only — never a teammate's reward, V or claimed cost (sealed bid prices, D130)."""
+
+    member_id: uuid.UUID
+    name: str
+    is_you: bool
+    share_bp: int = Field(ge=0, le=10_000)
+    base_paisa: Paisa = Field(ge=0)
+    case: PayoutCaseName
+    paid_paisa: Paisa | None = None
+    reward_paisa: Paisa | None = None
+    adjustment_paisa: Paisa | None = None
+    policy: PolicyOut | None = None
+
+
+class ApprovalOut(BaseModel):
+    """The result of an approval: the milestone's state and, when released, the payouts."""
+
+    milestone_id: uuid.UUID
+    milestone_status: MilestoneStatusName
+    payment_stage: PaymentStageName
+    project_status: str
+    held: bool = Field(description="True when the split is disputed: nothing was released")
+    payouts: list[PayoutForClient]
+    refund_paisa: Paisa = Field(ge=0)
+    rewards_paisa: Paisa = Field(ge=0)
+    rewards_scaled: bool
+
+
+EX_SUBMIT = {"description": "Dashboard screens and the low-stock alert, as agreed.",
+             "evidence_ids": []}  # fmt: skip
+EX_SUBMISSION = {
+    "id": "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a",
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "round": 1,
+    "description": "Dashboard screens and the low-stock alert, as agreed.",
+    "evidence_ids": [],
+    "decision": "PENDING",
+    "rating": None,
+    "reason": None,
+    "comment": None,
+    "submitted_at": "2026-11-29T06:00:00Z",
+    "auto_approve_at": "2026-12-06T06:00:00Z",
+    "decided_at": None,
+    "auto": False,
+    "unfinished_tasks": 0,
+    "server_time": "2026-11-29T06:00:00Z",
+}
+EX_APPROVE = {"rating": 5, "comment": "Clean work, thank you."}
+EX_CHANGES = {"reason": "BUGS", "comment": "The stock count doesn't update after a sale."}
+EX_POLICY = {
+    "q": "0", "branch": 1, "case": "REWARD", "reason": "REWARD",
+    "u": "75854.4670594269214085371475", "epsilon": None, "v_paisa": 840_000,
+    "c_reward_paisa": 720_000, "on_time": True, "rating": 5, "revisions": 0, "scaled": False,
+}  # fmt: skip
+EX_APPROVAL = {
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "milestone_status": "PAID",
+    "payment_stage": "PAID",
+    "project_status": "IN_PROGRESS",
+    "held": False,
+    "payouts": [
+        {
+            "member_id": "7b6a5d4c-3e2f-4a1b-9c8d-7e6f5a4b3c2d",
+            "developer_id": "2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+            "name": "Arif Hossain",
+            "share_bp": 6000,
+            "base_paisa": 1_368_000,
+            "paid_paisa": 1_368_000,
+            "reward_paisa": 75_854,
+            "adjustment_paisa": 75_854,
+            "case": "REWARD",
+            "policy": EX_POLICY,
+        }
+    ],
+    "refund_paisa": 0,
+    "rewards_paisa": 75_854,
+    "rewards_scaled": False,
+}

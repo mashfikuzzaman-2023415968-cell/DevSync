@@ -489,3 +489,15 @@ def _escrow_fund(p: Principal, _r: Any) -> None:
 def _payments_read(p: Principal, _r: Any) -> None:
     """A project's payments: its participants and admins (decided per project, D181)."""
     _require_active(p)
+
+
+@policy("milestone.submit")
+def _milestone_submit(p: Principal, _r: Any) -> None:
+    """Submitting a milestone: the project's lead (decided per project, D185)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("milestone.review")
+def _milestone_review(p: Principal, _r: Any) -> None:
+    """Approving or requesting changes: the project's client (decided per project, D185)."""
+    _require_role(p, "CLIENT")

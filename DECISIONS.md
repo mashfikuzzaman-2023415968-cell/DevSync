@@ -2749,3 +2749,13 @@ budget. §9.12 says "V_i = median … × milestone share", and §9.12.1 row 3 mu
 (cᵢ = floor(A × split bp / 10000)), as D9 item 5's "two different c values" requires.
 - *Rejected:* the member's split share, which would turn row 3's 720,000 / 840,000 into 432,000 /
   504,000 and break the mandatory 75,854.
+
+**D211 · The slot median for V is exact, and V is floored once (2026-11-29).** §9.12's V is the
+median eligible bid for the member's slot at formation × the milestone share (D210). With an
+even number of eligible bids, the median is the mean of the middle two, which can end in half
+a paisa. The release reads the eligible bids from the confirmed run's candidate snapshot and
+passes the median as an exact `Decimal`. The payment policy then floors V = median × share /
+10000 exactly once (§9.12.1: "conversion to paisa happens once per amount").
+- *Rejected:*
+  - flooring the median first: two roundings, and a 90 % milestone can lose a paisa;
+  - the lower middle value: not the median.

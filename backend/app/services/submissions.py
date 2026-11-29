@@ -1,0 +1,488 @@
+"""Milestone submission and review (spec §8 Milestone, §10.2 Milestones, §13.5 screen 32; D182,
+D185, D186, D189).
+
+- **Submit** (the lead): an ACTIVE or CHANGES_REQUESTED milestone with its escrow funded (frozen by
+  a split objection is fine: the work goes on, D187), a description and evidence from this
+  project's tasks or files (D173). The next round; the milestone is SUBMITTED and auto-approves
+  `pay.auto_approve_days` later. Unfinished tasks don't block it (they're counted).
+- **Request changes** (the client): the pending round becomes CHANGES, the milestone
+  CHANGES_REQUESTED with one more revision, and its countdown stops.
+- **Approve** (the client, Idempotency-Key): the round APPROVED with its rating; the milestone
+  APPROVED with `actual_finish` = the Asia/Dhaka date of this round's submission (review time
+  never makes a team late, D185); then the release (D188) → PAID, the successors' activation,
+  and — when every milestone is paid — the review window. A fresh key after a success is
+  INVALID_STATE (D182).
+
+Every write is one SYSTEM transaction with locks in one order: project → milestones (by id) →
+escrows (by milestone id) → the submission → the split → balances (D202, §14.11). Racing
+approvals, auto-approval or a request for changes leave exactly one outcome.
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.algorithms import weeks
+from app.core import idempotency
+from app.core.audit import write_audit
+from app.core.authz import authorize
+from app.core.errors import (
+    DomainError,
+    ErrorCode,
+    ForbiddenError,
+    InvalidStateTransition,
+    NotFoundError,
+)
+from app.core.money_types import ChangesReason, EscrowStatus, SubmissionDecision
+from app.db.context import DbContext
+from app.db.session import open_session
+from app.models.formation import MemberStatus, Team, TeamMember
+from app.models.identity import User
+from app.models.money import Escrow, MilestoneSubmission, Payout
+from app.models.profiles import FileKind, StoredFile
+from app.models.projects import Milestone, MilestoneStatus, Project, ProjectStatus
+from app.models.workspace import Task, TaskEvidence, TaskStatus
+from app.schemas.money import (
+    ApprovalOut,
+    ApproveIn,
+    ChangesIn,
+    PayoutForClient,
+    PolicyOut,
+    SubmissionOut,
+    SubmitIn,
+)
+from app.services import activity, escrow, monitoring, payouts, platform_settings
+from app.services import workspace as wsp
+from app.services.context import Ctx
+
+SUBMITTABLE = frozenset({MilestoneStatus.ACTIVE, MilestoneStatus.CHANGES_REQUESTED})
+SUBMIT_ESCROW = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
+
+
+def _system() -> Any:
+    return open_session(DbContext.system(), job=True)
+
+
+@dataclass
+class Locked:
+    project: Project
+    team: Team
+    milestones: dict[uuid.UUID, Milestone]
+    escrows: dict[uuid.UUID, Escrow]
+
+
+async def lock_project_money(db: AsyncSession, project_id: uuid.UUID) -> Locked:
+    """The project, its milestones (by id) and escrows (by milestone id), locked FOR UPDATE in the
+    one order every money write uses."""
+    project = await db.scalar(select(Project).where(Project.id == project_id).with_for_update())
+    team = await db.scalar(select(Team).where(Team.project_id == project_id))
+    if project is None or team is None:
+        raise NotFoundError
+    milestones = list(
+        await db.scalars(
+            select(Milestone)
+            .where(Milestone.project_id == project_id)
+            .order_by(Milestone.id)
+            .with_for_update()
+        )
+    )
+    escrows = await escrow.ensure_escrows(db, project_id, milestones)
+    return Locked(project, team, {m.id: m for m in milestones}, escrows)
+
+
+async def _unfinished(db: AsyncSession, milestone_id: uuid.UUID) -> int:
+    return int(
+        await db.scalar(
+            select(func.count())
+            .select_from(Task)
+            .where(Task.milestone_id == milestone_id, Task.status != TaskStatus.DONE)
+        )
+        or 0
+    )
+
+
+def _out(s: MilestoneSubmission, unfinished: int, now: datetime) -> SubmissionOut:
+    return SubmissionOut(
+        id=s.id,
+        milestone_id=s.milestone_id,
+        round=s.round,
+        description=s.description,
+        evidence_ids=list(s.evidence_ids),
+        decision=s.decision.value,
+        rating=s.rating,
+        reason=s.reason.value if s.reason else None,
+        comment=s.comment,
+        submitted_at=s.submitted_at,
+        auto_approve_at=s.auto_approve_at,
+        decided_at=s.decided_at,
+        auto=s.auto,
+        unfinished_tasks=unfinished,
+        server_time=now,
+    )
+
+
+async def _check_evidence(db: AsyncSession, project_id: uuid.UUID, ids: list[uuid.UUID]) -> None:
+    """Evidence must be this project's task evidence or live project files (D173)."""
+    wanted = set(ids)
+    if len(wanted) != len(ids):
+        raise DomainError("Each piece of evidence once.", code=ErrorCode.VALIDATION_ERROR,
+                          fields={"evidence_ids": "Repeated"})  # fmt: skip
+    if not wanted:
+        return
+    found = set(
+        await db.scalars(
+            select(TaskEvidence.id).where(
+                TaskEvidence.id.in_(wanted), TaskEvidence.project_id == project_id
+            )
+        )
+    )
+    found |= set(
+        await db.scalars(
+            select(StoredFile.id).where(
+                StoredFile.id.in_(wanted - found),
+                StoredFile.project_id == project_id,
+                StoredFile.kind == FileKind.PROJECT_FILE,
+                StoredFile.deleted_at.is_(None),
+            )
+        )
+    )
+    if found != wanted:
+        raise DomainError(
+            "Evidence must come from this project's tasks or files.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"evidence_ids": "Not in this project"},
+        )
+
+
+# --------------------------------------------------------------------------- submit
+
+
+async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> SubmissionOut:
+    """The lead submits a milestone for review (D185)."""
+    authorize(ctx.principal, "milestone.submit")
+    async with _system() as db:
+        project_id = await db.scalar(
+            select(Milestone.project_id).where(Milestone.id == milestone_id)
+        )
+        if project_id is None:
+            raise NotFoundError
+        locked = await lock_project_money(db, project_id)
+        me = await db.scalar(
+            select(TeamMember).where(
+                TeamMember.team_id == locked.team.id,
+                TeamMember.developer_id == ctx.uid,
+                TeamMember.status == MemberStatus.ACTIVE,
+            )
+        )
+        if me is None:
+            raise NotFoundError
+        if not me.is_lead:
+            raise ForbiddenError("Only the team lead submits milestones.")
+        project, milestone = locked.project, locked.milestones[milestone_id]
+        if project.status != ProjectStatus.IN_PROGRESS:
+            raise InvalidStateTransition(project.status.value, [], "The project isn't in progress.")
+        if milestone.status not in SUBMITTABLE:
+            raise InvalidStateTransition(
+                milestone.status.value,
+                [],
+                "Only a milestone in progress or with changes requested can be submitted.",
+            )  # fmt: skip
+        if locked.escrows[milestone_id].status not in SUBMIT_ESCROW:
+            raise DomainError("Fund this milestone first.", code=ErrorCode.ESCROW_NOT_FUNDED)
+        await _check_evidence(db, project.id, body.evidence_ids)
+        last = await db.scalar(
+            select(func.max(MilestoneSubmission.round)).where(
+                MilestoneSubmission.milestone_id == milestone_id
+            )
+        )
+        _version, values = await platform_settings.get_active(db)
+        sub = MilestoneSubmission(
+            project_id=project.id,
+            milestone_id=milestone_id,
+            round=(last or 0) + 1,
+            submitted_by=ctx.uid,
+            description=body.description,
+            evidence_ids=list(body.evidence_ids),
+            submitted_at=ctx.now,
+            auto_approve_at=ctx.now + timedelta(days=values.pay.auto_approve_days),
+        )
+        db.add(sub)
+        milestone.status = MilestoneStatus.SUBMITTED
+        milestone.submitted_at = ctx.now
+        milestone.auto_approve_at = sub.auto_approve_at
+        await db.flush()
+        activity.record_system(
+            db,
+            project_id=project.id,
+            type="milestone.submitted",
+            entity_type="MILESTONE",
+            entity_id=milestone_id,
+            actor_id=ctx.uid,
+            subject_id=None,
+            data={"milestone_id": milestone_id, "round": sub.round},
+            at=ctx.now,
+        )
+        await write_audit(
+            db, action="milestone.submit", entity_type="milestone", entity_id=milestone_id,
+            actor_id=ctx.uid, actor_role="DEVELOPER",
+            after={"round": sub.round, "evidence": len(body.evidence_ids)},
+        )  # fmt: skip
+        out = _out(sub, await _unfinished(db, milestone_id), ctx.now)
+        await db.commit()
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return out
+
+
+# --------------------------------------------------------------------------- review
+
+
+async def _load_for_review(
+    db: AsyncSession, ctx_uid: uuid.UUID, submission_id: uuid.UUID
+) -> tuple[Locked, Milestone, MilestoneSubmission]:
+    """Locks in order, then the client check (404 for anyone else) and the pending state."""
+    found = await db.execute(
+        select(MilestoneSubmission.project_id, MilestoneSubmission.milestone_id).where(
+            MilestoneSubmission.id == submission_id
+        )
+    )
+    row = found.first()
+    if row is None:
+        raise NotFoundError
+    locked = await lock_project_money(db, row[0])
+    if locked.project.client_id != ctx_uid:
+        raise NotFoundError
+    sub = await db.scalar(
+        select(MilestoneSubmission).where(MilestoneSubmission.id == submission_id).with_for_update()
+    )
+    if sub is None:  # pragma: no cover - read just above
+        raise NotFoundError
+    return locked, locked.milestones[row[1]], sub
+
+
+def _check_pending(locked: Locked, milestone: Milestone, sub: MilestoneSubmission) -> None:
+    if locked.project.status != ProjectStatus.IN_PROGRESS:
+        raise InvalidStateTransition(
+            locked.project.status.value, [], "The project isn't in progress."
+        )
+    if (
+        sub.decision is not SubmissionDecision.PENDING
+        or milestone.status != MilestoneStatus.SUBMITTED
+    ):
+        raise InvalidStateTransition(sub.decision.value, [], "This submission was already decided.")
+
+
+async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -> SubmissionOut:
+    """The client asks for changes (D185): one more revision; the countdown stops."""
+    authorize(ctx.principal, "milestone.review")
+    async with _system() as db:
+        locked, milestone, sub = await _load_for_review(db, ctx.uid, submission_id)
+        _check_pending(locked, milestone, sub)
+        sub.decision = SubmissionDecision.CHANGES
+        sub.reason = ChangesReason(body.reason)
+        sub.comment = body.comment
+        sub.decided_at = ctx.now
+        sub.decided_by = ctx.uid
+        milestone.status = MilestoneStatus.CHANGES_REQUESTED
+        milestone.revision_count += 1
+        milestone.auto_approve_at = None
+        await db.flush()
+        activity.record_system(
+            db, project_id=locked.project.id, type="milestone.changes_requested",
+            entity_type="MILESTONE", entity_id=milestone.id, actor_id=ctx.uid, subject_id=None,
+            data={"milestone_id": milestone.id, "round": sub.round}, at=ctx.now,
+        )  # fmt: skip
+        await write_audit(
+            db, action="milestone.request_changes", entity_type="milestone",
+            entity_id=milestone.id, actor_id=ctx.uid, actor_role="CLIENT",
+            after={"round": sub.round, "reason": body.reason,
+                   "revisions": milestone.revision_count},
+        )  # fmt: skip
+        out = _out(sub, await _unfinished(db, milestone.id), ctx.now)
+        project_id = locked.project.id
+        await db.commit()
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return out
+
+
+@dataclass(frozen=True)
+class Decision:
+    result: payouts.ReleaseResult
+    milestone: Milestone
+    escrow: Escrow
+
+
+async def decide_approval(
+    db: AsyncSession,
+    locked: Locked,
+    milestone: Milestone,
+    sub: MilestoneSubmission,
+    *,
+    rating: int,
+    comment: str | None,
+    auto: bool,
+    now: datetime,
+    actor: uuid.UUID | None,
+) -> Decision:
+    """The approval itself, under the caller's locks (shared with auto-approval, D186)."""
+    sub.decision = SubmissionDecision.AUTO_APPROVED if auto else SubmissionDecision.APPROVED
+    sub.rating = rating
+    sub.comment = comment
+    sub.decided_at = now
+    sub.decided_by = actor
+    sub.auto = auto
+    milestone.status = MilestoneStatus.AUTO_APPROVED if auto else MilestoneStatus.APPROVED
+    milestone.approved_at = now
+    milestone.actual_finish = weeks.dhaka_date(sub.submitted_at)  # D185
+    milestone.auto_approve_at = None
+    await db.flush()
+    esc = locked.escrows[milestone.id]
+    result = await payouts.release(
+        db,
+        project=locked.project,
+        team=locked.team,
+        milestone=milestone,
+        escrow=esc,
+        submission=sub,
+        rating=rating,
+        now=now,
+        actor=actor,
+    )
+    # Held (a disputed split): the milestone stays APPROVED / AUTO_APPROVED with its escrow
+    # frozen until Phase 12's decision; nothing was released (D187, D189).
+    if locked.project.status == ProjectStatus.IN_PROGRESS:
+        await escrow.activate_ready(db, locked.project, weeks.dhaka_date(now))
+    activity.record_system(
+        db, project_id=locked.project.id,
+        type="milestone.auto_approved" if auto else "milestone.approved",
+        entity_type="MILESTONE", entity_id=milestone.id, actor_id=actor, subject_id=None,
+        data={"milestone_id": milestone.id, "round": sub.round}, at=now,
+    )  # fmt: skip
+    await write_audit(
+        db, action="milestone.auto_approve" if auto else "milestone.approve",
+        entity_type="milestone", entity_id=milestone.id, actor_id=actor,
+        actor_role="SYSTEM" if auto else "CLIENT",
+        after={"round": sub.round, "rating": rating, "released": result.released,
+               "actual_finish": milestone.actual_finish.isoformat()},
+    )  # fmt: skip
+    return Decision(result, milestone, esc)
+
+
+async def payouts_for_client(db: AsyncSession, rows: list[Payout]) -> list[PayoutForClient]:
+    names = await _names(db, [p.developer_id for p in rows])
+    return [
+        PayoutForClient(
+            member_id=p.member_id,
+            developer_id=p.developer_id,
+            name=names.get(p.developer_id, "Developer"),
+            share_bp=p.share_bp,
+            base_paisa=p.base_paisa,
+            paid_paisa=p.paid_paisa,
+            reward_paisa=p.adjustment_paisa if p.adjustment_paisa > 0 else 0,
+            adjustment_paisa=p.adjustment_paisa,
+            case=p.payout_case.value,
+            policy=policy_out(p),
+        )
+        for p in sorted(rows, key=lambda r: str(r.member_id))
+    ]
+
+
+def policy_out(p: Payout) -> PolicyOut:
+    pol = p.policy
+    return PolicyOut(
+        q=str(pol["q_i"]),
+        branch=int(pol["branch"]),
+        case=pol["case"],
+        reason=str(pol["reason"]),
+        u=str(pol["u"]),
+        epsilon=pol.get("epsilon"),
+        v_paisa=pol.get("V_i"),
+        c_reward_paisa=pol.get("c_reward"),
+        on_time=bool(pol["on_time"]),
+        rating=int(pol["rating"]),
+        revisions=int(pol["revisions"]),
+        scaled=bool(pol["scaled"]),
+    )
+
+
+async def _names(db: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not ids:
+        return {}
+    rows = await db.execute(select(User.id, User.display_name).where(User.id.in_(ids)))
+    return {row[0]: row[1] for row in rows.all()}
+
+
+async def approve(
+    ctx: Ctx, submission_id: uuid.UUID, body: ApproveIn, idempotency_key: str | None
+) -> ApprovalOut:
+    """The client approves and releases payment (D185, D188)."""
+    authorize(ctx.principal, "milestone.review")
+    key = idempotency.parse_key(idempotency_key)
+    fingerprint = idempotency.request_fingerprint(
+        "POST", f"/api/v1/submissions/{submission_id}/approve", body.model_dump(mode="json")
+    )
+    async with _system() as db:
+        stored = await idempotency.begin(
+            db, user_id=ctx.uid, key=key, fingerprint=fingerprint, now=ctx.now
+        )
+        if stored is not None:
+            await db.rollback()
+            return ApprovalOut.model_validate(stored.body)
+        locked, milestone, sub = await _load_for_review(db, ctx.uid, submission_id)
+        _check_pending(locked, milestone, sub)
+        decision = await decide_approval(
+            db, locked, milestone, sub, rating=body.rating, comment=body.comment, auto=False,
+            now=ctx.now, actor=ctx.uid,
+        )  # fmt: skip
+        result = decision.result
+        out = ApprovalOut(
+            milestone_id=milestone.id,
+            milestone_status=milestone.status.value,
+            payment_stage=escrow.payment_stage(decision.escrow, milestone).value,
+            project_status=locked.project.status.value,
+            held=not result.released,
+            payouts=await payouts_for_client(db, result.payouts),
+            refund_paisa=result.refund_paisa,
+            rewards_paisa=result.rewards_paisa,
+            rewards_scaled=result.scaled,
+        )
+        await idempotency.complete(
+            db, user_id=ctx.uid, key=key, status_code=200, body=out.model_dump(mode="json")
+        )
+        project_id = locked.project.id
+        await db.commit()
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return out
+
+
+# --------------------------------------------------------------------------- history
+
+
+async def history(ctx: Ctx, milestone_id: uuid.UUID) -> list[SubmissionOut]:
+    """Every round of a milestone, newest first (participants and admins; 404 otherwise)."""
+    project_id = await _project_of(milestone_id)
+    if project_id is None:
+        raise NotFoundError
+    await wsp.load(ctx, project_id, admin_read=True)
+    async with _system() as db:
+        rows = list(
+            await db.scalars(
+                select(MilestoneSubmission)
+                .where(MilestoneSubmission.milestone_id == milestone_id)
+                .order_by(MilestoneSubmission.round.desc())
+            )
+        )
+        unfinished = await _unfinished(db, milestone_id)
+        return [_out(s, unfinished if s.decision is SubmissionDecision.PENDING else 0, ctx.now)
+                for s in rows]  # fmt: skip
+
+
+async def _project_of(milestone_id: uuid.UUID) -> uuid.UUID | None:
+    async with _system() as db:
+        value = await db.scalar(select(Milestone.project_id).where(Milestone.id == milestone_id))
+    return uuid.UUID(str(value)) if value is not None else None
