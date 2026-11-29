@@ -291,14 +291,19 @@ async def execute_repair(proposal_id: uuid.UUID) -> str:
     return await formation_runner.execute_repair(proposal_id)
 
 
-async def run_lifecycle_expire() -> dict[str, int]:
-    """The invitation and reopened-slot part of `lifecycle.expire`, now (E2E: no scheduler)."""
+async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
+    """The invitation, reopened-slot, auto-approval and split-deadline parts of `lifecycle.expire`,
+    now or on `as_of` (E2E: no scheduler; "7 days later" without rewriting stored times, D195)."""
     from app.services import repair as repair_svc  # noqa: PLC0415
+    from app.services import splits as splits_svc  # noqa: PLC0415
+    from app.services import submissions as submissions_svc  # noqa: PLC0415
     from app.services import team as team_svc  # noqa: PLC0415
 
-    now = get_clock().now()
+    now = as_of or get_clock().now()
     counts = await team_svc.expire_due(now)
     counts["slots_closed"] = await repair_svc.close_reopened(now)
+    counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
+    counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     return counts
 
 

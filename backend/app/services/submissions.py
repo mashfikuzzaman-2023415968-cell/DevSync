@@ -39,7 +39,12 @@ from app.core.errors import (
     InvalidStateTransition,
     NotFoundError,
 )
-from app.core.money_types import ChangesReason, EscrowStatus, SubmissionDecision
+from app.core.money_types import (
+    AUTO_APPROVAL_RATING,
+    ChangesReason,
+    EscrowStatus,
+    SubmissionDecision,
+)
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.formation import MemberStatus, Team, TeamMember
@@ -486,3 +491,53 @@ async def _project_of(milestone_id: uuid.UUID) -> uuid.UUID | None:
     async with _system() as db:
         value = await db.scalar(select(Milestone.project_id).where(Milestone.id == milestone_id))
     return uuid.UUID(str(value)) if value is not None else None
+
+
+# --------------------------------------------------------------------------- auto-approval
+
+
+async def auto_approve_due(now: datetime) -> int:
+    """`lifecycle.expire` (D186): every SUBMITTED milestone whose countdown has passed is approved
+    automatically at 4 stars (r̂ = 0.75) and paid through the same release. SYSTEM, one
+    transaction per submission, everything re-checked under the locks: a client's decision a
+    moment earlier wins, two workers release once, a run missed while the scheduler was down
+    catches up on the next one."""
+    async with _system() as db:
+        due = (
+            await db.execute(
+                select(MilestoneSubmission.id, MilestoneSubmission.project_id)
+                .where(
+                    MilestoneSubmission.decision == SubmissionDecision.PENDING,
+                    MilestoneSubmission.auto_approve_at <= now,
+                )
+                .order_by(MilestoneSubmission.auto_approve_at, MilestoneSubmission.id)
+            )
+        ).all()
+    done = 0
+    for submission_id, project_id in due:
+        async with _system() as db:
+            locked = await lock_project_money(db, project_id)
+            sub = await db.scalar(
+                select(MilestoneSubmission)
+                .where(MilestoneSubmission.id == submission_id)
+                .with_for_update()
+            )
+            if (
+                sub is None
+                or sub.decision is not SubmissionDecision.PENDING
+                or sub.auto_approve_at is None
+                or sub.auto_approve_at > now
+                or locked.project.status != ProjectStatus.IN_PROGRESS
+            ):
+                continue
+            milestone = locked.milestones[sub.milestone_id]
+            if milestone.status != MilestoneStatus.SUBMITTED:
+                continue
+            await decide_approval(
+                db, locked, milestone, sub, rating=AUTO_APPROVAL_RATING, comment=None, auto=True,
+                now=now, actor=None,
+            )  # fmt: skip
+            await db.commit()
+        await monitoring.mark_dirty(project_id, now)
+        done += 1
+    return done

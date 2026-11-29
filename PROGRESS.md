@@ -18,7 +18,9 @@
     returned); D211 (an exact slot median).
   - **Done (items 6 and 8):** splits (propose, agree, object, silence, withdraw on a team
     change) and the dispute hold (D212).
-  - **Next:** item 7 (auto-approval and the lifecycle job), then items 9–13.
+  - **Done (item 7):** auto-approval and split deadlines in `lifecycle.expire`; the test
+    route takes `as_of` (D195).
+  - **Next:** item 9 (`ledger.verify`, platform alerts, `make ledger-report`), then 10–13.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite

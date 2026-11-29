@@ -151,10 +151,17 @@ async def execute_repair(proposal_id: uuid.UUID) -> dict[str, str]:
     return {"status": await seed.execute_repair(proposal_id)}
 
 
+class AsOfRequest(StrictRequest):
+    """Run a job as if it were this instant (D155); omitted means now. No stored time moves."""
+
+    as_of: datetime | None = None
+
+
 @router.post("/lifecycle/expire")
-async def lifecycle_expire() -> dict[str, int]:
-    """Send unsent and expire overdue invitations, close reopened places, now (D133)."""
-    return await seed.run_lifecycle_expire()
+async def lifecycle_expire(body: AsOfRequest | None = None) -> dict[str, int]:
+    """Send unsent and expire overdue invitations, close reopened places, auto-approve due
+    submissions and agree silent splits, now or on `as_of` (D133, D186, D195)."""
+    return await seed.run_lifecycle_expire(body.as_of if body else None)
 
 
 @router.post("/invitations/{invitation_id}/expiry", status_code=204)
@@ -246,12 +253,6 @@ async def role_answer_key(attempt_id: uuid.UUID) -> dict[str, list[dict[str, obj
     if key is None:
         raise HTTPException(status_code=404)
     return {"answers": key}
-
-
-class AsOfRequest(StrictRequest):
-    """Run a job as if it were this instant (D155); omitted means now. No stored time moves."""
-
-    as_of: datetime | None = None
 
 
 @router.post("/projects/{project_id}/monitoring/evaluate")
