@@ -48,16 +48,26 @@ FAILING = {"3": "High", "2": "Medium"}
 # Pages a signed-in developer opens (the SPA shell plus the API reads behind them).
 START_PAGES = [
     "/", "/login", "/register", "/dev", "/dev/find", "/dev/bids", "/dev/projects",
-    "/dev/profile", "/dev/reputation", "/notifications", "/settings",
+    "/dev/profile", "/dev/reputation", "/dev/earnings", "/notifications", "/settings",
 ]  # fmt: skip
 START_API = [
     "/api/v1/health", "/api/v1/me", "/api/v1/me/projects", "/api/v1/me/bids",
     "/api/v1/notifications", "/api/v1/notifications/unread-count",
     "/api/v1/notification-preferences", "/api/v1/projects/search", "/api/v1/skills",
     "/api/v1/public/stats",
+    # Phase 10 (D177, D197): the developer's money reads.
+    "/api/v1/wallet", "/api/v1/wallet/transactions", "/api/v1/me/earnings",
+    "/api/v1/me/earnings.csv",
 ]  # fmt: skip
 EXCLUDE = [
     r".*/api/v1/__test__/.*",  # the test-only router (resets limits, seeds data)
+    # Money writes stay out of the spider (D177): they move simulated money.
+    r".*/api/v1/wallet/deposit.*",
+    r".*/api/v1/projects/[^/]+/start.*",
+    r".*/api/v1/milestones/[^/]+/escrow/fund.*",
+    r".*/api/v1/submissions/[^/]+/(approve|request-changes).*",
+    r".*/api/v1/splits/.*",
+    r".*/api/v1/disputes$",
     r".*/api/v1/auth/logout.*",
     r".*/api/v1/notifications/stream.*",  # SSE: would hold the spider open
     r".*/api/v1/jobs/.*/events.*",
@@ -74,8 +84,10 @@ def redact(text: str, cookie: str) -> str:
 
 
 def _plan(cookie: str, workspace: str) -> str:
-    urls = [f"{TARGET}{p}" for p in [*START_PAGES, f"/w/{workspace}/overview"]]
-    api = [f"{TARGET}{p}" for p in [*START_API, f"/api/v1/projects/{workspace}/dashboard"]]
+    tabs = ("overview", "milestones", "payments")
+    urls = [f"{TARGET}{p}" for p in [*START_PAGES, *(f"/w/{workspace}/{t}" for t in tabs)]]
+    api = [f"{TARGET}{p}" for p in [*START_API, f"/api/v1/projects/{workspace}/dashboard",
+                                    f"/api/v1/projects/{workspace}/payments"]]  # fmt: skip
     # `/me` answers 200 only when signed in: if the session didn't take, the plan fails here
     # instead of passing a scan that only ever saw sign-in pages.
     signed_in = {"url": f"{TARGET}/api/v1/me", "method": "GET", "responseCode": 200}

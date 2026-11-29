@@ -22,9 +22,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.core.config import Environment
 from app.core.task_queue import TASKS
+from app.db.context import DbContext
+from app.db.session import open_session
 from app.jobs import scheduler
+from app.models.identity import Notification, User, UserRole, UserStatus
 from app.models.money import PlatformAlert
-from app.services import ledger_verify
+from app.services import alerts, ledger_verify
 from tests.helpers import stack_available
 from tests.integration.test_ledger_db import funded_world
 
@@ -158,3 +161,27 @@ def test_the_job_is_registered_and_scheduled() -> None:
     trigger = str(jobs["ledger.verify"].trigger)
     assert "hour='3'" in trigger
     assert "minute='30'" in trigger
+
+
+async def test_every_active_admin_is_told_once_per_call() -> None:
+    """`alerts.tell_admins` (D190): one in-app PLATFORM_ALERT per active admin, linking to
+    /admin; it says how many alerts are new."""
+    async with open_session(DbContext.system(), job=True) as db:
+        admins = set(
+            await db.scalars(
+                select(User.id).where(User.role == UserRole.ADMIN, User.status == UserStatus.ACTIVE)
+            )
+        )
+    at = datetime(2026, 11, 29, 21, 31, 7, tzinfo=UTC)
+    told = await alerts.tell_admins(2, at)
+    assert told == len(admins)
+    async with open_session(DbContext.system(), job=True) as db:
+        rows = (
+            await db.execute(
+                select(Notification.user_id, Notification.title, Notification.link_path).where(
+                    Notification.type == "PLATFORM_ALERT", Notification.created_at == at
+                )
+            )
+        ).all()
+    assert {r[0] for r in rows} == admins
+    assert {(r[1], r[2]) for r in rows} == {("2 new critical platform alerts", "/admin")}

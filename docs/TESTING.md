@@ -89,6 +89,33 @@ input is known to be valid.
 Coverage thresholds by phase (backend / frontend): 0–3: 75 / 60; 4–9: 85 / 70; 10–15: 90 / 75.
 Security-critical modules and algorithms need ≥ 95% from the phase they appear in.
 
+Phase 10 adds:
+- **Algorithms:** `tests/algorithms/test_payment_policy.py` (every §9.12.1 row to the paisa, one
+  test per Eq. 20–23, the branch boundaries, pool scaling), `test_splits.py` (property: shares
+  sum to 10,000), `test_decimal_money.py`.
+- **Ledger and database:** `tests/integration/test_ledger_db.py` (definer rules and refusals,
+  append-only, grants, RLS, guards), `test_ledger_service.py`, `test_payouts_service.py`,
+  `test_idempotency_db.py`; `tests/property/test_ledger_properties.py` (Hypothesis).
+- **Security and API** (`tests/security/`):
+  - `test_wallet_api.py`, `test_funding_api.py`, `test_submissions_api.py`, `test_splits_api.py`,
+    `test_auto_approval.py`, `test_earnings_api.py`;
+  - `test_money_flags.py` (each `can_*` flag against its write), `test_money_privacy.py` (a
+    member's responses scanned), `test_money_reads.py` (GETs never write; `no-store`);
+  - `test_money_concurrency.py` (double approve, approve against changes, double fund, the
+    deposit cap, lock order), `test_money_notifications.py`, `test_money_monitoring.py`;
+  - `test_money_state_machine.py` (stateful fuzzing, `fuzz` marker), `test_money_reads_perf.py`
+    and `tests/perf/test_ledger_verify_perf.py` (`perf`).
+- **Jobs:** `tests/jobs/test_ledger_verify.py`; the expiry job's counters.
+- **Unit:** `test_money_labels.py`, `test_money_text.py` (CSV, activity sentences, the
+  notification rows), `test_money_and_clock.py` (the shared money-format vectors).
+- **Frontend:** `features/payments/{money,parse,labels}.test.ts(x)`, the Start dialog in
+  `features/team/team.test.tsx`, and the workspace tests for the opened Payments tab.
+- **E2E:** `e2e/phase10.spec.ts`, the Demo 2 money path (fund, submit, changes, approve with
+  5 stars, payouts by role, auto-approval by `as_of`, an objection freezes the escrow). The
+  workspace and money screens have pixel baselines with `[data-volatile]` stand-ins (D197).
+- **Keyboard-only pass (§22):** submit, review and approve by keyboard alone. _To record on the
+  gate laptop with the E2E run._
+
 ## Module → tests → coverage (refreshed at each gate)
 
 The tables below are **generated** by `backend/scripts/check_module_tests.py` (gate step 6,

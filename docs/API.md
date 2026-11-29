@@ -291,4 +291,57 @@ otherwise). Every body is a `StrictRequest`; ids that aren't yours are 404.
     change. An unknown row, a row listed twice, or email on a row without one is 422.
 - Test-only: run the monitoring evaluation or the check-in reminders as of a given time.
 
+
+## Phase 10 endpoints — deliverables, escrow and payments (spec §10.2 Money, Milestones; D180–D221)
+
+Amounts are integer paisa in fields ending `_paisa` (`int64`). Money request fields are strict
+integers: a float, a string or a boolean is 422 (D179). Every body is a `StrictRequest`, so an
+unknown field (`balance_paisa`, `status`, `policy`, …) is 422. Ids that aren't yours are 404.
+Writes that move money take an `Idempotency-Key` (uuid): a replay returns the stored response,
+the same key with another body is 409 `IDEMPOTENCY_CONFLICT`, and a fresh key after the action
+is 409 `INVALID_STATE`. Responses are `Cache-Control: no-store`.
+
+- **Wallet** (D183):
+  - `GET /wallet` → `{balance_paisa, can_deposit}` (clients and developers; an admin's is 404);
+  - `GET /wallet/transactions?cursor=&limit=` → your own entries, newest first;
+  - `POST /wallet/deposit` (clients; `Idempotency-Key`) `{amount_paisa}`: ৳100–৳10,00,000 a
+    time, 20 a day (429 `DEPOSIT_LIMIT`), at most ৳20,00,00,000 in the wallet.
+- **The start** (D184): `POST /projects/{id}/start` (the client; `If-Match`, `Idempotency-Key`)
+  `{expected_total_paisa, bonus_pool}` funds the first milestones and the optional bonus pool in
+  the same transaction as the start. A different total is 409 `AMOUNT_CHANGED`; a short wallet
+  is 409 `INSUFFICIENT_FUNDS` with `shortfall_paisa`.
+- **Payments** (D181, D217, D220): `GET /projects/{id}/payments` (participants, admins) →
+  `PaymentsForClient` or `PaymentsForMember`. Each milestone has its stage, escrow G/F/A, the
+  pending round, the frozen reason and the caller's `can_fund`, `can_submit`, `can_review` and
+  `can_open_dispute`; the bonus pool; role-shaped payouts. While the project waits to start, the
+  client also gets the `start_quote`.
+- **Funding:** `POST /milestones/{id}/escrow/fund` (the client; `Idempotency-Key`)
+  `{expected_gross_paisa}` → `EscrowOut`.
+- **Review** (D185, D186):
+  - `GET /milestones/{id}/submissions` → every round, newest first, with `server_time`;
+  - `POST /milestones/{id}/submissions` (the lead) `{description, evidence_ids[]}`: only a funded
+    milestone in progress or with changes requested (409 `ESCROW_NOT_FUNDED`, `INVALID_STATE`);
+  - `POST /submissions/{id}/request-changes` (the client) `{reason, comment}`;
+  - `POST /submissions/{id}/approve` (the client; `Idempotency-Key`) `{rating 1–5, comment?}` →
+    `ApprovalOut` (payouts by the payment policy; `held` while a split is disputed).
+  - Without a review, the milestone approves itself at 4 stars after `pay.auto_approve_days`.
+- **Splits** (D187):
+  - `GET /milestones/{id}/split` → shares, the suggestion, who agreed, the deadline and flags;
+  - `POST /milestones/{id}/split` (the lead; `If-Match` when proposing again)
+    `{shares: [{member_id, share_bp}]}` summing to 10,000 (422 `SPLIT_INVALID`); 5 proposals;
+  - `POST /splits/{id}/agree` and `POST /splits/{id}/object` `{reason}` (the split's members;
+    `If-Match`). An objection opens the dispute hold.
+- **Disputes** (D189, D212): `POST /disputes` `{category, milestone_id, claim, requested_outcome}`
+  (MILESTONE_QUALITY by the client on a submitted milestone; PAYMENT_SPLIT by a split member;
+  others 422 until Phase 12; 5 a day) and `GET /disputes/{id}` (the parties, admins).
+- **Earnings** (D191, D216; developers): `GET /me/earnings?project_id=&from=&to=&cursor=&limit=`
+  → available, pending (an estimate), this month and the history; `GET /me/earnings.csv` (the
+  same filters; formula-safe text).
+- **Reviews waiting** (D215; clients): `GET /me/awaiting-approval` → submitted milestones,
+  soonest automatic approval first, with `server_time`.
+- The dashboard's budget now shows the escrow figures (D193, D205). The activity feed gains the
+  `milestone.*` and `split.*` sentences.
+- Test-only: `POST /__test__/ledger/verify`, and `/__test__/lifecycle/expire` takes `as_of`
+  (D195).
+
 Error envelope: `{"error": {"code", "message", "fields"?, "request_id"}}`.

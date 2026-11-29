@@ -1,5 +1,5 @@
 /** Workspace layout and Team tab (screens 29–39, 33; D120, D130, D160): the §13.4 tab bar with
- * eleven tabs (Payments says Phase 10), members without anyone's price, leaving with a reason of
+ * eleven tabs (all of them links since Phase 10), members without anyone's price, leaving with a reason of
  * the right length, asking for a lead change; 404 for others; a project that hasn't started
  * shows only the Team tab. */
 import { screen, within } from "@testing-library/react";

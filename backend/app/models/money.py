@@ -66,8 +66,6 @@ __all__ = [
     "SubmissionDecision",
 ]
 
-NIL_UUID = "'00000000-0000-0000-0000-000000000000'::uuid"
-
 
 def _created_at() -> Mapped[datetime]:
     return mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
@@ -474,7 +472,9 @@ class PlatformAlert(UUIDPrimaryKey, Timestamps, Base):
             "uq_platform_alerts_open",
             "type",
             "entity_type",
-            text(f"coalesce(entity_id, {NIL_UUID})"),  # forbidden-ok: constant DDL expression
+            text(  # forbidden-ok: constant DDL expression (a literal, no formatting)
+                "coalesce(entity_id, '00000000-0000-0000-0000-000000000000'::uuid)"
+            ),
             unique=True,
             postgresql_where=text("status = 'OPEN'"),  # forbidden-ok: constant DDL predicate
         ),

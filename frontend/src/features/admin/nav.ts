@@ -30,7 +30,8 @@ const sidebar: NavItem[] = [
   { label: "Disputes", to: "/admin/disputes", icon: Gavel, phase: 12 },
   // Recalculation moves to the Phase 12 admin console with the jobs API (DECISIONS D92).
   { label: "Reputation", to: "/admin/reputation", icon: Medal, phase: 12 },
-  { label: "Payments", to: "/admin/payments", icon: CreditCard, phase: 10 },
+  // The admin Payments page is Phase 12's (D180); until then `make ledger-report` traces money.
+  { label: "Payments", to: "/admin/payments", icon: CreditCard, phase: 12 },
   { label: "Fairness analytics", to: "/admin/fairness", icon: ChartPie, phase: 12 },
   { label: "Content", to: "/admin/content", icon: Library, phase: 3 },
   { label: "Platform settings", to: "/admin/settings", icon: Settings, phase: 12 },

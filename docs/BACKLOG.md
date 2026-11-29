@@ -101,8 +101,8 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-INV-2 | Team lead recommendation, client decides | 8 | Core | done | |
 | FR-INV-3 | Lead change / decline | 8 | Expected | done | |
 | FR-INV-4 | Team repair with ranked candidates | 8 | Core | done | Reopen place and raise budget when nobody fits (D126, D127) |
-| FR-INV-5 | Replacement inherits work; payments recalculated | 8, 10 | Expected | partial | Replacement joins and inherits the place; payment recalculation in Phase 10 |
-| FR-MON-1 | Workspace tabs | 9 | Core | done | All but Payments (Phase 10); later tabs marked |
+| FR-INV-5 | Replacement inherits work; payments recalculated | 8, 10 | Expected | done | A team change withdraws a proposed split; shares follow finished work, including a departed member's DONE tasks (D187) |
+| FR-MON-1 | Workspace tabs | 9, 10 | Core | done | All eleven, Payments since Phase 10; later tabs marked |
 | FR-MON-2 | Kanban board | 9 | Core | done | Keyboard, touch, "Move to…" (D144, D158) |
 | FR-MON-3 | Task fields | 9 | Core | done | Dependencies, evidence, comments (D143) |
 | FR-MON-4 | Milestone progress from tasks | 9 | Core | done | Exact weights (§9.10) |
@@ -113,14 +113,14 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-MON-9 | Risk dashboard | 9 | Core | done | §9.11 rules, team health (D151) |
 | FR-MON-10 | Activity evidence events | 9 | Core | done | 22 schemas, append-only (D144) |
 | FR-DEL-1 | Task evidence | 9 | Expected | done | Moved from Phase 10 by D141 |
-| FR-DEL-2 | Milestone submission by the lead | 10 | Core | planned | |
-| FR-DEL-3 | Approve with rating / request changes | 10 | Core | planned | |
-| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | planned | |
-| FR-PAY-1 | Simulated wallet and history | 10 | Core | planned | Payment-method verification is already simulated (D39) |
-| FR-PAY-2 | Payment dashboard with milestone states | 10 | Core | planned | |
-| FR-PAY-3 | Escrow funding with platform fee | 10 | Core | planned | |
-| FR-PAY-4 | Contribution splits with suggestion | 10 | Expected | planned | |
-| FR-PAY-5 | Release with [PCS] payment policy | 10 | Core | planned | |
+| FR-DEL-2 | Milestone submission by the lead | 10 | Core | done | Funded milestones only; rounds kept (D185) |
+| FR-DEL-3 | Approve with rating / request changes | 10 | Core | done | Auto-approval at 4 stars after 7 days (D186) |
+| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | partial | The hold (escrow frozen) in Phase 10 (D189); the workflow and decision in Phase 12 |
+| FR-PAY-1 | Simulated wallet and history | 10 | Core | done | Deposits, entries, earnings and CSV (D183, D191) |
+| FR-PAY-2 | Payment dashboard with milestone states | 10 | Core | done | Payments tab, client Payments, dashboards (D197) |
+| FR-PAY-3 | Escrow funding with platform fee | 10 | Core | done | At the start and per milestone (D184, D206) |
+| FR-PAY-4 | Contribution splits with suggestion | 10 | Expected | done | Propose, agree, object, silence (D187) |
+| FR-PAY-5 | Release with [PCS] payment policy | 10 | Core | done | Eq. 20–23 exact; §9.12.1 to the paisa (D188) |
 | FR-REV-1 | Blind participant reviews | 11 | Core | planned | |
 | FR-REV-2 | Review weights and integrity flags | 11 | Core | planned | |
 | FR-REP-1 | [PCS] reputation model | 6 | Core | built (gate pending) | Eq. 1–12, engine, log (D84–D89) |
