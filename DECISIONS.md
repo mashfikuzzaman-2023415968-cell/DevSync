@@ -2890,3 +2890,35 @@ changes found while building it.
   slow as the one where the 28 s figure was measured, so the 30 s target is measured on Taeen's
   machine at the gate. If it fails there, the fix is to speed up the task history, not to cut the
   money history.
+
+**D220 · Members see the bonus pool's funded amount only (2026-11-30).** D181 says both "bonus-pool
+amounts are visible to every participant" and "a member never sees a teammate's reward". The
+money privacy scan found the two clash. When one teammate is rewarded, the pool's rewards total
+is that teammate's reward, and so is what remains (funded − remaining). Spec intent and security
+come first (sealed bid prices, D130), so:
+- a member's `bonus_pool` has `funded_paisa` only; `rewards_paisa`, `returned_paisa` and
+  `remaining_paisa` are null (the Payments tab shows "Bonus pool funded");
+- the client and admins keep every figure;
+- a member still sees their own reward on their own payout.
+- *Rejected:* hiding the totals only when one member was rewarded. Whether a field is present
+  would itself say something, and two rewards with a known split can still be worked out.
+
+**D221 · A lock cycle between two money writes is a clean "try again" (2026-11-30).** The
+concurrency tests found that two transactions posting to the same two new wallets in opposite
+orders can deadlock.
+- **Why it happens:** the definer creates an account on first use (D203), and an unfinished
+  insert makes the other transaction wait outside the per-posting lock order.
+- **Effect:** PostgreSQL aborts one, so money is never wrong, but that caller got a 500.
+- **Exposure:** small. No service posts this pattern (deposits post once per transaction; a
+  release pays one project's members); the nearest real case is two simultaneous first payouts
+  to developers who are on both teams.
+- **The fix:** `ledger.post` turns `40P01` (deadlock) and `40001` (serialization) into 503
+  `DEPENDENCY_UNAVAILABLE`, "Another payment was being made at the same moment. Nothing was
+  charged; please try again." Everything rolled back, the Idempotency-Key reservation too, so
+  the client's retry with the same key is safe.
+- **The tests:** opposite entry orders within one posting never deadlock; opposite orders across
+  two transactions either both commit or one is refused cleanly and succeeds on retry, with
+  exact balances.
+- *Rejected:* pre-creating accounts in a separate committed transaction (a second definer
+  function and a migration change for a rare case), and retrying inside the service (an aborted
+  transaction can't continue, and replaying the whole write belongs to the caller with its key).

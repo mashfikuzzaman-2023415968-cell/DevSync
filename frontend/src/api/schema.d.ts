@@ -4303,6 +4303,8 @@ export interface components {
     /**
      * BonusPoolOut
      * @description The project's bonus pool: funded once at the start, used by rewards, returned at the end.
+     *     Members see the funded amount only (D220): with one rewarded teammate, the rewards total, or
+     *     what remains, would be that teammate's reward.
      */
     BonusPoolOut: {
       /**
@@ -4310,21 +4312,12 @@ export interface components {
        * Format: int64
        */
       funded_paisa: number;
-      /**
-       * Remaining Paisa
-       * Format: int64
-       */
-      remaining_paisa: number;
-      /**
-       * Returned Paisa
-       * Format: int64
-       */
-      returned_paisa: number;
-      /**
-       * Rewards Paisa
-       * Format: int64
-       */
-      rewards_paisa: number;
+      /** Remaining Paisa */
+      remaining_paisa?: number | null;
+      /** Returned Paisa */
+      returned_paisa?: number | null;
+      /** Rewards Paisa */
+      rewards_paisa?: number | null;
     };
     /**
      * BotCheck

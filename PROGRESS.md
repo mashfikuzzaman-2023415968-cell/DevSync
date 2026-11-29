@@ -61,8 +61,13 @@
     2. `npx playwright test e2e/phase10.spec.ts`, once on Chromium and once each on
        Firefox and WebKit.
     3. Time `make demo-reset STAGE=2` (target under 30 s, D219).
-  - **Next:** Step 7 (concurrency, property, fuzz, perf), then Step 8 (security review,
-    docs, push).
+  - **Done (Step 7, tests):**
+    - Concurrency: double approve, approve against changes, double fund, deposits at the
+      cap, opposite posting orders.
+    - A Hypothesis ledger property; the member privacy scan (it found D220: members see
+      the pool's funded amount only); `ledger.verify` on 50,000 entries under 2 minutes.
+  - **Next:** Step 8: `/security-review`, docs (ALGORITHMS, PAPER_ALIGNMENT, TESTING,
+    handover), full suites, push `phase-10`.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite

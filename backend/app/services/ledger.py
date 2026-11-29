@@ -38,6 +38,8 @@ from app.models.money import Account, AccountBalance
 CHECK_VIOLATION = "23514"
 UNIQUE_VIOLATION = "23505"
 WALLET_FULL = "DS001"
+DEADLOCK = "40P01"
+SERIALIZATION_FAILURE = "40001"
 
 
 @dataclass(frozen=True)
@@ -184,6 +186,15 @@ async def post(
             raise DomainError(
                 "This payment was already made with other amounts.",
                 code=ErrorCode.IDEMPOTENCY_CONFLICT,
+            ) from exc
+        if code in (DEADLOCK, SERIALIZATION_FAILURE):
+            # D221: PostgreSQL aborted this transaction to break a lock cycle with another money
+            # write. Everything rolls back (the idempotency reservation too), so a retry with the
+            # same key is safe.
+            raise DomainError(
+                "Another payment was being made at the same moment. Nothing was charged; "
+                "please try again.",
+                code=ErrorCode.DEPENDENCY_UNAVAILABLE,
             ) from exc
         raise
     return txn

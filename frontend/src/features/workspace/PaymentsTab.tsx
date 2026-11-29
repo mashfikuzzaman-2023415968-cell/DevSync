@@ -44,12 +44,18 @@ function Totals({ p }: { p: Payments }) {
   const rows: [string, string][] = [
     ["Budget", formatMoney(p.budget_paisa)],
     ["Held in escrow now", formatMoney(held)],
-    ["Bonus pool left", formatMoney(p.bonus_pool.remaining_paisa)],
   ];
+  // Members see the pool's funded amount only (D220): what is left would show a teammate's reward.
+  const left = p.bonus_pool.remaining_paisa;
+  rows.push(
+    left === null || left === undefined
+      ? ["Bonus pool funded", formatMoney(p.bonus_pool.funded_paisa)]
+      : ["Bonus pool left", formatMoney(left)],
+  );
   if (isClientView(p)) {
     rows.push(["Platform fees paid", formatMoney(fees)]);
-    if (p.bonus_pool.rewards_paisa > 0)
-      rows.push(["Rewards from the pool", formatMoney(p.bonus_pool.rewards_paisa)]);
+    const rewards = p.bonus_pool.rewards_paisa ?? 0;
+    if (rewards > 0) rows.push(["Rewards from the pool", formatMoney(rewards)]);
     if (p.wallet_paisa !== null) rows.push(["Your wallet", formatMoney(p.wallet_paisa)]);
   }
   return (

@@ -68,9 +68,17 @@ export function memberPayments(
 ): PaymentsForMember {
   return {
     project_id: "p", project_status: "IN_PROGRESS", budget_paisa: 12_000_000, fee_bp: 500,
-    milestones, bonus_pool: BONUS, payouts: [], server_time: SERVER_TIME, ...over,
+    milestones, bonus_pool: MEMBER_BONUS, payouts: [], server_time: SERVER_TIME, ...over,
   }; // prettier-ignore
 }
+
+/** What a member is told about the pool (D220): the funded amount only. */
+const MEMBER_BONUS = {
+  funded_paisa: 1_200_000,
+  rewards_paisa: null,
+  returned_paisa: null,
+  remaining_paisa: null,
+};
 
 export function splitView(over: Partial<SplitView> = {}): SplitView {
   return {

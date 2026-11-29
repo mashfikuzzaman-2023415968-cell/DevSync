@@ -93,12 +93,20 @@ def test_who_sees_which_payout(
     pid, design = live["pid"], live["design"]["milestone_id"]
     sub = submit(api2, design).json()
     assert approve(api, sub["id"], 5).status_code == 200
-    client = payments(api, pid)["payouts"]
+    everything = payments(api, pid)
+    client = everything["payouts"]
     assert len(client) == 2
+    # D220: the client sees how the pool was used; a member only what was funded.
+    pool = everything["bonus_pool"]
+    assert None not in (pool["rewards_paisa"], pool["remaining_paisa"], pool["returned_paisa"])
     assert all(p["milestone_id"] == design and p["policy"] is not None for p in client)
     for user in (live["lead"], other_member(live, migration_url)):
         as_dev(api2, user)
-        mine = payments(api2, pid)["payouts"]
+        view = payments(api2, pid)
+        assert view["bonus_pool"]["funded_paisa"] == pool["funded_paisa"]
+        assert (view["bonus_pool"]["rewards_paisa"], view["bonus_pool"]["remaining_paisa"],
+                view["bonus_pool"]["returned_paisa"]) == (None, None, None)  # fmt: skip
+        mine = view["payouts"]
         assert len(mine) == 2
         me = [p for p in mine if p["is_you"]]
         them = [p for p in mine if not p["is_you"]]

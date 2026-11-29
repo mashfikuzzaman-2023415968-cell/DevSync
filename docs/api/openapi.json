@@ -2272,7 +2272,7 @@
         "type": "object"
       },
       "BonusPoolOut": {
-        "description": "The project's bonus pool: funded once at the start, used by rewards, returned at the end.",
+        "description": "The project's bonus pool: funded once at the start, used by rewards, returned at the end.\nMembers see the funded amount only (D220): with one rewarded teammate, the rewards total, or\nwhat remains, would be that teammate's reward.",
         "properties": {
           "funded_paisa": {
             "format": "int64",
@@ -2281,29 +2281,47 @@
             "type": "integer"
           },
           "remaining_paisa": {
-            "format": "int64",
-            "minimum": 0.0,
-            "title": "Remaining Paisa",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Paisa"
           },
           "returned_paisa": {
-            "format": "int64",
-            "minimum": 0.0,
-            "title": "Returned Paisa",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned Paisa"
           },
           "rewards_paisa": {
-            "format": "int64",
-            "minimum": 0.0,
-            "title": "Rewards Paisa",
-            "type": "integer"
+            "anyOf": [
+              {
+                "format": "int64",
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rewards Paisa"
           }
         },
         "required": [
-          "funded_paisa",
-          "rewards_paisa",
-          "returned_paisa",
-          "remaining_paisa"
+          "funded_paisa"
         ],
         "title": "BonusPoolOut",
         "type": "object"

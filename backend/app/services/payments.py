@@ -108,6 +108,7 @@ async def overview(ctx: Ctx, project_id: uuid.UUID) -> PaymentsForClient | Payme
                 fee_bp=q.fee_bp,
             )
         # Built while the session is open: the rows expire when it closes.
+        sees_all = ws.role in (WorkspaceRole.CLIENT, WorkspaceRole.ADMIN)
         rows = list(await db.scalars(select(Payout).where(Payout.project_id == project.id)))
         order = {mm.milestone.id: i for i, mm in enumerate(money.milestones)}
         rows.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
@@ -123,11 +124,12 @@ async def overview(ctx: Ctx, project_id: uuid.UUID) -> PaymentsForClient | Payme
             "budget_paisa": project.budget_paisa,
             "fee_bp": money.fee_bp,
             "milestones": [_milestone_out(mm, project, ws.role) for mm in money.milestones],
+            # D220: a member sees what was funded, never how much the rewards took.
             "bonus_pool": BonusPoolOut(
                 funded_paisa=money.bonus_funded,
-                rewards_paisa=money.bonus_rewards,
-                returned_paisa=money.bonus_returned,
-                remaining_paisa=money.bonus_remaining,
+                rewards_paisa=money.bonus_rewards if sees_all else None,
+                returned_paisa=money.bonus_returned if sees_all else None,
+                remaining_paisa=money.bonus_remaining if sees_all else None,
             ),
             "server_time": ctx.now,
         }

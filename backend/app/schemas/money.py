@@ -181,12 +181,14 @@ class MilestoneMoneyOut(BaseModel):
 
 
 class BonusPoolOut(BaseModel):
-    """The project's bonus pool: funded once at the start, used by rewards, returned at the end."""
+    """The project's bonus pool: funded once at the start, used by rewards, returned at the end.
+    Members see the funded amount only (D220): with one rewarded teammate, the rewards total, or
+    what remains, would be that teammate's reward."""
 
     funded_paisa: Paisa = Field(ge=0)
-    rewards_paisa: Paisa = Field(ge=0)
-    returned_paisa: Paisa = Field(ge=0)
-    remaining_paisa: Paisa = Field(ge=0)
+    rewards_paisa: Paisa | None = Field(default=None, ge=0)
+    returned_paisa: Paisa | None = Field(default=None, ge=0)
+    remaining_paisa: Paisa | None = Field(default=None, ge=0)
 
 
 class PaymentsForMember(BaseModel):
