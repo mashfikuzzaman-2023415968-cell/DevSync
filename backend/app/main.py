@@ -32,6 +32,7 @@ from app.api.v1 import (
     checkins,
     comments,
     discussion,
+    escrow,
     files,
     formation,
     health,
@@ -229,6 +230,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         notifications,
         jobs,
         wallet,
+        escrow,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.DEVSYNC_ENV is Environment.TEST:

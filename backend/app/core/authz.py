@@ -477,3 +477,15 @@ def _wallet_read(p: Principal, _r: Any) -> None:
 def _wallet_deposit(p: Principal, _r: Any) -> None:
     """Simulated deposits: clients only (D183)."""
     _require_role(p, "CLIENT")
+
+
+@policy("escrow.fund")
+def _escrow_fund(p: Principal, _r: Any) -> None:
+    """Funding a milestone: the project's client (decided per project, D184)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("payments.read")
+def _payments_read(p: Principal, _r: Any) -> None:
+    """A project's payments: its participants and admins (decided per project, D181)."""
+    _require_active(p)

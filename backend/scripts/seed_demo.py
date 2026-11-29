@@ -95,11 +95,13 @@ from app.models.workspace import CommentTarget, ForecastSnapshot, Risk, RiskStat
 from app.schemas.checkins import CheckinCreate
 from app.schemas.comments import CommentCreate
 from app.schemas.formation import FormationRunCreate
+from app.schemas.money import StartIn
 from app.schemas.tasks import TaskCreate, TaskMove
 from app.schemas.team import ChooseLeadIn, DeclineIn
 from app.services import bids as bids_svc
 from app.services import checkins as checkins_svc
 from app.services import comments as comments_svc
+from app.services import escrow as escrow_svc
 from app.services import formation as formation_svc
 from app.services import (
     formation_runner,
@@ -110,6 +112,7 @@ from app.services import (
 )
 from app.services import tasks as tasks_svc
 from app.services import team as team_svc
+from app.services import wallet as wallet_svc
 from app.services.context import Ctx
 from app.services.testing import role_attempts
 from app.services.testing.seed import create_user
@@ -1236,6 +1239,9 @@ INVENTORY_TEAM = [
     ("Testing", "imran"),
 ]
 INVENTORY_HOURS = 10
+# Rahim's wallet after the start (D194): enough for the later milestones and to keep covering
+# the next one, so the BUDGET wallet rule stays quiet (D205).
+INVENTORY_WALLET_SPARE = 10_000_000
 # §18.2 item 2: (name, days, share_bp, predecessors, skills). Planned 23 days; the critical path
 # is Requirements → UI design → Dashboard frontend → Integration → Testing; Inventory API has 6
 # days of slack.
@@ -1261,6 +1267,20 @@ async def _as_ctx_at(user_id: uuid.UUID, role: str, at: datetime, fn: Any) -> An
     async with _as(user_id, role) as db:
         ctx = Ctx(db=db, settings=get_settings(), principal=_principal(user_id, role), now=at)
         return await fn(ctx)
+
+
+async def _deposit(client: uuid.UUID, at: datetime, amount_paisa: int) -> None:
+    """The client adds simulated money through the wallet service, in their own session (D202)."""
+    left = amount_paisa
+    while left > 0:
+        chunk = min(left, 100_000_000)
+        await _as_ctx_at(
+            client,
+            "CLIENT",
+            at,
+            lambda ctx, c=chunk: wallet_svc.deposit(ctx, c, str(uuid.uuid4())),
+        )
+        left -= chunk
 
 
 async def _system_milestone(pid: uuid.UUID, name: str, **values: Any) -> None:
@@ -1399,8 +1419,25 @@ async def _inventory_team(
     )
     async with open_session(DbContext.system(), job=True) as db:
         version_now = await db.scalar(select(Project.version).where(Project.id == pid))
+        inventory = await db.get(Project, pid)
+        if inventory is None:
+            raise SystemExit("seed assertion failed: the Inventory project vanished")
+        quote = await escrow_svc.start_quote(db, inventory)
+    # D184/D194: the client adds money, then "Start project" funds Requirements and the bonus
+    # pool from the wallet, with the total the dialog would show.
+    total = quote.total_with_pool
+    await _deposit(rahim, _at(start, 0, 8, 30), total + INVENTORY_WALLET_SPARE)
     await _as_ctx_at(
-        rahim, "CLIENT", _at(start, 0, 9), lambda ctx: team_svc.start_project(ctx, pid, version_now)
+        rahim,
+        "CLIENT",
+        _at(start, 0, 9),
+        lambda ctx: team_svc.start_project(
+            ctx,
+            pid,
+            version_now,
+            StartIn(expected_total_paisa=total, bonus_pool=True),
+            str(uuid.uuid4()),
+        ),
     )
     return pid, milestones
 

@@ -57,12 +57,19 @@ def test_places_still_waiting_for_an_accepted_member() -> None:
     assert slots_filled([s1, s2], members) == []  # type: ignore[arg-type]
 
 
-def test_only_planned_roots_activate_at_start() -> None:
-    planned = SimpleNamespace(status=MilestoneStatus.PLANNED)
-    assert milestone_may_activate(planned, set()) is True  # type: ignore[arg-type]
-    assert milestone_may_activate(planned, {uuid.uuid4()}) is False  # type: ignore[arg-type]
+def test_only_funded_milestones_with_finished_predecessors_activate() -> None:
+    """§8 and D184 (the tightening D118 promised): FUNDED, and every predecessor PAID or
+    APPROVED. At the start the first milestones are funded first, so they still activate."""
+    funded = SimpleNamespace(status=MilestoneStatus.FUNDED)
+    assert milestone_may_activate(funded, []) is True  # type: ignore[arg-type]
+    for done in (MilestoneStatus.PAID, MilestoneStatus.APPROVED, MilestoneStatus.AUTO_APPROVED):
+        assert milestone_may_activate(funded, [done]) is True  # type: ignore[arg-type]
+    for not_done in (MilestoneStatus.ACTIVE, MilestoneStatus.SUBMITTED, MilestoneStatus.PLANNED):
+        assert milestone_may_activate(funded, [MilestoneStatus.PAID, not_done]) is False  # type: ignore[arg-type]
+    planned = SimpleNamespace(status=MilestoneStatus.PLANNED)  # ready but not funded: it waits
+    assert milestone_may_activate(planned, []) is False  # type: ignore[arg-type]
     active = SimpleNamespace(status=MilestoneStatus.ACTIVE)
-    assert milestone_may_activate(active, set()) is False  # type: ignore[arg-type]
+    assert milestone_may_activate(active, []) is False  # type: ignore[arg-type]
 
 
 class _NoEvents:
