@@ -13,7 +13,11 @@
   - **Known gap until item 11:** the frontend Start dialog and the E2E helper `startedProject()`
     don't send `expected_total_paisa` / `Idempotency-Key` yet, so the E2E can't start a project
     until the screens are done.
-  - **Next:** item 5 (submission, approval with the release, request changes), then items 6–13.
+  - **Done (item 5, `8d2090f`):** submission, request changes, approval with the release
+    through the payment policy (rewards, penalty refunds, REVIEW_WINDOW with the pool
+    returned); D211 (an exact slot median).
+  - **Next:** item 6 (split propose / agree / object, with item 8's dispute hold for the
+    objection), then items 7–13.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
