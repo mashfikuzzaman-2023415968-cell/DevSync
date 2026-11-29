@@ -100,7 +100,7 @@ function MemberRow({ m }: { m: MemberEvidence }) {
       </dl>
       <p className="mt-2 text-caption text-text-muted">
         {m.last_active_at ? (
-          <span title={formatDateTime(m.last_active_at)}>
+          <span title={formatDateTime(m.last_active_at)} data-volatile>
             Last active {formatRelative(m.last_active_at)}
           </span>
         ) : (

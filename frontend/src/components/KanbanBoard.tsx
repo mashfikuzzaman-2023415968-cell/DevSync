@@ -177,7 +177,7 @@ function TaskTile({
             >
               <CalendarClock className="size-3.5" aria-hidden="true" />
               {overdue ? "Overdue: " : "Due "}
-              {formatDate(card.deadline)}
+              <span data-volatile>{formatDate(card.deadline)}</span>
             </span>
           ) : null}
           <span className="tabular">{HOURS.format(Number(card.estimate_hours))} h</span>

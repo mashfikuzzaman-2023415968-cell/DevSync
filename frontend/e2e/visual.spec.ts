@@ -45,7 +45,10 @@ async function snap(page: Page, name: string, mask: string[] = []) {
     fullPage: true,
     animations: "disabled",
     caret: "hide",
-    mask: mask.map((m) => page.locator(m)),
+    mask: [
+      ...mask.map((m) => page.locator(m)),
+      ...(mask.includes("[data-volatile]") ? [page.locator("[data-volatile-box]")] : []),
+    ],
   });
 }
 

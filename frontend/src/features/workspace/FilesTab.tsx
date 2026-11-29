@@ -162,7 +162,8 @@ function FileRow({ projectId, file }: { projectId: string; file: ProjectFile }) 
       <div className="min-w-0 flex-1">
         <p className="break-all font-medium text-text">{file.name}</p>
         <p className="text-caption text-text-muted">
-          {file.uploaded_by.name}, {formatDate(file.created_at)}, {formatBytes(file.size_bytes)}
+          {file.uploaded_by.name}, <span data-volatile>{formatDate(file.created_at)}</span>,{" "}
+          {formatBytes(file.size_bytes)}
         </p>
         {file.links.length > 0 ? (
           <p className="mt-1 text-caption text-text-muted">

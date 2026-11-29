@@ -437,17 +437,18 @@ export async function signInAsBidder(
   await apiSignInAs(page, baseURL, must(bidders, name));
 }
 
-/** Phase 9's workspace screens (§13.5 #29–39). Dates on them follow the day the project starts
- * (forecast dates, check-in weeks, "Started" days), so they get no pixel baseline: the axe scan
- * and the viewport matrix cover them in full, and the E2E walkthrough covers what they do. */
+/** The workspace screens (§13.5 #29–39) and Phase 10's money screens (#17, #26, #37). Every
+ * date on them follows the day the project starts, so each is marked `data-volatile` (a text
+ * stand-in) or, where the dates shape the drawing (the Gantt axis), `data-volatile-box` (a fixed
+ * mask); the amounts come from the fixed ordering project. So they get pixel baselines
+ * (D178 item 5, D197). */
 function PHASE9_SCREENS(): StatefulScreen[] {
   const tab = (name: string, path: string, as: "lead" | "client"): StatefulScreen => ({
     name,
-    randomContent: true,
     prepare: async (page, baseURL) => {
       const { projectId, bidders, lead } = await startedProject(page, baseURL);
       if (as === "lead") await apiSignInAs(page, baseURL, must(bidders, lead));
-      return { path: `/w/${projectId}/${path}` };
+      return { path: path.startsWith("/") ? path : `/w/${projectId}/${path}` };
     },
   });
   return [
@@ -460,6 +461,12 @@ function PHASE9_SCREENS(): StatefulScreen[] {
     tab("workspace-discussion", "discussion", "lead"),
     tab("workspace-evidence", "evidence", "client"),
     tab("workspace-risks", "risks", "client"),
+    // Phase 10 (D197): the money screens of the same started project.
+    tab("workspace-payments-client", "payments", "client"),
+    tab("workspace-payments-lead", "payments", "lead"),
+    tab("workspace-milestones-lead", "milestones", "lead"),
+    tab("client-payments", "/client/payments", "client"),
+    tab("dev-earnings", "/dev/earnings", "lead"),
   ];
 }
 

@@ -81,7 +81,9 @@ export default function CheckinsTab() {
             aria-label="Check-ins"
             render={(r) =>
               r.kind === "week" ? (
-                <h2 className="pt-2 text-body font-semibold">Week of {formatDate(r.week)}</h2>
+                <h2 className="pt-2 text-body font-semibold">
+                  Week of <span data-volatile>{formatDate(r.week)}</span>
+                </h2>
               ) : (
                 <CheckinCard checkin={r.c} />
               )
@@ -91,7 +93,7 @@ export default function CheckinsTab() {
           byWeek(items).map((group) => (
             <section key={group.week} aria-labelledby={`week-${group.week}`} className="space-y-3">
               <h2 id={`week-${group.week}`} className="text-body font-semibold">
-                Week of {formatDate(group.week)}
+                Week of <span data-volatile>{formatDate(group.week)}</span>
               </h2>
               <ul className="space-y-3">
                 {group.items.map((c) => (

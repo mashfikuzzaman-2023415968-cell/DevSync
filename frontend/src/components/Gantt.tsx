@@ -406,8 +406,12 @@ export function Gantt({
               ))}
             </g>
 
-            {/* Axis */}
-            <g className="fill-text-muted text-caption tabular" aria-hidden="true">
+            {/* Axis (its dates follow the start day: masked in screenshots, D178 item 5) */}
+            <g
+              className="fill-text-muted text-caption tabular"
+              aria-hidden="true"
+              data-volatile-box
+            >
               {spaced(top, x, 72)
                 .filter((t, i) => i === 0 || x(t.x) + 64 <= chartW)
                 .map((t) => (

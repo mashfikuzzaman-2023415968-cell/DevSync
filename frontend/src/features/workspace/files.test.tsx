@@ -80,7 +80,12 @@ describe("FilesTab", () => {
     ]);
     const row = (await screen.findByText("wireframes.pdf")).closest("li");
     if (!row) throw new Error("row missing");
-    expect(within(row).getByText(/Farhan Hossain, 14 Dec 2026, 200 KB/)).toBeInTheDocument();
+    // The date is its own element (a screenshot stand-in, D178 item 5): match the whole line.
+    expect(
+      within(row).getByText(
+        (_, el) => el?.tagName === "P" && el.textContent === "Farhan Hossain, 14 Dec 2026, 200 KB",
+      ),
+    ).toBeInTheDocument();
     expect(within(row).getByText("UI kit")).toBeInTheDocument();
     expect(within(row).getByText(/UI design/)).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: "Download wireframes.pdf" })).toHaveAttribute(

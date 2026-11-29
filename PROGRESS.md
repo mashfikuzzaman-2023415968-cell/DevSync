@@ -46,7 +46,23 @@
       and fails if nothing was paid. `phase10_checks` runs it on the tests' ledger and the
       seed, plus the money tests.
     - The stage-2 seed takes about 63 s on this laptop: Taeen measures the 30 s target.
-  - **Next:** item 13 (`[data-volatile]`, baselines), the Phase 10 E2E spec, then Step 7–8.
+  - **Done (item 13, code):**
+    - Every date on the workspace and money screens is a `[data-volatile]` text stand-in.
+      The Gantt axis, whose shape follows the start day, is a fixed `[data-volatile-box]`
+      mask.
+    - The nine workspace tabs are baseline screens now (`randomContent` off). Five money
+      screens are added: workspace payments for the client and the lead, the lead's
+      milestones, `/client/payments` and `/dev/earnings`.
+    - `e2e/phase10.spec.ts` is the Demo 2 walkthrough: fund, submit, request changes,
+      approve with 5 stars, payouts by role, auto-approval by `as_of`, objection → Frozen.
+  - **For Taeen's machine** (this laptop's Chromium is too slow, as in Phase 9):
+    1. `make visual-update` for `workspace-`, `client-payments` and `dev-earnings`;
+       review each image by eye and check it matches twice on fresh data (D197).
+    2. `npx playwright test e2e/phase10.spec.ts`, once on Chromium and once each on
+       Firefox and WebKit.
+    3. Time `make demo-reset STAGE=2` (target under 30 s, D219).
+  - **Next:** Step 7 (concurrency, property, fuzz, perf), then Step 8 (security review,
+    docs, push).
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
