@@ -3004,3 +3004,13 @@ capture, so the gate is unaffected.
     `StringConstraints`; list fields, where `max_length` counts items, are untouched). Unit tests
     cover both kinds of declaration, the boundary, and lists. 1,309 unit tests and the 93
     registration and profile security tests pass.
+11. **Gate attempt p10d, step 11 (API contract):** for `POST /me/external-reviews` schemathesis
+    made the `file` part a boolean and reported the 201 as "invalid data accepted". A multipart
+    part is bytes: the "boolean" went out as a file part holding the text `False`, an ordinary
+    5-byte text upload, so the server was right to accept it. No API change. **The contract test
+    now skips only the "invalid data is rejected" check, and only when a multipart body is
+    invalid solely through the type of a file part** (`_invalid_only_in_file_parts` re-checks the
+    body against its published schema with each file part replaced by a placeholder file). A
+    missing file part, any other field out of its rules, raw bytes in a non-file field, and every
+    other check (no 5xx, documented statuses, response schemas) still apply in full. All 75
+    contract cases of the four multipart endpoints pass.
