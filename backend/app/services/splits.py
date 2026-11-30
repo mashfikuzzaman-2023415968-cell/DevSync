@@ -243,6 +243,11 @@ async def get_split(ctx: Ctx, milestone_id: uuid.UUID) -> SplitOut:
             }
             members = [by_id[str(m)] for m in row.members if str(m) in by_id]
         names = await _names(db, members)
+        # Shown in a human order (name, then id for a tie), D140/D222. The suggestion's own
+        # tie-breaking by id is unaffected: it is keyed by member id.
+        members = sorted(
+            members, key=lambda m: (names.get(m.developer_id, "").casefold(), str(m.id))
+        )
         me = await _me(db, team, ctx.uid)
         live = ws.project.status == ProjectStatus.IN_PROGRESS
         open_ = row is not None and row.status is SplitStatus.PROPOSED

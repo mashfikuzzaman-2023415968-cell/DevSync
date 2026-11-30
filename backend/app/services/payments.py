@@ -114,10 +114,15 @@ async def overview(ctx: Ctx, project_id: uuid.UUID) -> PaymentsForClient | Payme
         rows.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
         if ws.role in (WorkspaceRole.CLIENT, WorkspaceRole.ADMIN):
             client_payouts = await submissions.payouts_for_client(db, rows)
-            client_payouts.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
+            # People in a human order (name, then id for a tie), D140/D222: ids are random.
+            client_payouts.sort(
+                key=lambda p: (order.get(p.milestone_id, 0), p.name.casefold(), str(p.member_id))
+            )
         else:
             member_payouts = await submissions.payouts_for_member(db, rows, ctx.uid)
-            member_payouts.sort(key=lambda p: (order.get(p.milestone_id, 0), str(p.member_id)))
+            member_payouts.sort(
+                key=lambda p: (order.get(p.milestone_id, 0), p.name.casefold(), str(p.member_id))
+            )
         common = {
             "project_id": project.id,
             "project_status": project.status.value,

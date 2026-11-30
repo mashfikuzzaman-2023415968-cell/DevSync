@@ -98,6 +98,16 @@ def test_FR_PAY_5_propose_agree_and_release_by_the_agreed_shares(  # noqa: N802
     assert tuple(used) == ("AGREED", True)
 
 
+def test_split_members_are_listed_by_name(api2: Api, live: dict[str, Any]) -> None:  # noqa: F811
+    """D222: people appear in a human order (name, then id), the same on every read, whatever
+    their random ids; screens and screenshots depend on it."""
+    view = split(api2, live["design"]["milestone_id"])
+    keys = [(m["name"].casefold(), m["member_id"]) for m in view["members"]]
+    assert len(keys) >= 2
+    assert keys == sorted(keys)
+    assert split(api2, live["design"]["milestone_id"])["members"] == view["members"]
+
+
 def test_invalid_proposals(api: Api, api2: Api, live: dict[str, Any]) -> None:  # noqa: F811
     mid = live["design"]["milestone_id"]
     lead, other = ids(split(api2, mid))
