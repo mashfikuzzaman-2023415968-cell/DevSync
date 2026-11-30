@@ -2982,3 +2982,15 @@ capture, so the gate is unaffected.
    failed run that records itself, raises one alert per problem and tells admins once (not again
    while the alerts are open); `latest()` before any run. The module is at 100 %. The bar was not
    lowered.
+9. **Gate attempt p10b, step 12 (frontend coverage):** from Phase 10 the frontend minimum is 75 %
+   for every measure (`coverage_thresholds()`), and functions were at 73.7 % and branches at
+   72.4 %. The least-tested code was Phase 10's own money UI and Phase 9's task panel. Real tests
+   were added, not a lower bar: `features/payments/actions.test.tsx` (the review panel's approve
+   with a note and a held payment, request changes and its validation, the dispute with its
+   20-character claim, fund and submit refusals, the rounds list, the split panel's propose,
+   propose again with the version, a stale version, the objection, a refused agreement, agreed
+   and withdrawn splits), `features/workspace/taskDrawer.test.tsx` (loading and error states, the
+   moves with reasons, dependencies, evidence as plain links and files, adding evidence with
+   field and general errors, the lead's edit and delete) and `taskForm.test.tsx` (create with its
+   validation, edit with `If-Match`, the server's errors). Frontend coverage: functions 77.1 %,
+   branches 75.3 %, lines 82.7 %; 755 tests pass.
