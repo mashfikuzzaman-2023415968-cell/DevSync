@@ -3,16 +3,14 @@
 ## Current state
 - **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
 - **Current phase:** 10 (deliverables, escrow, payments) is **in progress** on `phase-10`
-  (Sara with Claude Code; plan `docs/plans/phase-10.md`, approved 2026-11-29; decisions D180–D210).
+  (Sara with Claude Code; plan `docs/plans/phase-10.md`, approved 2026-11-29; decisions D180–D221).
+  **Built and checked here; ready for the gate on Taeen's laptop.**
   - **Done (D198 items 1–3):** migration `0017_money` (ledger, `post_transaction()` definer,
     triggers, RLS, grants), the money vocabulary and one money format (`5b1d386`); the payment
     policy and splits, pure, with every §9.12.1 number (`d727e35`); the ledger service and the
     wallet with deposits (`85c99ef`).
   - **Done (item 4, `19e2176`):** funding and the start (escrow rows, activation by §8, the
     payments overview with the start quote).
-  - **Known gap until item 11:** the frontend Start dialog and the E2E helper `startedProject()`
-    don't send `expected_total_paisa` / `Idempotency-Key` yet, so the E2E can't start a project
-    until the screens are done.
   - **Done (item 5, `8d2090f`):** submission, request changes, approval with the release
     through the payment policy (rewards, penalty refunds, REVIEW_WINDOW with the pool
     returned); D211 (an exact slot median).
@@ -66,8 +64,28 @@
       cap, opposite posting orders.
     - A Hypothesis ledger property; the member privacy scan (it found D220: members see
       the pool's funded amount only); `ledger.verify` on 50,000 entries under 2 minutes.
-  - **Next:** Step 8: `/security-review`, docs (ALGORITHMS, PAPER_ALIGNMENT, TESTING,
-    handover), full suites, push `phase-10`.
+  - **Done (Step 8, 2026-11-30):**
+    - `/security-review`: 0 high, 0 medium (`docs/security-reviews/phase-10.md`). Its two low
+      notes are fixed: the definer's web branch posts DEPOSIT only; the CSV guard looks past
+      leading spaces.
+    - Cross-checked against the start prompt's Steps 7 and 8. Added:
+      - tests: GETs never write; a money state machine (fuzz); read perf with fixed query counts;
+        `alerts`;
+      - fixes: the ZAP start URLs; a Semgrep fix (no f-string in `text()`); module tests (0
+        missing); the admin Payments marker set to Phase 12.
+    - Docs: API, SECURITY, ARCHITECTURE, ALGORITHMS, PAPER_ALIGNMENT (Eq. 20–23, checker
+      extended), UI_GUIDE, BACKLOG, TESTING, OWNERSHIP, sprint-08, and the hand-over to Phases 11
+      and 12 in `docs/plans/phase-10.md`.
+  - **Results here (WSL 2 laptop, 2026-11-30):**
+    - gate steps 3–6 (`--only lint,types,static-security,forbidden,migrations`) PASS;
+    - backend suite (`not perf and not chaos and not fuzz`, edge excluded) 2,652 passed; its two
+      paper-alignment checker tests were updated for Eq. 20–23 and pass;
+    - money perf 2 passed; `make fuzz` 978 passed; Vitest 56 files passed; `make zap` PASS
+      (High 0, Medium 0, Low 0);
+    - `make ledger-report` on the stage-2 seed matches the hand calculation to the paisa.
+  - **Open on the gate laptop:** the three items above, `make gate PHASE=10`, and the
+    keyboard-only pass in `docs/TESTING.md`.
+  - **Open for Sara:** the tester's human check in `docs/security-reviews/phase-10.md`.
   - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
     with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
     with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
@@ -233,6 +251,18 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-11-29/30 — Sara (with Claude Code), Phase 10 build (WSL 2 laptop)
+- Plan approved; D198 items 1–13 built and committed in order, then Step 7's tests and Step 8's
+  security review and docs; decisions D200–D221 recorded (own decisions from D200).
+- Real bugs found by tests and fixed:
+  - **D220:** members could work out a teammate's reward from the bonus pool totals.
+  - **D221:** a lock cycle between two money writes returned a 500.
+  - A deposit dialog ignored a late shortfall; the start reused an Idempotency-Key for another
+    amount.
+  - An admin-notice loop timed out with many admins (moved to a job, D214).
+  - The definer's web branch allowed fundings no route used.
+- Docker Desktop lost its WSL integration twice; the recovery is in Current state.
+- E2E, visual baselines and the `demo-reset` timing are left for the gate laptop, as in Phase 9.
 ### 2026-11-29 — Taeen (with Claude Code), Phase 9 gate on the native Linux laptop
 - E2E and visual baselines finished here (D178): Makefile `load` directive, SSE stream slots that leaked on cancellation (shielded cleanup, `SseResponse`), 44 px touch targets, the Phase 9 E2E synchronised on the app's own signals, 21 baselines re-created and reviewed.
 - Gate attempts: step 7 (Wi-Fi drop, then a Debian `libzstd1` CVE fixed by rebuilding the images without cache), step 11 (`{"email": 0}` accepted as false; fixed in `wrong_json_type`, D179), then PASS (`runs/gate-p9c-pass.log`).
