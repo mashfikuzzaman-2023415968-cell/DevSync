@@ -2973,3 +2973,12 @@ capture, so the gate is unaffected.
    axis is now masked), the payments screens (names in order, the wallet order). Five homepage
    section images moved by 1 px; Phase 10 touches no homepage or shared UI code, so those were
    not taken. All 42 changed images matched again on fresh data.
+8. **Gate attempt p10a, step 9 (coverage):** every backend test passed, but
+   `app/services/ledger_verify.py` (a security-critical module, ≥ 95 %) was at 88.8 %. The shared
+   fixture posts to the ledger without `escrows` rows, so "G ≠ fee + paid + refunded + remaining"
+   was never reached, and `verify()`'s alert path and `latest()`'s empty case were never run. Three
+   tests now drive them, each inside a rolled-back transaction (the D222-style rule that no broken
+   row may stay for the gate's later `ledger.verify`): an escrow whose money doesn't add up; a
+   failed run that records itself, raises one alert per problem and tells admins once (not again
+   while the alerts are open); `latest()` before any run. The module is at 100 %. The bar was not
+   lowered.

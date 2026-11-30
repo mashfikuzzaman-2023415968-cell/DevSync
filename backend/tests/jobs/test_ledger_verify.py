@@ -26,7 +26,7 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs import scheduler
 from app.models.identity import Notification, User, UserRole, UserStatus
-from app.models.money import PlatformAlert
+from app.models.money import LedgerVerifyRun, PlatformAlert
 from app.services import alerts, ledger_verify
 from tests.helpers import stack_available
 from tests.integration.test_ledger_db import funded_world
@@ -148,6 +148,89 @@ async def test_one_alert_per_problem_updated_not_duplicated(migration_url: str) 
         assert len(rows) == 1
         assert rows[0].severity.value == "CRITICAL"
         assert rows[0].type == "ledger.balance"
+
+
+@asynccontextmanager
+async def _same_session(session: AsyncSession) -> AsyncIterator[AsyncSession]:
+    """Stands in for `open_session` so `verify()` and `latest()` work inside the rolled-back
+    transaction: their commit stays inside it (the session joins the outer transaction)."""
+    yield session
+
+
+async def test_an_escrow_whose_money_does_not_add_up_is_named(migration_url: str) -> None:
+    """Invariant 3, second half (D222): the escrow row matches what was posted at funding, but G
+    no longer equals fee + member payments + client refunds + escrow remaining."""
+    w = await funded_world()
+    m2 = str(w["m2"])
+    async with rolled_back(migration_url) as session:
+        await session.execute(
+            text(
+                "INSERT INTO escrows (project_id, milestone_id, gross_paisa, fee_paisa, "
+                "amount_paisa, status, funded_at) SELECT project_id, id, 2400000, 120000, "
+                "2280000, 'FUNDED', now() FROM milestones WHERE id = :m"
+            ),
+            {"m": m2},
+        )
+        assert 3 not in await _invariants(session)  # posted and recorded alike: it adds up
+        await session.execute(
+            text(
+                "UPDATE account_balances SET balance_paisa = balance_paisa - 1 WHERE account_id = "
+                "(SELECT id FROM accounts WHERE owner_type = 'ESCROW' AND milestone_id = :m)"
+            ),
+            {"m": m2},
+        )
+        [miss] = [m for m in (await ledger_verify.check(session)).mismatches if m["invariant"] == 3]
+        assert miss["entity_id"] == m2
+        assert miss["detail"] == {
+            "gross": 2_400_000, "fee": 120_000, "paid": 0, "refunded": 0, "remaining": 2_279_999,
+        }  # fmt: skip
+
+
+async def test_a_failed_run_raises_alerts_and_tells_admins_once(
+    migration_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`verify()` end to end on a broken ledger (D190, D222): the run is recorded as failed, each
+    problem raises one alert, and admins are told about new alerts only, not again on the next
+    run while those alerts are still open."""
+    w = await funded_world()
+    told: list[int] = []
+
+    async def tell(count: int, at: datetime) -> int:
+        told.append(count)
+        return count
+
+    monkeypatch.setattr(alerts, "tell_admins", tell)
+    async with rolled_back(migration_url) as session:
+        monkeypatch.setattr(ledger_verify, "open_session", lambda *_a, **_k: _same_session(session))
+        await session.execute(
+            text(
+                "UPDATE account_balances SET balance_paisa = balance_paisa + 1 WHERE account_id = "
+                "(SELECT id FROM accounts WHERE owner_type = 'ESCROW' AND milestone_id = :m)"
+            ),
+            {"m": str(w["m2"])},
+        )
+        first = await ledger_verify.verify(NOW)
+        assert not first.ok
+        assert first.run_id is not None
+        assert {m["invariant"] for m in first.mismatches} == {2, 5}
+        assert told == [2]
+        again = await ledger_verify.verify(NOW)
+        assert not again.ok
+        assert told == [2]  # the same open alerts were refreshed: nobody is told twice
+        run = await session.get(LedgerVerifyRun, first.run_id)
+        assert run is not None
+        assert (run.ok, run.counts["mismatches"]) == (False, 2)
+
+
+async def test_latest_is_none_before_the_first_run(
+    migration_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with rolled_back(migration_url) as session:
+        monkeypatch.setattr(ledger_verify, "open_session", lambda *_a, **_k: _same_session(session))
+        # The run table is append-only; its guard is off only inside this rolled-back transaction.
+        await session.execute(text("ALTER TABLE ledger_verify_runs DISABLE TRIGGER USER"))
+        await session.execute(text("DELETE FROM ledger_verify_runs"))
+        assert await ledger_verify.latest() is None
 
 
 def test_the_job_is_registered_and_scheduled() -> None:
