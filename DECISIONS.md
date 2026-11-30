@@ -2994,3 +2994,13 @@ capture, so the gate is unaffected.
    field and general errors, the lead's edit and delete) and `taskForm.test.tsx` (create with its
    validation, edit with `If-Match`, the server's errors). Frontend coverage: functions 77.1 %,
    branches 75.3 %, lines 82.7 %; 755 tests pass.
+10. **Gate attempt p10c, step 11 (API contract):** schemathesis sent `display_name` = a tab + 80
+    characters (81 as sent) to `PATCH /me`, whose contract says `maxLength` 80, and got 200.
+    Every request body strips surrounding whitespace (`StrictRequest`'s `str_strip_whitespace`)
+    before the length check, so any length-limited text field accepted more than its published
+    contract allows. Phase 1 code; a random input found it only now. **Fixed in one place, the
+    D179 way:** `StrictRequest`'s before-validator now refuses a string longer than the field's
+    declared `max_length` as sent (`declared_max_length()` reads `Field(max_length=…)` and
+    `StringConstraints`; list fields, where `max_length` counts items, are untouched). Unit tests
+    cover both kinds of declaration, the boundary, and lists. 1,309 unit tests and the 93
+    registration and profile security tests pass.

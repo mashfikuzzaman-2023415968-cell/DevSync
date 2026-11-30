@@ -69,11 +69,23 @@ def wrong_json_type(value: object, annotation: object) -> bool:
     return False
 
 
+def declared_max_length(metadata: list[Any]) -> int | None:
+    """The `max_length` a field declares (from `Field(max_length=…)` or `StringConstraints`), or
+    None. This is the `maxLength` the OpenAPI contract publishes for the field."""
+    lengths = [m.max_length for m in metadata if isinstance(getattr(m, "max_length", None), int)]
+    return min(lengths) if lengths else None
+
+
 class StrictRequest(BaseModel):
     """Base for request bodies: unknown fields are rejected (mass-assignment defence, §14.5).
 
     A true/false value where a number or text is expected, and a number where a date is expected,
     are refused with a 422 instead of being coerced (see `wrong_json_type`).
+
+    Text longer than a field's declared `max_length` is refused **as sent**, before surrounding
+    whitespace is stripped: the published contract's `maxLength` applies to the value in the
+    request, so `"\t" + 80 characters` is refused by an 80-character field (Phase 10 gate,
+    D222). Without this, stripping first let the server accept more than its contract allows.
 
     A NUL character left in any field is refused with a 422: PostgreSQL cannot store it, and it
     would otherwise come back as a 500. This runs after each field's own rules, so fields that
@@ -88,6 +100,14 @@ class StrictRequest(BaseModel):
         field = cls.model_fields.get(info.field_name or "")
         if field is not None and wrong_json_type(value, field.annotation):
             raise PydanticCustomError("json_type", "That isn't the right kind of value here.")
+        if field is not None and isinstance(value, str):
+            limit = declared_max_length(field.metadata)
+            if limit is not None and len(value) > limit:
+                raise PydanticCustomError(
+                    "string_too_long",
+                    "At most {max_length} characters.",
+                    {"max_length": limit},
+                )
         return value
 
     @field_validator("*", mode="after")
