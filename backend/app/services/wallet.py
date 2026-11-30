@@ -58,14 +58,15 @@ async def get_wallet(ctx: Ctx) -> Wallet:
     return await _wallet(ctx)
 
 
-def _cursor(at: datetime, entry_id: uuid.UUID) -> str:
-    return base64.urlsafe_b64encode(json.dumps([at.isoformat(), str(entry_id)]).encode()).decode()
+def _cursor(at: datetime, kind: LedgerKind, entry_id: uuid.UUID) -> str:
+    payload = json.dumps([at.isoformat(), kind.value, str(entry_id)])
+    return base64.urlsafe_b64encode(payload.encode()).decode()
 
 
-def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
+def _decode(cursor: str) -> tuple[datetime, LedgerKind, uuid.UUID]:
     try:
-        at, eid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-        return datetime.fromisoformat(at), uuid.UUID(str(eid))
+        at, kind, eid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        return datetime.fromisoformat(at), LedgerKind(kind), uuid.UUID(str(eid))
     except (ValueError, TypeError, binascii.Error) as exc:
         raise DomainError(
             "That page link is invalid.", code=ErrorCode.BAD_REQUEST, fields={"cursor": "Invalid"}
@@ -105,20 +106,29 @@ async def _names(refs: list[tuple[str, uuid.UUID | None]]) -> Names:
 
 
 async def list_transactions(ctx: Ctx, *, cursor: str | None, limit: int) -> Page[WalletLine]:
-    """Your own wallet entries, newest first (total order: at, then entry id; D140)."""
+    """Your own wallet entries, newest first. Total order: time, then the ledger kind (the enum's
+    own order), then the entry id (D140, D222). Several postings of one database transaction
+    (the start funds the first milestones and the bonus pool together) share one `at`; sorting
+    them by a random id would swap them from run to run."""
     _check_has_wallet(ctx)
     stmt = (
         select(LedgerEntry, LedgerTransaction)
         .join(LedgerTransaction, LedgerTransaction.id == LedgerEntry.transaction_id)
         .join(Account, Account.id == LedgerEntry.account_id)
         .where(Account.owner_type == "USER", Account.owner_id == ctx.uid)
-        .order_by(LedgerTransaction.at.desc(), LedgerEntry.id.desc())
+        .order_by(LedgerTransaction.at.desc(), LedgerTransaction.kind.desc(), LedgerEntry.id.desc())
         .limit(limit + 1)
     )
     if cursor is not None:
-        at, eid = _decode(cursor)
+        at, kind, eid = _decode(cursor)
         stmt = stmt.where(
-            (LedgerTransaction.at < at) | ((LedgerTransaction.at == at) & (LedgerEntry.id < eid))
+            (LedgerTransaction.at < at)
+            | ((LedgerTransaction.at == at) & (LedgerTransaction.kind < kind))
+            | (
+                (LedgerTransaction.at == at)
+                & (LedgerTransaction.kind == kind)
+                & (LedgerEntry.id < eid)
+            )
         )
     rows = [(e, t) for e, t in (await ctx.db.execute(stmt)).all()]
     more = len(rows) > limit
@@ -148,7 +158,9 @@ async def list_transactions(ctx: Ctx, *, cursor: str | None, limit: int) -> Page
                 at=txn.at,
             )
         )
-    next_cursor = _cursor(rows[-1][1].at, rows[-1][0].id) if more and rows else None
+    next_cursor = (
+        _cursor(rows[-1][1].at, rows[-1][1].kind, rows[-1][0].id) if more and rows else None
+    )
     return Page[WalletLine](items=items, next_cursor=next_cursor)
 
 

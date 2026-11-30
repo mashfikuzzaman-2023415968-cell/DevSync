@@ -2961,3 +2961,15 @@ light and dark, 390, 768 and 1440 px) were created here and reviewed by eye. Cre
 baseline needs two identical captures within 5 s, and a few long pages took 2.5–3.6 s per capture
 on this laptop, so those were created on a second try. Checking against a baseline takes one
 capture, so the gate is unaffected.
+6. **Two lists sorted on a random id (found by the full visual run):**
+   - the contribution split and the payouts listed people by member id, so names came out in a
+     different order on every run. They are now sorted by name, then id (D140);
+   - the client's wallet lines: the start posts the bonus pool and the first escrow in one
+     database transaction, so both share one `at`, and the entry id decided their order. The
+     wallet now sorts by time, then ledger kind (the enum's order), then entry id; the cursor
+     carries all three. A test checks the order and pages through the tie one line at a time.
+7. **Baselines Phase 10 changed, reviewed by eye:** the developer home (the "Earnings this month"
+   card), Settings (the new money notification rows), the assessment screens (the Gantt date
+   axis is now masked), the payments screens (names in order, the wallet order). Five homepage
+   section images moved by 1 px; Phase 10 touches no homepage or shared UI code, so those were
+   not taken. All 42 changed images matched again on fresh data.

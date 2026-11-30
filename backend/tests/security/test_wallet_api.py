@@ -23,6 +23,8 @@ import pytest
 from app.services import wallet as wallet_svc
 from tests.helpers import Api
 from tests.security.formation_world import _code, _sql
+from tests.security.test_funding_api import ready  # noqa: F401 - fixture
+from tests.security.test_submissions_api import live  # noqa: F401 - fixture
 from tests.security.workspace_world import audits
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -170,3 +172,29 @@ def test_entries_are_your_own_newest_first_and_paged(api: Api) -> None:
     assert api.get(f"{WALLET}/transactions", params={"cursor": "not-a-cursor"}).status_code == 400
     assert api.get(f"{WALLET}/transactions", params={"sort": "amount"}).status_code == 400
     assert api.get(f"{WALLET}/transactions", params={"limit": 0}).status_code == 422
+
+
+def test_postings_of_one_instant_keep_a_fixed_order_and_page_cleanly(
+    api: Api,
+    live: dict[str, Any],  # noqa: F811 - the shared fixture
+) -> None:
+    """D222: the start posts the bonus pool and the first escrow in one database transaction, so
+    both lines carry the same `at`. They sort by ledger kind after time (newest first), the same
+    on every read, and paging one line at a time neither skips nor repeats either of them."""
+    every = api.get(f"{WALLET}/transactions", params={"limit": 100}).json()["items"]
+    kinds = [i["kind"] for i in every]
+    assert kinds[:2] == ["BONUS_FUND", "ESCROW_FUND"], kinds
+    assert every[0]["at"] == every[1]["at"]  # the tie this test is about
+    assert api.get(f"{WALLET}/transactions", params={"limit": 100}).json()["items"] == every
+    seen: list[str] = []
+    cursor: str | None = None
+    for _ in range(len(every) + 1):
+        params: dict[str, Any] = {"limit": 1}
+        if cursor:
+            params["cursor"] = cursor
+        page = api.get(f"{WALLET}/transactions", params=params).json()
+        seen += [i["id"] for i in page["items"]]
+        cursor = page["next_cursor"]
+        if cursor is None:
+            break
+    assert seen == [i["id"] for i in every]
