@@ -5,9 +5,9 @@ Covered: before an approval a member's pending estimate is their suggested share
 escrow and nothing is available; after it each member sees only their own payment (available,
 this month, history), and a teammate's payout never appears; the CSV is an attachment, no-store,
 one row per payment (and per reward), plain unsigned amounts; filters (project, dates, an empty
-range, from after to), a bad cursor and unknown parameters; clients and admins can't read
-earnings; a client's awaiting-approval list shows their submitted milestone with its countdown,
-and nobody else's.
+range, from after to, the first and last days a date can name), a bad cursor and unknown
+parameters; clients and admins can't read earnings; a client's awaiting-approval list shows
+their submitted milestone with its countdown, and nobody else's.
 
 Modules driven: `app/services/earnings.py`, `app/api/v1/earnings.py`, `app/core/csv_safe.py`.
 """
@@ -107,6 +107,17 @@ def test_the_csv_and_the_filters(
     assert _earnings(api2, **{"to": "2020-01-01"}).json()["history"] == []
     assert len(list(csv.reader(io.StringIO(
         api2.get(f"{BASE}/me/earnings.csv", params={"to": "2020-01-01"}).text)))) == 1  # fmt: skip
+    # The widest days a date can name (D222): 0001-01-01 starts in year 0 UTC, 9999-12-31 has no
+    # next midnight. Both are valid filters, answered like any other, never a 500.
+    widest = _earnings(api2, **{"from": "0001-01-01", "to": "9999-12-31"})
+    assert widest.status_code == 200, widest.text
+    assert len(widest.json()["history"]) == 1
+    assert _earnings(api2, **{"from": "9999-12-31"}).json()["history"] == []
+    assert _earnings(api2, **{"to": "0001-01-01"}).json()["history"] == []
+    widest_csv = api2.get(
+        f"{BASE}/me/earnings.csv", params={"from": "0001-01-01", "to": "9999-12-31"}
+    )
+    assert widest_csv.status_code == 200, widest_csv.text
     backwards = _earnings(api2, **{"from": "2026-12-02", "to": "2026-12-01"})
     assert (backwards.status_code, _code(backwards)) == (422, "VALIDATION_ERROR")
     assert _earnings(api2, cursor="not-a-cursor").status_code == 400

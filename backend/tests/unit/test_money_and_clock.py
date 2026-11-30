@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.core.clock import Clock, FrozenClock, get_clock, to_display
+from app.core.clock import (
+    EARLIEST,
+    LATEST,
+    Clock,
+    FrozenClock,
+    get_clock,
+    to_display,
+    utc_bound,
+)
 from app.core.money import (
     apply_basis_points,
     format_taka,
@@ -118,6 +126,30 @@ def test_frozen_clock() -> None:
         FrozenClock(datetime(2026, 1, 1))
     with pytest.raises(ValueError, match="timezone-aware"):
         clock.set(datetime(2026, 1, 1))
+
+
+DHAKA_OFFSET = timezone(timedelta(hours=6))
+
+
+@pytest.mark.parametrize(
+    ("at", "expected"),
+    [
+        (datetime(2026, 10, 12, 10, tzinfo=DHAKA_OFFSET), datetime(2026, 10, 12, 4, tzinfo=UTC)),
+        (datetime(2026, 10, 12, 4), datetime(2026, 10, 12, 4, tzinfo=UTC)),  # naive: taken as UTC
+        (datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=6))), EARLIEST),  # year 0 in UTC
+        (datetime(9999, 12, 31, 23, tzinfo=timezone(timedelta(hours=-5))), LATEST),  # year 10000
+        (datetime(1, 1, 1, 6, tzinfo=timezone(timedelta(hours=6))), EARLIEST),  # exactly the edge
+        (LATEST, LATEST),
+    ],
+)
+def test_utc_bound_clamps_instants_outside_years_1_to_9999(
+    at: datetime, expected: datetime
+) -> None:
+    """D222: a query bound outside what the driver can send becomes the earliest or latest
+    instant instead of a 500; inside the range it is the same instant in UTC."""
+    bound = utc_bound(at)
+    assert bound == expected
+    assert bound.tzinfo is UTC
 
 
 def test_real_clock_is_utc_aware() -> None:

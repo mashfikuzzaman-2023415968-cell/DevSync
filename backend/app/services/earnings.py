@@ -30,6 +30,7 @@ from sqlalchemy import select
 
 from app.algorithms import weeks
 from app.core.authz import authorize
+from app.core.clock import LATEST, utc_bound
 from app.core.csv_safe import rows_to_csv
 from app.core.errors import DomainError, ErrorCode
 from app.core.money_types import EscrowStatus, SplitStatus, SubmissionDecision
@@ -68,7 +69,13 @@ def _system() -> Any:
 
 
 def _dhaka_start(day: date) -> datetime:
-    return datetime.combine(day, time(0), tzinfo=weeks.DHAKA)
+    """Midnight of `day` in Asia/Dhaka as a UTC bound (0001-01-01 starts in year 0 UTC: clamped)."""
+    return utc_bound(datetime.combine(day, time(0), tzinfo=weeks.DHAKA))
+
+
+def _dhaka_end(day: date) -> datetime:
+    """The exclusive end of `day` in Asia/Dhaka: the next midnight (none after 9999-12-31)."""
+    return LATEST if day == date.max else _dhaka_start(day + timedelta(days=1))
 
 
 def _cursor(at: datetime, pid: uuid.UUID) -> str:
@@ -96,7 +103,7 @@ def _mine(ctx: Ctx, f: Filters) -> Any:
     if f.date_from is not None:
         q = q.where(Payout.created_at >= _dhaka_start(f.date_from))
     if f.date_to is not None:
-        q = q.where(Payout.created_at < _dhaka_start(f.date_to + timedelta(days=1)))
+        q = q.where(Payout.created_at < _dhaka_end(f.date_to))
     return q.order_by(Payout.created_at.desc(), Payout.id.desc())
 
 

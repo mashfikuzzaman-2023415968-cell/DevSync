@@ -1656,6 +1656,13 @@ def test_admin_review_queue_and_detail(api: Api, api2: Api, api3: Api) -> None: 
     assert find_item(admin_get(api3, "/assessments", params={"from": future}).json(), aid) is None
     assert find_item(admin_get(api3, "/assessments", params={"from": past}).json(), aid) is not None
     assert find_item(admin_get(api3, "/assessments", params={"to": past}).json(), aid) is None
+    # Times whose UTC instant lies outside years 1-9999 are clamped, not a 500 (D222).
+    first, last = "0001-01-01T00:00:00+05:00", "9999-12-31T23:00:00-05:00"
+    widest = admin_get(api3, "/assessments", params={"from": first, "to": last})
+    assert widest.status_code == 200, widest.text
+    assert find_item(widest.json(), aid) is not None
+    assert find_item(admin_get(api3, "/assessments", params={"from": last}).json(), aid) is None
+    assert find_item(admin_get(api3, "/assessments", params={"to": first}).json(), aid) is None
     skill = skill_ids(api3)["React"]
     assert find_item(admin_get(api3, "/assessments", params={"skill_id": skill}).json(), aid)
     other = skill_ids(api3)["DevOps"]

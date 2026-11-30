@@ -3014,3 +3014,14 @@ capture, so the gate is unaffected.
     missing file part, any other field out of its rules, raw bytes in a non-file field, and every
     other check (no 5xx, documented statuses, response schemas) still apply in full. All 75
     contract cases of the four multipart endpoints pass.
+12. **Gate attempt p10e, step 11 (API contract):** `GET /me/earnings?from=0001-01-01` gave a
+    500: midnight of that day in Asia/Dhaka is still year 0 in UTC, which the database driver
+    can't encode (`to=9999-12-31` would fail the same way, as the next midnight doesn't exist).
+    `GET /admin/assessments?from=0001-01-01T00:00:00+05:00` had the same latent fault. Both are
+    valid dates, so the answer is a 200, not an invented 422. **Fixed in one place:**
+    `app/core/clock.utc_bound()` turns a query bound into UTC and clamps an instant outside years
+    1–9999 to `EARLIEST`/`LATEST`. No stored time lies beyond either, so each filter returns
+    exactly what it would if the bound could be sent. Earnings uses it for both day bounds (the
+    end of 9999-12-31 is `LATEST`), and the admin attempts list for `from`/`to`. Unit tests cover
+    the edges and naive times; the earnings and assessment API tests cover the widest range and
+    the empty ones; the failing fuzz case passes.
