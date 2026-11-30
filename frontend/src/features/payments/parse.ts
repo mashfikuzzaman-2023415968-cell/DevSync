@@ -59,3 +59,34 @@ export function formatBp(bp: number): string {
   const fraction = bp % 100;
   return fraction === 0 ? String(whole) : `${String(whole)}.${String(fraction).padStart(2, "0")}`;
 }
+
+const isDigits = (t: string): boolean => {
+  if (t.length === 0) return false;
+  for (let i = 0; i < t.length; i += 1) {
+    const code = t.charCodeAt(i);
+    if (code < 48 || code > 57) return false; // "0".."9"
+  }
+  return true;
+};
+
+/** A non-negative decimal string of paisa from the policy (e.g. Eq. 22's u, "75854.4670…") as
+ * whole paisa, floored like every payout (§9.12.1), read from the digits, never through a float.
+ * Anything else gives null. */
+export function floorDecimalPaisa(text: string): number | null {
+  const [whole = "", fraction, ...rest] = text.split(".");
+  if (rest.length > 0 || !isDigits(whole) || (fraction !== undefined && !isDigits(fraction)))
+    return null;
+  return Number(whole);
+}
+
+/** A decimal string cut (not rounded) to `places` decimals for display, with trailing zeros
+ * dropped: "0.4965853037" → "0.4965", "0.075" → "0.075", "1" → "1". The server keeps the full
+ * value. Anything that isn't a plain decimal is returned unchanged. */
+export function shortDecimal(text: string, places = 4): string {
+  const sign = text.startsWith("-") ? "-" : "";
+  const [whole = "", fraction = "", ...rest] = text.slice(sign.length).split(".");
+  if (rest.length > 0 || !isDigits(whole) || (fraction !== "" && !isDigits(fraction))) return text;
+  let cut = fraction.slice(0, places);
+  while (cut.endsWith("0")) cut = cut.slice(0, -1);
+  return cut ? `${sign}${whole}.${cut}` : `${sign}${whole}`;
+}

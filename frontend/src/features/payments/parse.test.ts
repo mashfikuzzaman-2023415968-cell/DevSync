@@ -1,6 +1,6 @@
 /** Typed amounts and shares become integers or are refused (D199). */
 import { describe, expect, it } from "vitest";
-import { formatBp, parsePercentBp, parseTaka } from "./parse";
+import { floorDecimalPaisa, formatBp, parsePercentBp, parseTaka, shortDecimal } from "./parse";
 
 describe("parseTaka", () => {
   it.each([
@@ -46,5 +46,23 @@ describe("parsePercentBp", () => {
       "12.50",
       "0.05",
     ]);
+  });
+
+  it("floors a decimal of paisa to whole paisa without a float", () => {
+    expect(floorDecimalPaisa("75854.4670594269214085371475")).toBe(75854);
+    expect(floorDecimalPaisa("20136.99")).toBe(20136);
+    expect(floorDecimalPaisa("0")).toBe(0);
+    expect(floorDecimalPaisa("120000")).toBe(120000);
+    for (const bad of ["", "-1", "1e3", "x", "1.", ".5"]) expect(floorDecimalPaisa(bad)).toBeNull();
+  });
+
+  it("cuts long decimals for display", () => {
+    expect(shortDecimal("0.4965853037")).toBe("0.4965");
+    expect(shortDecimal("0.075")).toBe("0.075");
+    expect(shortDecimal("0.2500")).toBe("0.25");
+    expect(shortDecimal("1")).toBe("1");
+    expect(shortDecimal("1.0")).toBe("1");
+    expect(shortDecimal("-0.123456", 2)).toBe("-0.12");
+    expect(shortDecimal("n/a")).toBe("n/a");
   });
 });

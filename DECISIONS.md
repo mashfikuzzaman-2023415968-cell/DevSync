@@ -2922,3 +2922,42 @@ orders can deadlock.
 - *Rejected:* pre-creating accounts in a separate committed transaction (a second definer
   function and a migration change for a rare case), and retrying inside the service (an aborted
   transaction can't continue, and replaying the whole write belongs to the caller with its key).
+
+**D222 · Phase 10 gate preparation on the native Linux laptop (2026-11-30).** The Phase 10 E2E
+had never run (the WSL laptop's Chromium is too slow, as in Phase 9). Run here, it found two real
+UI bugs and four test faults. Each was fixed at its cause:
+1. **Lost success messages (UI).** The payments hooks' `onSuccess` awaited the refetch of
+   everything a money action changes. The fresh data removes the control that started the action
+   (a funded milestone loses "Fund escrow"), and TanStack Query drops the callbacks passed to
+   `mutate()` once that component unmounts. So "Escrow funded", "Milestone submitted" and the
+   other toasts never showed, and the dialog's own cleanup never ran. `useRefresh` now starts the
+   refetch without awaiting it: the mutation settles while the caller is still on screen, and the
+   fresh data replaces the control a moment later. A second click before that is refused by the
+   server (409), so money safety doesn't depend on it.
+2. **"Reward u" showed a raw decimal (UI).** Policy details printed Eq. 22's exact paisa
+   (`20136.5878…`). It now shows the amount floored to the paisa, as paid (৳201.36), and q and ε
+   are cut to four decimals for display (the server keeps the full values). Both helpers read the
+   digits as text, never through a float, and are unit-tested.
+3. **Test faults:**
+   - `startedProject()` deposits exactly the start quote, so the client's wallet was empty when
+     the test funded two more milestones. The app rightly refused ("৳18,000 short"); the test now
+     deposits the two milestones' quoted amounts first.
+   - The layout checks measured a dialog while it scaled out (44 px buttons read 43 px). They now
+     wait for finite animations to finish, as Phase 9's do before axe.
+   - The test checked the visually hidden 5-star radio; a person clicks the star, its label, so
+     the test does too.
+   - Two locator fixes: the payout rows are found through the list's accessible name
+     ("Payouts", added to `PayoutBreakdown`), not every `li` containing "% share".
+4. **Layout check (`e2e/layout-checks.ts`):** the content of a closed `<details>` is laid out but
+   not shown, so it read as text overflowing its card. Closed details are skipped, and the test
+   opens "Policy details" and checks the layout with it open, so the open state is still checked.
+5. **Dates without stand-ins:** the Check-ins tab printed the week start and the Tuesday deadline
+   in the card descriptions, and the review panel printed when a round was submitted. They
+   change with the day the test runs; each is now a `[data-volatile]` span, like every other date
+   (D178 item 5).
+
+`phase10.spec.ts` then passed on Chromium, Firefox and WebKit. The 84 new baselines (14 screens,
+light and dark, 390, 768 and 1440 px) were created here and reviewed by eye. Creating a
+baseline needs two identical captures within 5 s, and a few long pages took 2.5–3.6 s per capture
+on this laptop, so those were created on a second try. Checking against a baseline takes one
+capture, so the gate is unaffected.

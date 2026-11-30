@@ -125,7 +125,11 @@ function ThisWeekCard({ week, isMember }: { week: CheckinFeed["this_week"]; isMe
     <Card>
       <CardHeader
         title="This week"
-        description={`Due ${formatDateTime(week.due_at)} (Dhaka time).`}
+        description={
+          <>
+            Due <span data-volatile>{formatDateTime(week.due_at)}</span> (Dhaka time).
+          </>
+        }
       />
       <div className="space-y-3 px-5 pb-5 text-body-sm">
         {isMember && week.posted ? <Alert tone="success">You checked in this week.</Alert> : null}
@@ -223,7 +227,12 @@ function CheckinFormCard({
     <Card>
       <CardHeader
         title="Your check-in"
-        description={`For the week of ${formatDate(week.week_start)}. You can’t edit it after posting.`}
+        description={
+          <>
+            For the week of <span data-volatile>{formatDate(week.week_start)}</span>. You can’t edit
+            it after posting.
+          </>
+        }
       />
       <form noValidate onSubmit={(e) => void submit(e)} className="space-y-4 px-5 pb-5">
         {notice ? <Alert tone="danger">{notice}</Alert> : null}

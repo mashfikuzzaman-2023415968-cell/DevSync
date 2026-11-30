@@ -23,8 +23,21 @@ const FIRST = "Requirements & design";
 const SECOND = "Database";
 const THIRD = "Frontend";
 
+/** Finite animations (a dialog closing, a toast arriving) have finished. */
+async function settled(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
+      ),
+  );
+}
+
 async function problems(page: Page): Promise<string[]> {
   const found: string[] = [];
+  // Measure the page at rest: a dialog still scaling out reads as 43 px buttons.
+  await settled(page);
   for (const [width, height, touch] of [
     [375, 667, true],
     [768, 1024, true],
@@ -72,8 +85,17 @@ async function act(page: Page, path: RegExp, click: () => Promise<void>): Promis
 async function money(page: Page, projectId: string) {
   return (await (await page.request.get(`/api/v1/projects/${projectId}/payments`)).json()) as {
     milestones: { milestone_id: string; name: string; status: string; payment_stage: string;
-                  submission: { auto_approve_at: string | null } | null }[];
+                  gross_paisa: number; submission: { auto_approve_at: string | null } | null }[];
   }; // prettier-ignore
+}
+
+/** Add `amount` to the signed-in client's wallet (setup, through the real deposit route). */
+async function deposit(page: Page, base: string, amount: number): Promise<void> {
+  const res = await page.request.post("/api/v1/wallet/deposit", {
+    headers: { ...(await csrfHeaders(page.request, base)), "Idempotency-Key": crypto.randomUUID() },
+    data: { amount_paisa: amount },
+  });
+  if (!res.ok()) throw new Error(`deposit → ${String(res.status())} ${await res.text()}`);
 }
 
 test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async ({
@@ -89,6 +111,12 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   const clientWatch = await watchPage(page, origin);
 
   // 1. The client funds Database and Frontend (the dialog shows the fee and the total).
+  // `startedProject()` added exactly the start quote, so the wallet is empty: add what the two
+  // milestones cost first, or the dialog rightly says the wallet is short.
+  const quoted = (await money(page, projectId)).milestones
+    .filter((m) => m.name === SECOND || m.name === THIRD)
+    .reduce((sum, m) => sum + m.gross_paisa, 0);
+  await deposit(page, base, quoted);
   await page.goto(`/w/${projectId}/milestones`);
   for (const name of [SECOND, THIRD]) {
     await card(page, name).getByRole("button", { name: "Fund escrow" }).click(LOAD);
@@ -115,6 +143,7 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
     );
     expect(status).toBe(201);
     await expect(leader.page.getByText("Milestone submitted").first()).toBeVisible(LOAD);
+    await expect(dialog).toBeHidden(LOAD);
   };
   await submit();
   expect(await problems(leader.page)).toEqual([]);
@@ -139,7 +168,13 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   const review = card(page, FIRST);
   await review.getByRole("button", { name: "Approve and release payment" }).click(LOAD);
   await expect(review.getByText("Choose a rating from 1 to 5 stars.")).toBeVisible();
-  await review.getByRole("radio", { name: "5 stars" }).check();
+  // A person clicks the star (the radio's label); the native radio under it is visually hidden.
+  const five = review.getByRole("radio", { name: "5 stars" });
+  await review
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: "5 stars" }) })
+    .click();
+  await expect(five).toBeChecked();
   expect(
     await act(page, /\/approve$/, () =>
       review.getByRole("button", { name: "Approve and release payment" }).click(),
@@ -153,13 +188,18 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   await expect(page.getByRole("heading", { name: FIRST })).toBeVisible(LOAD);
   await expect(page.getByText("Policy details").first()).toBeVisible();
   expect(await problems(page)).toEqual([]);
+  // Opened, the policy's numbers fit the card too, and the reward is an amount, not a raw decimal.
+  await page.getByText("Policy details").first().click();
+  await expect(page.getByText("Reward u").first()).toBeVisible();
+  expect(await problems(page)).toEqual([]);
 
   // A member sees their own payment in full and a teammate's share and outcome only.
   const memberName = members.find((m) => m !== lead) ?? "";
   const member = await person(browser, base, bidders, memberName);
   const memberWatch = await watchPage(member.page, origin);
   await member.page.goto(`/w/${projectId}/payments`);
-  const payouts = member.page.locator("li").filter({ hasText: "% share" });
+  // The rows of the payout list itself (the milestone around it is a list item too).
+  const payouts = member.page.getByRole("list", { name: "Payouts" }).getByRole("listitem");
   await expect(payouts.filter({ hasText: "(you)" })).toContainText("৳", LOAD);
   for (const row of await payouts.filter({ hasNotText: "(you)" }).all()) {
     await expect(row).not.toContainText("৳");

@@ -56,16 +56,22 @@ export function useIntentKey(): { key: () => string; reset: () => void } {
   return { key, reset };
 }
 
+/** Refetch everything a money action changes. It starts the refetch and does not wait for it:
+ * the fresh data often removes the control that started the action (a funded milestone loses
+ * its "Fund escrow" button), and TanStack Query drops the callbacks passed to `mutate()` once
+ * that component unmounts. Settling first lets the caller's toast and dialog close run while it
+ * is still on screen (Phase 10 gate, D222). */
 function useRefresh(projectId?: string) {
   const qc = useQueryClient();
-  return () =>
-    Promise.all([
+  return () => {
+    void Promise.all([
       projectId ? qc.invalidateQueries({ queryKey: ["projects", projectId] }) : null,
       qc.invalidateQueries({ queryKey: moneyKeys.wallet }),
       qc.invalidateQueries({ queryKey: moneyKeys.awaiting }),
       qc.invalidateQueries({ queryKey: ["earnings"] }),
       qc.invalidateQueries({ queryKey: ["projects", "mine"] }),
     ]);
+  };
 }
 
 // --------------------------------------------------------------------------- wallet

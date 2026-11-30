@@ -277,8 +277,9 @@ export function ReviewPanel({
       className="space-y-4 rounded-lg border border-border bg-surface-2 p-4"
     >
       <p className="text-body-sm text-text">
-        Round {submission.round} was submitted {formatDateTime(submission.submitted_at)}. Approving
-        pays the team from the escrow; how much depends on the rating, the revisions and the timing.
+        Round {submission.round} was submitted{" "}
+        <span data-volatile>{formatDateTime(submission.submitted_at)}</span>. Approving pays the
+        team from the escrow; how much depends on the rating, the revisions and the timing.
       </p>
       <RatingStars
         legend="How was the work?"

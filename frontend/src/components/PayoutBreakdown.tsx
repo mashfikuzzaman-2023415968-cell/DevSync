@@ -7,7 +7,7 @@
 import type { PayoutForClient, PayoutForMember, PolicyDetails } from "@/api/types";
 import { Badge } from "@/components/ui/Display";
 import { payoutCaseLabel } from "@/features/payments/labels";
-import { formatBp } from "@/features/payments/parse";
+import { floorDecimalPaisa, formatBp, shortDecimal } from "@/features/payments/parse";
 import { formatMoney } from "@/lib/format";
 
 type Payout = PayoutForClient | PayoutForMember;
@@ -38,11 +38,12 @@ function PolicyDetailsBlock({ policy }: { policy: PolicyDetails }) {
     ["Rating", `${String(policy.rating)} of 5`],
     ["Revisions", String(policy.revisions)],
     ["On time", policy.on_time ? "Yes" : "No"],
-    ["Quality gap q", policy.q],
+    ["Quality gap q", shortDecimal(policy.q)],
     ["Eq. 21 branch", String(policy.branch)],
-    ["Reward u", policy.u],
+    // u is Eq. 22 in exact paisa; it is shown floored to the paisa, as it is paid (§9.12.1).
+    ["Reward u", formatMoney(floorDecimalPaisa(policy.u) ?? 0)],
   ];
-  if (policy.epsilon) rows.push(["Reduction ε", policy.epsilon]);
+  if (policy.epsilon) rows.push(["Reduction ε", shortDecimal(policy.epsilon)]);
   if (policy.v_paisa !== null) rows.push(["Market value V", formatMoney(policy.v_paisa)]);
   if (policy.c_reward_paisa !== null)
     rows.push(["Claimed cost c", formatMoney(policy.c_reward_paisa)]);
@@ -67,7 +68,7 @@ function PolicyDetailsBlock({ policy }: { policy: PolicyDetails }) {
 export function PayoutBreakdown({ payouts }: { payouts: Payout[] }) {
   if (payouts.length === 0) return null;
   return (
-    <ul className="divide-y divide-border">
+    <ul aria-label="Payouts" className="divide-y divide-border">
       {payouts.map((p) => {
         const you = "is_you" in p && p.is_you;
         const paid = p.paid_paisa ?? null;
