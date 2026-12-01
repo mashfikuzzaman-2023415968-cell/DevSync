@@ -38,6 +38,10 @@ def test_the_jobs_are_registered_with_section_11_limits() -> None:
     assert (scan.path, scan.timeout, scan.retries) == (
         "app.jobs.reputation_jobs.integrity_scan_job", 600, 1,
     )  # fmt: skip
+    notice = TASKS["review.contest_admins"]
+    assert (notice.path, notice.timeout, notice.retries) == (
+        "app.jobs.reputation_jobs.contest_admins_job", 120, 1,
+    )  # fmt: skip
     jobs = {j.id: j for j in scheduler.build_scheduler().get_jobs()}
     nightly = str(jobs["integrity.scan"].trigger)
     assert "hour='2'" in nightly
@@ -90,3 +94,8 @@ def test_the_scan_is_idempotent_under_a_simple_worker() -> None:
 @needs_stack
 def test_the_update_skips_a_project_that_isnt_completed() -> None:
     assert _run(reputation_jobs.update_project_job, str(uuid.uuid4())) == {"skipped": 1}
+
+
+@needs_stack
+def test_the_contest_notice_for_an_unknown_contest_tells_nobody() -> None:
+    assert _run(reputation_jobs.contest_admins_job, str(uuid.uuid4())) == {"told": 0}

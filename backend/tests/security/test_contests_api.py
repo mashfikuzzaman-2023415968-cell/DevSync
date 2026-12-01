@@ -69,6 +69,13 @@ def test_FR_REV_2_the_reviewee_contests_once_and_it_stops_counting(  # noqa: N80
     r = contest(api2, rid)
     assert r.status_code == 201, r.text
     assert r.json()["status"] == "OPEN"
+    # The admins are told by a job after the commit, once per contest (D263).
+    cid = uuid.UUID(r.json()["id"])
+    told_admins = _job(contests.tell_admins_of_contest(cid))
+    assert _job(contests.tell_admins_of_contest(cid)) == 0
+    rows = _sql(migration_url, "SELECT count(*) FROM notifications WHERE link_path = :l",
+                l=contests.admin_contest_link(cid))[0][0]  # fmt: skip
+    assert rows == told_admins
     again = contest(api2, rid)
     assert again.status_code == 409
     assert _code(again) == "CONTEST_EXISTS"

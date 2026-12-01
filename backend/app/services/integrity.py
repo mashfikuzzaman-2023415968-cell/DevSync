@@ -120,6 +120,9 @@ async def _tell_admins(db: AsyncSession, new_flags: int, now: datetime) -> None:
             body="Patterns worth a look were found. Nothing changes until you decide.",
             link="/admin/flags", at=now,
         )  # fmt: skip
+        # Written as it goes: the preference read opens its own session, and a transaction left
+        # idle across many of them would pass the 10 s idle limit (D263).
+        await db.flush()
 
 
 @dataclass(frozen=True)
@@ -409,11 +412,13 @@ async def scan(now: datetime) -> dict[str, int]:
             )  # fmt: skip
             created += new
             refreshed += not new
-        if created:
-            await _tell_admins(db, created, now)
         reviewers = {uuid.UUID(r.reviewer) for r in data["ratings"]}
         trust = await refresh_trust(db, reviewers, settings, now=now)
         await db.commit()
+    if created:  # after the commit: the scan's locks never wait on the number of admins (D263)
+        async with open_session(DbContext.system(), job=True) as db:
+            await _tell_admins(db, created, now)
+            await db.commit()
     log.info("integrity_scan", created=created, refreshed=refreshed, trust=len(trust))
     return {"flags_created": created, "flags_refreshed": refreshed, "trust_refreshed": len(trust)}
 

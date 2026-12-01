@@ -3434,3 +3434,20 @@ completed by the window closing after the client's reviews (`lifecycle.expire`) 
 reviews each. If the gate laptop is over 30 s, the largest remaining lever is outside Phase 11:
 `notification_prefs.switches` opens a new database session for every notification (~2 s across
 the seed); it belongs to Phase 9's code.
+
+**D263 · Admin notices about contests and new flags go out after the commit.** In the full test
+suite (hundreds of admin accounts) a contest that told every admin inside the request ran past
+the request timeout (504), and the integrity scan held its transaction open while it notified
+admins one by one. So, like Phase 10's dispute notice (D214): a contest commits, then queues
+`review.contest_admins` (2 minutes, one retry), which tells every active admin once per contest
+(`notify_once` on the link `/admin/contests/{id}`; Phase 12 builds that page). The scan commits
+its flags and trust first, then tells admins once with the count (D262) in a session of its own.
+The reviewer is still told inside the contest's transaction. Failing to queue loses only the
+admins' in-app notice; the contest stands and Phase 12 lists open contests. Phase 10's
+`alerts.tell_admins` (`test_every_active_admin_is_told_once_per_call`) has the same pattern and
+also fails in a full run; it is Phase 10 code, so it is reported to Taeen, not changed here.
+The cause, found in testing: `notify` only adds the row, and `notification_prefs.switches` opens a
+new connection per recipient (no pooling in the test environment), so a session that tells N
+admins sits idle in its transaction until the commit and passes the 10 s idle limit once N is
+large. Phase 11's admin loops therefore write each row as they go (a flush per admin, or
+`notify_once`, which queries first). Phase 10's `alerts.tell_admins` needs the same flush.
