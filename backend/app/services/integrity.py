@@ -79,9 +79,11 @@ async def upsert_flag(
     details: dict[str, Any],
     *,
     now: datetime,
+    tell_admins: bool = True,
 ) -> tuple[uuid.UUID, bool]:
     """Raise a flag, or refresh the OPEN one for the same rule and subjects (D251). Returns
-    (flag id, created); admins are told only about a new flag."""
+    (flag id, created). Admins are told about a new flag here unless the caller tells them once
+    for a whole run (`scan`, D262)."""
     ids = sorted(set(subject_ids), key=str)
     key = subject_key(ids)
     existing = await db.scalar(
@@ -100,17 +102,24 @@ async def upsert_flag(
                          details=details, last_seen_at=now)  # fmt: skip
     db.add(flag)
     await db.flush()
+    if tell_admins:
+        await _tell_admins(db, 1, now)
+    return flag.id, True
+
+
+async def _tell_admins(db: AsyncSession, new_flags: int, now: datetime) -> None:
+    """§12 "Integrity flag": every active admin, in-app, once per run (D262)."""
     admins = await db.scalars(
         select(User.id).where(User.role == UserRole.ADMIN, User.status == UserStatus.ACTIVE)
     )
+    what = "A new integrity flag" if new_flags == 1 else f"{new_flags} new integrity flags"
     for admin in admins.all():
         await notifications.notify(
             db, admin, NotificationType.INTEGRITY_FLAG,
-            title="New integrity flag to review",
-            body="A pattern worth a look was found. It changes nothing until you decide.",
+            title=f"{what} to review",
+            body="Patterns worth a look were found. Nothing changes until you decide.",
             link="/admin/flags", at=now,
         )  # fmt: skip
-    return flag.id, True
 
 
 @dataclass(frozen=True)
@@ -395,10 +404,12 @@ async def scan(now: datetime) -> dict[str, int]:
         for f in findings(data, now):
             _id, new = await upsert_flag(
                 db, FlagRule(f.rule), f.subject_type, [uuid.UUID(s) for s in f.subject_ids],
-                {**f.details}, now=now,
+                {**f.details}, now=now, tell_admins=False,
             )  # fmt: skip
             created += new
             refreshed += not new
+        if created:
+            await _tell_admins(db, created, now)
         reviewers = {uuid.UUID(r.reviewer) for r in data["ratings"]}
         trust = await refresh_trust(db, reviewers, settings, now=now)
         await db.commit()

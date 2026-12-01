@@ -338,3 +338,75 @@ async def set_invitation_expiry(invitation_id: uuid.UUID, expires_at: datetime) 
         inv.expires_at = expires_at
         await db.commit()
     return True
+
+
+async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | None:
+    """Phase 11 E2E (D239): take an IN_PROGRESS project to REVIEW_WINDOW through the real Phase
+    10 services, as its people would: the client tops up the wallet and funds each milestone,
+    the lead submits it, the client approves it with `rating` stars. Nothing writes a state
+    directly. Returns the project's status, or None without a project or team."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from app.core.authz import Principal  # noqa: PLC0415
+    from app.core.config import get_settings  # noqa: PLC0415
+    from app.db.context import DbContext  # noqa: PLC0415
+    from app.db.session import open_session  # noqa: PLC0415
+    from app.models.formation import MemberStatus, TeamMember  # noqa: PLC0415
+    from app.models.projects import Milestone, MilestoneStatus, Project  # noqa: PLC0415
+    from app.schemas.money import ApproveIn, SubmitIn  # noqa: PLC0415
+    from app.services import escrow as escrow_svc  # noqa: PLC0415
+    from app.services import submissions as submissions_svc  # noqa: PLC0415
+    from app.services import wallet as wallet_svc  # noqa: PLC0415
+    from app.services.context import Ctx  # noqa: PLC0415
+    from app.services.workspace import team_of  # noqa: PLC0415
+
+    async def act(uid: uuid.UUID, role: str, fn: Any) -> Any:
+        principal = Principal(user_id=uid, role=role, status="ACTIVE", session_id=uuid.uuid4(),
+                              totp_verified=False, step_up_until=None)  # fmt: skip
+        async with open_session(DbContext(user_id=uid, role=role)) as db:
+            ctx = Ctx(db=db, settings=get_settings(), principal=principal, now=get_clock().now())
+            return await fn(ctx)
+
+    async with open_session(DbContext.system(), job=True) as db:
+        project = await db.get(Project, project_id)
+        team = await team_of(db, project_id) if project is not None else None
+        if project is None or team is None:
+            return None
+        lead = await db.scalar(
+            select(TeamMember.developer_id).where(
+                TeamMember.team_id == team.id, TeamMember.is_lead.is_(True),
+                TeamMember.status == MemberStatus.ACTIVE,
+            )
+        )  # fmt: skip
+        order = [m.id for m in await db.scalars(
+            select(Milestone).where(Milestone.project_id == project_id)
+            .order_by(Milestone.position, Milestone.id)
+        )]  # fmt: skip
+        client = project.client_id
+    if lead is None:
+        return None
+    for mid in order:
+        async with open_session(DbContext.system(), job=True) as db:
+            milestone = await db.get(Milestone, mid)
+            row = await db.get(Project, project_id)
+            if milestone is None or row is None:
+                return None
+            money = await escrow_svc.project_money(db, row)
+            mm = next(x for x in money.milestones if x.milestone.id == mid)
+            status = milestone.status
+        if (
+            status in (MilestoneStatus.PLANNED, MilestoneStatus.FUNDED)
+            and mm.quote.gross > 0
+            and (mm.escrow is None or mm.escrow.status.value == "UNFUNDED")
+        ):
+            await act(client, "CLIENT", lambda ctx, g=mm.quote.gross: wallet_svc.deposit(
+                ctx, g, str(uuid.uuid4())))  # fmt: skip
+            await act(client, "CLIENT", lambda ctx, g=mm.quote.gross, m=mid:
+                      escrow_svc.fund_milestone(ctx, m, g, str(uuid.uuid4())))  # fmt: skip
+        sub = await act(lead, "DEVELOPER", lambda ctx, m=mid: submissions_svc.submit(
+            ctx, m, SubmitIn(description="Delivered as agreed.")))  # fmt: skip
+        await act(client, "CLIENT", lambda ctx, s=sub.id: submissions_svc.approve(
+            ctx, s, ApproveIn(rating=rating), str(uuid.uuid4())))  # fmt: skip
+    async with open_session(DbContext.system(), job=True) as db:
+        final = await db.get(Project, project_id)
+        return final.status.value if final is not None else None

@@ -3394,3 +3394,35 @@ fake completed projects also move client diversity and timeliness, which no rati
 undo, and paying for those projects through escrow is the attacker's cost. *Rejected:* measuring
 P (it would judge the rating defences by effects they can't reach) and a second simulator module
 (the spec names `simulator.py`).
+
+**D260 · Seeded accounts look established.** The stage-2 seed backdates every seeded account's
+`created_at` by 420 days. The personas have years of (simulated) history, and without this R4
+(< 14 days old with ≥ 3 reviews) would flag every demo account that reviews, and reviewer trust
+would treat them all as brand new. Seed-only; nothing in the product changes account dates.
+*Rejected:* exempting seeded accounts from R4 (a rule must not know about the demo).
+
+**D261 · The stage-2 seed's Phase 11 part, as built.** New accounts only (D238): the client
+Sohel (Sohel Traders) and four newcomer developers, Rina and Omar (Company website) and Kamal and
+Lima (the R1 pattern). Each passes the slot's role assessment like Nadia (§4.4), so formation
+picks them through the real services. **Company website** (Farzana): Site design is critical and
+finishes 2 days late (two forecast evaluations record it), both milestones paid, REVIEW_WINDOW
+opened yesterday, 5 of 6 reviews in; Farzana's review of Omar is the live demo step that reveals
+everything and completes the project. **R1:** three one-milestone projects of Sohel's with Kamal
+and Lima, completed 55, 40 and 25 days ago, Kamal rated 5 everywhere and with no other client;
+Lima rates and is rated 4, so neither R1 nor R3 catches her. The first is the completed project
+with a post-mortem. The seed asserts exactly one flag, R1 on {Sohel, Kamal}. *Rejected:* Imran
+Kabir as the R1 developer (§18.1 suggests him, but he is a golden persona and on Inventory's
+team).
+
+**D262 · A scan tells each admin once, with the count.** D230 said "admins are notified once per
+new flag". On a database where many accounts share one device fingerprint (the test stack, a demo
+laptop: D230's coarseness), one scan can raise hundreds of flags, and a notification per flag per
+admin made the scan write tens of thousands of rows. `integrity.scan` now raises every flag and
+then sends one in-app notification per admin ("12 new integrity flags to review"), like
+`alerts.tell_admins` for ledger alerts (D190). A single flag raised outside a scan (rule 3's
+CONSISTENCY flag during a reputation update) still notifies at once. **Known demo effect:** every
+account used on one laptop and browser shares a fingerprint, so a client and one of their
+developers signed in there can be flagged SELF_DEALING by the next scan; the flag only reaches
+the admin queue (Phase 12) and lowers weights until decided. Demo operators sign in as the
+developers in another browser or on a second device (a private window keeps the same browser
+and network, so the same fingerprint).

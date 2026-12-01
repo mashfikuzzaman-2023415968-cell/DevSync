@@ -304,3 +304,17 @@ async def run_reputation_update(project_id: uuid.UUID, body: AsOfRequest) -> dic
 async def run_integrity_scan(body: AsOfRequest) -> dict[str, int]:
     """Run `integrity.scan` now (or on `as_of`), as the job would (D239)."""
     return await integrity.scan(body.as_of or get_clock().now())
+
+
+class FinishIn(StrictRequest):
+    rating: int = Field(5, ge=1, le=5)
+
+
+@router.post("/projects/{project_id}/review-window")
+async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str]:
+    """Fund, submit and approve every milestone through the real services, so the project moves
+    to REVIEW_WINDOW as Phase 10 does it (D239); 404 without a started project."""
+    status = await seed.finish_milestones(project_id, body.rating)
+    if status is None:
+        raise HTTPException(status_code=404)
+    return {"status": status}
