@@ -281,4 +281,7 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
   decision re-queues it.
 - **`integrity.scan`** (10 min, 1 retry): nightly at 02:00 Asia/Dhaka and two minutes after a
   burst of reviews (a Redis "dirty" mark swept every minute, D165's pattern); runs every §9.15
-  rule, raises or refreshes flags, refreshes trust, tells admins once per run (D262).
+  rule, raises or refreshes flags, refreshes trust, tells admins once per run (D262); the
+  admins are told after the scan commits (D263).
+- **`review.contest_admins`** (2 min, 1 retry): queued after a contest commits; tells every
+  active admin once per contest, like `dispute.notify_admins` (D263).
