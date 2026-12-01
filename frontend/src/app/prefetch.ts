@@ -23,6 +23,7 @@ const CHUNKS: Record<string, () => Promise<unknown>> = Object.assign(Object.crea
   "/client/projects/new": () => import("@/features/projects/CreateProjectPage"),
   "/client/teams": () => import("@/features/team/TeamsPage"),
   "/client/payments": () => import("@/features/payments/ClientPaymentsPage"),
+  "/client/analytics": () => import("@/features/analytics/ClientAnalyticsPage"),
   "/notifications": () => import("@/features/notifications/NotificationsPage"),
   "/settings": () => import("@/features/account/SettingsPage"),
   // A null prototype, so "constructor" or "__proto__" from a crafted link is not a chunk.

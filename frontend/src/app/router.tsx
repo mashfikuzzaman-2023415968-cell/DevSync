@@ -301,6 +301,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: "client/analytics",
+            handle: { title: "Analytics" },
+            lazy: async () => ({
+              Component: (await import("@/features/analytics/ClientAnalyticsPage")).default,
+            }),
+          },
+          {
             path: "client/payments",
             handle: { title: "Payments" },
             lazy: async () => ({

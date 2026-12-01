@@ -90,15 +90,20 @@ async def _record_matches(db: AsyncSession, row: ReputationHistory, state: integ
     return []
 
 
-async def check(db: AsyncSession) -> CheckResult:
-    """Every PLATFORM row and its developer's snapshot (D237)."""
+async def check(db: AsyncSession, project_id: uuid.UUID | None = None) -> CheckResult:
+    """Every PLATFORM row (or one project's) and its developers' snapshots (D237). A stored row
+    reflects the evidence of its last update: run the updates first (`--rerun`) when flags,
+    contests or trust may have changed since."""
     result = CheckResult()
     _version, settings = await platform_settings.get_active(db)
     state = await integrity.flag_state(db)
     rows = list(
         await db.scalars(
             select(ReputationHistory)
-            .where(ReputationHistory.source == ReputationSource.PLATFORM)
+            .where(
+                ReputationHistory.source == ReputationSource.PLATFORM,
+                *([ReputationHistory.project_id == project_id] if project_id else []),
+            )
             .order_by(ReputationHistory.completed_at, ReputationHistory.id)
         )
     )

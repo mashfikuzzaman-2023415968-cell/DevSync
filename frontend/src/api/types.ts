@@ -216,3 +216,4 @@ export type PostMortemForClient = Schemas["PostMortemForClient"];
 export type PostMortemForMember = Schemas["PostMortemForMember"];
 export type PostMortem = PostMortemForClient | PostMortemForMember;
 export type ClientReputationView = Schemas["ClientReputationOut"];
+export type ClientAnalyticsView = Schemas["ClientAnalytics"];

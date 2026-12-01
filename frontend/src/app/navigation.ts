@@ -92,7 +92,7 @@ const client: NavItem[] = [
   { label: "Teams", to: "/client/teams", icon: Users },
   { label: "Payments", to: "/client/payments", icon: CreditCard, keywords: ["escrow", "wallet"] },
   { label: "Disputes", to: "/client/disputes", icon: BriefcaseBusiness, phase: 12 },
-  { label: "Analytics", to: "/client/analytics", icon: ChartColumn, phase: 11 },
+  { label: "Analytics", to: "/client/analytics", icon: ChartColumn },
   notifications,
   settings,
 ];

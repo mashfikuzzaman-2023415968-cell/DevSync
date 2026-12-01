@@ -12,6 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends
 
 from app.api.deps import acting, rate_limit
+from app.schemas.client_analytics import EX_CLIENT_ANALYTICS, ClientAnalytics
 from app.schemas.common import error_responses
 from app.schemas.post_mortem import EX_POST_MORTEM, PostMortemForClient, PostMortemForMember
 from app.schemas.reviews import (
@@ -30,7 +31,7 @@ from app.schemas.reviews import (
     ReviewOut,
     ReviewStatusOut,
 )
-from app.services import client_reputation, contests, post_mortem
+from app.services import client_analytics, client_reputation, contests, post_mortem
 from app.services import reviews as svc
 from app.services.context import Ctx
 
@@ -41,6 +42,7 @@ Writer = Annotated[Ctx, Depends(acting("review.write"))]
 Contester = Annotated[Ctx, Depends(acting("review.contest"))]
 PostMortemReader = Annotated[Ctx, Depends(acting("postmortem.read"))]
 SignedIn = Annotated[Ctx, Depends(acting("client_reputation.read"))]
+ClientReader = Annotated[Ctx, Depends(acting("client_analytics.read"))]
 
 
 def _ok(example: object, *errors: int, code: int = 200) -> dict[int | str, dict[str, object]]:
@@ -134,3 +136,15 @@ async def get_client_reputation(client_id: uuid.UUID, ctx: SignedIn) -> ClientRe
     """How developers rated this client, from completed projects ("New client" before the
     first). Any signed-in user."""
     return await client_reputation.read(ctx, client_id)
+
+
+@router.get(
+    "/me/client-analytics",
+    summary="Your projects in numbers",
+    response_model=ClientAnalytics,
+    responses=_ok(EX_CLIENT_ANALYTICS, 401, 403, 404, 422, 429),
+)
+async def get_client_analytics(ctx: ClientReader) -> ClientAnalytics:
+    """On-time rate, spend against budget, revisions per milestone and the ratings you gave,
+    over your started projects (clients only)."""
+    return await client_analytics.analytics(ctx)

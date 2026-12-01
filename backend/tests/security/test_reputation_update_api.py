@@ -16,6 +16,7 @@ Modules driven: `app/services/reputation_update.py`, `app/services/integrity.py`
 
 from __future__ import annotations
 
+import uuid
 from decimal import Decimal
 from typing import Any
 
@@ -56,9 +57,9 @@ def run_update(api: Api, pid: str) -> dict[str, Any]:
     return dict(r.json())
 
 
-async def _check() -> reputation_check.CheckResult:
+async def _check(project_id: str) -> reputation_check.CheckResult:
     async with open_session(DbContext.system(), job=True) as db:
-        return await reputation_check.check(db)
+        return await reputation_check.check(db, uuid.UUID(project_id))
 
 
 def test_FR_REP_2_the_update_builds_platform_history_from_real_evidence(  # noqa: N802
@@ -101,9 +102,9 @@ def test_FR_REP_2_the_update_builds_platform_history_from_real_evidence(  # noqa
     # A developer isn't a client: 404.
     assert api2.get(f"{BASE}/clients/{lead}/reputation").status_code == 404
     # §17: the stored values equal the pure functions' for the same inputs.
-    result = _job(_check())
+    result = _job(_check(pid))
     assert result.mismatches == []
-    assert result.rows >= 2
+    assert result.rows == 2
     # The history page names the project and says why.
     history = api2.get(f"{BASE}/me/reputation/history").json()["items"]
     mine = next(i for i in history if i["project_label"] == by_dev[lead][5])

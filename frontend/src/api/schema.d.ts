@@ -1518,6 +1518,27 @@ export interface paths {
         patch: operations["update_certificate_api_v1_me_certificates__cert_id__patch"];
         trace?: never;
     };
+    "/api/v1/me/client-analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your projects in numbers
+         * @description On-time rate, spend against budget, revisions per milestone and the ratings you gave,
+         *     over your started projects (clients only).
+         */
+        get: operations["get_client_analytics_api_v1_me_client_analytics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/client-profile": {
         parameters: {
             query?: never;
@@ -4597,6 +4618,30 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** ClientAnalytics */
+        ClientAnalytics: {
+            /**
+             * Budget Paisa
+             * Format: int64
+             */
+            budget_paisa: number;
+            /** Completed Projects */
+            completed_projects: number;
+            my_rating: components["schemas"]["ClientRatingSummary"];
+            /** On Time Rate */
+            on_time_rate: string | null;
+            /** Projects */
+            projects: components["schemas"]["ProjectAnalytics"][];
+            /** Revisions Per Milestone */
+            revisions_per_milestone: string | null;
+            /**
+             * Spent Paisa
+             * Format: int64
+             */
+            spent_paisa: number;
+            /** Started Projects */
+            started_projects: number;
+        };
         /**
          * ClientBidOut
          * @description A bid as its project's client sees it: reputation + the eligibility verdict (§9.2).
@@ -7486,6 +7531,40 @@ export interface components {
             predecessor_keys?: string[];
             /** Share Bp */
             share_bp: number;
+        };
+        /** ProjectAnalytics */
+        ProjectAnalytics: {
+            /** Average Rating */
+            average_rating: string | null;
+            /**
+             * Budget Paisa
+             * Format: int64
+             */
+            budget_paisa: number;
+            /** Completed At */
+            completed_at: string | null;
+            /** Milestones */
+            milestones: number;
+            /** Milestones Finished */
+            milestones_finished: number;
+            /** Milestones On Time */
+            milestones_on_time: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Revisions */
+            revisions: number;
+            /**
+             * Spent Paisa
+             * Format: int64
+             */
+            spent_paisa: number;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
         };
         /**
          * ProjectCard
@@ -23115,6 +23194,164 @@ export interface operations {
                      *       "error": {
                      *         "code": "UNSUPPORTED_MEDIA_TYPE",
                      *         "message": "Send the request body as JSON.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Some fields need attention. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "VALIDATION_ERROR",
+                     *         "message": "Some fields need attention.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ValidationErrorResponse"];
+                };
+            };
+            /** @description Too many requests. Please wait and try again. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "RATE_LIMITED",
+                     *         "message": "Too many requests. Please wait and try again.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_client_analytics_api_v1_me_client_analytics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "budget_paisa": 12000000,
+                     *       "completed_projects": 1,
+                     *       "my_rating": {
+                     *         "completed_projects": 1,
+                     *         "new_client": false,
+                     *         "rating_display": "4.30"
+                     *       },
+                     *       "on_time_rate": "0.8333",
+                     *       "projects": [
+                     *         {
+                     *           "average_rating": "4.50",
+                     *           "budget_paisa": 12000000,
+                     *           "completed_at": "2026-12-01T06:00:00Z",
+                     *           "milestones": 6,
+                     *           "milestones_finished": 6,
+                     *           "milestones_on_time": 5,
+                     *           "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                     *           "revisions": 1,
+                     *           "spent_paisa": 12600000,
+                     *           "status": "COMPLETED",
+                     *           "title": "Inventory dashboard"
+                     *         }
+                     *       ],
+                     *       "revisions_per_milestone": "0.1667",
+                     *       "spent_paisa": 12600000,
+                     *       "started_projects": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ClientAnalytics"];
+                };
+            };
+            /** @description Please sign in to continue. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "UNAUTHENTICATED",
+                     *         "message": "Please sign in to continue.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your account can't do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "ROLE_NOT_ALLOWED",
+                     *         "message": "Your account can't do this.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description We couldn't find that. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "NOT_FOUND",
+                     *         "message": "We couldn't find that.",
+                     *         "request_id": "req_123"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request is too large. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "PAYLOAD_TOO_LARGE",
+                     *         "message": "The request is too large.",
                      *         "request_id": "req_123"
                      *       }
                      *     }

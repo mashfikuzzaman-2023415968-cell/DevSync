@@ -75,7 +75,8 @@ def test_FR_REV_5_an_open_flag_holds_weight_back_neutrally_and_decisions_restore
     assert slots == []  # milestone ratings and the review of a flagged client don't count
     seen = api2.get(f"{BASE}/projects/{pid}/reviews").json()["items"]
     from_client = [i for i in seen if i["reviewer"]["id"] == client]
-    assert all(i["weight_reasons"] == ["Counted at reduced weight while it is being checked."]
+    # The neutral reason, first (a rule-3 reason may follow; never a rule's name).
+    assert all(i["weight_reasons"][0] == "Counted at reduced weight while it is being checked."
                for i in from_client)  # fmt: skip
     text = json.dumps(seen).lower()
     for word in ("r1", "flag", "collu", "ring", "self-dealing", "repeat pair"):
@@ -113,5 +114,5 @@ def test_confirming_a_collusion_flag_makes_the_trust_zero(
     assert Decimal(trust[0]) == 0
     assert trust[1]["confirmed_colluder"] is True
     audit = _sql(migration_url, "SELECT count(*) FROM audit_log WHERE entity_id = :f AND "
-                                "action = 'integrity.confirm'", f=flag_id)[0][0]  # fmt: skip
+                                "action = 'integrity.confirm'", f=str(flag_id))[0][0]  # fmt: skip
     assert audit == 1

@@ -74,3 +74,23 @@ def test_FR_REP_4_post_mortem_for_the_client_and_for_a_member(  # noqa: N802
     # Outsiders: 404.
     api3.sign_in_as("DEVELOPER")
     assert api3.get(f"{BASE}/projects/{pid}/post-mortem").status_code == 404
+
+
+def test_client_analytics_counts_the_clients_own_projects(
+    api: Api, api2: Api, completed: dict[str, Any]  # noqa: F811
+) -> None:
+    """Screen 28 (§13.5, `GET /me/client-analytics`): started and completed projects, on-time
+    rate, spend against budget, revisions and the ratings given; developers can't read it."""
+    r = api.get(f"{BASE}/me/client-analytics")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["started_projects"] == 1
+    assert body["completed_projects"] == 1
+    (row,) = body["projects"]
+    assert row["project_id"] == completed["pid"]
+    assert (row["milestones"], row["milestones_finished"]) == (2, 2)
+    assert row["average_rating"] == "4.50"  # milestones rated 5 and 4
+    assert row["spent_paisa"] > 0
+    assert body["spent_paisa"] == row["spent_paisa"]
+    assert body["my_rating"]["new_client"] is True  # no reputation update has run yet
+    assert api2.get(f"{BASE}/me/client-analytics").status_code == 403

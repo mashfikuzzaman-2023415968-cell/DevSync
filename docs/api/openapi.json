@@ -2787,6 +2787,74 @@
         "title": "ChooseLeadIn",
         "type": "object"
       },
+      "ClientAnalytics": {
+        "properties": {
+          "budget_paisa": {
+            "format": "int64",
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "completed_projects": {
+            "title": "Completed Projects",
+            "type": "integer"
+          },
+          "my_rating": {
+            "$ref": "#/components/schemas/ClientRatingSummary"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectAnalytics"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "revisions_per_milestone": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisions Per Milestone"
+          },
+          "spent_paisa": {
+            "format": "int64",
+            "title": "Spent Paisa",
+            "type": "integer"
+          },
+          "started_projects": {
+            "title": "Started Projects",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "projects",
+          "started_projects",
+          "completed_projects",
+          "on_time_rate",
+          "spent_paisa",
+          "budget_paisa",
+          "revisions_per_milestone",
+          "my_rating"
+        ],
+        "title": "ClientAnalytics",
+        "type": "object"
+      },
       "ClientBidOut": {
         "description": "A bid as its project's client sees it: reputation + the eligibility verdict (§9.2).",
         "properties": {
@@ -10152,6 +10220,88 @@
           "share_bp"
         ],
         "title": "PreviewMilestone",
+        "type": "object"
+      },
+      "ProjectAnalytics": {
+        "properties": {
+          "average_rating": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rating"
+          },
+          "budget_paisa": {
+            "format": "int64",
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "milestones": {
+            "title": "Milestones",
+            "type": "integer"
+          },
+          "milestones_finished": {
+            "title": "Milestones Finished",
+            "type": "integer"
+          },
+          "milestones_on_time": {
+            "title": "Milestones On Time",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
+          },
+          "spent_paisa": {
+            "format": "int64",
+            "title": "Spent Paisa",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "title",
+          "status",
+          "budget_paisa",
+          "spent_paisa",
+          "milestones",
+          "milestones_finished",
+          "milestones_on_time",
+          "revisions",
+          "average_rating",
+          "completed_at"
+        ],
+        "title": "ProjectAnalytics",
         "type": "object"
       },
       "ProjectCard": {
@@ -29961,6 +30111,158 @@
         "summary": "Correct a pending certificate",
         "tags": [
           "profiles"
+        ]
+      }
+    },
+    "/api/v1/me/client-analytics": {
+      "get": {
+        "description": "On-time rate, spend against budget, revisions per milestone and the ratings you gave,\nover your started projects (clients only).",
+        "operationId": "get_client_analytics_api_v1_me_client_analytics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "budget_paisa": 12000000,
+                  "completed_projects": 1,
+                  "my_rating": {
+                    "completed_projects": 1,
+                    "new_client": false,
+                    "rating_display": "4.30"
+                  },
+                  "on_time_rate": "0.8333",
+                  "projects": [
+                    {
+                      "average_rating": "4.50",
+                      "budget_paisa": 12000000,
+                      "completed_at": "2026-12-01T06:00:00Z",
+                      "milestones": 6,
+                      "milestones_finished": 6,
+                      "milestones_on_time": 5,
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "revisions": 1,
+                      "spent_paisa": 12600000,
+                      "status": "COMPLETED",
+                      "title": "Inventory dashboard"
+                    }
+                  ],
+                  "revisions_per_milestone": "0.1667",
+                  "spent_paisa": 12600000,
+                  "started_projects": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ClientAnalytics"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your projects in numbers",
+        "tags": [
+          "reviews"
         ]
       }
     },

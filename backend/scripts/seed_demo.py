@@ -1089,6 +1089,10 @@ def _print_accounts(
         print(f"developer    {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
     for slug in NEWCOMERS:
         print(f"newcomer     {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
+    if stage == 2:  # the stage number: Phase 11's people (D238)
+        print(f"client       {P11_CLIENT[0]}@devsync.local          {pw[P11_CLIENT[0]]}")
+        for slug in P11_DEVELOPERS:
+            print(f"newcomer     {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
     print(
         f"admin        admin@devsync.local            {pw['admin']}   "
         f"TOTP secret: {admin['totp_secret']}"
@@ -1225,6 +1229,8 @@ async def seed_stage(stage: int, *, write_golden: bool = False, day: int = 12) -
         await _close_ordering_bidding(pid)
         await _seed_repair_demo(ids, skills)
         await _seed_inventory(ids, skills, day)
+        pw.update(demo_passwords([P11_CLIENT[0], *P11_DEVELOPERS], os.environ.get("DEMO_PASSWORD")))
+        await _seed_phase11(ids, skills, settings, pw)
     _print_accounts(admin, pw, settings.PUBLIC_ORIGIN.rstrip("/"), cycle_id, stage)
 
 
@@ -1771,6 +1777,305 @@ async def _assert_inventory_money(pid: uuid.UUID) -> None:
             f"seed assertion failed: Inventory money is splits {splits}, rewards {rewards}, "
             f"ledger ok {verified.ok}"
         )
+
+
+
+# --------------------------------------------------------------------------- Phase 11 (D238)
+
+# Extra people for the Phase 11 projects (D238): new accounts, so no golden reputation (D93,
+# D139), the ordering project's bids, Clinic's repair or Inventory's money can move. All four
+# developers are newcomers who pass the slot's role assessment like Nadia does (§4.4).
+P11_CLIENT = ("sohel", "Sohel (Sohel Traders)", "+8801766666601", "Sohel Traders")
+P11_DEVELOPERS = {
+    # slug: (name, phone, skill, headline)
+    "rina": ("Rina Akter", "+8801766666611", "React", "React developer for small business sites"),
+    "omar": ("Omar Faruk", "+8801766666622", "FastAPI", "FastAPI developer: forms, email, APIs"),
+    "kamal": ("Kamal Uddin", "+8801766666633", "React", "React developer for shop front-ends"),
+    "lima": ("Lima Begum", "+8801766666644", "FastAPI", "Backend developer for order systems"),
+}
+P11_EVIDENCE = Decimal("0.82")  # a passing practice score in the slot skill (≥ newcomer.pass_mark)
+COMPANY_WEBSITE = "Company website"
+# (name, days, share_bp, predecessors, skills). Site design is critical and finishes 2 days late.
+WEBSITE_PLAN: list[Any] = [
+    ("Site design", 4, 4000, [], ["React", "FastAPI"]),
+    ("Pages and contact form", 4, 6000, [0], ["React", "FastAPI"]),
+]
+WEBSITE_START_DAYS_AGO = 12
+R1_PROJECTS = [("Shop catalogue", 55), ("Order tracking page", 40), ("Supplier price list", 25)]
+R1_PLAN: list[Any] = [("Delivery", 5, 10000, [], ["React", "FastAPI"])]
+# Accounts look established: seeded people have years of (simulated) history, so the new-account
+# rule (R4, 14 days) must not mistake the demo for a burst of throwaway accounts (D260).
+SEEDED_ACCOUNT_AGE = timedelta(days=420)
+
+
+async def _p11_people(settings: Settings, pw: dict[str, str], skills: dict[str, uuid.UUID]
+                      ) -> dict[str, uuid.UUID]:  # fmt: skip
+    ids: dict[str, uuid.UUID] = {}
+    slug, name, phone, org = P11_CLIENT
+    res = await create_user(settings, role="CLIENT", email=f"{slug}@devsync.local", phone=phone,
+                            password=pw[slug], display_name=name, verified=True,
+                            with_totp=False)  # fmt: skip
+    ids[slug] = uuid.UUID(res["user_id"])
+    async with _as(ids[slug], "CLIENT") as db:
+        user = await db.get(User, ids[slug])
+        if user is None:
+            raise SystemExit("client row missing after create_user")
+        user.payment_verified_at = get_clock().now()
+        db.add(ClientProfile(user_id=ids[slug], organization=org,
+                             description="A wholesale trader in Chattogram."))  # fmt: skip
+        await db.commit()
+    for slug, (name, phone, skill, headline) in P11_DEVELOPERS.items():
+        res = await create_user(settings, role="DEVELOPER", email=f"{slug}@devsync.local",
+                                phone=phone, password=pw[slug], display_name=name,
+                                verified=True, with_totp=False)  # fmt: skip
+        uid = uuid.UUID(res["user_id"])
+        ids[slug] = uid
+        async with _as(uid, "DEVELOPER") as db:
+            db.add(DeveloperProfile(user_id=uid, headline=headline, hours_per_week=30,
+                                    bio="Small, careful projects with weekly demos."))  # fmt: skip
+            db.add(DeveloperSkill(user_id=uid, skill_id=skills[skill], self_level=4))
+            await db.commit()
+        async with open_session(DbContext.system(), job=True) as db:
+            db.add(SkillEvidence(user_id=uid, skill_id=skills[skill], source=EvidenceSource.TEST,
+                                 score=P11_EVIDENCE, at=get_clock().now()))  # fmt: skip
+            await db.commit()
+    return ids
+
+
+async def _p11_team(
+    client: uuid.UUID, title: str, team: list[tuple[str, uuid.UUID]], *, plan: list[Any],
+    skills: dict[str, uuid.UUID], start: date, seed: int,
+) -> tuple[uuid.UUID, dict[str, uuid.UUID], uuid.UUID]:  # fmt: skip
+    """Publish → role assessments → bids → formation → confirm → accept → lead → fund and
+    start, as for Inventory (D238). Returns the project, its milestones and the lead."""
+    eve = _at(start, -1)
+    slot_ids: dict[str, uuid.UUID] = {}
+    async with _as(client, "CLIENT") as db:
+        project = Project(
+            client_id=client, title=title,
+            summary=f"{title} for a small Bangladeshi business.",
+            requirements="Small, tested and handed over with notes.",
+            budget_paisa=4_000_000, deadline_days=16, team_size=len(team),
+            status=ProjectStatus.BIDDING, start_date=start,
+            bidding_deadline=datetime.now(UTC) + timedelta(days=1),
+        )  # fmt: skip
+        db.add(project)
+        await db.flush()
+        for skill, _uid in team:
+            slot = ProjectSlot(project_id=project.id, skill_id=skills[skill],
+                               label=f"{skill} developer", count=1)  # fmt: skip
+            db.add(slot)
+            await db.flush()
+            slot_ids[skill] = slot.id
+        await _add_plan(db, project.id, [(n, d, sh, pr) for n, d, sh, pr, _k in plan])
+        await db.flush()
+        rows = (await db.scalars(select(Milestone).where(Milestone.project_id == project.id)
+                                 .order_by(Milestone.position))).all()  # fmt: skip
+        for m, (_n, _d, _s, _p, needs) in zip(rows, plan, strict=True):
+            for name in needs:
+                db.add(MilestoneSkill(milestone_id=m.id, skill_id=skills[name]))
+        pid, milestones = project.id, {m.name: m.id for m in rows}
+        await db.commit()
+    await role_assessments.ensure_links_as_system(pid)
+    for k, (skill, uid) in enumerate(team):
+        taken = await role_attempts.take(uid, pid, slot_ids[skill], seed=seed + k,
+                                         plan=role_attempts.wrong_on(2, 9))  # fmt: skip
+        if not taken.passed or taken.evidence_id is None:
+            raise SystemExit(f"seed assertion failed: a role assessment on {title!r} failed")
+        async with _as(uid, "DEVELOPER") as db:
+            db.add(Bid(project_id=pid, developer_id=uid, slot_id=slot_ids[skill],
+                       price_paisa=1_800_000, days_needed=10, hours_per_week_committed=10,
+                       status=BidStatus.ACTIVE,
+                       assessment_evidence_id=taken.evidence_id))  # fmt: skip
+            await db.commit()
+    async with open_session(DbContext.system(), job=True) as db:
+        row = await db.get(Project, pid)
+        if row is None:
+            raise SystemExit(f"seed assertion failed: {title!r} vanished")
+        row.bidding_deadline = datetime.now(UTC) - timedelta(hours=1)
+        await db.commit()
+    await bidding_jobs.close_due_bidding()
+    async with open_session(DbContext.system(), job=True) as db:
+        closed = await db.get(Project, pid)
+        if closed is None or closed.status != ProjectStatus.FORMING:
+            raise SystemExit(f"seed assertion failed: {title!r} didn't start forming")
+        version, settings = await platform_settings.get_active(db)
+        snapshot, params = await formation_svc.build_snapshot(
+            db, start - timedelta(days=1), closed, settings,
+            FormationRunCreate(preset="balanced", min_newcomers=0),
+        )  # fmt: skip
+        run = FormationRun(project_id=pid, requested_by=client, settings_version=version,
+                           seed=seed, params=params, candidate_snapshot=snapshot)  # fmt: skip
+        db.add(run)
+        await db.flush()
+        run_id = run.id
+        await db.commit()
+    await formation_runner.execute_run(run_id)
+    await _as_ctx_at(client, "CLIENT", eve, lambda ctx: formation_svc.confirm(ctx, run_id))
+    async with open_session(DbContext.system(), job=True) as db:
+        invitations = (await db.execute(
+            select(Invitation.id, TeamMember.developer_id)
+            .join(TeamMember, TeamMember.id == Invitation.team_member_id)
+            .join(Team, Team.id == TeamMember.team_id).where(Team.project_id == pid)
+        )).all()  # fmt: skip
+    if {d for _i, d in invitations} != {uid for _s, uid in team}:
+        raise SystemExit(f"seed assertion failed: {title!r} formed another team")
+    for inv_id, dev_id in invitations:
+        await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: team_svc.accept(ctx, i))
+    lead_uid = team[0][1]
+    async with open_session(DbContext.system(), job=True) as db:
+        lead = await db.scalar(select(TeamMember.id).join(Team, Team.id == TeamMember.team_id)
+                               .where(Team.project_id == pid,
+                                      TeamMember.developer_id == lead_uid))  # fmt: skip
+        version_now = await db.scalar(select(Project.version).where(Project.id == pid))
+    if lead is None:
+        raise SystemExit(f"seed assertion failed: no lead on {title!r}")
+    await _as_ctx_at(client, "CLIENT", eve, lambda ctx: team_svc.choose_lead(
+        ctx, pid, ChooseLeadIn(member_id=lead), version_now))  # fmt: skip
+    async with open_session(DbContext.system(), job=True) as db:
+        version_now = await db.scalar(select(Project.version).where(Project.id == pid))
+        row = await db.get(Project, pid)
+        if row is None:
+            raise SystemExit(f"seed assertion failed: {title!r} vanished")
+        quote = await escrow_svc.start_quote(db, row)
+    total = quote.total_with_pool
+    await _deposit(client, _at(start, 0, 8, 30), total + 6_000_000)
+    await _as_ctx_at(client, "CLIENT", _at(start, 0, 9), lambda ctx: team_svc.start_project(
+        ctx, pid, version_now, StartIn(expected_total_paisa=total, bonus_pool=True),
+        str(uuid.uuid4())))  # fmt: skip
+    return pid, milestones, lead_uid
+
+
+def _scores(kind: str, stars: int) -> Any:
+    cats = {"CLIENT_TO_DEV": ("communication", "quality", "timeliness"),
+            "DEV_TO_DEV": ("collaboration", "reliability", "help"),
+            "DEV_TO_CLIENT": ("clarity", "fairness", "timely_approvals")}[kind]  # fmt: skip
+    return dict.fromkeys(cats, stars)
+
+
+async def _review(who: uuid.UUID, role: str, pid: uuid.UUID, *, at: datetime, kind: str,
+                  reviewee: uuid.UUID, stars: int, comment: str | None = None) -> None:  # fmt: skip
+    from pydantic import TypeAdapter  # noqa: PLC0415 - seed-only
+
+    from app.schemas.reviews import ReviewIn  # noqa: PLC0415
+    from app.services import reviews as reviews_svc  # noqa: PLC0415
+
+    body: Any = TypeAdapter(ReviewIn).validate_python({
+        "kind": kind, "reviewee_id": str(reviewee), "overall": stars,
+        "scores": _scores(kind, stars), **({"comment": comment} if comment else {}),
+    })  # fmt: skip
+    await _as_ctx_at(who, role, at, lambda ctx: reviews_svc.submit(ctx, pid, body))
+
+
+async def _seed_r1_projects(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID]
+                            ) -> list[uuid.UUID]:  # fmt: skip
+    """§18.4's R1 pattern (D238): one client and Kamal, three small projects in 60 days, every
+    rating of Kamal 5 stars, Kamal with no other client. Lima, the second member each time, is
+    rated 4 and rates 4, so neither R1 nor a ring (R3) catches her."""
+    from app.services import reputation_update  # noqa: PLC0415
+
+    sohel, kamal, lima = ids["sohel"], ids["kamal"], ids["lima"]
+    today = get_clock().now().astimezone(DHAKA).date()
+    done = []
+    for k, (title, days_ago) in enumerate(R1_PROJECTS):
+        start = today - timedelta(days=days_ago)
+        pid, ms, lead = await _p11_team(sohel, title, [("React", kamal), ("FastAPI", lima)],
+                                        plan=R1_PLAN, skills=skills, start=start,
+                                        seed=20261130 + 10 * k)  # fmt: skip
+        sub = await _submit(lead, ms["Delivery"], _at(start, 4, 15), "Delivered and deployed.")
+        await _approve(sohel, sub, _at(start, 5, 10), 5)
+        at = _at(start, 5, 12)
+        for who, role, kind, target, stars in (
+            (kamal, "DEVELOPER", "DEV_TO_DEV", lima, 5),
+            (lima, "DEVELOPER", "DEV_TO_DEV", kamal, 4),
+            (kamal, "DEVELOPER", "DEV_TO_CLIENT", sohel, 5),
+            (lima, "DEVELOPER", "DEV_TO_CLIENT", sohel, 4),
+            (sohel, "CLIENT", "CLIENT_TO_DEV", lima, 4),
+            (sohel, "CLIENT", "CLIENT_TO_DEV", kamal, 5),
+        ):  # fmt: skip
+            await _review(who, role, pid, at=at, kind=kind, reviewee=target, stars=stars)
+        await reputation_update.update_project(pid, at + timedelta(minutes=5))
+        done.append(pid)
+    return done
+
+
+async def _seed_company_website(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID]
+                                ) -> uuid.UUID:  # fmt: skip
+    """§18.2 item 3 (D238): Farzana's "Company website", built through the real services. Site
+    design is critical and finishes 2 days late (the forecast records it, D151); every milestone
+    is paid, so it is in REVIEW_WINDOW; five of the six reviews are in and Farzana's review of
+    Omar is left for the demo: sending it reveals everything and completes the project."""
+    farzana, rina, omar = ids[FARZANA], ids["rina"], ids["omar"]
+    start = get_clock().now().astimezone(DHAKA).date() - timedelta(days=WEBSITE_START_DAYS_AGO)
+    pid, ms, lead = await _p11_team(farzana, COMPANY_WEBSITE, [("React", rina), ("FastAPI", omar)],
+                                    plan=WEBSITE_PLAN, skills=skills, start=start,
+                                    seed=20261201)  # fmt: skip
+    design = ms["Site design"]
+    tasks = await _make_tasks(lead, _at(start, 0, 10), design, [
+        ("Home page layout", "6", rina), ("Contact form API", "6", omar),
+        ("Colour and type", "4", rina),
+    ])  # fmt: skip
+    await _finish(tasks[0], start, 1)
+    await _finish(tasks[1], start, 2)
+    await monitoring.evaluate_project(pid, _at(start, 3, 18))  # on track
+    await _finish(tasks[2], start, 6, 9)
+    await monitoring.evaluate_project(pid, _at(start, 6, 8))  # 2 days late: the cause recorded
+    sub = await _submit(lead, design, _at(start, 6, 10), "Design approved by the studio team.")
+    await _fund(farzana, pid, "Pages and contact form", _at(start, 6, 11))
+    await _approve(farzana, sub, _at(start, 6, 12), 4)
+    pages = ms["Pages and contact form"]
+    sub = await _submit(lead, pages, _at(start, 10, 15), "All pages live; the form sends email.")
+    await _approve(farzana, sub, _at(start, 11, 10), 5)
+    at = _at(start, 11, 14)
+    for who, kind, target, stars, note in (
+        (rina, "DEV_TO_DEV", omar, 5, "Quick to help with the form."),
+        (omar, "DEV_TO_DEV", rina, 4, None),
+        (rina, "DEV_TO_CLIENT", farzana, 5, "Clear feedback, fast approvals."),
+        (omar, "DEV_TO_CLIENT", farzana, 4, None),
+    ):  # fmt: skip
+        await _review(who, "DEVELOPER", pid, at=at, kind=kind, reviewee=target, stars=stars,
+                      comment=note)
+    await _review(farzana, "CLIENT", pid, at=at, kind="CLIENT_TO_DEV", reviewee=rina, stars=4,
+                  comment="Good work; the design took two extra days.")  # fmt: skip
+    return pid
+
+
+async def _age_accounts() -> None:
+    """D260: every seeded account was created `SEEDED_ACCOUNT_AGE` ago."""
+    from sqlalchemy import update  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        await db.execute(update(User).values(created_at=User.created_at - SEEDED_ACCOUNT_AGE))
+        await db.commit()
+
+
+async def _seed_phase11(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID],
+                        settings: Settings, pw: dict[str, str]) -> None:  # fmt: skip
+    """Stage 2's Phase 11 part (§18.2 items 3–4, §18.4; D238)."""
+    from app.models.reviews import IntegrityFlag  # noqa: PLC0415
+    from app.services import integrity  # noqa: PLC0415
+
+    ids.update(await _p11_people(settings, pw, skills))
+    await _age_accounts()
+    completed = await _seed_r1_projects(ids, skills)
+    website = await _seed_company_website(ids, skills)
+    await integrity.scan(get_clock().now())
+    async with open_session(DbContext.system(), job=True) as db:
+        flags = list((await db.execute(select(IntegrityFlag.rule, IntegrityFlag.subject_ids)))
+                     .all())  # fmt: skip
+        status = await db.scalar(select(Project.status).where(Project.id == website))
+        done = await db.scalar(select(func.count()).select_from(Project)
+                               .where(Project.id.in_(completed),
+                                      Project.status == ProjectStatus.COMPLETED))  # fmt: skip
+    rules = sorted(str(r.value) for r, _s in flags)
+    want = {ids["sohel"], ids["kamal"]}
+    if rules != ["R1"] or set(flags[0][1]) != want:
+        raise SystemExit(f"seed assertion failed: expected one R1 flag, got {rules}")
+    if status != ProjectStatus.REVIEW_WINDOW or done != len(R1_PROJECTS):
+        raise SystemExit("seed assertion failed: Company website isn't waiting for its last "
+                         "review, or the R1 projects didn't complete")  # fmt: skip
+    print(f"seed-demo STAGE=2: “{COMPANY_WEBSITE}” in review window (5 of 6 reviews; Farzana "
+          f"reviews Omar live); {done} completed projects with post-mortems; 1 R1 flag")
 
 
 def main() -> int:
