@@ -1,8 +1,51 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
-- **Current phase:** 10 (deliverables, escrow, payments) is **in progress** on `phase-10`
+- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
+- **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **built** on
+  `phase-11` (Raisa with Claude Code; plan `docs/plans/phase-11.md`, approved 2026-12-01; decisions
+  D223–D263, own decisions from D244). It branches from `phase-10` and merges `origin/phase-10` at
+  every session start. **The gate can only run once `main` contains "Merge phase-10".**
+  - **Done (D242 items 1–12, each committed):** migration `0018_reviews` (reviews, contests,
+    milestone ratings, trust, client reputation, integrity flags; guards, RLS, backfills); the
+    review window, blind reviews and the reveal; `communication.py`, `teamwork.py`,
+    `review_rules.py`; `reputation.update_project` (PLATFORM history, revisions, client
+    reputation); the Reviews tab, reputation page and project-details rating; the post-mortem;
+    contests and the Phase 12 functions (`decide_contest`, `invalidate_review`, `confirm_flag`,
+    `dismiss_flag`, `flag_effect`); integrity rules R1–R4, B1–B3 and self-dealing (NetworkX 3.7)
+    with `integrity.scan`; attack injection, `e4_smoke.py`, `reputation_check.py`,
+    `phase11_checks`; the stage-2 seed's Phase 11 part; `e2e/phase11.spec.ts`; client Analytics.
+  - **Done (Step 8):** `/security-review` 0 findings (`docs/security-reviews/phase-11.md`, with a
+    Phase 12 note on admin reads of hidden reviews); docs (API, SECURITY, ALGORITHMS, SIMULATOR,
+    ARCHITECTURE, UI_GUIDE, PAPER_ALIGNMENT, BACKLOG, OWNERSHIP, sprint-08, components reference,
+    hand-over to Phase 12 in the plan); OpenAPI regenerated; ERD regenerated (82 tables).
+  - **Results here (WSL 2 laptop, 2026-12-01/02):**
+    - gate steps 3–6 and 8 (`--only lint,types,static-security,forbidden,migrations`) PASS;
+    - full backend suite before the last fixes: 2,910 passed, 10 failed. All 10 were fixed (the
+      downgrade with re-run logs, two counts that grew, the `review` rate-limit test, admin
+      notices after the commit, D263) and pass when re-run, except Phase 10's
+      `test_every_active_admin_is_told_once_per_call` (see below). A clean full run is still
+      to do;
+    - `e4_smoke.py` PASS (gain with defences 0.6 % of the gain without; every rule precision and
+      recall 1.0; the clean market raises nothing); integrity perf: every rule over 5,000
+      reviews in about 3 s (limit 10 s); `app/algorithms/` coverage 99 %.
+  - **For Taeen's machine:**
+    1. `npx playwright test e2e/phase11.spec.ts` on Chromium, Firefox and WebKit.
+    2. `make visual-update` with `--grep` for `workspace-reviews-window`,
+       `workspace-reviews-revealed`, `workspace-post-mortem` and client analytics, plus the
+       Settings (two new notification rows), reputation and project-details baselines that Phase
+       11 changes; review each by eye.
+    3. Time `make demo-reset STAGE=2`: the Phase 11 part adds about 12.6 s here, about +6 s on
+       the gate laptop (D261).
+    4. `make gate PHASE=11` once Phase 10 is merged.
+  - **For Taeen (Phase 10 code, not changed here):** `alerts.tell_admins` adds one notification
+    per admin and only writes them at the commit, while `notification_prefs.switches` opens a
+    connection per admin; with many admins (a full test run) the transaction passes the 10 s idle
+    limit and `test_every_active_admin_is_told_once_per_call` fails with "connection is closed".
+    A `db.flush()` after each `notify` fixes it (D263).
+  - **Open for Raisa:** the tester's human check in `docs/security-reviews/phase-11.md`.
+- **Phase 10 (Sara), status as handed over:**
+- **Phase 10** (deliverables, escrow, payments) is on `phase-10`
   (Sara with Claude Code; plan `docs/plans/phase-10.md`, approved 2026-11-29; decisions D180–D221).
   **Built and checked here; ready for the gate on Taeen's laptop.**
   - **Done (D198 items 1–3):** migration `0017_money` (ledger, `post_transaction()` definer,
@@ -228,6 +271,7 @@
 | 2026-10-17T04:28:22+00:00 | phase 0 | FAIL (step 3) | backend - / frontend 52 tests |
 
 ## Known issues
+- **`make up` can fail on Raisa's WSL laptop with npm ECONNRESET inside the Docker build (2026-12-01).** Build the images with `docker build --network=host` (backend `--target runtime` and `--target dev`, nginx), then start compose without `--build`.
 - This laptop runs Apache on port 80: for `make up`, set `HTTP_PORT=8080` in `.env` or stop Apache.
 - `make certs` produced a self-signed certificate; install mkcert before Demo 1 (D3). Still open on 2026-10-27: `make demo-preflight` warns, and browsers will show a certificate warning until `mkcert -install && make certs FORCE=1` (then restart nginx).
 - Node 20 is end-of-life and unpatched for CVE-2026-111497 ("Node2Shell", Brotli); not exposed at runtime (no Node in the served images, Nginx builds only the Brotli encoder), but move the laptops and the edge build stage to Node 22 LTS at the start of Phase 6 (D15).
@@ -251,6 +295,18 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-01/02 — Raisa (with Claude Code), Phase 11 build (WSL 2 laptop)
+- Plan approved; D242 items 1–12 built and committed in order; Step 8's security review and docs;
+  decisions D244–D263.
+- Real bugs found by tests and fixed:
+  - the client-analytics route read detached rows (500);
+  - an integrity scan notified every admin per finding and hung (one notice per run, D262);
+  - the migration's downgrade failed once a reputation log had re-runs;
+  - a contest that told every admin inside the request timed out with many admins (a job, D263).
+- Images are built with `docker build --network=host` (npm ECONNRESET inside the compose build
+  on this laptop); rebuild `devsync/backend-dev:local` before the gate's static steps, since the
+  tests container has the code baked in.
+- E2E, visual baselines, the `demo-reset` timing and the gate are left for Taeen's laptop.
 ### 2026-11-29/30 — Sara (with Claude Code), Phase 10 build (WSL 2 laptop)
 - Plan approved; D198 items 1–13 built and committed in order, then Step 7's tests and Step 8's
   security review and docs; decisions D200–D221 recorded (own decisions from D200).
