@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -482,10 +482,8 @@ def _snapshot_tuple(s: ReputationSnapshot | None) -> tuple[Any, ...] | None:
 async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunResult | None:
     """The whole update in the caller's SYSTEM transaction (the caller commits). None when the
     project isn't COMPLETED."""
-    await db.execute(
-        text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-        {"k": f"reputation.update_project:{project_id}"},
-    )
+    key = f"reputation.update_project:{project_id}"
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
     project = await db.get(Project, project_id)
     if project is None or project.status != ProjectStatus.COMPLETED:
         return None

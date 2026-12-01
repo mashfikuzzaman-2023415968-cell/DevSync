@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Any
 
 from redis.exceptions import RedisError
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -396,8 +396,9 @@ async def scan(now: datetime) -> dict[str, int]:
     """`integrity.scan` (D230): run every rule, raise or refresh flags, refresh every
     reviewer's trust. One SYSTEM transaction; re-running finds the same flags (D251)."""
     async with open_session(DbContext.system(), job=True) as db:
-        await db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
-                         {"k": "integrity.scan"})  # fmt: skip
+        await db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtextextended("integrity.scan", 0)))
+        )
         _version, settings = await platform_settings.get_active(db)
         data = await _inputs(db, now)
         created = refreshed = 0
