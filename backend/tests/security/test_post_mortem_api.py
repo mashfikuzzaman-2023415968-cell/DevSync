@@ -7,7 +7,8 @@ shape with only their own payments and nothing about a teammate's money (the D13
 change is listed with plain reasons; the review counts are there. The +2-day delay and its cause
 come from forecast snapshots: `tests/unit/test_post_mortem_delays.py` and the Phase 11 E2E.
 
-Modules driven: `app/services/post_mortem.py`, `app/schemas/post_mortem.py`.
+Modules driven: `app/services/post_mortem.py`, `app/schemas/post_mortem.py`,
+`app/services/client_analytics.py`, `app/schemas/client_analytics.py`.
 """
 
 from __future__ import annotations

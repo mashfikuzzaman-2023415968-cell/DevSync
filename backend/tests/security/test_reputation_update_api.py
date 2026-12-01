@@ -11,7 +11,8 @@ log row, changes no snapshot and tells nobody (§17 "running twice doesn't doubl
 history page shows the project by name with reasons; a project that isn't COMPLETED is a 404.
 
 Modules driven: `app/services/reputation_update.py`, `app/services/integrity.py`,
-`app/services/reputation_check.py`, `app/jobs/reputation_jobs.py`.
+`app/services/reputation_check.py`, `app/jobs/reputation_jobs.py`,
+`app/services/client_reputation.py`.
 """
 
 from __future__ import annotations
