@@ -1785,13 +1785,13 @@ async def _assert_inventory_money(pid: uuid.UUID) -> None:
 # Extra people for the Phase 11 projects (D238): new accounts, so no golden reputation (D93,
 # D139), the ordering project's bids, Clinic's repair or Inventory's money can move. All four
 # developers are newcomers who pass the slot's role assessment like Nadia does (§4.4).
-P11_CLIENT = ("sohel", "Sohel (Sohel Traders)", "+8801766666601", "Sohel Traders")
+P11_CLIENT = ("sohel", "Sohel (Sohel Traders)", "+8801761234501", "Sohel Traders")
 P11_DEVELOPERS = {
     # slug: (name, phone, skill, headline)
-    "rina": ("Rina Akter", "+8801766666611", "React", "React developer for small business sites"),
-    "omar": ("Omar Faruk", "+8801766666622", "FastAPI", "FastAPI developer: forms, email, APIs"),
-    "kamal": ("Kamal Uddin", "+8801766666633", "React", "React developer for shop front-ends"),
-    "lima": ("Lima Begum", "+8801766666644", "FastAPI", "Backend developer for order systems"),
+    "rina": ("Rina Akter", "+8801752345611", "React", "React developer for small business sites"),
+    "omar": ("Omar Faruk", "+8801743456722", "FastAPI", "FastAPI developer: forms, email, APIs"),
+    "kamal": ("Kamal Uddin", "+8801734567833", "React", "React developer for shop front-ends"),
+    "lima": ("Lima Begum", "+8801725678944", "FastAPI", "Backend developer for order systems"),
 }
 P11_EVIDENCE = Decimal("0.82")  # a passing practice score in the slot skill (≥ newcomer.pass_mark)
 COMPANY_WEBSITE = "Company website"
@@ -1806,6 +1806,7 @@ R1_PLAN: list[Any] = [("Delivery", 5, 10000, [], ["React", "FastAPI"])]
 # Accounts look established: seeded people have years of (simulated) history, so the new-account
 # rule (R4, 14 days) must not mistake the demo for a burst of throwaway accounts (D260).
 SEEDED_ACCOUNT_AGE = timedelta(days=420)
+_P11_PASSES: dict[tuple[uuid.UUID, str], uuid.UUID] = {}
 
 
 async def _p11_people(settings: Settings, pw: dict[str, str], skills: dict[str, uuid.UUID]
@@ -1878,15 +1879,18 @@ async def _p11_team(
         await db.commit()
     await role_assessments.ensure_links_as_system(pid)
     for k, (skill, uid) in enumerate(team):
-        taken = await role_attempts.take(uid, pid, slot_ids[skill], seed=seed + k,
-                                         plan=role_attempts.wrong_on(2, 9))  # fmt: skip
-        if not taken.passed or taken.evidence_id is None:
-            raise SystemExit(f"seed assertion failed: a role assessment on {title!r} failed")
+        # A pass is reused on later bids for the same role (the platform refuses a retake).
+        evidence = _P11_PASSES.get((uid, skill))
+        if evidence is None:
+            taken = await role_attempts.take(uid, pid, slot_ids[skill], seed=seed + k,
+                                             plan=role_attempts.wrong_on(2, 9))  # fmt: skip
+            if not taken.passed or taken.evidence_id is None:
+                raise SystemExit(f"seed assertion failed: a role assessment on {title!r} failed")
+            evidence = _P11_PASSES[(uid, skill)] = taken.evidence_id
         async with _as(uid, "DEVELOPER") as db:
             db.add(Bid(project_id=pid, developer_id=uid, slot_id=slot_ids[skill],
                        price_paisa=1_800_000, days_needed=10, hours_per_week_committed=10,
-                       status=BidStatus.ACTIVE,
-                       assessment_evidence_id=taken.evidence_id))  # fmt: skip
+                       status=BidStatus.ACTIVE, assessment_evidence_id=evidence))  # fmt: skip
             await db.commit()
     async with open_session(DbContext.system(), job=True) as db:
         row = await db.get(Project, pid)
@@ -1971,8 +1975,9 @@ async def _seed_r1_projects(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UU
                             ) -> list[uuid.UUID]:  # fmt: skip
     """§18.4's R1 pattern (D238): one client and Kamal, three small projects in 60 days, every
     rating of Kamal 5 stars, Kamal with no other client. Lima, the second member each time, is
-    rated 4 and rates 4, so neither R1 nor a ring (R3) catches her."""
+    rated 4, so R1 doesn't catch her; only the client reviews, so no ring (R3) can form."""
     from app.services import reputation_update  # noqa: PLC0415
+    from app.services import reviews as reviews_svc  # noqa: PLC0415
 
     sohel, kamal, lima = ids["sohel"], ids["kamal"], ids["lima"]
     today = get_clock().now().astimezone(DHAKA).date()
@@ -1984,17 +1989,14 @@ async def _seed_r1_projects(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UU
                                         seed=20261130 + 10 * k)  # fmt: skip
         sub = await _submit(lead, ms["Delivery"], _at(start, 4, 15), "Delivered and deployed.")
         await _approve(sohel, sub, _at(start, 5, 10), 5)
+        # Only the client reviews; the window then closes and `lifecycle.expire` completes the
+        # project (people don't always review; it also keeps the seed fast, D261).
         at = _at(start, 5, 12)
-        for who, role, kind, target, stars in (
-            (kamal, "DEVELOPER", "DEV_TO_DEV", lima, 5),
-            (lima, "DEVELOPER", "DEV_TO_DEV", kamal, 4),
-            (kamal, "DEVELOPER", "DEV_TO_CLIENT", sohel, 5),
-            (lima, "DEVELOPER", "DEV_TO_CLIENT", sohel, 4),
-            (sohel, "CLIENT", "CLIENT_TO_DEV", lima, 4),
-            (sohel, "CLIENT", "CLIENT_TO_DEV", kamal, 5),
-        ):  # fmt: skip
-            await _review(who, role, pid, at=at, kind=kind, reviewee=target, stars=stars)
-        await reputation_update.update_project(pid, at + timedelta(minutes=5))
+        await _review(sohel, "CLIENT", pid, at=at, kind="CLIENT_TO_DEV", reviewee=lima, stars=4)
+        await _review(sohel, "CLIENT", pid, at=at, kind="CLIENT_TO_DEV", reviewee=kamal, stars=5)
+        closed = at + timedelta(days=8)
+        await reviews_svc.expire_windows(closed)
+        await reputation_update.update_project(pid, closed + timedelta(minutes=5))
         done.append(pid)
     return done
 

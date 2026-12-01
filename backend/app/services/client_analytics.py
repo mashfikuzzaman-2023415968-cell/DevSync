@@ -59,21 +59,22 @@ async def analytics(ctx: Ctx) -> ClientAnalytics:
         ).all():  # fmt: skip
             ratings[pid].append(rating)
         full = await client_reputation.summary(db, ctx.uid)
-    rows = []
-    for p in projects:
-        ms = [m for m in milestones if m.project_id == p.id]
-        done = [m for m in ms if m.status in FINISHED]
-        mine = ratings.get(p.id, [])
-        rows.append(ProjectAnalytics(
-            project_id=p.id, title=p.title, status=p.status.value, budget_paisa=p.budget_paisa,
-            spent_paisa=sum(e.gross_paisa for e in escrows if e.project_id == p.id),
-            milestones=len(ms), milestones_finished=len(done),
-            milestones_on_time=sum(1 for m in done if on_time.get(m.id, False)),
-            revisions=sum(m.revision_count for m in ms),
-            average_rating=(Decimal(sum(mine)) / len(mine)).quantize(Decimal("0.01"))
-            if mine else None,
-            completed_at=p.completed_at,
-        ))  # fmt: skip
+        # Built inside the session: the rows are ORM objects.
+        rows = []
+        for p in projects:
+            ms = [m for m in milestones if m.project_id == p.id]
+            done = [m for m in ms if m.status in FINISHED]
+            mine = ratings.get(p.id, [])
+            rows.append(ProjectAnalytics(
+                project_id=p.id, title=p.title, status=p.status.value, budget_paisa=p.budget_paisa,
+                spent_paisa=sum(e.gross_paisa for e in escrows if e.project_id == p.id),
+                milestones=len(ms), milestones_finished=len(done),
+                milestones_on_time=sum(1 for m in done if on_time.get(m.id, False)),
+                revisions=sum(m.revision_count for m in ms),
+                average_rating=(Decimal(sum(mine)) / len(mine)).quantize(Decimal("0.01"))
+                if mine else None,
+                completed_at=p.completed_at,
+            ))  # fmt: skip
     finished = sum(r.milestones_finished for r in rows)
     total_ms = sum(r.milestones for r in rows)
     return ClientAnalytics(

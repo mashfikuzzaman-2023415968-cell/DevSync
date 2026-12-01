@@ -3426,3 +3426,11 @@ developers signed in there can be flagged SELF_DEALING by the next scan; the fla
 the admin queue (Phase 12) and lowers weights until decided. Demo operators sign in as the
 developers in another browser or on a second device (a private window keeps the same browser
 and network, so the same fingerprint).
+
+*D261, measured (2026-12-01, WSL laptop):* the Phase 11 part of the stage-2 seed takes 12.6 s here
+(Inventory takes 11 s); this laptop runs the seed at about half the gate laptop's speed, so
+expect about +6 s on `make demo-reset STAGE=2` there (26.6 s before Phase 11). The R1 projects are
+completed by the window closing after the client's reviews (`lifecycle.expire`) instead of six
+reviews each. If the gate laptop is over 30 s, the largest remaining lever is outside Phase 11:
+`notification_prefs.switches` opens a new database session for every notification (~2 s across
+the seed); it belongs to Phase 9's code.
