@@ -3053,3 +3053,269 @@ capture, so the gate is unaffected.
     merged into `main` and tagged, and `main` is merged into `phase-11`. Rejected: waiting about
     four hours for the pass (Demo 2 time), and branching from `main` (Phase 11 needs Phase 10's
     code).
+
+## Phase 11 — reviews, review integrity, reputation updates, post-mortem (Raisa)
+
+Decisions D223–D243 were made by Taeen and Raisa before planning (the Phase 11 start prompt, Step
+5, decisions 1–21, in order). D244 onward are Raisa's own choices while building, each open to
+overrule. All dated 2026-12-01 unless noted.
+
+**D223 · Phase 11's scope edges.** Built now: the review window, the three review kinds with
+category scores, blind reveal, immutability, contests; `milestone_ratings`, `reviewer_trust`, the
+§9.14 rules, R1–R4, B1–B3 and SELF_DEALING with `integrity_flags` and `integrity.scan`;
+`reputation.update_project` (PLATFORM history from real evidence, then the engine) and
+`client_reputation`; completion (`REVIEW_WINDOW → COMPLETED`, members COMPLETED, reservations
+released); the post-mortem; client analytics (28, last); attack injection, the E4 smoke and the
+reputation consistency script. Screens: Reviews (40), Post-mortem (41), the reputation page's
+PLATFORM explanations (16), the client rating on project details (11) and on the client's public
+card, client Analytics (28). Not again: Phase 10's `IN_PROGRESS → REVIEW_WINDOW` and the bonus
+pool return (`payouts.finish_if_all_paid`, once). Phase 12: the flag queue screen 47 (its nav
+marker moves from `phase: 11` to `phase: 12`), confirming/dismissing flags, deciding contests,
+UNFAIR_REVIEW, "remove review", the recalculation endpoint (Phase 11 leaves service functions,
+D235). Phase 13: GitHub code reviews and merged PRs count 0, said so ("GitHub evidence arrives
+later"). Only client analytics may move to Demo 3 (§17.0).
+
+**D224 · Who reviews whom, and when.** The window opens when the project enters REVIEW_WINDOW
+(hooked into `finish_if_all_paid`'s transaction): `review_window_opens_at`, `closes_at = opens +
+review.window_days`, "Review window opened" to participants, the expected review list.
+Participants are the client and the members ACTIVE when the window opens (replacements included);
+members who left or were removed neither review nor are reviewed and get no PLATFORM record for
+the project (their payouts stand). Expected pairs: client → each developer (`CLIENT_TO_DEV`); each
+developer → each teammate (`DEV_TO_DEV`) and → the client (`DEV_TO_CLIENT`); never oneself; a pair
+off the list is refused. Categories, integers 1–5, all required, plus `overall` 1–5 and an
+optional plain-text comment ≤ 2000: CLIENT_TO_DEV communication, quality, timeliness; DEV_TO_DEV
+collaboration, reliability, help; DEV_TO_CLIENT clarity, fairness, timely_approvals. `scores` is a
+typed object per kind in the API (never a free map); the service writes the jsonb. One review per
+(project, reviewer, reviewee), a second is 409. Writes only while the window is open, by the
+reviewer, `ratelimit.review`; after the close 409 `INVALID_STATE`. Completion (§8 "after reviews
+or 7 days") when every expected review is in or `lifecycle.expire` finds the window closed, in
+one transaction: project COMPLETED, team COMPLETED, ACTIVE members COMPLETED, their CONFIRMED
+reservations RELEASED (§9.17), audit; `reputation.update_project` enqueued after commit. REVIEW_WINDOW
+projects already in a database get window dates in the `0018` backfill (opened at migration time).
+Workspace writes still stop at REVIEW_WINDOW (D142); reviews and contests are their own routes.
+
+**D225 · Blind reveal and immutability.** Two fields as §7.7: `visibility` (HIDDEN, VISIBLE) and
+`status` (ACTIVE, CONTESTED, INVALIDATED); every new review is HIDDEN and ACTIVE. **Reveal all at
+once** when every expected review is in or the window closes (§17 Phase 11's rule, more specific
+than §8's "both sides submitted"; it makes a revenge review impossible). Nobody sees a hidden
+review, not its reviewee or the client: the reviewer sees their own, read-only, and "N of M
+submitted"; RLS enforces it too. No Phase 11 route shows a hidden review to an admin (counts
+only). Reveal and completion happen in the same transaction, so contests, the post-mortem and the
+reputation update all follow COMPLETED. A trigger rejects UPDATE of `scores`, `overall`,
+`comment`, `reviewer_id`, `reviewee_id`, `kind`, `project_id` even for the migrator; only SYSTEM
+changes `visibility`, `weight`, `flags`, `status`; DELETE is refused (removal is INVALIDATED,
+Phase 12). Reveal is idempotent and notifies "Reviews revealed" (participants, in-app).
+
+**D226 · Contests.** The reviewee may contest a VISIBLE review about them within
+`review.contest_days` (14) of the reveal: `POST /reviews/{id}/contest`, reason 20–2000, optional
+evidence ids (this project's files or task evidence, ≤ 10), one per review. Status → CONTESTED,
+weight 0 until decided (§9.14 rule 6), and `reputation.update_project` re-runs for the project.
+Deciding (ACTIVE or INVALIDATED, each re-running the update) is Phase 12's: Phase 11 writes
+`decide_contest(review_id, outcome, reason, admin)` with tests and no route. "Review contested"
+goes to the reviewer and admins only (§12 lists "participants" for the three review events; only
+these two need to act — a narrower reading). The reviewer never sees the evidence.
+
+**D227 · `milestone_ratings`.** One append-only row per decided submission with a rating (APPROVED
+or AUTO_APPROVED, the latter 4): `client_id`, `developer_ids` = the milestone's split members at
+approval (D187), `rating`, `at = decided_at`. Written by Phase 10's approval path in the same
+transaction from now on, plus a `0018` backfill. They are §9.1.1's internal slots in approval
+order, followed by the project-end CLIENT_TO_DEV overall, each `(r − 1)/4`. RLS: never blind (the
+team saw it at approval), so readable by the project's participants, the client and admins; SYSTEM
+writes. This reads §14.15's "reviews" row as always-visible for milestone ratings.
+
+**D228 · The §9.1.1 inputs from real evidence.** `services/reputation_inputs.project_record(project,
+developer)` builds a `ProjectRecord` and upserts the PLATFORM `reputation_history` row, unique per
+(developer, project) by a partial unique index on `project_id`. `domain` = the slot skill's
+domain; `client_key` = the client's user id; `t_days` = first assigned milestone's `actual_start`
+to last assigned milestone's `actual_finish` (assigned = in its split, D187), calendar days, ≥ 1;
+`T_d` = `deadline_days` (A2 clips in the engine). Γⁿ (§9.1.4, pure, `algorithms/communication.py`):
+`checkin_on_time_ratio` over D145's expected weeks (none expected → 1); `reply_score` from the
+median `comment.replied` response time to comments that mention them (≤ 24 h → 1, linear to 0 at
+72 h, none → 0.5); `claims_match` (DONE not reopened / DONE, with "work started on or before the
+promised date" = first assigned milestone's `actual_start` + a 2-day grace constant, D63; the
+combination is D244); `R_comm` = the trust-weighted, integrity-filtered CLIENT_TO_DEV communication
+category; `Γⁿ = 0.6·E_comm + 0.4·R_comm`, or `E_comm` without a usable client review. Γₘⁿ
+(§9.1.5, pure): `peer` = the trust-weighted mean of normalised DEV_TO_DEV overalls after §9.14;
+`help = min(1, (blockers_answered + code_reviews_given)/8)`, code reviews 0 until Phase 13;
+`Γₘⁿ = 0.8·peer + 0.2·help`, or `0.8·0.5 + 0.2·help` without peer reviews. Internal slots per D227,
+weighted per D245; external slots = admin-verified external reviews dated inside the project
+period (A8). Every number `Decimal`, 4 places.
+
+**D229 · Reviewer trust and §9.14's rules, pure in `algorithms/`.** `reviewer_trust` from Phase 6's
+`trust.py` with real inputs: account age, completed projects, verified (D246),
+`consistency_history` (share of past reviews not INCONSISTENT; 1 for a first), × 0 confirmed
+colluder, × 0.5 open flag; stored per user with components, refreshed by `integrity.scan` and
+before each reputation update. Rules, each its own function with boundary tests: (1) participants
+only (at write); (2) one client, one voice per developer over 12 months: that client's PLATFORM
+CLIENT_TO_DEV overalls for the developer from projects completed in the prior 12 months collapse
+to their mean (older history rows are not rewritten); (3) consistency: the client's normalised
+timeliness and quality vs Eq. 11's `1 − min(t/T^d, 1)` and Π̂ (mean over the developer's payouts
+of `1 − q`, D188); `|diff| > consistency.threshold` → × 0.5 and INCONSISTENT, `> 0.6` with a 1 or
+5 rating → also a CONSISTENCY flag; (4) peer outlier: > 0.4 from the team median for the reviewee
+with no comment → × 0.5 and OUTLIER; (5) trimmed weighted mean at ≥ 5 values (top and bottom 10 %,
+at least one each); (6) open-flagged or contested → weight 0; (7) Bayesian smoothing
+`(m·μ + Σw·r)/(m + Σw)`, `trust.bayes_m`, display only, never in the engine. Each review stores
+its final `weight` and `flags`. Participants' explanations stay neutral about integrity flags:
+rule 3/4 reductions say why plainly; a reduction from an open flag says only "counted at reduced
+weight while it is being checked"; admins see everything (Phase 12). A test asserts no
+participant response names an integrity rule.
+
+**D230 · Integrity rules (§9.15) in `algorithms/integrity.py` with NetworkX.** NetworkX (spec §3,
+"collusion graphs") is added to `requirements.in`, pinned exactly to a release ≥ 14 days old, via
+`make lock`; the only new dependency. B1 and SELF_DEALING use `devices_seen.fingerprint_hash`
+(`sha256(user agent[:256] | /24)`, comparable across users, coarse). New bids record a keyed
+HMAC of the /24 (IPv4) or /48 (IPv6) prefix (never the raw IP; key from the environment, §14.12);
+older bids have none and the rule says so. Payment methods are simulated (D39) with no fingerprint,
+so SELF_DEALING uses device and phone pattern only (D248) and says so. R3: the directed graph u →
+v when u's ratings of v average ≥ 4.5/5 over 12 months; SCCs of 3–8 accounts where ≥ 80 % of each
+member's given ratings stay inside and the mean is ≥ 4.5. Flags are explanations, not verdicts:
+rule, subject ids, `details` (counts, R3's edges), status OPEN; an open flag halves the reviewer's
+trust; only Phase 12 confirms (× 0) or dismisses (restore). An open flag for the same rule and
+subjects is refreshed, not duplicated (D190). `integrity.scan` (10 min, 1 retry; 02:00 Asia/Dhaka;
+and on review submit, debounced the D165 way) runs every rule, refreshes `reviewer_trust`, and
+notifies admins once per new flag. Each rule fires on its injected pattern and not on clean
+simulator data (D237).
+
+**D231 · Client reputation.** `avg_rating` = trust-weighted mean of normalised DEV_TO_CLIENT
+overalls (shown as stars, Bayesian-smoothed for display); `on_time_approval_rate` = share of the
+client's decided submissions the client decided within `pay.auto_approve_days` (an auto-approval
+is not on time); `dispute_rate` = disputes against the client's milestones / milestones;
+`completed_projects`. Recomputed in `reputation.update_project`. Shown on project details ("Client
+rating 4.3 out of 5, from 3 completed projects", or "New client") and in the client's analytics;
+plain words, no "A · B" strings (§13.10).
+
+**D232 · `reputation.update_project` (§11).** Enqueued after commit on COMPLETED, on a contest
+filed or (Phase 12) decided, and on a flag confirmed or dismissed for one of the project's
+reviews. Per COMPLETED member: build the record (D228), upsert the PLATFORM row by (developer,
+project), then `recalculate` with the engine (logged by the history/parameter/settings-version key
+with the change cap). Idempotent and retry-safe: a second run with the same inputs changes and
+logs nothing; a re-run after a contest changes only what the contest changed, with the reason.
+The log's `reason` names the project and cause in plain words; `inputs` holds the record's
+numbers. "Reputation updated" (in-app) once per run that changed a snapshot. Cached reputation,
+profile or marketplace reads are invalidated after commit. Newcomer status follows from the
+history rows (crossing `newcomer.threshold` tested). The Phase 6 golden values must not move:
+PLATFORM rows only for developers who completed a real project.
+
+**D233 · The post-mortem (`GET /projects/{id}/post-mortem`, screen 41).** COMPLETED projects only,
+to participants and admins (404 otherwise; 409 `INVALID_STATE` "available when the project
+completes" before). Planned vs actual duration and budget (Σ G funded vs paid to members + fees +
+refunds, from the ledger via Phase 10's one-function-per-fact, D199); the milestones table
+(planned/actual dates, revisions, rating); critical delays with causes from `forecast_snapshots`
+(D151); team changes from `member.left`/`member.replaced` with dates and no reasons (D149); each
+member's reputation change with reasons from `reputation_log`. Nothing derived from sealed prices
+or another member's reward (D130, D181, D220). Role-shaped responses (`…ForClient`/`…ForMember`)
+with a scanning test.
+
+**D234 · Idempotency and order of jobs.** `reputation.update_project` is keyed per project with an
+advisory lock per project; `integrity.scan` per run. A contest filed during an update is picked up
+by a re-run (the D165 dirty flag), never lost. Tests under RQ's `SimpleWorker` in `tests/jobs`.
+
+**D235 · What Phase 12 calls (service functions now, routes later).** `decide_contest(review_id,
+outcome, reason, admin)`; `confirm_flag(flag_id, reason, admin, sanction?)` (trust × 0,
+exclusions, re-runs of affected projects); `dismiss_flag(flag_id, reason, admin)` (restore);
+`invalidate_review(review_id, reason, admin)`; `flag_effect(flag_id)` (each affected developer's
+reputation before and after confirming, from the pure functions, writing nothing; §9.15's
+"effect on reputation"). Each audited where it writes, tested, and leaves the ledger untouched.
+
+**D236 · Notifications and evidence.** The D162 catalogue gains: review window opened; reviews
+revealed; review contested (reviewer, admins); reputation updated (developer); integrity flag
+(admins); "Reviews due in 2 days" only if a reminder is added (in-app). Links: reviews →
+`/w/:id/reviews`, post-mortem → `/w/:id/post-mortem`, reputation → `/dev/reputation`. Every new
+event type has an activity sentence; no scores or comments in event `data`; who reviewed whom is
+not in the feed before reveal.
+
+**D237 · Attack injection, the E4 smoke and the consistency script (the P11 gate checks).**
+`algorithms/simulator.py` gains deterministic attack injection with ground-truth labels (fake
+accounts, R3 rings, R1 repeat pairs, R2 reciprocal inflation, R4 bursts, B1 shill bids, B2 churn,
+B3 captive bidding, self-dealing); ground truth never reaches the UI. `scripts/e4_smoke.py`: a
+fixed-seed market with a ring; the attackers' gain with defences on must be < 30 % of their gain
+with defences off (§17), with precision and recall per rule (§19 E4); fails loudly. A test per
+rule: fires on its pattern, silent on the clean stage-2 simulator market.
+`scripts/reputation_check.py`: every PLATFORM row's record recomputed from the database and its
+snapshot from the pure functions equal what is stored (4 places), and a second update run adds no
+log rows; prints one `reputation-check: …` line.
+
+**D238 · The stage-2 seed (§18.2 items 3–4, §18.4).** "Company website" in REVIEW_WINDOW with
+partial reviews, built through the real services under a `FrozenClock`, with a real delay (a late
+critical milestone) for its post-mortem, and the last expected reviews left for the demo. One
+COMPLETED project with a post-mortem. One R1 flag raised by the real rule over seeded data (Imran
+Kabir only if the guards hold). Must not change: the ordering project's eligible bids and D116
+team, the golden reputations (D93, D139), the Clinic repair, the homepage figures, Inventory's
+risks and money (D154, D219), a clean `ledger.verify`; so the new projects use extra seeded
+developers, recorded. Projects stay small; `make demo-reset STAGE=2` < 30 s, fixed at the slow
+part, never by writing states directly. `demo_reset.py` clears the new tables (append-only ones in
+`APPEND_ONLY`, the rest truncated explicitly if the user cascade misses them).
+
+**D239 · Test-only routes** (D133/D155, `DEVSYNC_ENV=test` only, `assert_no_test_routes`):
+`lifecycle.expire` with `as_of` (exists) closes windows and completes projects; run
+`reputation.update_project` now; run `integrity.scan` now; move a project to REVIEW_WINDOW
+through the real Phase 10 services (submit and approve every milestone). No route changes stored
+timestamps or reputation directly.
+
+**D240 · Endpoints §10.2 doesn't list.** Review status (D247), `GET /clients/{id}/reputation`
+(signed-in users, safe fields only) and the D239 routes, each in the plan's endpoint table with
+schemas, examples and errors; §10.2's names stay exact for the routes it lists.
+
+**D241 · One vocabulary (the D199 rule, for reviews).** `app/core/review_labels.py` and
+`features/reviews/labels.ts`, each tested against every enum value: visibility (HIDDEN "Hidden
+until everyone has reviewed", VISIBLE "Revealed"), status (ACTIVE "Counts", CONTESTED "Contested:
+not counted until decided", INVALIDATED "Removed"), contest status, review kind, the categories as
+screen 40 names them, flag rules in plain words, completion states. `can_review`, `can_contest`,
+`can_view_post_mortem` from the same `authz.py` policy as the routes, tested per role and state.
+One server function per fact (reveal state, "N of M submitted", a member's reputation delta).
+Stable human order: reviews by reviewee name then id; flags by rule, time, id; history by
+completion then id. Dates stood in (`data-volatile`). Verbs: "Submit review" → "Review submitted";
+"Contest review" → "Contest sent".
+
+**D242 · Order of work (Demo 2 first).** (1) migration 0018 and its tests; (2) window, expected
+pairs, submit, reveal, completion; (3) pure Γⁿ, Γₘⁿ, §9.14 rules, trust; (4)
+`reputation.update_project`, client reputation, notifications; (5) Reviews tab, reputation page
+PLATFORM explanations, client rating; (6) post-mortem; (7) contests and the Phase 12 functions;
+(8) integrity rules, `integrity.scan`, flags; (9) attack injection, `e4_smoke.py`,
+`reputation_check.py`, `phase11_checks`; (10) the stage-2 seed; (11) the Phase 11 E2E, screens,
+baselines; (12) client analytics (the only Demo 3 candidate). The gate needs all but item 12's
+Demo 3 option.
+
+**D243 · What the gate laptop needs (the D222 lessons).** The E2E waits for each request's
+response and for animations to settle, clicks star labels, finds rows by accessible names. New
+security-critical modules (all of `app/algorithms/`; the review and integrity services that guard
+trust or visibility, added to `CRITICAL_MODULES`) reach ≥ 95 % including failure and alert paths.
+Deliberate corruption only inside rolled-back transactions. PROGRESS hands Taeen the exact E2E,
+baseline `--grep`s and the `demo-reset` timing to run.
+
+**D244 · `claims_match` combines its two parts as their mean.** `claims_match = 0.5·done_kept +
+0.5·started_on_time`, where `done_kept` = tasks they moved to DONE and that were never reopened /
+tasks they moved to DONE (none → 0.5, neutral like `reply_score`), and `started_on_time` = 1 if
+their first `work.started` is on or before the promised date (D228), 0 if later or never while
+they had assigned tasks, 0.5 if they had no assigned tasks. *Rejected:* the product (a single late
+start would zero honest DONE claims, a double penalty for one fact) and the minimum (same
+problem).
+
+**D245 · How a real internal slot is "trust-weighted".** A milestone rating is one client's single
+rating, so a weight cannot change its value without changing its meaning. The weight decides
+whether it counts and how much it counts where ratings are combined: a slot whose client weight is
+0 (confirmed colluder, open flag or contested, rule 6) is dropped; the project-end CLIENT_TO_DEV
+overall enters as rule 2's trust-weighted 12-month mean for that client. Slot values go into Eq. 6
+unchanged, as the simulator's slots do (D90). *Rejected:* multiplying a value by its weight (a
+trusted 5★ would read as a 4★).
+
+**D246 · "Verified" in reviewer trust.** `verified` = phone and email verified **and** one more
+§9.1.3 item: a complete profile or a verified certificate for a developer; for a client, a
+verified payment method (clients have no developer profile; the payment method is what Phase 4
+already verifies). *Rejected:* a fraction of items (the formula's `0.15·verified` is a switch, and
+`trust.Reviewer.verified` is a bool), and phone and email alone (every active account has them,
+so it would weigh nothing).
+
+**D247 · Review status folds into `GET /projects/{id}/reviews/pending`.** One response for the
+screen: window dates, `submitted_count` / `expected_count` ("3 of 9 submitted"), `revealed`, and
+the caller's pending pairs with `can_review`. *Rejected:* a separate `/reviews/status` (two calls
+for one fact, and two places to keep consistent, D199).
+
+**D248 · SELF_DEALING's "verified phone prefix pattern".** Two verified E.164 numbers that are
+equal except for the last two digits (same country code and number block). False positives: two
+people with neighbouring numbers on one family or company plan; acceptable because the flag only
+goes to an admin with the evidence, and confirming is Phase 12's human decision.
+
+**D249 · The Reviews tab is shown from REVIEW_WINDOW on.** §13.4 says "when completed", but the
+window comes first and reviews are written during it; the tab shows the blind status and the
+pending reviews during the window and the revealed reviews after completion.
