@@ -45,10 +45,10 @@
     closed" (it passed in the clean run, so it depends on how many admins earlier tests left).
     A `db.flush()` after each `notify` would remove the risk (D263).
   - **Open for Raisa:** the tester's human check in `docs/security-reviews/phase-11.md`.
-- **Phase 10 (Sara), status as handed over:**
-- **Phase 10** (deliverables, escrow, payments) is on `phase-10`
-  (Sara with Claude Code; plan `docs/plans/phase-10.md`, approved 2026-11-29; decisions D180–D221).
-  **Built and checked here; ready for the gate on Taeen's laptop.**
+- **Phase 10 (deliverables, escrow, payments): PHASE 10 GATE: PASS** on 2026-12-02 00:23 Dhaka
+  (`runs/gate-p10m.log`, commit `48e414a`): backend 2,707 tests at 94.9 % coverage, security 791,
+  contract 957, frontend 757 at 82.65 %, E2E 109, a11y 50, visual 227 (316 baselines), DAST 0
+  high/medium. Gate fixes: D222 items 1–17. Below, Sara's build record for Phase 10.
   - **Done (D198 items 1–3):** migration `0017_money` (ledger, `post_transaction()` definer,
     triggers, RLS, grants), the money vocabulary and one money format (`5b1d386`); the payment
     policy and splits, pure, with every §9.12.1 number (`d727e35`); the ledger service and the
@@ -159,12 +159,22 @@
 | 7 Team formation | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-23 | phase-7 |
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
 | 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
-| 10–15 | — | not started | — | — | — |
+| 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
+| 11 Reviews & reputation updates | Raisa | in progress | — | — | — |
+| 12–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-01T18:23:03+00:00 | phase 10 | PASS | backend 2707 / frontend 757 tests |
+| 2026-12-01T15:16:24+00:00 | phase 10 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-01T00:16:14+00:00 | phase 10 | FAIL (step 13) | backend 2700 / frontend 755 tests |
+| 2026-11-30T22:02:34+00:00 | phase 10 | FAIL (step 11) | backend 2694 / frontend - tests |
+| 2026-11-30T20:07:03+00:00 | phase 10 | FAIL (step 11) | backend 2694 / frontend - tests |
+| 2026-11-30T17:55:33+00:00 | phase 10 | FAIL (step 11) | backend 2686 / frontend - tests |
+| 2026-11-30T16:02:07+00:00 | phase 10 | FAIL (step 12) | backend 2686 / frontend - tests |
+| 2026-11-30T14:14:08+00:00 | phase 10 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-11-29T02:08:31+00:00 | phase 9 | PASS | backend 2423 / frontend 649 tests |
 | 2026-11-28T23:48:56+00:00 | phase 9 | FAIL (step 11) | backend 2413 / frontend - tests |
 | 2026-11-28T22:15:01+00:00 | phase 9 | FAIL (step 7) | backend - / frontend - tests |
@@ -308,6 +318,24 @@
   on this laptop); rebuild `devsync/backend-dev:local` before the gate's static steps, since the
   tests container has the code baked in.
 - E2E, visual baselines, the `demo-reset` timing and the gate are left for Taeen's laptop.
+
+### 2026-11-30 to 2026-12-02 — Taeen (with Claude Code), Phase 10 gate on the native Linux laptop
+- E2E on three browsers and 84 new baselines finished here; then the gate, attempts p10a–p10m,
+  each failure fixed at its cause and recorded in D222:
+  - coverage: `ledger_verify` to 100 % (item 8), frontend to 82.65 % with real tests (item 9);
+  - contract: text refused over its `max_length` as sent (10), a multipart file part fuzzed to
+    another type (11), date filters at the calendar's edge clamped by `utc_bound()` (12);
+  - E2E: the Phase 8 flow funds the wallet and confirms "Start and pay" (13);
+  - visual: the check-ins screen made weekday-independent, plus `expected_count` and "Nobody is
+    due yet" instead of a false "Everyone has checked in" (14);
+  - phase checks: `ledger_check` counts members' dispute shares as payments (16);
+  - dependency audit: advisories published 2026-12-01 (`react-router`, `vite`,
+    `typescript-eslint`, `cross-spawn`, `fast-uri`), deprecated Zod and Motion options (17).
+- Phase 11 started early on `origin/phase-10` by decision (item 15); its gate waits for this one.
+- The laptop throttled to ~500 MHz on its charger (battery "Not charging"); timing checks fail
+  then. Gate only at full speed: check `scaling_cur_freq` and "Charging" first.
+- PASS on `48e414a` (`runs/gate-p10m.log`). Merged to `main`, tagged `phase-10`, pushed.
+
 ### 2026-11-29/30 — Sara (with Claude Code), Phase 10 build (WSL 2 laptop)
 - Plan approved; D198 items 1–13 built and committed in order, then Step 7's tests and Step 8's
   security review and docs; decisions D200–D221 recorded (own decisions from D200).
