@@ -42,7 +42,7 @@ const https = z
   .string()
   .trim()
   .refine(atMost(300), "Use at most 300 characters.")
-  .refine(isHttpsUrl, { message: "Use a full https:// address." });
+  .refine(isHttpsUrl, { error: "Use a full https:// address." });
 
 export const aboutSchema = z.object({
   headline: z.string().trim().refine(atMost(120), "Use at most 120 characters."),
@@ -53,7 +53,7 @@ export const aboutSchema = z.object({
     .min(1, "At least 1 hour a week.")
     .max(80, "At most 80 hours a week."),
   github_username: z.string().trim().refine(isGithubUsername, {
-    message: "Use your GitHub username (letters, digits and hyphens, not at either end).",
+    error: "Use your GitHub username (letters, digits and hyphens, not at either end).",
   }),
   timezone: z.string().min(1, "Choose a time zone."),
   visibility: z.enum(["PUBLIC", "CLIENTS_ONLY"]),
@@ -106,13 +106,13 @@ export const reviewSchema = z
   })
   .refine((v) => v.rating <= v.scale, {
     path: ["rating"],
-    message: "The rating can’t be above the top rating.",
+    error: "The rating can’t be above the top rating.",
   })
   // Compare calendar dates in Asia/Dhaka (the date people enter), not UTC midnight: a project
   // that ended "today" is fine at any hour.
   .refine((v) => v.project_date <= todayInDhaka(), {
     path: ["project_date"],
-    message: "Use a date in the past.",
+    error: "Use a date in the past.",
   });
 export type ReviewValues = z.input<typeof reviewSchema>;
 

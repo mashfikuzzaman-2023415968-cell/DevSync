@@ -4,7 +4,7 @@
  * Every variant has a reduced form (opacity only, ≤ 120 ms) used when the OS or the
  * in-app setting asks for reduced motion (§13.2, §13.11).
  */
-import type { Transition, Variants } from "framer-motion";
+import { stagger as staggerBy, type Transition, type Variants } from "framer-motion";
 
 export const duration = { fast: 0.12, base: 0.18, slow: 0.28, page: 0.22 } as const;
 /** Milliseconds for timers and CSS (same values). */
@@ -78,7 +78,7 @@ export function motionVariants(reduced: boolean) {
     /** Lists: children stagger 30 ms (first 8 items). */
     list: pick(
       reduced,
-      { hidden: {}, show: { transition: { staggerChildren: stagger.list } } },
+      { hidden: {}, show: { transition: { delayChildren: staggerBy(stagger.list) } } },
       { hidden: {}, show: {} },
     ),
     listItem: pick(reduced, {
@@ -94,7 +94,7 @@ export function motionVariants(reduced: boolean) {
         transition: {
           duration: timing.reveal,
           ease: ease.standard,
-          staggerChildren: stagger.reveal,
+          delayChildren: staggerBy(stagger.reveal),
         },
       },
     }),
@@ -108,7 +108,7 @@ export function motionVariants(reduced: boolean) {
         show: {
           y: 0,
           transition: {
-            staggerChildren: stagger.words,
+            delayChildren: staggerBy(stagger.words),
             duration: duration.slow * 2,
             ease: ease.emphasized,
           },

@@ -3063,3 +3063,15 @@ capture, so the gate is unaffected.
     client; the client's share stays a refund) to the payments. Every other comparison is as
     strict as before. Unit tests cover the dispute shape and the five postings that must not
     count; the check passes on the same database (every milestone and the totals reconcile).
+17. **Gate attempt p10k, step 7 (dependency audit):** advisories published on 2026-12-01 made
+    `npm audit` report 1 critical (`cross-spawn` 7.0.0–7.0.6, command injection on Windows), 1
+    high (`react-router` ≤ 7.18.4: SSR route-manifest DoS and a prototype pollution in its
+    vendored turbo-stream) and 9 moderate (`vite` 6.4.4 `server.fs.deny` bypass, `fast-uri`,
+    `minimatch`, `typescript-eslint` ≤ 8.72.2). **Updated within the same majors, exact pins
+    kept** (D15: npm 10): `react-router` 7.18.7, `vite` 6.4.6, `typescript-eslint` 8.74.0; the
+    transitive `cross-spawn` and `fast-uri` through `npm audit fix` (lockfile only). `npm audit`
+    reports 0 at every level. The newer `typescript-eslint` reports 12 deprecated calls under
+    the existing `no-deprecated` rule; the code was changed, not the rule: Zod's `message`
+    option → `error` (9 places), Framer Motion's `staggerChildren: x` → `delayChildren:
+    stagger(x)` (3, same timing; the library's `stagger` imported as `staggerBy` beside the
+    tokens' `stagger` object). Lint, types, 757 frontend tests and the build pass.

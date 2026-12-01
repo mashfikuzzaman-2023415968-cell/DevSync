@@ -19,7 +19,7 @@ const schema = z.object({
     .string()
     .trim()
     .max(300, "Use at most 300 characters.")
-    .refine(isHttpsUrl, { message: "Use a full https:// address." }),
+    .refine(isHttpsUrl, { error: "Use a full https:// address." }),
 });
 type Values = z.infer<typeof schema>;
 
