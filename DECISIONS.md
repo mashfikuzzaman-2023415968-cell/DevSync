@@ -3053,3 +3053,13 @@ capture, so the gate is unaffected.
     merged into `main` and tagged, and `main` is merged into `phase-11`. Rejected: waiting about
     four hours for the pass (Demo 2 time), and branching from `main` (Phase 11 needs Phase 10's
     code).
+16. **Late-step preflight p10h, step 18 (phase checks):** `ledger_check` reported one milestone
+    (a backend-test project with a dispute decision) as "client paid ৳24,000 ≠ fee ৳1,200 +
+    payments 0 + refunds ৳9,120". The missing ৳13,680 was the two members' shares of the dispute
+    decision. `payouts.dispute_partial` pays members straight from escrow without a `payouts` row,
+    by design, and `ledger.verify` already counts those entries as paid (0 mismatches). The
+    checker summed member payments from `payouts` rows only. **Fixed in the checker, not the
+    money:** `dispute_shares()` adds the members' DISPUTE_PARTIAL entries (any user but the
+    client; the client's share stays a refund) to the payments. Every other comparison is as
+    strict as before. Unit tests cover the dispute shape and the five postings that must not
+    count; the check passes on the same database (every milestone and the totals reconcile).

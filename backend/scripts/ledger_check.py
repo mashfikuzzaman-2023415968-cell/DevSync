@@ -6,12 +6,14 @@ funded milestone from the business rows and the ledger together:
     the client paid G = platform fee + member payments + client refunds + escrow remaining
 
 where G and the fee are the escrow's ESCROW_FUND posting, the member payments are the `payouts`
-rows (each matching its RELEASE entry to the paisa), the refunds are the client's entries in the
-milestone's RELEASE / REFUND / DISPUTE_PARTIAL postings, and the remaining is the escrow account's
-balance. Rewards are checked separately: each payout's reward equals its REWARD entry. Then the
-totals over all milestones. It also runs `ledger.verify`'s six invariants read-only (no run row,
-no alert). It fails when anything differs, and when no milestone was ever paid (a gate that
-checks nothing proves nothing). Read-only, as SYSTEM.
+rows (each matching its RELEASE entry to the paisa) plus the members' shares of a dispute decision
+(its DISPUTE_PARTIAL entries to users other than the client: `payouts.dispute_partial` pays them
+from escrow without a payout row, and `ledger.verify` counts them as paid too; D222), the refunds
+are the client's entries in the milestone's RELEASE / REFUND / DISPUTE_PARTIAL postings, and the
+remaining is the escrow account's balance. Rewards are checked separately: each payout's reward
+equals its REWARD entry. Then the totals over all milestones. It also runs `ledger.verify`'s six
+invariants read-only (no run row, no alert). It fails when anything differs, and when no milestone
+was ever paid (a gate that checks nothing proves nothing). Read-only, as SYSTEM.
 
     python scripts/ledger_check.py
 """
@@ -101,6 +103,15 @@ async def _posted(db: AsyncSession, mids: list[uuid.UUID]) -> list[Posting]:
     ]
 
 
+def dispute_shares(rows: list[Posting], client: uuid.UUID | None) -> int:
+    """What a dispute decision paid the members: DISPUTE_PARTIAL entries to any user but the
+    client (the client's share is a refund). They have no `payouts` row (D222)."""
+    return sum(
+        a for _r, k, ot, o, _t, a in rows
+        if k == LedgerKind.DISPUTE_PARTIAL and ot == "USER" and o != client
+    )  # fmt: skip
+
+
 def _sum(rows: list[Posting], kinds: tuple[LedgerKind, ...], owner_type: str,
          owner: uuid.UUID | None = None) -> int:  # fmt: skip
     return sum(
@@ -151,7 +162,9 @@ async def check() -> Totals:
             gross = -_sum(mine, (LedgerKind.ESCROW_FUND,), "USER")
             fee = _sum(mine, (LedgerKind.ESCROW_FUND,), "PLATFORM")
             refunded = _sum(mine, OUT_OF_ESCROW, "USER", clients.get(e.project_id))
-            paid = sum(p.paid_paisa for p in by_milestone[e.milestone_id])
+            paid = sum(p.paid_paisa for p in by_milestone[e.milestone_id]) + dispute_shares(
+                mine, clients.get(e.project_id)
+            )
             remaining = await ledger.balance(db, ledger.escrow(e.milestone_id))
             if (gross, fee) != (e.gross_paisa, e.fee_paisa):
                 t.problems.append(f"{name}: escrow row G/F {e.gross_paisa}/{e.fee_paisa} "
