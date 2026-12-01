@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Any
 
 import pyotp
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms.simulator import Persona, SimParams, simulate_market
@@ -305,6 +305,24 @@ async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
     counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
     counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     return counts
+
+
+async def set_team_joined(project_id: uuid.UUID, joined_at: datetime) -> bool:
+    """Move when the project's active members joined (E2E: the check-ins screen shows the same
+    "still to check in" state whatever weekday it runs on, D145, D222). False if no team."""
+    from app.models.formation import MemberStatus, Team, TeamMember  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        team_id = await db.scalar(select(Team.id).where(Team.project_id == project_id))
+        if team_id is None:
+            return False
+        await db.execute(
+            update(TeamMember)
+            .where(TeamMember.team_id == team_id, TeamMember.status == MemberStatus.ACTIVE)
+            .values(joined_at=joined_at)
+        )
+        await db.commit()
+    return True
 
 
 async def set_invitation_expiry(invitation_id: uuid.UUID, expires_at: datetime) -> bool:

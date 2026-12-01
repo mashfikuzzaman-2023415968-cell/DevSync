@@ -181,6 +181,18 @@ async def invitation_expiry(invitation_id: uuid.UUID, body: ExpiryRequest) -> Re
     return Response(status_code=204)
 
 
+class JoinedRequest(StrictRequest):
+    joined_at: datetime
+
+
+@router.post("/projects/{project_id}/team-joined", status_code=204)
+async def team_joined(project_id: uuid.UUID, body: JoinedRequest) -> Response:
+    """Move when the active members joined (E2E: a weekday-independent check-ins screen, D222)."""
+    if not await seed.set_team_joined(project_id, body.joined_at):
+        raise HTTPException(status_code=404)
+    return Response(status_code=204)
+
+
 @router.post("/formation-runs/{run_id}/execute")
 async def execute_formation_run(run_id: uuid.UUID) -> dict[str, str]:
     """Execute a queued team formation run now (E2E: the test stack runs no worker)."""

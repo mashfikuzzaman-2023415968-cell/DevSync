@@ -38,22 +38,25 @@ const checkin = (id: string, week: string, over: Partial<Checkin> = {}): Checkin
   done: "Stock table", next: "Filters", blockers: null, confidence: 4, on_time: true,
   created_at: `${week}T06:00:00Z`, reply_count: 0, ...over,
 }); // prettier-ignore
-const feed = (items: Checkin[], posted: boolean) => ({
+const feed = (items: Checkin[], posted: boolean, expected = 1) => ({
   items,
   next_cursor: null,
   this_week: {
     week_start: "2026-11-23",
     due_at: "2026-11-24T17:59:59.999999Z",
     posted,
-    missing: posted ? [] : [{ id: "dev", name: "Nusrat Jahan" }],
+    missing: posted || expected === 0 ? [] : [{ id: "dev", name: "Nusrat Jahan" }],
+    expected_count: expected,
   },
 });
 
-function show(view: "member" | "client", items: Checkin[], posted: boolean) {
+function show(view: "member" | "client", items: Checkin[], posted: boolean, expected = 1) {
   server.use(
     csrf(),
     http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(team(view))),
-    http.get(`${API}/projects/${PID}/checkins`, () => HttpResponse.json(feed(items, posted))),
+    http.get(`${API}/projects/${PID}/checkins`, () =>
+      HttpResponse.json(feed(items, posted, expected)),
+    ),
   );
   renderRoutes(
     [
@@ -115,6 +118,18 @@ describe("CheckinsTab", () => {
     expect(await screen.findByText("No check-ins yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Post check-in" })).not.toBeInTheDocument();
     expect(screen.getByText("Still to check in")).toBeInTheDocument();
+  });
+
+  it("says nobody is due yet, not that everyone checked in, before the first Monday", async () => {
+    show("member", [], false, 0);
+    expect(await screen.findByText(/^Nobody is due yet\./)).toBeInTheDocument();
+    expect(screen.queryByText("Everyone has checked in.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Still to check in")).not.toBeInTheDocument();
+  });
+
+  it("says everyone has checked in when every expected member posted", async () => {
+    show("member", [checkin("c1", "2026-11-23")], true);
+    expect(await screen.findByText("Everyone has checked in.")).toBeInTheDocument();
   });
 });
 

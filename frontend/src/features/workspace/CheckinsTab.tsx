@@ -133,7 +133,12 @@ function ThisWeekCard({ week, isMember }: { week: CheckinFeed["this_week"]; isMe
       />
       <div className="space-y-3 px-5 pb-5 text-body-sm">
         {isMember && week.posted ? <Alert tone="success">You checked in this week.</Alert> : null}
-        {week.missing.length === 0 ? (
+        {week.expected_count === 0 ? (
+          // D145: members are expected from the first Monday after they join (D222).
+          <p className="text-text-muted">
+            Nobody is due yet. Members check in from the first Monday after they join.
+          </p>
+        ) : week.missing.length === 0 ? (
           <p className="text-text-muted">Everyone has checked in.</p>
         ) : (
           <div>

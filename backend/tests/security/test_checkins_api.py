@@ -136,8 +136,23 @@ def test_the_feed_says_who_still_owes_a_check_in(api: Api, w: dict[str, Any]) ->
     assert w["lead"].user_id in missing
     assert w["member"].user_id not in missing
     assert w["former"].user_id not in missing
+    assert feed["this_week"]["expected_count"] == 2  # the lead and the member; not the former one
     assert [c["member"]["id"] for c in feed["items"]] == [w["member"].user_id]
     assert api.get(f"{BASE}/projects/{w['pid']}/checkins?sort=new").status_code == 400
+
+
+def test_nobody_owes_a_check_in_before_their_first_monday(api: Api, w: dict[str, Any]) -> None:
+    """D145, D222: members who joined after this week's Monday aren't expected yet, so the feed
+    says nobody is expected (expected_count 0) rather than that everyone has posted. Set through
+    the E2E test route, which also refuses a project without a team."""
+    later = (datetime.now(UTC) + timedelta(days=8)).isoformat()  # after next Monday, any weekday
+    moved = api.post(f"{BASE}/__test__/projects/{w['pid']}/team-joined", json={"joined_at": later})
+    assert moved.status_code == 204
+    act_as(api, w["lead"])
+    week = api.get(f"{BASE}/projects/{w['pid']}/checkins").json()["this_week"]
+    assert (week["expected_count"], week["missing"], week["posted"]) == (0, [], False)
+    nowhere = f"{BASE}/__test__/projects/00000000-0000-0000-0000-000000000000/team-joined"
+    assert api.post(nowhere, json={"joined_at": later}).status_code == 404
 
 
 def test_reminders_and_missed_weeks(api: Api, w: dict[str, Any]) -> None:

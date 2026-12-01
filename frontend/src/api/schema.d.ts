@@ -9155,6 +9155,11 @@ export interface components {
        */
       due_at: string;
       /**
+       * Expected Count
+       * @description Active members expected to check in this week: each from the first Monday on or after joining (D145). 0 means nobody owes one yet, not that everyone posted.
+       */
+      expected_count: number;
+      /**
        * Missing
        * @description Active members who haven't checked in yet
        */

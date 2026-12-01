@@ -443,10 +443,16 @@ export async function signInAsBidder(
  * mask); the amounts come from the fixed ordering project. So they get pixel baselines
  * (D178 item 5, D197). */
 function PHASE9_SCREENS(): StatefulScreen[] {
-  const tab = (name: string, path: string, as: "lead" | "client"): StatefulScreen => ({
+  const tab = (
+    name: string,
+    path: string,
+    as: "lead" | "client",
+    setup?: (page: Page, baseURL: string, projectId: string) => Promise<void>,
+  ): StatefulScreen => ({
     name,
     prepare: async (page, baseURL) => {
       const { projectId, bidders, lead } = await startedProject(page, baseURL);
+      if (setup) await setup(page, baseURL, projectId);
       if (as === "lead") await apiSignInAs(page, baseURL, must(bidders, lead));
       return { path: path.startsWith("/") ? path : `/w/${projectId}/${path}` };
     },
@@ -456,7 +462,15 @@ function PHASE9_SCREENS(): StatefulScreen[] {
     tab("workspace-tasks", "tasks", "lead"),
     tab("workspace-timeline", "timeline", "client"),
     tab("workspace-milestones", "milestones", "client"),
-    tab("workspace-checkins", "check-ins", "lead"),
+    // Who owes a check-in depends on the weekday the team formed (D145): a team formed on a
+    // Monday is expected that week, one formed later in the week only from the next Monday. The
+    // team "joined" eight days ago, so every member is due this week whatever day it runs (D222).
+    tab("workspace-checkins", "check-ins", "lead", async (page, baseURL, projectId) => {
+      const joined = new Date(Date.now() - 8 * 24 * 3_600_000).toISOString();
+      await post(page, baseURL, `/api/v1/__test__/projects/${projectId}/team-joined`, {
+        joined_at: joined,
+      });
+    }),
     tab("workspace-files", "files", "lead"),
     tab("workspace-discussion", "discussion", "lead"),
     tab("workspace-evidence", "evidence", "client"),

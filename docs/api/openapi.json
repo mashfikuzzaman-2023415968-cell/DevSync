@@ -14112,6 +14112,12 @@
             "title": "Due At",
             "type": "string"
           },
+          "expected_count": {
+            "description": "Active members expected to check in this week: each from the first Monday on or after joining (D145). 0 means nobody owes one yet, not that everyone posted.",
+            "minimum": 0.0,
+            "title": "Expected Count",
+            "type": "integer"
+          },
           "missing": {
             "description": "Active members who haven't checked in yet",
             "items": {
@@ -14135,7 +14141,8 @@
           "week_start",
           "due_at",
           "posted",
-          "missing"
+          "missing",
+          "expected_count"
         ],
         "title": "ThisWeek",
         "type": "object"

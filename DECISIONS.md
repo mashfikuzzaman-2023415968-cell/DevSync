@@ -3031,3 +3031,15 @@ capture, so the gate is unaffected.
     wallet, which in this flow was empty. The spec was stale; the product is right. It now adds
     the quoted total through the real deposit route as setup (as `stateful-screens.ts` does) and
     confirms "Start and pay". It passes; no other spec used the old dialog.
+14. **Late-step preflight p10g, step 15 (visual):** `workspace-checkins` drew 96 px shorter on a
+    Tuesday than its Monday baseline. Under D145 a member is expected from the first Monday on or
+    after joining, so a team formed on Monday owes check-ins that week and one formed on Tuesday
+    doesn't. The screen depended on the weekday the run happened on. It also exposed a Phase 9
+    copy bug: with nobody expected yet the card said "Everyone has checked in." under "No
+    check-ins yet". **Fixes:** (a) `this_week.expected_count` (additive response field: members
+    expected this week); the card says "Nobody is due yet. Members check in from the first Monday
+    after they join." when it is 0, and "Everyone has checked in." only when every expected
+    member posted. (b) Test-only route `POST /__test__/projects/{id}/team-joined` (like the
+    invitation-expiry route) moves the active members' join time; the visual scenario sets it 8
+    days back, so the screen shows "Still to check in" on any weekday, as the backend feed test
+    already did by SQL. API test for the 0 case and the route's 404; two component tests.
