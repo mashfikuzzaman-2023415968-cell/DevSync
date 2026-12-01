@@ -1,4 +1,4 @@
-"""§9.14's review rules 2–7 at their boundaries (D229, D255, D256; FR-REV-3).
+"""§9.14's review rules 2–7 at their boundaries (D229, D255, D256; FR-REV-2).
 
 Rule 2's 365 days ± a day; rule 3 at 0.4 and 0.6 ± a hair, with and without an extreme rating
 and without payouts; rule 4 at 0.4 ± a hair, with a comment, on even and odd teams; rule 5 with

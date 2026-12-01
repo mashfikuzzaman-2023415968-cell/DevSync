@@ -214,4 +214,41 @@ before each push; the test stack suite; `make fuzz`; `npx vitest run`; `make dem
 
 ## Hand-over to Phase 12
 
-Written at the end of the phase.
+Written at the end of Phase 11 (2026-12-01). Every function below runs its own SYSTEM
+transaction, is audited, never touches the ledger, and queues `reputation.update_project` for
+each affected project **after** its commit (the update is idempotent and holds a per-project
+advisory lock, D232, D234). Phase 12 adds the routes, step-up 2FA and the screens.
+
+**Reviews and contests (`app/services/contests.py`):**
+- `decide_contest(review_id, outcome, reason, admin_id, now)`: `ContestStatus.UPHELD` →
+  the review becomes INVALIDATED; `REJECTED` → ACTIVE again. Reason ≥ 20 characters; a decided
+  contest is final (DB trigger). Returns the review's new status.
+- `invalidate_review(review_id, reason, admin_id, now)`: the "remove review" outcome (an
+  UNFAIR_REVIEW dispute, a confirmed flag). Upholds an open contest of the review with it.
+
+**Integrity flags (`app/services/integrity.py`):**
+- `confirm_flag(flag_id, reason, admin_id, now, *, sanction=False)`: CONFIRMED; for R1–R4 and
+  SELF_DEALING the users become confirmed colluders (trust × 0, §9.14); flagged reviews stop
+  counting. Returns the affected COMPLETED projects. `sanction` is only audited: account
+  actions (suspend) are Phase 12's own.
+- `dismiss_flag(flag_id, reason, admin_id, now)`: DISMISSED; the weights it held back come back on
+  the re-run. Returns the affected projects.
+- `flag_effect(flag_id, now)`: for the queue's "effect on reputation (before/after)" (§9.15):
+  each affected developer's snapshot now and as it would be after confirming, computed by the
+  real update inside a rolled-back transaction (nothing is written).
+- Reading flags: `integrity_flags` is admin-only under RLS; labels for the rules are in
+  `app/core/review_labels.FLAG_RULE_LABELS` (admin wording; participants never see a rule).
+
+**Reputation:** `reputation_update.update_project(project_id, now)` recalculates one completed
+project's members; `reputation_engine.recalculate_all` (D92) recalculates everyone. The admin
+recalculation endpoint and button are Phase 12's.
+
+**What Phase 11 left to Phase 12:**
+- the flag queue screen (47; nav marker moved to `phase: 12`), the contest queue and decisions,
+  the UNFAIR_REVIEW dispute category (still 422, D189) and "remove review" as a dispute outcome;
+- exclusions after a confirmed SELF_DEALING flag in Algorithm 1 (§9.2 step 3): the filter's
+  input is still `self_dealing=False` in `services/bids.py` (`_bid_input`); the flags now exist
+  but are admin-only under RLS, so the evaluation must read them as SYSTEM (a confirmed
+  SELF_DEALING flag whose subjects include both the client and the developer);
+- `external_reviews` verification by admins (A8 reads only VERIFIED rows; the table is Phase 3's).
+

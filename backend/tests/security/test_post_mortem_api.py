@@ -1,4 +1,4 @@
-"""The post-mortem over HTTP (spec §10.2, §13.5 screen 41; D130, D181, D220, D233; FR-REP-4).
+"""The post-mortem over HTTP (spec §10.2, §13.5 screen 41; D130, D181, D220, D233; FR-REP-3).
 
 Covered: 409 INVALID_STATE before completion; 404 for outsiders; the client's budget reconciles
 (funded = fees + paid to members + refunded, from the ledger); a member's response is the member
@@ -35,7 +35,7 @@ def test_the_post_mortem_waits_for_completion(api: Api, live: dict[str, Any]) ->
     assert "completes" in r.json()["error"]["message"]
 
 
-def test_FR_REP_4_post_mortem_for_the_client_and_for_a_member(  # noqa: N802
+def test_FR_REP_3_post_mortem_for_the_client_and_for_a_member(  # noqa: N802
     api: Api,
     api2: Api,
     api3: Api,

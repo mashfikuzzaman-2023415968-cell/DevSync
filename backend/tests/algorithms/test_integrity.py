@@ -1,4 +1,4 @@
-"""§9.15's integrity rules at their boundaries (D230, D248; FR-REV-5).
+"""§9.15's integrity rules at their boundaries (D230, D248; FR-REV-2).
 
 R1: 2 vs 3 projects, the 60-day window ± a day, a rating just under 4.5, 1 vs 2 other clients.
 R2: all-maximum peer scores with Π̂ just under / at 0.6, or a late milestone. R3: rings of 2,

@@ -86,6 +86,19 @@ Built in Phase 10 (money; amounts always integer paisa through `formatMoney`, la
 - Money hooks are in `features/payments/api.ts`; writes that move money take a key from
   `useIntentKey()` (the same key across retries of one intent, a new one after success).
 
+Built in Phase 11 (reviews; vocabulary from `features/reviews/labels.ts`, mirroring
+`app/core/review_labels.py`; flags from the server):
+- **`ReviewDialog`** (`features/reviews/ReviewDialog.tsx`): one `RatingStars` group per
+  category plus "Overall", an optional comment with a counter, "Check review" then a check step
+  that says a review can't be changed before "Submit review". `buildReview` makes the typed body.
+- **`ContestDialog`:** the reviewee's reason (20–2000) with the deadline stood in; "Contest review"
+  → "Contest sent".
+- **`ReviewsTab`** pieces: the blind status card ("N of M reviews submitted", window close stood
+  in), pending rows, review cards (`article` named "X about Y") with neutral weight reasons.
+- **`PostMortemTab`:** the schedule chart (planned vs actual SVG bars, "View as table"), delays
+  ("+2 days because … finished late"), reputation changes, budget (client) or "Your payments".
+- **`ClientAnalyticsPage`:** stat cards and a ratings chart with "View as table".
+
 ## 3. Shell and navigation
 
 - `AppShell nav={…}`: top bar (logo → role home, Ctrl/⌘K palette, bell, account menu),

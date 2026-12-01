@@ -270,3 +270,15 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
 | 13 | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
 | 14 | Replicas under load (k6), chaos tests, PgBouncer and caching decisions, ZAP |
 | 15 | Production deployment, backups and restore drill |
+
+## 10. Phase 11: the review and reputation jobs
+
+- **Completion:** the last expected review (or `lifecycle.expire` when the window closes) reveals
+  every review and completes the project, team and members in one transaction, then queues
+  `reputation.update_project` (60 s, 3 retries): one SYSTEM transaction per project under an
+  advisory lock — trust refreshed, reviews weighed (§9.14), PLATFORM history upserted, the Phase 6
+  engine run, client reputation recomputed, developers notified. Idempotent; a contest or flag
+  decision re-queues it.
+- **`integrity.scan`** (10 min, 1 retry): nightly at 02:00 Asia/Dhaka and two minutes after a
+  burst of reviews (a Redis "dirty" mark swept every minute, D165's pattern); runs every §9.15
+  rule, raises or refreshes flags, refreshes trust, tells admins once per run (D262).

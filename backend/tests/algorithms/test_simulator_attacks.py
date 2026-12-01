@@ -1,5 +1,5 @@
 """Attack injection (spec §18.3, §17 Phase 11 "each integrity rule fires on its injected pattern
-and not on clean simulator data", §19 E4; D237, D259; FR-REV-5).
+and not on clean simulator data", §19 E4; D237, D259; FR-REV-2).
 
 Each rule fires on its own injected attack and on nothing in the clean market (seed 2026, the
 stage-2 seed); the market is deterministic per seed; ground truth names every attacker; and the

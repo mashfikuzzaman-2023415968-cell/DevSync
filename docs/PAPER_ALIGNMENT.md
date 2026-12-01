@@ -105,3 +105,22 @@ the refund 1,147,787).
 | Eq. 21 the three branches: reward, penalty, claimed price | exact with documented resolution (on time = actual finish ≤ the baseline EF in the forecast's convention, D209; q = q_max is branch 1) | `evaluate` | `test_eq21_three_branches`, `test_late_is_one_day_after_the_baseline_EF_FR_PAY_3`, `test_payout_normal` |
 | Eq. 22 u = (V − c)·(1 − e^{(q − q_max)·θ1}) | exact with documented resolution (V and the reward's c are the slot median and the bid price × the milestone's share, D210; the median is exact, V floored once, D211; rewards come from the bonus pool, scaled when it runs short, D188) | `evaluate` | `test_eq22_reward_is_the_price_gap_times_one_minus_e`, `test_payout_reward`, `test_rewards_are_scaled_when_the_pool_runs_short`, `test_an_even_median_is_exact_and_v_is_floored_once` |
 | Eq. 23 ε = e^{−(q − q_max)·θ2} | exact with documented resolution (A11's sign; the rest of the escrow is refunded to the client inside the same release, D188, D200) | `evaluate` | `test_eq23_penalty_factor_follows_A11`, `test_payout_penalty`, `test_penalty_epsilon_follows_A11` |
+
+## Phase 11 — real inputs for Eq. 1–12 (spec §9.1.1, §9.1.4–9.1.5, §9.14–9.15)
+
+The equations don't change: Phase 11 replaces the simulated history with PLATFORM rows built from
+real evidence (D228), then runs the same `compute_snapshot`. Where each §9.1.1 input comes from:
+
+| Input | Source in the database | Rule | Function | Tests |
+|---|---|---|---|---|
+| `domain` l | the member's slot skill | `Skill.domain` | `reputation_update.project_record` | `test_FR_REP_2_the_update_builds_platform_history_from_real_evidence` |
+| `client_key` (μ, Eq. 10) | `projects.client_id` | the client's id | `project_record` | same |
+| `t_ni`, `T_d` (Eq. 11, A2) | `milestones.actual_start/actual_finish` of the milestones in the member's split, `deadline_days` | first start to last finish, ≥ 1 day | `reputation_update.member_timing` | same; `reputation_check.py` |
+| Γⁿ (Eq. 2) | check-ins (`on_time`, D145's expected weeks), `comment.replied`, `task.done`/`task.reopened`/`work.started`, the client's "communication" category | §9.1.4 (D244 for claims) | `app/algorithms/communication.py` | `tests/algorithms/test_communication.py` |
+| Γₘⁿ (Eq. 3) | teammates' DEV_TO_DEV overalls after §9.14, `blocker.answered` | §9.1.5 (code reviews 0 until Phase 13) | `app/algorithms/teamwork.py` | same |
+| internal slots (Eq. 6) | `milestone_ratings` in approval order, then the client's one-voice project-end overall | (r − 1)/4; dropped at weight 0 (D245, D256) | `reputation_update._internal_slots` | `test_FR_REV_2_an_open_flag_…`, `test_FR_REP_2_…` |
+| external slots (Eq. 5, A8) | `external_reviews` VERIFIED and dated in the project | as stored | `reputation_update._external_slots` | covered by `reputation_check.py` |
+| Review weights (rules 2–7) | the reviews, reviewer trust, measured T and Π̂ | DevSync extension (§9.14; none in `pcs_replication`) | `app/algorithms/review_rules.py` | `tests/algorithms/test_review_rules.py` |
+| Integrity rules R1–R4, B1–B3, SELF_DEALING | reviews, completed projects, bids, devices, phones | DevSync extension (§9.15) | `app/algorithms/integrity.py` | `tests/algorithms/test_integrity.py`, `tests/algorithms/test_simulator_attacks.py` |
+
+A1, A2, A4, A8 and A9 apply unchanged. The A-resolutions' tests stay as in Phase 6.

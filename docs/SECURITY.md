@@ -311,3 +311,31 @@ two money writes is refused as "try again" rather than prevented (D221); determi
 collusion with many real identities can evade rules;
 self-hosted TLS certificates in development; Judge0 sandbox strength depends on Judge0;
 SMS simulated in development; no third-party penetration test.
+
+## Controls implemented (Phase 11: reviews and integrity, §14.13 row 11)
+
+- **Blind reviews:** a HIDDEN review is readable by its reviewer, admins and SYSTEM only (RLS,
+  migration 0018) and no route returns someone else's hidden review, admins included (D225).
+  All reviews reveal together, in the transaction that completes the project: a revenge review
+  is impossible (tested end to end).
+- **Immutability (§14.11):** a trigger refuses any change to a review's content for every role,
+  the migrator included; DELETE and TRUNCATE are refused; only SYSTEM changes its state, and a
+  revealed review stays revealed. Contests and decided flags are fixed the same way.
+- **Writes:** only SYSTEM inserts reviews, after the service checks the reviewer, the expected
+  pair, its kind and the window (D254); strict typed bodies refuse mass assignment.
+- **Fairness:** every weight below 1 is explained; a weight held back by an open integrity flag is
+  described neutrally to participants, never naming a rule (D229, tested); flags are for an admin
+  to decide (Phase 12); the reviewee can contest.
+- **No money in reviews:** the post-mortem is role-shaped; a member's response carries only their
+  own payments (scanned in tests); event data never holds scores or comments.
+- **Network evidence:** bids store a keyed hash of the /24 or /48 prefix, never the address (D252).
+
+### Review threats and residual risks (Phase 11)
+
+| Threat | Control | Residual risk |
+|---|---|---|
+| Revenge review | Reveal-all on completion; window closes for writes | None known |
+| Rating rings, repeat pairs, reciprocal inflation, new-account bursts | R1–R4, open flags weigh 0 | Patterns below the thresholds; an admin decides every flag |
+| Shill bidding, churn, captive bidding | B1–B3 | Coarse device fingerprint: people on one office network share it (admin-reviewed) |
+| Self-dealing | Shared device, phone pattern (D248) | Payment methods are simulated (D39) and not compared; a shared demo laptop looks like one person (D262) |
+| Visibility leak of hidden reviews | RLS + response schemas + tests | Admin RLS read is allowed by §14.15; no Phase 11 route uses it |

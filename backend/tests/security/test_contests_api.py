@@ -1,5 +1,5 @@
 """Contests and Phase 12's review decisions (spec §8 Review, §9.14 rule 6, §10.2; D226, D235,
-D257; FR-REV-4).
+D257; FR-REV-2).
 
 Covered: only the reviewee contests (others get 404), once (CONTEST_EXISTS), within 14 days of
 the reveal (a minute late is INVALID_STATE), with this project's evidence only and a reason of
@@ -48,7 +48,7 @@ def weight(url: str, review_id: str) -> tuple[Decimal, list[str], str]:
     return Decimal(w), list(flags), status
 
 
-def test_FR_REV_4_the_reviewee_contests_once_and_it_stops_counting(  # noqa: N802
+def test_FR_REV_2_the_reviewee_contests_once_and_it_stops_counting(  # noqa: N802
     api: Api,
     api2: Api,
     api3: Api,

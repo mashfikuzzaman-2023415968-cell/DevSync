@@ -1,5 +1,5 @@
 """Integrity flags on a real completed project (spec §9.14 rule 6, §9.15; D229, D230, D235,
-D251; FR-REV-5).
+D251; FR-REV-2).
 
 Covered: an OPEN flag on the client makes their reviews weigh 0 and drops their milestone slots
 on the next update, and participants read only "counted at reduced weight while it is being
@@ -50,7 +50,7 @@ def client_weights(url: str, pid: str, client: str) -> list[Decimal]:
     return [Decimal(r[0]) for r in rows]
 
 
-def test_FR_REV_5_an_open_flag_holds_weight_back_neutrally_and_decisions_restore_it(  # noqa: N802
+def test_FR_REV_2_an_open_flag_holds_weight_back_neutrally_and_decisions_restore_it(  # noqa: N802
     api: Api,
     api2: Api,
     completed: dict[str, Any],  # noqa: F811

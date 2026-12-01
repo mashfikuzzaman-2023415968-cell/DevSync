@@ -345,3 +345,20 @@ is 409 `INVALID_STATE`. Responses are `Cache-Control: no-store`.
   (D195).
 
 Error envelope: `{"error": {"code", "message", "fields"?, "request_id"}}`.
+
+## Phase 11 endpoints — reviews, reputation, post-mortem (spec §10.2 Reviews, Reputation; D224–D247)
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/projects/{id}/reviews/pending` | participants, admins | The window, "N of M submitted", whether reviews are revealed, your pending reviews (D247). 409 before the window opens. |
+| POST `/projects/{id}/reviews` | the reviewer on an expected pair | Typed `scores` per kind (all categories, integers 1–5), `overall`, optional `comment` ≤ 2000. 404 off the list, 409 `REVIEW_EXISTS`, 409 `INVALID_STATE` after the window, 422 for any other field (`weight`, `flags`, `status`…), 429 (`ratelimit.review`). The last expected review reveals all and completes the project. |
+| GET `/projects/{id}/reviews` | participants, admins | Your own reviews before the reveal; every revealed review after it, with neutral weight reasons (D229). |
+| POST `/reviews/{id}/contest` | the reviewee | Within `review.contest_days` of the reveal; reason 20–2000; ≤ 10 evidence ids of this project. 409 `CONTEST_EXISTS` / `INVALID_STATE`. |
+| GET `/projects/{id}/post-mortem` | participants, admins | `PostMortemForClient` (with the budget) or `PostMortemForMember` (own payments only). 409 before COMPLETED. |
+| GET `/clients/{id}/reputation` | any signed-in user | Smoothed stars for display, completed projects, rates; "new client" before the first completion. |
+| GET `/me/client-analytics` | clients | Screen 28: on-time rate, spend vs budget, revisions per milestone, ratings given. |
+
+`GET /me/reputation/history` items gain `project_id` and `contribution` for PLATFORM projects;
+`ProjectDetail.client` gains `reputation` (no ids). Test-only (`DEVSYNC_ENV=test`, D239): POST
+`/__test__/projects/{id}/review-window`, `/__test__/projects/{id}/reputation-update`,
+`/__test__/integrity/scan`; `/__test__/lifecycle/expire` now also closes review windows.
