@@ -34,6 +34,7 @@ export function ContestDialog({ projectId, review }: { projectId: string; review
       <Button
         variant="outline"
         size="sm"
+        className="min-h-11 lg:min-h-9"
         onClick={() => {
           setOpen(true);
         }}

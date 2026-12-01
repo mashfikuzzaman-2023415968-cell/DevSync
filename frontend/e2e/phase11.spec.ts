@@ -101,7 +101,12 @@ async function reviewOnScreen(page: Page, name: string, stars: string): Promise<
   await page.getByRole("button", { name: `Review ${name}` }).click(LOAD);
   const dialog = page.getByRole("dialog");
   for (const group of await dialog.getByRole("group").all()) {
-    await group.getByText(stars, { exact: true }).click();
+    // A person clicks the star (the radio's label), as in Phase 10's flow; the native radio
+    // and its name are visually hidden under the icon.
+    // `has` is resolved inside each label, so it starts from the page, not from `group`.
+    const star = page.getByRole("radio", { name: stars, exact: true });
+    await group.locator("label").filter({ has: star }).click();
+    await expect(group.getByRole("radio", { name: stars, exact: true })).toBeChecked();
   }
   await dialog.getByRole("button", { name: "Check review" }).click();
   await expect(dialog.getByText(/can’t change a review/)).toBeVisible();
