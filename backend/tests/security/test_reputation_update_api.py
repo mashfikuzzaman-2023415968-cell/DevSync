@@ -28,7 +28,12 @@ from app.db.session import open_session
 from app.services import reputation_check
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _job, _sql
-from tests.security.review_world import post_review, review_body, to_review_window
+from tests.security.review_world import (
+    post_review,
+    project_status,
+    review_body,
+    to_review_window,
+)
 from tests.security.test_funding_api import ready  # noqa: F401 - fixture
 from tests.security.test_submissions_api import live  # noqa: F401 - fixture
 from tests.security.test_team_api import confirmed  # noqa: F401 - fixture
@@ -158,3 +163,38 @@ def test_FR_REP_3_running_twice_doesnt_double_count(  # noqa: N802
 def test_the_update_needs_a_completed_project(api: Api, live: dict[str, Any]) -> None:  # noqa: F811
     r = api.post(f"{BASE}/__test__/projects/{live['pid']}/reputation-update", json={})
     assert r.status_code == 404
+
+
+def test_the_review_window_route_funds_submits_and_approves_every_milestone(
+    api: Api,
+    live: dict[str, Any],  # noqa: F811
+    migration_url: str,
+) -> None:
+    """The E2E's shortcut: the second milestone is still unfunded, so the route deposits and
+    funds it through the services before submitting and approving (D239)."""
+    assert live["build"]["escrow_status"] == "UNFUNDED"
+    r = api.post(f"{BASE}/__test__/projects/{live['pid']}/review-window", json={"rating": 4})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"status": "REVIEW_WINDOW"}
+    assert project_status(migration_url, live["pid"]) == "REVIEW_WINDOW"
+    ratings = _sql(
+        migration_url,
+        "SELECT rating FROM milestone_ratings WHERE project_id = :p",
+        p=live["pid"],
+    )
+    assert sorted(r for (r,) in ratings) == [4, 4]
+
+
+def test_the_review_window_route_refuses_an_unknown_project(api: Api) -> None:
+    r = api.post(f"{BASE}/__test__/projects/{uuid.uuid4()}/review-window", json={"rating": 5})
+    assert r.status_code == 404
+
+
+@pytest.mark.parametrize("rating", [0, 6, -1, None])
+def test_the_review_window_route_refuses_a_rating_outside_1_to_5(
+    api: Api,
+    live: dict[str, Any],  # noqa: F811
+    rating: Any,
+) -> None:
+    r = api.post(f"{BASE}/__test__/projects/{live['pid']}/review-window", json={"rating": rating})
+    assert r.status_code == 422

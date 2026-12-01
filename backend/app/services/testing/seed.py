@@ -394,14 +394,13 @@ async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | Non
             money = await escrow_svc.project_money(db, row)
             mm = next(x for x in money.milestones if x.milestone.id == mid)
             status = milestone.status
-        if (
-            status in (MilestoneStatus.PLANNED, MilestoneStatus.FUNDED)
-            and mm.quote.gross > 0
-            and (mm.escrow is None or mm.escrow.status.value == "UNFUNDED")
-        ):
-            await act(client, "CLIENT", lambda ctx, g=mm.quote.gross: wallet_svc.deposit(
+            gross = mm.quote.gross
+            # Read inside the session: the rows expire when it commits.
+            unfunded = mm.escrow is None or mm.escrow.status.value == "UNFUNDED"
+        if status in (MilestoneStatus.PLANNED, MilestoneStatus.FUNDED) and gross > 0 and unfunded:
+            await act(client, "CLIENT", lambda ctx, g=gross: wallet_svc.deposit(
                 ctx, g, str(uuid.uuid4())))  # fmt: skip
-            await act(client, "CLIENT", lambda ctx, g=mm.quote.gross, m=mid:
+            await act(client, "CLIENT", lambda ctx, g=gross, m=mid:
                       escrow_svc.fund_milestone(ctx, m, g, str(uuid.uuid4())))  # fmt: skip
         sub = await act(lead, "DEVELOPER", lambda ctx, m=mid: submissions_svc.submit(
             ctx, m, SubmitIn(description="Delivered as agreed.")))  # fmt: skip
