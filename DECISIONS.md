@@ -3319,3 +3319,18 @@ goes to an admin with the evidence, and confirming is Phase 12's human decision.
 **D249 · The Reviews tab is shown from REVIEW_WINDOW on.** §13.4 says "when completed", but the
 window comes first and reviews are written during it; the tab shows the blind status and the
 pending reviews during the window and the revealed reviews after completion.
+
+**D250 · Expected reviews are stored.** `review_expectations(project_id, reviewer_id,
+reviewee_id, kind)` is written when the window opens, from the frozen participant list. The
+counts ("N of M"), the write guard and RLS all read one table. *Rejected:* recomputing from team
+members, because a member who leaves after the window opens would change the list.
+
+**D251 · Open integrity flags are de-duplicated by a key.** `integrity_flags.subject_key` = the
+sorted subject ids joined; a partial unique index on `(rule, subject_key) WHERE status = 'OPEN'`;
+the scan refreshes `details` and `last_seen_at` of an open flag (the D190 pattern).
+
+**D252 · Bid network hash.** `bids.network_hash bytea NULL` = HMAC-SHA256(`NETWORK_HASH_KEY`, the
+/24 or /48 prefix). Required outside dev/test like the other keys; never the raw address.
+
+**D253 · No `If-Match` on review routes.** Reviews and contests are created once and never edited
+(§14.11), so there is no version to match; a second create is 409.
