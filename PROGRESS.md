@@ -21,11 +21,11 @@
     hand-over to Phase 12 in the plan); OpenAPI regenerated; ERD regenerated (82 tables).
   - **Results here (WSL 2 laptop, 2026-12-01/02):**
     - gate steps 3–6 and 8 (`--only lint,types,static-security,forbidden,migrations`) PASS;
-    - full backend suite before the last fixes: 2,910 passed, 10 failed. All 10 were fixed (the
-      downgrade with re-run logs, two counts that grew, the `review` rate-limit test, admin
-      notices after the commit, D263) and pass when re-run, except Phase 10's
-      `test_every_active_admin_is_told_once_per_call` (see below). A clean full run is still
-      to do;
+    - full backend suite (`not perf and not chaos and not fuzz`, edge excluded), 2026-12-02:
+      **2,899 passed, 0 failed** (1 h 49 min). The run before the last fixes had 10 failures
+      (the downgrade with re-run logs, two counts that grew, the `review` rate-limit test,
+      admin notices inside transactions, D263); all fixed;
+    - Vitest: 62 files, 772 passed;
     - `e4_smoke.py` PASS (gain with defences 0.6 % of the gain without; every rule precision and
       recall 1.0; the clean market raises nothing); integrity perf: every rule over 5,000
       reviews in about 3 s (limit 10 s); `app/algorithms/` coverage 99 %.
@@ -41,8 +41,9 @@
   - **For Taeen (Phase 10 code, not changed here):** `alerts.tell_admins` adds one notification
     per admin and only writes them at the commit, while `notification_prefs.switches` opens a
     connection per admin; with many admins (a full test run) the transaction passes the 10 s idle
-    limit and `test_every_active_admin_is_told_once_per_call` fails with "connection is closed".
-    A `db.flush()` after each `notify` fixes it (D263).
+    limit and `test_every_active_admin_is_told_once_per_call` failed once with "connection is
+    closed" (it passed in the clean run, so it depends on how many admins earlier tests left).
+    A `db.flush()` after each `notify` would remove the risk (D263).
   - **Open for Raisa:** the tester's human check in `docs/security-reviews/phase-11.md`.
 - **Phase 10 (Sara), status as handed over:**
 - **Phase 10** (deliverables, escrow, payments) is on `phase-10`
