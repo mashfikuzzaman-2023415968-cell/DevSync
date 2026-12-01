@@ -2,7 +2,7 @@
  * chart's table view. */
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type JsonBodyType } from "msw";
 import { describe, expect, it } from "vitest";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
@@ -20,7 +20,7 @@ const project = {
   revisions: 1, average_rating: "4.50", completed_at: "2026-12-01T06:00:00Z",
 }; // prettier-ignore
 
-function show(body: unknown, status = 200) {
+function show(body: JsonBodyType, status = 200) {
   server.use(http.get(`${API}/me/client-analytics`, () => HttpResponse.json(body, { status })));
   renderRoutes([{ path: "/client/analytics", element: <ClientAnalyticsPage /> }], "/client/analytics");
 } // prettier-ignore
