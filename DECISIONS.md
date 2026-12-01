@@ -3025,3 +3025,9 @@ capture, so the gate is unaffected.
     end of 9999-12-31 is `LATEST`), and the admin attempts list for `from`/`to`. Unit tests cover
     the edges and naive times; the earnings and assessment API tests cover the widest range and
     the empty ones; the failing fuzz case passes.
+13. **Gate attempt p10f, step 13 (E2E):** the Phase 8 flow (FR-INV-1..5) still confirmed the
+    start in the Phase 8 `alertdialog` with "Start project". Phase 10 (D184) made the start a
+    funding step: a `dialog` showing the quote with "Start and pay ৳…", paid from the client's
+    wallet, which in this flow was empty. The spec was stale; the product is right. It now adds
+    the quoted total through the real deposit route as setup (as `stateful-screens.ts` does) and
+    confirms "Start and pay". It passes; no other spec used the old dialog.
