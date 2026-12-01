@@ -58,7 +58,7 @@ module = ["app.core.*", "app.algorithms.*", "app.services.money", "app.services.
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["rq.*", "apscheduler.*", "zxcvbn.*"]
+module = ["rq.*", "apscheduler.*", "zxcvbn.*", "networkx.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

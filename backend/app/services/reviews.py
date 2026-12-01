@@ -59,7 +59,7 @@ from app.schemas.reviews import (
     ReviewStatusOut,
 )
 from app.schemas.tasks import PersonRef
-from app.services import notifications, platform_settings, splits
+from app.services import integrity, notifications, platform_settings, splits
 from app.services.context import Ctx
 from app.services.workspace import team_of
 
@@ -431,6 +431,7 @@ async def submit(ctx: Ctx, project_id: uuid.UUID, body: ReviewIn) -> ReviewOut:
         out = _out(review, project, names, viewer_id=ctx.uid, now=ctx.now,
                    contest_days=settings.review.contest_days, contest=None)  # fmt: skip
         await db.commit()
+    await integrity.mark_dirty(ctx.now)  # D230: scan after a burst of reviews
     if completed:
         after_completion(project_id)
     return out

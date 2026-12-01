@@ -22,7 +22,7 @@ from app.api.deps import app_settings, loop_redis, redis_client
 from app.core.clock import get_clock
 from app.core.config import Settings
 from app.schemas.common import StrictRequest
-from app.services import checkins, monitoring, reputation_update
+from app.services import checkins, integrity, monitoring, reputation_update
 from app.services.testing import role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
@@ -298,3 +298,9 @@ async def run_reputation_update(project_id: uuid.UUID, body: AsOfRequest) -> dic
         raise HTTPException(status_code=404)
     return {"developers": result.developers, "log_rows_added": result.log_rows_added,
             "changed": [str(d) for d in result.changed]}  # fmt: skip
+
+
+@router.post("/integrity/scan")
+async def run_integrity_scan(body: AsOfRequest) -> dict[str, int]:
+    """Run `integrity.scan` now (or on `as_of`), as the job would (D239)."""
+    return await integrity.scan(body.as_of or get_clock().now())

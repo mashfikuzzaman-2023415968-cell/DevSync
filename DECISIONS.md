@@ -3329,8 +3329,11 @@ members, because a member who leaves after the window opens would change the lis
 sorted subject ids joined; a partial unique index on `(rule, subject_key) WHERE status = 'OPEN'`;
 the scan refreshes `details` and `last_seen_at` of an open flag (the D190 pattern).
 
-**D252 · Bid network hash.** `bids.network_hash bytea NULL` = HMAC-SHA256(`NETWORK_HASH_KEY`, the
-/24 or /48 prefix). Required outside dev/test like the other keys; never the raw address.
+**D252 · Bid network hash.** `bids.network_hash bytea NULL` = HMAC-SHA256 of the /24 (IPv4) or
+/48 (IPv6) prefix, keyed by a key derived from `SECRET_KEY` with its own label
+(`core/netutil.network_hash`). Never the raw address. *Changed while building:* the plan named a
+separate `NETWORK_HASH_KEY`; deriving it from the existing, already-required secret gives the same
+protection with no new environment variable to provision on every stack.
 
 **D253 · No `If-Match` on review routes.** Reviews and contests are created once and never edited
 (§14.11), so there is no version to match; a second create is 409.
@@ -3370,3 +3373,24 @@ change?" reads each project's newest settings version, then newest revision. A r
 inputs keeps the revision and still logs nothing (idempotent, §17). *Rejected:* deleting and
 re-inserting the history row (log rows reference it and are append-only) and a free-text reason
 column on the log (the sentences are built from `reason_code` and `inputs`, D95).
+
+**D258 · NetworkX 3.7.** Pinned exactly (`networkx==3.7`, released 2026-09-21, more than 14 days
+before it was added; requires Python ≥ 3.12) in `requirements.in` and re-locked with hashes; the
+lock gained only NetworkX. Used for R3's strongly connected components (D230). The only new
+dependency of Phase 11. It ships no type stubs, so it joins the existing `ignore_missing_imports`
+override with rq, apscheduler and zxcvbn (our own code stays strictly typed; stubs would be a
+second new dependency).
+
+**D259 · Attack injection and the E4 measure.** `algorithms/simulator.review_market` is a small
+review market (30 clients, 80 developers, 60 completed projects, their bids) with its own seed
+stream, so the Phase 6 market and the golden values built from it don't change. Each §9.15
+attack is injected by its own function with ground truth (`truth`). Detection counts a finding as
+a true positive when it overlaps its own rule's injected set, and as a false positive only when it
+touches no injected account (a bid churner who bids only on one client is also caught by B3: an
+attacker, not a false accusation). **The E4 gain is measured on β**, the review-driven parameter a
+rating ring attacks: with the defences on (flagged accounts' ratings weigh 0, §9.14 rule 6) the
+ring keeps 0.6 % of the β gain it gets with them off (limit 30 %, seed 2026). P is printed too;
+fake completed projects also move client diversity and timeliness, which no rating defence can
+undo, and paying for those projects through escrow is the attacker's cost. *Rejected:* measuring
+P (it would judge the rating defences by effects they can't reach) and a second simulator module
+(the spec names `simulator.py`).

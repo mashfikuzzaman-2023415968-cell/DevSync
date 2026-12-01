@@ -14,25 +14,51 @@ Everything here runs in the caller's SYSTEM session.
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, select
+from redis.exceptions import RedisError
+from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.algorithms import integrity as ig
+from app.algorithms.review_rules import normalize
 from app.algorithms.trust import Reviewer, TrustParams, reviewer_trust
+from app.core import task_queue
+from app.core.audit import write_audit
+from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
+from app.core.logging import get_logger
 from app.core.notification_types import NotificationType
-from app.models.formation import MemberStatus, TeamMember
-from app.models.identity import User, UserRole, UserStatus
+from app.core.redis import get_redis
+from app.db.context import DbContext
+from app.db.session import open_session
+from app.models.bidding import Bid, BidStatus
+from app.models.formation import MemberStatus, Team, TeamMember
+from app.models.identity import DeviceSeen, User, UserRole, UserStatus
+from app.models.money import Payout
 from app.models.profiles import Certificate, DeveloperProfile, VerificationStatus
 from app.models.projects import Project, ProjectStatus
-from app.models.reviews import FlagRule, FlagStatus, IntegrityFlag, Review, ReviewerTrust
+from app.models.reputation import ReputationSnapshot
+from app.models.reviews import (
+    FlagRule,
+    FlagStatus,
+    IntegrityFlag,
+    MilestoneRating,
+    Review,
+    ReviewerTrust,
+    ReviewKind,
+    ReviewStatus,
+    ReviewVisibility,
+)
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import notifications
+from app.services import notifications, platform_settings
+
+log = get_logger(__name__)
 
 Q4 = Decimal("0.0001")
 # Rules whose confirmation marks the accounts as colluders (trust × 0, §9.14).
@@ -209,3 +235,308 @@ async def refresh_trust(
         )
         out[uid] = value
     return out
+
+
+# --------------------------------------------------------------------------- the scan (D230)
+
+DIRTY_KEY = "integrity:dirty"
+DIRTY_MEMBER = "scan"
+DEBOUNCE_SECONDS = 120
+_REMOVE_IF_SAME = """
+local s = redis.call('ZSCORE', KEYS[1], ARGV[1])
+if s and tonumber(s) == tonumber(ARGV[2]) then return redis.call('ZREM', KEYS[1], ARGV[1]) end
+return 0
+"""
+
+
+async def mark_dirty(now: datetime) -> None:
+    """After a review is submitted: scan within a couple of minutes (D165's debounce). Only the
+    first mark of a burst is kept; the dispatcher clears it before queuing the scan, so an event
+    arriving meanwhile marks again and is picked up by the next one: never lost."""
+    try:
+        await get_redis().zadd(DIRTY_KEY, {DIRTY_MEMBER: now.timestamp()}, nx=True)
+    except RedisError as exc:  # the nightly scan still catches it
+        log.warning("integrity_mark_failed", error=type(exc).__name__)
+
+
+async def dispatch_if_due(now: datetime) -> bool:
+    """Scheduler, every minute: queue a scan when the first unscanned review is ≥ 2 min old."""
+    redis = get_redis()
+    score = await redis.zscore(DIRTY_KEY, DIRTY_MEMBER)
+    if score is None or float(score) > now.timestamp() - DEBOUNCE_SECONDS:
+        return False
+    if not await redis.eval(_REMOVE_IF_SAME, 1, DIRTY_KEY, DIRTY_MEMBER, repr(float(score))):
+        return False
+    task_queue.enqueue("integrity.scan")
+    return True
+
+
+def _s(value: uuid.UUID) -> str:
+    return str(value)
+
+
+async def _inputs(db: AsyncSession, now: datetime) -> dict[str, Any]:
+    """Everything the rules read, as plain values (revealed reviews only: a hidden review is
+    never evidence, D225)."""
+    reviews = (
+        await db.execute(
+            select(Review.id, Review.reviewer_id, Review.reviewee_id, Review.overall,
+                   Review.created_at, Review.project_id, Review.kind)
+            .where(Review.visibility == ReviewVisibility.VISIBLE,
+                   Review.status != ReviewStatus.INVALIDATED)
+        )
+    ).all()  # fmt: skip
+    ratings = [
+        ig.Rating(_s(i), _s(a), _s(b), normalize(o), at, _s(p)) for i, a, b, o, at, p, _k in reviews
+    ]
+    completed = (
+        await db.execute(
+            select(Project.id, Project.client_id, Project.completed_at)
+            .where(Project.status == ProjectStatus.COMPLETED, Project.completed_at.is_not(None))
+        )
+    ).all()  # fmt: skip
+    client_rating: dict[tuple[str, str], list[Decimal]] = defaultdict(list)
+    for _i, _a, b, o, _at, p, k in reviews:
+        if k is ReviewKind.CLIENT_TO_DEV:
+            client_rating[(_s(p), _s(b))].append(normalize(o))
+    for pid, devs, rating in (
+        await db.execute(
+            select(MilestoneRating.project_id, MilestoneRating.developer_ids,
+                   MilestoneRating.rating)
+        )
+    ).all():  # fmt: skip
+        for d in devs:
+            client_rating[(_s(pid), _s(d))].append(normalize(rating))
+    members = defaultdict(list)
+    for pid, dev in (
+        await db.execute(
+            select(Team.project_id, TeamMember.developer_id)
+            .join(TeamMember, TeamMember.team_id == Team.id)
+            .where(TeamMember.status == MemberStatus.COMPLETED)
+        )
+    ).all():  # fmt: skip
+        members[_s(pid)].append(_s(dev))
+    projects = [
+        ig.ClientProject(_s(pid), _s(client), at,
+                         {d: tuple(client_rating[(_s(pid), d)]) for d in members[_s(pid)]})
+        for pid, client, at in completed
+        if at is not None
+    ]  # fmt: skip
+    payouts = defaultdict(list)
+    for pid, policy in (await db.execute(select(Payout.project_id, Payout.policy))).all():
+        payouts[_s(pid)].append(policy)
+    peers = defaultdict(list)
+    for _i, _a, _b, o, _at, p, k in reviews:
+        if k is ReviewKind.DEV_TO_DEV:
+            peers[_s(p)].append(normalize(o))
+    teams = []
+    for pid, _client, _done in completed:
+        pol = payouts[_s(pid)]
+        pis = [Decimal(str(x["pi_hat"])) for x in pol if x.get("pi_hat") is not None]
+        teams.append(ig.TeamEvidence(
+            _s(pid), tuple(members[_s(pid)]), tuple(peers[_s(pid)]),
+            (sum(pis, Decimal(0)) / len(pis)) if pis else None,
+            sum(1 for x in pol if x.get("on_time") is False),
+        ))  # fmt: skip
+    bids = [
+        ig.BidRecord(_s(bid), _s(pid), _s(client), _s(dev), at, status is BidStatus.WITHDRAWN,
+                     net.hex() if net else None)
+        for bid, pid, client, dev, at, status, net in (
+            await db.execute(
+                select(Bid.id, Bid.project_id, Project.client_id, Bid.developer_id, Bid.created_at,
+                       Bid.status, Bid.network_hash)
+                .join(Project, Project.id == Bid.project_id)
+            )
+        ).all()
+    ]  # fmt: skip
+    fingerprints: dict[str, set[str]] = defaultdict(set)
+    for uid, fp in (
+        await db.execute(select(DeviceSeen.user_id, DeviceSeen.fingerprint_hash))
+    ).all():
+        fingerprints[_s(uid)].add(bytes(fp).hex())
+    users = (
+        await db.execute(
+            select(User.id, User.created_at, User.phone_e164, User.phone_verified_at)
+        )
+    ).all()  # fmt: skip
+    return {
+        "ratings": ratings, "projects": projects, "teams": teams, "bids": bids,
+        "fingerprints": {k: frozenset(v) for k, v in fingerprints.items()},
+        "created": {_s(u): c for u, c, _p, _v in users},
+        "phones": {_s(u): p for u, _c, p, v in users if p and v is not None},
+        "pairs": {(b.client, b.developer) for b in bids}
+        | {(p.client, d) for p in projects for d in p.ratings},
+    }  # fmt: skip
+
+
+def findings(data: dict[str, Any], now: datetime) -> list[ig.Finding]:
+    """Every rule over the loaded data, in a fixed order (PURE given `data`)."""
+    return [
+        *ig.r1_repeat_pairs(data["projects"], now),
+        *ig.r2_reciprocal_inflation(data["teams"]),
+        *ig.r3_rings(data["ratings"], now),
+        *ig.r4_new_accounts(data["created"], data["ratings"], now),
+        *ig.b1_coordinated_bids(data["bids"], data["fingerprints"]),
+        *ig.b2_bid_churn(data["bids"]),
+        *ig.b3_captive_bidding(data["bids"]),
+        *ig.self_dealing(data["pairs"], data["fingerprints"], data["phones"]),
+    ]
+
+
+async def scan(now: datetime) -> dict[str, int]:
+    """`integrity.scan` (D230): run every rule, raise or refresh flags, refresh every
+    reviewer's trust. One SYSTEM transaction; re-running finds the same flags (D251)."""
+    async with open_session(DbContext.system(), job=True) as db:
+        await db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"),
+                         {"k": "integrity.scan"})  # fmt: skip
+        _version, settings = await platform_settings.get_active(db)
+        data = await _inputs(db, now)
+        created = refreshed = 0
+        for f in findings(data, now):
+            _id, new = await upsert_flag(
+                db, FlagRule(f.rule), f.subject_type, [uuid.UUID(s) for s in f.subject_ids],
+                {**f.details}, now=now,
+            )  # fmt: skip
+            created += new
+            refreshed += not new
+        reviewers = {uuid.UUID(r.reviewer) for r in data["ratings"]}
+        trust = await refresh_trust(db, reviewers, settings, now=now)
+        await db.commit()
+    log.info("integrity_scan", created=created, refreshed=refreshed, trust=len(trust))
+    return {"flags_created": created, "flags_refreshed": refreshed, "trust_refreshed": len(trust)}
+
+
+# --------------------------------------------------------------------------- Phase 12 (D235)
+
+MIN_REASON = 20
+
+
+async def _affected_projects(db: AsyncSession, flag: IntegrityFlag) -> list[uuid.UUID]:
+    """COMPLETED projects whose reputation a decision on this flag can change: those with a
+    review by (or a milestone rated by) a flagged user, or the flagged review's project."""
+    subjects = list(flag.subject_ids)
+    if flag.subject_type == "REVIEW":
+        rows = await db.scalars(select(Review.project_id).where(Review.id.in_(subjects)))
+    else:
+        rows = await db.scalars(
+            select(Review.project_id).where(Review.reviewer_id.in_(subjects))
+            .union(select(Project.id).where(Project.client_id.in_(subjects),
+                                            Project.status == ProjectStatus.COMPLETED))
+        )  # fmt: skip
+    ids = set(rows.all())
+    if not ids:
+        return []
+    done = await db.scalars(
+        select(Project.id).where(Project.id.in_(ids), Project.status == ProjectStatus.COMPLETED)
+    )
+    return sorted(done.all(), key=str)
+
+
+async def _decide(
+    db: AsyncSession, flag_id: uuid.UUID, status: FlagStatus, *, reason: str,
+    admin_id: uuid.UUID, now: datetime,
+) -> tuple[IntegrityFlag, list[uuid.UUID]]:  # fmt: skip
+    if len(reason.strip()) < MIN_REASON:
+        raise DomainError("Give a reason of at least 20 characters.",
+                          code=ErrorCode.VALIDATION_ERROR)  # fmt: skip
+    flag = await db.scalar(
+        select(IntegrityFlag).where(IntegrityFlag.id == flag_id).with_for_update()
+    )
+    if flag is None:
+        raise NotFoundError
+    if flag.status is not FlagStatus.OPEN:
+        raise InvalidStateTransition(flag.status.value, [], "This flag was already decided.")
+    flag.status, flag.decided_by, flag.reason, flag.decided_at = (
+        status, admin_id, reason.strip(), now,
+    )  # fmt: skip
+    await db.flush()
+    return flag, await _affected_projects(db, flag)
+
+
+async def confirm_flag(
+    flag_id: uuid.UUID, reason: str, admin_id: uuid.UUID, now: datetime, *, sanction: bool = False
+) -> list[uuid.UUID]:
+    """An admin confirms a flag: a collusion rule's users weigh 0 from now on (§9.14 "× 0 for a
+    confirmed colluder"), the flagged reviews stop counting, and every affected project's
+    reputation is recalculated after the commit. `sanction` is recorded for Phase 12's account
+    actions. Returns the affected projects."""
+    async with open_session(DbContext.system(), job=True) as db:
+        flag, projects = await _decide(
+            db, flag_id, FlagStatus.CONFIRMED, reason=reason, admin_id=admin_id, now=now
+        )
+        await write_audit(
+            db, action="integrity.confirm", entity_type="integrity_flag", entity_id=flag.id,
+            actor_id=admin_id, actor_role="ADMIN",
+            after={"rule": flag.rule.value, "sanction": sanction, "projects": len(projects)},
+        )  # fmt: skip
+        await db.commit()
+    for p in projects:
+        task_queue.enqueue("reputation.update_project", str(p))
+    return projects
+
+
+async def dismiss_flag(flag_id: uuid.UUID, reason: str, admin_id: uuid.UUID, now: datetime
+                       ) -> list[uuid.UUID]:  # fmt: skip
+    """An admin dismisses a flag: the weights it held back are restored by recalculating every
+    affected project after the commit."""
+    async with open_session(DbContext.system(), job=True) as db:
+        flag, projects = await _decide(
+            db, flag_id, FlagStatus.DISMISSED, reason=reason, admin_id=admin_id, now=now
+        )
+        await write_audit(
+            db, action="integrity.dismiss", entity_type="integrity_flag", entity_id=flag.id,
+            actor_id=admin_id, actor_role="ADMIN",
+            after={"rule": flag.rule.value, "projects": len(projects)},
+        )  # fmt: skip
+        await db.commit()
+    for p in projects:
+        task_queue.enqueue("reputation.update_project", str(p))
+    return projects
+
+
+@dataclass(frozen=True)
+class Effect:
+    developer_id: uuid.UUID
+    before: dict[str, str]
+    after: dict[str, str]
+
+
+async def flag_effect(flag_id: uuid.UUID, now: datetime) -> list[Effect]:
+    """§9.15's "effect on reputation (before/after)" for the admin queue: each affected
+    developer's snapshot now and as it would be if the flag were confirmed. Computed by the real
+    update inside a transaction that is always rolled back: nothing is written (D235)."""
+    from app.services import reputation_update  # noqa: PLC0415 - it imports this module
+
+    fields = ("omega", "x", "xm", "beta", "mu", "t", "c", "p")
+
+    async def snapshots(
+        db: AsyncSession, devs: Iterable[uuid.UUID]
+    ) -> dict[uuid.UUID, dict[str, str]]:
+        rows = await db.scalars(
+            select(ReputationSnapshot).where(ReputationSnapshot.developer_id.in_(list(devs)))
+        )
+        return {s.developer_id: {f: str(getattr(s, f)) for f in fields} for s in rows.all()}
+
+    async with open_session(DbContext.system(), job=True) as db:
+        flag = await db.get(IntegrityFlag, flag_id)
+        if flag is None:
+            raise NotFoundError
+        projects = await _affected_projects(db, flag)
+        devs = sorted(
+            set(await db.scalars(
+                select(TeamMember.developer_id).join(Team, Team.id == TeamMember.team_id)
+                .where(Team.project_id.in_(projects), TeamMember.status == MemberStatus.COMPLETED)
+            )),
+            key=str,
+        )  # fmt: skip
+        before = await snapshots(db, devs)
+        if flag.status is FlagStatus.OPEN:
+            flag.status = FlagStatus.CONFIRMED
+            flag.decided_at = now
+            flag.reason = "Preview of the effect (rolled back)."
+            await db.flush()
+        for p in projects:
+            await reputation_update.run(db, p, now=now)
+        after = await snapshots(db, devs)
+        await db.rollback()
+    return [Effect(d, before.get(d, {}), after.get(d, {})) for d in devs]

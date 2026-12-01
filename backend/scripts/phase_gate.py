@@ -760,6 +760,7 @@ def step_phase_checks(g: Gate) -> str:
         8: phase8_checks,
         9: phase9_checks,
         10: phase10_checks,
+        11: phase11_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1098,6 +1099,56 @@ def phase10_checks(g: Gate) -> str:
         if not (ROOT / doc).exists():
             raise StepFailed(f"{doc} is missing")
     return f"{p9}; tests' ledger: {tested}; seeded ledger: {seeded}; money tests"
+
+
+def _reputation_check(where: str, *, rerun: bool) -> str:
+    """`scripts/reputation_check.py` (D237): every PLATFORM record rebuilt from the database and
+    every snapshot recomputed by the pure engine equal what is stored; with `rerun`, a second
+    `reputation.update_project` adds no log row. Fails when there is no PLATFORM row at all."""
+    cmd = ["python", "scripts/reputation_check.py", *(["--rerun"] if rerun else [])]
+    proc = in_tests(cmd)  # a non-zero exit is a StepFailed with the output's last lines
+    lines = [x for x in proc.stdout.splitlines() if x.strip()]
+    line = next((x for x in lines if x.startswith("reputation-check:")), "")
+    if "PASS" not in line:
+        raise StepFailed(f"reputation check failed on {where}:\n" + "\n".join(lines[-20:]))
+    return line.removeprefix("reputation-check: ")
+
+
+def phase11_checks(g: Gate) -> str:
+    """Phase 11 checks (spec §17: "E4 smoke and the reputation consistency script pass"). The
+    E2E's completed project is checked first, before anything reloads the database (phase 10's
+    checks chain to phase 6's, which resets it, D222); then everything of Phase 10; the E4 smoke;
+    the seeded stage 2's PLATFORM history; the named Phase 11 tests; the required documents."""
+    tested = _reputation_check("the test database (the E2E's project)", rerun=True)
+    p10 = phase10_checks(g)
+    smoke = in_tests(["python", "scripts/e4_smoke.py"])
+    smoke_lines = smoke.stdout.splitlines()
+    if "e4-smoke: PASS" not in smoke_lines:
+        raise StepFailed("E4 smoke failed:\n" + "\n".join(smoke_lines[-20:]))
+    ratio = next((x for x in smoke_lines if "gain with defences on" in x), "e4-smoke: ?")
+    seeded = _reputation_check("the stage-2 seed", rerun=True)
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/algorithms/test_communication.py", "tests/algorithms/test_review_rules.py",
+            "tests/algorithms/test_integrity.py", "tests/algorithms/test_simulator_attacks.py",
+            "tests/unit/test_review_labels.py", "tests/unit/test_post_mortem_delays.py",
+            "tests/unit/test_netutil.py",
+            "tests/integration/test_reviews_db.py", "tests/jobs/test_phase11_jobs.py",
+            "tests/security/test_reviews_api.py", "tests/security/test_reputation_update_api.py",
+            "tests/security/test_contests_api.py", "tests/security/test_post_mortem_api.py",
+            "tests/security/test_integrity_flags.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-11.md",
+        "docs/PAPER_ALIGNMENT.md",
+        "docs/security-reviews/phase-11.md",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return (f"{p10}; E2E reputation: {tested}; {ratio.removeprefix('e4-smoke: ')}; "
+            f"seeded reputation: {seeded}; review tests")  # fmt: skip
 
 
 def role_assessment_checks() -> str:

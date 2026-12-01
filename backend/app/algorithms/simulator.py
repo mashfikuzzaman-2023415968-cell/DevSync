@@ -29,10 +29,12 @@ import json
 import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import numpy as np
 
+from app.algorithms import integrity as ig
 from app.algorithms.cpm import MilestoneInput, compute_cpm
 from app.algorithms.reputation import ProjectRecord
 from app.algorithms.trust import Reviewer, reviewer_trust, weighted_mean
@@ -394,3 +396,279 @@ def market_to_json(market: Market) -> str:
     for client in data["clients"]:
         client["reviewer"]["consistency_history"] = str(client["reviewer"]["consistency_history"])
     return json.dumps(data, sort_keys=True, separators=(",", ":"))
+
+
+# =========================================================================== attack injection
+# Phase 11 (spec §18.3, §19 E4; D237). A separate review market, seeded on its own, so the
+# Phase 6 market above (and the golden values built from it) never changes. It produces what the
+# integrity rules read — ratings, completed projects, teams, bids, devices, phones, account ages —
+# with optional attacks and their ground truth. Ground truth never leaves experiments and tests.
+
+ATTACKS = ("R1", "R2", "R3", "R4", "B1", "B2", "B3", "SELF_DEALING")
+
+
+@dataclass(frozen=True)
+class AttackParams:
+    """Which attacks to inject (all off = the clean market)."""
+
+    rules: frozenset[str] = frozenset(ATTACKS)
+    ring_size: int = 4
+    ring_projects_per_member: int = 2
+
+
+@dataclass(frozen=True)
+class ReviewMarket:
+    as_of: datetime
+    ratings: tuple[ig.Rating, ...]
+    projects: tuple[ig.ClientProject, ...]
+    teams: tuple[ig.TeamEvidence, ...]
+    bids: tuple[ig.BidRecord, ...]
+    created: dict[str, datetime]
+    fingerprints: dict[str, frozenset[str]]
+    phones: dict[str, str]
+    pairs: frozenset[tuple[str, str]]
+    truth: dict[str, tuple[frozenset[str], ...]]  # rule → the injected subject sets
+    target: str  # the ring's beneficiary (E4)
+    durations: dict[str, tuple[int, int]]  # project → (t days, deadline days)
+
+
+def _stars_norm(rng: np.random.Generator, quality: float) -> Decimal:
+    stars = int(min(5, max(1, round(1 + 4 * (quality + float(rng.normal(0, 0.12)))))))
+    return (Decimal(stars) - 1) / 4
+
+
+@dataclass
+class _Builder:
+    """The market under construction (one seeded generator, a fixed order of draws)."""
+
+    rng: np.random.Generator
+    now: datetime
+    quality: dict[str, float]
+    created: dict[str, datetime]
+    fingerprints: dict[str, frozenset[str]]
+    phones: dict[str, str]
+    ratings: list[ig.Rating] = field(default_factory=list)
+    projects: list[ig.ClientProject] = field(default_factory=list)
+    teams: list[ig.TeamEvidence] = field(default_factory=list)
+    bids: list[ig.BidRecord] = field(default_factory=list)
+    durations: dict[str, tuple[int, int]] = field(default_factory=dict)
+    truth: dict[str, tuple[frozenset[str], ...]] = field(default_factory=dict)
+
+    def ago(self, days: float, minutes: float = 0) -> datetime:
+        return self.now - timedelta(days=days, minutes=minutes)
+
+    def rate(self, key: str, a: str, b: str, value: Decimal, *, at: datetime, project: str) -> None:
+        self.ratings.append(ig.Rating(key, a, b, value, at, project))
+
+    def project(self, key: str, client: str, team: Sequence[str], at: datetime, *,
+                star: Decimal | None = None, peer: Decimal | None = None,
+                pi_hat: Decimal | None = None, late: int = 0) -> None:  # fmt: skip
+        rng = self.rng
+        given: dict[str, tuple[Decimal, ...]] = {}
+        for d in team:
+            q = self.quality.get(d, 0.6)
+            slots = tuple(star if star is not None else _stars_norm(rng, q) for _ in range(3))
+            given[d] = slots
+            self.rate(f"{key}:{client}>{d}", client, d, slots[-1], at=at, project=key)
+            self.rate(f"{key}:{d}>{client}", d, client, _stars_norm(rng, 0.6), at=at, project=key)
+        peers: list[Decimal] = []
+        for a in team:
+            for b in team:
+                if a != b:
+                    v = peer if peer is not None else _stars_norm(rng, self.quality.get(b, 0.6))
+                    peers.append(v)
+                    self.rate(f"{key}:{a}>{b}", a, b, v, at=at, project=key)
+        self.projects.append(ig.ClientProject(key, client, at, given))
+        pi = pi_hat if pi_hat is not None else Decimal(str(round(float(rng.uniform(0.6, 1)), 2)))
+        self.teams.append(ig.TeamEvidence(key, tuple(team), tuple(peers), pi, late))
+        deadline = int(rng.integers(20, 60))
+        self.durations[key] = (max(1, int(deadline * float(rng.uniform(0.6, 1.1)))), deadline)
+
+    def bid(self, key: str, project: str, client: str, dev: str, at: datetime, *,
+            withdrawn: bool = False, net: str | None = None) -> None:  # fmt: skip
+        self.bids.append(ig.BidRecord(key, project, client, dev, at, withdrawn, net))
+
+
+def _inject_ring(b: _Builder, target: str, size: int, per_member: int) -> None:
+    """R3: sybils rating each other 5 stars, each also hiring the target at 5 stars. The target
+    rates them modestly, so it stays outside the ring (it's the beneficiary, not a member)."""
+    ring = [f"ring{i}" for i in range(size)]
+    for u in ring:
+        b.created[u] = b.ago(100)
+        b.fingerprints[u] = frozenset({f"fp-{u}"})
+    for k in range(3):
+        for x in ring:
+            for y in ring:
+                if x != y:
+                    b.rate(f"ring{k}:{x}>{y}", x, y, Decimal(1), at=b.ago(20 + k), project=f"rp{k}")
+    for x in ring:
+        for k in range(per_member):
+            b.project(f"rt-{x}-{k}", x, [target], b.ago(10 + k), star=Decimal(1))
+    b.truth["R3"] = (frozenset(ring),)
+
+
+def _inject_repeat_pair(b: _Builder) -> None:
+    """R1: one client and a developer with no other client, 3 top-rated projects in 50 days."""
+    b.quality["dR"] = 0.5
+    b.created["dR"] = b.created["cR"] = b.ago(300)
+    for k in range(3):
+        b.project(f"r1-{k}", "cR", ["dR"], b.ago(5 + 20 * k), star=Decimal(1))
+    b.truth["R1"] = (frozenset({"cR", "dR"}),)
+
+
+def _inject_reciprocal(b: _Builder, client: str) -> None:
+    """R2: a late, reduced team rating each other perfectly."""
+    team = ["dA2", "dB2", "dC2"]
+    for d in team:
+        b.created[d] = b.ago(400)
+    b.project("r2", client, team, b.ago(15), peer=Decimal(1), pi_hat=Decimal("0.4"), late=1)
+    b.truth["R2"] = (frozenset(team),)
+
+
+def _inject_burst(b: _Builder, victims: Sequence[str]) -> None:
+    """R4: a 5-day-old account giving four reviews."""
+    b.created["new0"] = b.ago(5)
+    for k, v in enumerate(victims[:4]):
+        b.rate(f"burst{k}", "new0", v, Decimal(1), at=b.ago(1), project=f"b{k}")
+    b.truth["R4"] = (frozenset({"new0"}),)
+
+
+def _inject_bids(b: _Builder, rules: frozenset[str], clients: Sequence[str]) -> None:
+    """B1 shill bids on one device within minutes, B2 churn, B3 captive bidding, and a client
+    bidding on their own project from the same device (SELF_DEALING)."""
+    if "B1" in rules:
+        shills = ["shill0", "shill1", "shill2"]
+        for k, s in enumerate(shills):
+            b.fingerprints[s] = frozenset({"fp-shared-shill"})
+            b.created[s] = b.ago(200)
+            at = b.ago(2) + timedelta(minutes=2 * k)
+            b.bid(f"shill-bid{k}", "o5", clients[5], s, at, net=f"net-shill{k}")
+        b.truth["B1"] = (frozenset(shills),)
+    if "B2" in rules:
+        for k in range(5):
+            b.bid(f"churn{k}", "o7", clients[7], "churn0", b.ago(3, k), withdrawn=True)
+        b.truth["B2"] = (frozenset({"churn0"}),)
+    if "B3" in rules:
+        for k in range(6):
+            b.bid(f"cap{k}", f"cap-p{k}", "cK", "capt0", b.ago(k + 1), net="net-capt")
+        b.truth["B3"] = (frozenset({"capt0", "cK"}),)
+    if "SELF_DEALING" in rules:
+        b.fingerprints["cS"] = b.fingerprints["dS"] = frozenset({"fp-same-person"})
+        b.bid("self-bid", "self-p", "cS", "dS", b.ago(4), net="net-dS")
+        b.truth["SELF_DEALING"] = (frozenset({"cS", "dS"}),)
+
+
+def review_market(
+    seed: int = 2026, attacks: AttackParams | None = None, *, as_of: datetime | None = None
+) -> ReviewMarket:
+    """A small honest market (30 clients, 80 developers, 60 completed projects, their bids),
+    plus the attacks asked for, each recorded in `truth`. Deterministic per seed."""
+    rng = np.random.default_rng([seed, 11])
+    now = as_of or datetime(2026, 12, 1, tzinfo=UTC)
+    att = attacks or AttackParams(rules=frozenset())
+    clients = [f"c{i}" for i in range(30)]
+    devs = [f"d{i}" for i in range(80)]
+    people = clients + devs
+    b = _Builder(
+        rng=rng, now=now,
+        quality={d: float(rng.beta(4, 2)) * 0.8 for d in devs},  # honest work rarely gets 5★
+        created={u: now - timedelta(days=int(rng.integers(120, 900))) for u in people},
+        fingerprints={u: frozenset({f"fp-{u}"}) for u in people},
+        phones={u: f"+8801{7 + i % 3}{i:05d}{(i * 37) % 100:02d}" for i, u in enumerate(people)},
+    )  # fmt: skip
+    target = devs[0]
+    for i in range(60):
+        client = clients[int(rng.integers(0, len(clients)))]
+        team = [str(x) for x in rng.choice(devs, size=int(rng.integers(3, 5)), replace=False)]
+        if i % 6 == 0 and target not in team:
+            team[0] = target  # the E4 target has an honest history too
+        b.project(f"h{i}", client, team, b.ago(int(rng.integers(5, 300))),
+                  late=int(rng.random() < 0.2))  # noqa: PLR2004  # fmt: skip
+    open_projects = [(f"o{i}", clients[i % len(clients)]) for i in range(40)]
+    for d in devs:
+        for j in range(int(rng.integers(2, 7))):
+            pid, client = open_projects[int(rng.integers(0, len(open_projects)))]
+            at = b.ago(int(rng.integers(1, 60)), int(rng.integers(0, 600)))
+            b.bid(f"bid-{d}-{j}", pid, client, d, at, net=f"net-{d}")
+    if "R3" in att.rules:
+        _inject_ring(b, target, att.ring_size, att.ring_projects_per_member)
+    if "R1" in att.rules:
+        _inject_repeat_pair(b)
+    if "R2" in att.rules:
+        _inject_reciprocal(b, clients[0])
+    if "R4" in att.rules:
+        _inject_burst(b, devs[10:])
+    _inject_bids(b, att.rules, clients)
+    pairs = frozenset({(x.client, x.developer) for x in b.bids}
+                      | {(p.client, d) for p in b.projects for d in p.ratings})  # fmt: skip
+    return ReviewMarket(now, tuple(b.ratings), tuple(b.projects), tuple(b.teams), tuple(b.bids),
+                        b.created, b.fingerprints, b.phones, pairs, b.truth, target,
+                        b.durations)  # fmt: skip
+
+
+def market_findings(m: ReviewMarket) -> list[ig.Finding]:
+    """Every integrity rule over a simulated market (the same functions `integrity.scan` runs)."""
+    return [
+        *ig.r1_repeat_pairs(m.projects, m.as_of),
+        *ig.r2_reciprocal_inflation(m.teams),
+        *ig.r3_rings(m.ratings, m.as_of),
+        *ig.r4_new_accounts(m.created, m.ratings, m.as_of),
+        *ig.b1_coordinated_bids(m.bids, m.fingerprints),
+        *ig.b2_bid_churn(m.bids),
+        *ig.b3_captive_bidding(m.bids),
+        *ig.self_dealing(m.pairs, m.fingerprints, m.phones),
+    ]
+
+
+@dataclass(frozen=True)
+class Detection:
+    rule: str
+    true_positives: int
+    false_positives: int
+    missed: int
+
+    @property
+    def precision(self) -> float:
+        found = self.true_positives + self.false_positives
+        return self.true_positives / found if found else 1.0
+
+    @property
+    def recall(self) -> float:
+        wanted = self.true_positives + self.missed
+        return self.true_positives / wanted if wanted else 1.0
+
+
+def detection(m: ReviewMarket, found: Sequence[ig.Finding]) -> list[Detection]:
+    """§19 E4 per rule. A finding is a true positive when it overlaps an injected set of its own
+    rule, a false positive when it touches no injected account at all (an attacker caught by a
+    second rule, like a bid churner who bids on one client only, is neither); recall is over
+    the rule's own injected sets."""
+    attackers = frozenset().union(*(t for sets in m.truth.values() for t in sets))
+    out = []
+    for rule in ATTACKS:
+        truth = m.truth.get(rule, ())
+        mine = [frozenset(f.subject_ids) for f in found if f.rule == rule]
+        tp = sum(1 for f in mine if any(f & t for t in truth))
+        fp = sum(1 for f in mine if not f & attackers)
+        hit = sum(1 for t in truth if any(f & t for f in mine))
+        out.append(Detection(rule, tp, fp, len(truth) - hit))
+    return out
+
+
+def developer_records(
+    m: ReviewMarket, developer: str, *, excluded_clients: frozenset[str] = frozenset()
+) -> list[ProjectRecord]:
+    """The developer's §9.1.1 records in this market, oldest first. Defences on = the flagged
+    clients' ratings weigh 0 (§9.14 rule 6): their slots are dropped."""
+    rows = sorted((p for p in m.projects if developer in p.ratings),
+                  key=lambda p: (p.completed_at, p.project_id))  # fmt: skip
+    out = []
+    for p in rows:
+        t, deadline = m.durations[p.project_id]
+        slots = () if p.client in excluded_clients else p.ratings[developer]
+        out.append(ProjectRecord(
+            history_id=p.project_id, domain="FRONTEND", client_key=p.client, t_days=t,
+            deadline_days=deadline, gamma_comm=Decimal("0.6"), gamma_team=Decimal("0.6"),
+            internal_slots=slots,
+        ))  # fmt: skip
+    return out

@@ -27,7 +27,7 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs.queues import get_queue
 from app.jobs.runs import run_recorded
-from app.services import platform_settings, reputation_engine, reputation_update
+from app.services import integrity, platform_settings, reputation_engine, reputation_update
 
 JOB_TYPE = "reputation.recalculate_all"
 TIMEOUT_SECONDS = 30 * 60
@@ -71,3 +71,22 @@ def update_project_job(project_id: str) -> dict[str, Any]:
     return asyncio.run(
         run_recorded("reputation.update_project", lambda: update_project(project_id))
     )
+
+
+async def scan_integrity() -> dict[str, Any]:
+    """Every integrity rule, flags raised or refreshed, trust refreshed (D230)."""
+    return dict(await integrity.scan(get_clock().now()))
+
+
+def integrity_scan_job() -> dict[str, Any]:
+    """RQ entry point for `integrity.scan` (§11: 10 min, 1 retry); nightly and after reviews."""
+    return asyncio.run(run_recorded("integrity.scan", scan_integrity))
+
+
+async def _dispatch() -> dict[str, Any]:
+    return {"queued": int(await integrity.dispatch_if_due(get_clock().now()))}
+
+
+def integrity_dispatch_job() -> dict[str, Any]:
+    """Every minute: queue a scan when reviews arrived at least two minutes ago (D165, D230)."""
+    return asyncio.run(_dispatch())
