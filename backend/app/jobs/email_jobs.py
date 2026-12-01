@@ -28,6 +28,7 @@ from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
 from app.services import repair as repair_svc
+from app.services import reviews as reviews_svc
 from app.services import splits as splits_svc
 from app.services import submissions as submissions_svc
 from app.services import team as team_svc
@@ -141,6 +142,8 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
     team_counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
     team_counts["auto_approval_warned"] = await submissions_svc.warn_auto_approval_soon(now)
     team_counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
+    # Phase 11 (D224): closed review windows reveal their reviews and complete the project.
+    team_counts["projects_completed"] = await reviews_svc.expire_windows(now)
     async with open_session(DbContext.system(), job=True) as db:
         sessions = await db.execute(
             delete(Session).where(Session.expires_at < now - SESSION_RETENTION)

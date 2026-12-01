@@ -106,6 +106,9 @@ class ReputationHistory(UUIDPrimaryKey, Timestamps, Base):
     )
     completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     sim_version: Mapped[int | None] = mapped_column(Integer)
+    # Phase 11 (D257): bumped when a PLATFORM row's inputs change (a contest, a flag decision),
+    # so the re-run's log rows are kept beside the earlier ones instead of being skipped.
+    inputs_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     __table_args__ = (
         UniqueConstraint("developer_id", "source", "project_label",
@@ -182,9 +185,10 @@ class ReputationLog(UUIDPrimaryKey, Timestamps, Base):
     reason_code: Mapped[str] = mapped_column(Text, nullable=False)
     formula_version: Mapped[int] = mapped_column(Integer, nullable=False)
     settings_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    inputs_revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     __table_args__ = (
-        UniqueConstraint("history_id", "parameter", "settings_version",
+        UniqueConstraint("history_id", "parameter", "settings_version", "inputs_revision",
                          name="uq_reputation_log_entry"),
         CheckConstraint(
             "parameter IN ('omega', 'x', 'xm', 'beta', 'mu', 't', 'c', 'p')", name="parameter_known"

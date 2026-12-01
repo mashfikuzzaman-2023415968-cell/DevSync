@@ -236,6 +236,13 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/awaiting-approval"): ({CLIENT}, "auth", False),
+    # Phase 11 reviews (D224–D226): the project decides (404 for non-participants); admins read
+    # counts and revealed reviews but never write one.
+    ("GET", "/api/v1/projects/{project_id}/reviews/pending"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/reviews"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/reviews"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/reviews/{review_id}/contest"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/post-mortem"): (ACTIVE, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -297,6 +304,15 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",
+    },
+    ("POST", "/api/v1/reviews/{review_id}/contest"): {
+        "reason": "The delay was caused by the client's late answers.",
+    },
+    ("POST", "/api/v1/projects/{project_id}/reviews"): {
+        "kind": "DEV_TO_CLIENT",
+        "reviewee_id": str(uuid.uuid4()),
+        "scores": {"clarity": 4, "fairness": 4, "timely_approvals": 4},
+        "overall": 4,
     },
     ("POST", "/api/v1/projects/{project_id}/bidding-terms/preview"): {"budget_paisa": 13_000_000},
     ("PATCH", "/api/v1/projects/{project_id}/bidding-terms"): {"budget_paisa": 13_000_000},

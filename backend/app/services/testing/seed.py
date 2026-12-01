@@ -295,6 +295,7 @@ async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
     """The invitation, reopened-slot, auto-approval and split-deadline parts of `lifecycle.expire`,
     now or on `as_of` (E2E: no scheduler; "7 days later" without rewriting stored times, D195)."""
     from app.services import repair as repair_svc  # noqa: PLC0415
+    from app.services import reviews as reviews_svc  # noqa: PLC0415
     from app.services import splits as splits_svc  # noqa: PLC0415
     from app.services import submissions as submissions_svc  # noqa: PLC0415
     from app.services import team as team_svc  # noqa: PLC0415
@@ -304,6 +305,7 @@ async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
     counts["slots_closed"] = await repair_svc.close_reopened(now)
     counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
     counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
+    counts["projects_completed"] = await reviews_svc.expire_windows(now)  # D224
     return counts
 
 

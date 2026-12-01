@@ -3343,3 +3343,30 @@ Phase 11 tables. The database also refuses a review whose kind isn't the expecte
 isn't HIDDEN and ACTIVE on insert. *Rejected:* a reviewer-own INSERT policy with a "window open"
 helper using `now()`: the database clock would disagree with `FrozenClock` in tests and the
 seed, and the service's checks would still be needed.
+
+**D255 · Rule 3's comparison, exactly.** Each of the client's two categories is compared with its
+own evidence: normalised `timeliness` with Eq. 11's `1 − min(t/T^d, 1)` for this developer and
+project, and normalised `quality` with Π̂ (the mean `1 − q` over the developer's payouts in the
+project; without payouts only timeliness is compared). `diff` is the larger of the two absolute
+differences. `diff > consistency.threshold` halves the weight and marks INCONSISTENT; `diff > 0.6`
+also raises a CONSISTENCY flag when the category that differs most was rated 1 or 5 stars (the
+"extreme rating"). *Rejected:* comparing the overall score (§9.14 names the categories) and the
+mean of the two differences (a wildly wrong timeliness hidden by a matching quality).
+
+**D256 · Rule 2's "12 months" and rule 6's "flagged".** Rule 2 counts the client's CLIENT_TO_DEV
+overalls for the developer from PLATFORM projects completed within the 365 days before the
+current project's completion (inclusive), collapsed to their trust-weighted mean; the current
+project's history row stores that mean as its last internal slot, older rows are never rewritten.
+Rule 6 (decision 7): a review weighs 0 while the review itself is contested or named by an OPEN
+flag, or while its reviewer has an OPEN flag; the trust formula's × 0.5 for an open flag still
+applies to the stored trust (and so to everything else the trust weighs).
+
+**D257 · A PLATFORM row re-scored after a contest is logged as a new revision.** The log's unique
+key was (history, parameter, settings version) (D88), so a re-run with *changed* inputs (a
+contested review dropping out, D226, D232) would insert nothing and the change would go
+unexplained. `reputation_history.inputs_revision` (1 for every existing and SIMULATED row) is
+bumped by the upsert when a PLATFORM row's inputs change, and joins the log's key; "Why did this
+change?" reads each project's newest settings version, then newest revision. A run with the same
+inputs keeps the revision and still logs nothing (idempotent, §17). *Rejected:* deleting and
+re-inserting the history row (log rows reference it and are append-only) and a free-text reason
+column on the log (the sentences are built from `reason_code` and `inputs`, D95).

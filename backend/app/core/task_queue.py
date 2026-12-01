@@ -39,6 +39,11 @@ TASKS: dict[str, TaskSpec] = {
     "ledger.verify": TaskSpec("app.jobs.money_jobs.ledger_verify_job", "low", 600, 1),
     # D214: tell the admins of a new dispute after it committed; 2 minutes, one retry.
     "dispute.notify_admins": TaskSpec("app.jobs.money_jobs.dispute_admins_job", "default", 120, 1),
+    # Phase 11 (§11): idempotent per project (D232, D234); nightly and on review submit (D230).
+    "reputation.update_project": TaskSpec(
+        "app.jobs.reputation_jobs.update_project_job", "default", 60, 3
+    ),
+    "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
 }
 
 

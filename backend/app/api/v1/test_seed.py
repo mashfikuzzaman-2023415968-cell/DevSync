@@ -22,7 +22,7 @@ from app.api.deps import app_settings, loop_redis, redis_client
 from app.core.clock import get_clock
 from app.core.config import Settings
 from app.schemas.common import StrictRequest
-from app.services import checkins, monitoring
+from app.services import checkins, monitoring, reputation_update
 from app.services.testing import role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
@@ -169,7 +169,8 @@ async def ledger_verify_now() -> dict[str, object]:
 @router.post("/lifecycle/expire")
 async def lifecycle_expire(body: AsOfRequest | None = None) -> dict[str, int]:
     """Send unsent and expire overdue invitations, close reopened places, auto-approve due
-    submissions and agree silent splits, now or on `as_of` (D133, D186, D195)."""
+    submissions, agree silent splits and close review windows, now or on `as_of` (D133, D186,
+    D195, D224)."""
     return await seed.run_lifecycle_expire(body.as_of if body else None)
 
 
@@ -286,3 +287,14 @@ async def monitoring_evaluate(project_id: uuid.UUID, body: AsOfRequest) -> dict[
 async def checkin_reminders(body: AsOfRequest) -> dict[str, int]:
     """Run the Monday check-in reminders now (or on `as_of`), as the job would (D155)."""
     return await checkins.send_reminders(body.as_of or get_clock().now())
+
+
+@router.post("/projects/{project_id}/reputation-update")
+async def run_reputation_update(project_id: uuid.UUID, body: AsOfRequest) -> dict[str, object]:
+    """Run `reputation.update_project` for one project now, as the job would (D239); 404 unless
+    the project is COMPLETED. It writes only what the job writes."""
+    result = await reputation_update.update_project(project_id, body.as_of or get_clock().now())
+    if result is None:
+        raise HTTPException(status_code=404)
+    return {"developers": result.developers, "log_rows_added": result.log_rows_added,
+            "changed": [str(d) for d in result.changed]}  # fmt: skip

@@ -64,7 +64,15 @@ from app.schemas.money import (
     SubmissionOut,
     SubmitIn,
 )
-from app.services import activity, escrow, money_notify, monitoring, payouts, platform_settings
+from app.services import (
+    activity,
+    escrow,
+    money_notify,
+    monitoring,
+    payouts,
+    platform_settings,
+    reviews,
+)
 from app.services import workspace as wsp
 from app.services.context import Ctx
 
@@ -166,7 +174,7 @@ def _out(s: MilestoneSubmission, unfinished: int, now: datetime) -> SubmissionOu
     )
 
 
-async def _check_evidence(db: AsyncSession, project_id: uuid.UUID, ids: list[uuid.UUID]) -> None:
+async def check_evidence(db: AsyncSession, project_id: uuid.UUID, ids: list[uuid.UUID]) -> None:
     """Evidence must be this project's task evidence or live project files (D173)."""
     wanted = set(ids)
     if len(wanted) != len(ids):
@@ -234,7 +242,7 @@ async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> Submissio
             )  # fmt: skip
         if locked.escrows[milestone_id].status not in SUBMIT_ESCROW:
             raise DomainError("Fund this milestone first.", code=ErrorCode.ESCROW_NOT_FUNDED)
-        await _check_evidence(db, project.id, body.evidence_ids)
+        await check_evidence(db, project.id, body.evidence_ids)
         last = await db.scalar(
             select(func.max(MilestoneSubmission.round)).where(
                 MilestoneSubmission.milestone_id == milestone_id
@@ -394,6 +402,8 @@ async def decide_approval(
         now=now,
         actor=actor,
     )
+    # Phase 11 (D227): the rating becomes an internal slot of Eq. 6, in this transaction.
+    await reviews.record_milestone_rating(db, locked.project, locked.team, milestone, sub)
     # Held (a disputed split): the milestone stays APPROVED / AUTO_APPROVED with its escrow
     # frozen until Phase 12's decision; nothing was released (D187, D189).
     waiting: list[Milestone] = []

@@ -18,7 +18,7 @@ import uuid
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, or_, select
 
 from app.algorithms.reputation import TraceEntry
 from app.algorithms.reputation_explain import explain_change
@@ -185,24 +185,18 @@ async def my_history(
     )  # fmt: skip
     page, more = rows[:limit], len(rows) > limit
     ids = [r.id for r in page]
-    latest = (
-        select(ReputationLog.history_id, func.max(ReputationLog.settings_version).label("v"))
-        .where(ReputationLog.history_id.in_(ids))
-        .group_by(ReputationLog.history_id)
-        .subquery()
-    )
-    logs = await ctx.db.scalars(
-        select(ReputationLog).join(
-            latest,
-            and_(
-                ReputationLog.history_id == latest.c.history_id,
-                ReputationLog.settings_version == latest.c.v,
-            ),
-        )
-    )
+    # Each project's latest scoring: the newest settings version, then the newest inputs
+    # revision (a PLATFORM row re-scored after a contest, D257).
+    logs = await ctx.db.scalars(select(ReputationLog).where(ReputationLog.history_id.in_(ids)))
+    newest: dict[uuid.UUID, tuple[int, int]] = {}
+    all_logs = list(logs.all())
+    for log_row in all_logs:
+        key = (log_row.settings_version, log_row.inputs_revision)
+        newest[log_row.history_id] = max(newest.get(log_row.history_id, key), key)
     by_history: dict[uuid.UUID, list[ReputationLog]] = {}
-    for log_row in logs.all():
-        by_history.setdefault(log_row.history_id, []).append(log_row)
+    for log_row in all_logs:
+        if (log_row.settings_version, log_row.inputs_revision) == newest[log_row.history_id]:
+            by_history.setdefault(log_row.history_id, []).append(log_row)
     items = []
     for r in page:
         entries = sorted(by_history.get(r.id, []), key=lambda e: _ORDER.index(e.parameter))

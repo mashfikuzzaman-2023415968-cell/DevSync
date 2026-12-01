@@ -172,7 +172,7 @@ async def test_a_member_who_left_no_longer_reads_revealed_reviews() -> None:
 async def test_review_content_is_immutable_even_for_the_migrator(migrated: str, stmt: str) -> None:
     w = await review_world()
     engine = create_engine(migrated)
-    with engine.connect() as conn, pytest.raises(DBAPIError, match="immutable|foreign key"):
+    with engine.connect() as conn, pytest.raises(DBAPIError, match=r"immutable|foreign key"):
         conn.execute(text(stmt), {"r": w["review"]})
     engine.dispose()
 
@@ -205,9 +205,7 @@ async def test_only_system_changes_a_reviews_state(migrated: str) -> None:
     engine.dispose()
     # The web role (not SYSTEM) is refused by RLS: nothing is updated.
     async with as_user(w["admin"], "ADMIN") as db:
-        result = await db.execute(
-            update(Review).where(Review.id == w["review"]).values(weight=0)
-        )
+        result = await db.execute(update(Review).where(Review.id == w["review"]).values(weight=0))
         assert result.rowcount == 0
     async with system() as db:
         await db.execute(
@@ -284,16 +282,15 @@ async def test_users_cannot_write_reviews_directly() -> None:
             await db.flush()
 
 
-@pytest.mark.parametrize(
-    ("column", "value"), [("overall", 0), ("overall", 6), ("weight", 2)]
-)
+@pytest.mark.parametrize(("column", "value"), [("overall", 0), ("overall", 6), ("weight", 2)])
 async def test_review_ranges_are_checked(column: str, value: int) -> None:
     w = await review_world()
     async with system() as db:
         fields: dict[str, Any] = {"overall": 3, column: value}
         db.add(Review(project_id=w["pid"], reviewer_id=w["dev_b"], reviewee_id=w["dev_a"],
                       kind=ReviewKind.DEV_TO_DEV,
-                      scores={"collaboration": 3, "reliability": 3, "help": 3}, **fields))  # fmt: skip
+                      scores={"collaboration": 3, "reliability": 3, "help": 3},
+                      **fields))  # fmt: skip
         with pytest.raises(IntegrityError):
             await db.flush()
 
@@ -303,8 +300,12 @@ async def test_review_ranges_are_checked(column: str, value: int) -> None:
 
 async def _contest(w: dict[str, Any]) -> uuid.UUID:
     async with system() as db:
-        contest = ReviewContest(review_id=w["review"], project_id=w["pid"], opened_by=w["dev_a"],
-                                reason="The milestone was late because of the client's changes.")
+        contest = ReviewContest(
+            review_id=w["review"],
+            project_id=w["pid"],
+            opened_by=w["dev_a"],
+            reason="The milestone was late because of the client's changes.",
+        )
         db.add(contest)
         await db.flush()
         cid = contest.id
@@ -424,7 +425,8 @@ async def test_client_reputation_is_read_by_signed_in_users_only() -> None:
         await db.commit()
     assert await _sees(w["outsider"], "DEVELOPER", ClientReputation, rid)
     async with open_session(DbContext.guest()) as db:
-        assert await db.scalar(select(ClientReputation.id).where(ClientReputation.id == rid)) is None
+        row = await db.scalar(select(ClientReputation.id).where(ClientReputation.id == rid))
+        assert row is None
 
 
 async def test_a_platform_history_row_names_its_project() -> None:
@@ -458,7 +460,8 @@ async def test_one_platform_history_row_per_developer_and_project() -> None:
 def _migration() -> Any:
     path = Path(__file__).resolve().parents[2] / "alembic" / "versions" / "0018_reviews.py"
     spec = importlib.util.spec_from_file_location("m0018", path)
-    assert spec is not None and spec.loader is not None
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -487,7 +490,8 @@ async def test_the_backfill_opens_review_windows_with_their_pairs(migrated: str)
             text("SELECT review_window_opens_at, review_window_closes_at FROM projects "
                  "WHERE id = :p"), {"p": w["pid"]}
         ).one()  # fmt: skip
-        assert opens is not None and (closes - opens).days == 7
+        assert opens is not None
+        assert (closes - opens).days == 7
         kinds = sorted(
             r.kind for r in conn.execute(
                 text("SELECT kind FROM review_expectations WHERE project_id = :p"), {"p": w["pid"]}

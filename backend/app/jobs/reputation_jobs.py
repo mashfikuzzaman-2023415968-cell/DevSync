@@ -5,22 +5,29 @@ failure leaves the previous reputations untouched. Re-running with the same hist
 changes nothing (the engine's log is idempotent). In Phase 6 it is started by the stage-2 seed and
 `make reputation-recalculate`; the admin endpoint and button come with the Phase 12 console
 (DECISIONS D92). The run is recorded in `jobs`.
+
+Phase 11 adds `reputation.update_project` (§11: 60 s, 3 retries; D232, D234): one completed
+project's members, idempotent, under a per-project advisory lock, so two runs for one project
+give one result and a run queued while another works (a contest filed meanwhile) waits for it
+and then sees the new state.
 """
 
 from __future__ import annotations
 
 import asyncio
+import uuid
 from dataclasses import asdict
 from typing import Any
 
 from rq import Queue
 from rq.job import Job as RqJob
 
+from app.core.clock import get_clock
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs.queues import get_queue
 from app.jobs.runs import run_recorded
-from app.services import platform_settings, reputation_engine
+from app.services import platform_settings, reputation_engine, reputation_update
 
 JOB_TYPE = "reputation.recalculate_all"
 TIMEOUT_SECONDS = 30 * 60
@@ -48,3 +55,19 @@ def enqueue_recalculate_all(queue: Queue | None = None) -> RqJob:
     re-runs it). Low priority: it never competes with formation or auth emails."""
     target = queue if queue is not None else get_queue("low")
     return target.enqueue(recalculate_all, job_timeout=TIMEOUT_SECONDS, result_ttl=86_400)
+
+
+async def update_project(project_id: str) -> dict[str, Any]:
+    """Score one completed project's members (D232)."""
+    result = await reputation_update.update_project(uuid.UUID(project_id), get_clock().now())
+    if result is None:
+        return {"skipped": 1}
+    return {"developers": result.developers, "log_rows_added": result.log_rows_added,
+            "changed": len(result.changed)}  # fmt: skip
+
+
+def update_project_job(project_id: str) -> dict[str, Any]:
+    """RQ entry point for `reputation.update_project` (60 s, 3 retries, §11)."""
+    return asyncio.run(
+        run_recorded("reputation.update_project", lambda: update_project(project_id))
+    )

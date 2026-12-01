@@ -48,6 +48,7 @@ from app.api.v1 import (
     projects,
     public,
     reputation,
+    reviews,
     role_assessments,
     skill_tests,
     splits,
@@ -239,6 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         submissions,
         splits,
         disputes,
+        reviews,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.DEVSYNC_ENV is Environment.TEST:

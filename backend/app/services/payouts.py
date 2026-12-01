@@ -43,7 +43,7 @@ from app.models.projects import (
     Project,
     ProjectStatus,
 )
-from app.services import ledger, platform_settings, splits
+from app.services import ledger, platform_settings, reviews, splits
 
 
 @dataclass(frozen=True)
@@ -280,6 +280,8 @@ async def finish_if_all_paid(
         actor_role="CLIENT" if actor else "SYSTEM",
         after={"status": "REVIEW_WINDOW"},
     )
+    # Phase 11 (D224): the review window opens in the same transaction.
+    await reviews.open_window(db, project, now=now, actor=actor)
     return True
 
 
