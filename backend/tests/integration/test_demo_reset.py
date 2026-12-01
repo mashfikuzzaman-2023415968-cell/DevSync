@@ -26,6 +26,9 @@ USER_SCOPED = {
     # reset also empties the rest of the ledger by name (LEDGER_TABLES).
     "accounts", "contribution_splits", "disputes", "ledger_transactions",
     "milestone_submissions", "payouts",
+    # Phase 11 reviews (D223): reviews, contests, ratings, trust, flags and client reputation.
+    "client_reputation", "integrity_flags", "milestone_ratings", "review_contests",
+    "review_expectations", "reviewer_trust", "reviews",
 }  # fmt: skip
 
 REFERENCING_USERS = text(

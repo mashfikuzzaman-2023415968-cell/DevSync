@@ -25,6 +25,7 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -125,6 +126,12 @@ class ReputationHistory(UUIDPrimaryKey, Timestamps, Base):
             "(source = 'SIMULATED') = (sim_version IS NOT NULL)", name="sim_version_iff_simulated"
         ),
         Index("ix_reputation_history_developer", "developer_id", "completed_at"),
+        # One PLATFORM row per developer and real project (Phase 11, D228): a re-run replaces it.
+        Index("uq_reputation_history_platform_project", "developer_id", "project_id",
+              unique=True,
+              postgresql_where=text("source = 'PLATFORM'")),  # forbidden-ok: constant DDL
+        CheckConstraint("source <> 'PLATFORM' OR project_id IS NOT NULL",
+                        name="platform_has_project"),
     )  # fmt: skip
 
 

@@ -3334,3 +3334,12 @@ the scan refreshes `details` and `last_seen_at` of an open flag (the D190 patter
 
 **D253 · No `If-Match` on review routes.** Reviews and contests are created once and never edited
 (§14.11), so there is no version to match; a second create is 409.
+
+**D254 · Reviews are written by SYSTEM after the service's checks.** §14.15 says the reviewer
+writes once during the window. The service checks exactly that (reviewer, expected pair, window
+open, rate limit) and then inserts through a SYSTEM session, as Phase 10's money writes do; RLS
+lets only SYSTEM insert or update `reviews`, `review_contests`, `review_expectations` and the other
+Phase 11 tables. The database also refuses a review whose kind isn't the expected pair's or that
+isn't HIDDEN and ACTIVE on insert. *Rejected:* a reviewer-own INSERT policy with a "window open"
+helper using `now()`: the database clock would disagree with `FrozenClock` in tests and the
+seed, and the service's checks would still be needed.
