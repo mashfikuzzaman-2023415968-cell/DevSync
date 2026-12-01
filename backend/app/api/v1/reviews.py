@@ -13,14 +13,16 @@ from fastapi import APIRouter, Body, Depends
 
 from app.api.deps import acting, rate_limit
 from app.schemas.common import error_responses
-from app.schemas.post_mortem import PostMortemForClient, PostMortemForMember
+from app.schemas.post_mortem import EX_POST_MORTEM, PostMortemForClient, PostMortemForMember
 from app.schemas.reviews import (
+    EX_CLIENT_REPUTATION,
     EX_CONTEST,
     EX_CONTEST_IN,
     EX_REVIEW,
     EX_REVIEW_IN,
     EX_REVIEW_LIST,
     EX_REVIEW_STATUS,
+    ClientReputationOut,
     ContestIn,
     ContestOut,
     ReviewIn,
@@ -28,7 +30,7 @@ from app.schemas.reviews import (
     ReviewOut,
     ReviewStatusOut,
 )
-from app.services import contests, post_mortem
+from app.services import client_reputation, contests, post_mortem
 from app.services import reviews as svc
 from app.services.context import Ctx
 
@@ -38,6 +40,7 @@ Reader = Annotated[Ctx, Depends(acting("review.read"))]
 Writer = Annotated[Ctx, Depends(acting("review.write"))]
 Contester = Annotated[Ctx, Depends(acting("review.contest"))]
 PostMortemReader = Annotated[Ctx, Depends(acting("postmortem.read"))]
+SignedIn = Annotated[Ctx, Depends(acting("client_reputation.read"))]
 
 
 def _ok(example: object, *errors: int, code: int = 200) -> dict[int | str, dict[str, object]]:
@@ -110,7 +113,7 @@ async def contest_review(
     "/projects/{project_id}/post-mortem",
     summary="The project's post-mortem",
     response_model=PostMortemForClient | PostMortemForMember,
-    responses=error_responses(401, 403, 404, 409, 422, 429),
+    responses=_ok(EX_POST_MORTEM, 401, 403, 404, 409, 422, 429),
 )
 async def get_post_mortem(
     project_id: uuid.UUID, ctx: PostMortemReader
@@ -119,3 +122,15 @@ async def get_post_mortem(
     change, once the project is completed (participants and admins). The client sees the
     budget; a member sees only their own payments."""
     return await post_mortem.post_mortem(ctx, project_id)
+
+
+@router.get(
+    "/clients/{client_id}/reputation",
+    summary="A client's rating",
+    response_model=ClientReputationOut,
+    responses=_ok(EX_CLIENT_REPUTATION, 401, 403, 404, 422, 429),
+)
+async def get_client_reputation(client_id: uuid.UUID, ctx: SignedIn) -> ClientReputationOut:
+    """How developers rated this client, from completed projects ("New client" before the
+    first). Any signed-in user."""
+    return await client_reputation.read(ctx, client_id)

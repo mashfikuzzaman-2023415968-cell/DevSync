@@ -2372,34 +2372,6 @@
         "title": "BotCheck",
         "type": "object"
       },
-      "Budget": {
-        "properties": {
-          "budget_paisa": {
-            "title": "Budget Paisa",
-            "type": "integer"
-          },
-          "committed_paisa": {
-            "title": "Committed Paisa",
-            "type": "integer"
-          },
-          "released_paisa": {
-            "title": "Released Paisa",
-            "type": "integer"
-          },
-          "remaining_paisa": {
-            "title": "Remaining Paisa",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "budget_paisa",
-          "released_paisa",
-          "committed_paisa",
-          "remaining_paisa"
-        ],
-        "title": "Budget",
-        "type": "object"
-      },
       "CancelIn": {
         "additionalProperties": false,
         "description": "Cancel a project with a reason (spec §8 cancellation rules).",
@@ -2473,7 +2445,9 @@
           "payments",
           "splits",
           "disputes",
-          "funding"
+          "funding",
+          "reviews",
+          "reputation"
         ],
         "title": "Category",
         "type": "string"
@@ -3183,6 +3157,102 @@
         "title": "ClientProfileUpdate",
         "type": "object"
       },
+      "ClientRatingSummary": {
+        "description": "The client rating shown on project details (screen 11, D231): no ids, no rates.",
+        "properties": {
+          "completed_projects": {
+            "title": "Completed Projects",
+            "type": "integer"
+          },
+          "new_client": {
+            "title": "New Client",
+            "type": "boolean"
+          },
+          "rating_display": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Display"
+          }
+        },
+        "required": [
+          "new_client",
+          "rating_display",
+          "completed_projects"
+        ],
+        "title": "ClientRatingSummary",
+        "type": "object"
+      },
+      "ClientReputationOut": {
+        "description": "`GET /clients/{id}/reputation` (D231): safe fields only. `rating_display` is the\nBayesian-smoothed rating in stars (§9.14 rule 7, display only); null for a new client.",
+        "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "completed_projects": {
+            "title": "Completed Projects",
+            "type": "integer"
+          },
+          "dispute_rate": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Rate"
+          },
+          "new_client": {
+            "title": "New Client",
+            "type": "boolean"
+          },
+          "on_time_approval_rate": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Approval Rate"
+          },
+          "rating_display": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Display"
+          }
+        },
+        "required": [
+          "client_id",
+          "new_client",
+          "rating_display",
+          "completed_projects",
+          "on_time_approval_rate",
+          "dispute_rate"
+        ],
+        "title": "ClientReputationOut",
+        "type": "object"
+      },
       "ClientTeamCard": {
         "description": "One card of `/client/teams`.",
         "properties": {
@@ -3247,6 +3317,81 @@
           "needs_attention"
         ],
         "title": "ClientTeamCard",
+        "type": "object"
+      },
+      "ClientToDevReviewIn": {
+        "additionalProperties": false,
+        "description": "The client reviews a developer.",
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "kind": {
+            "const": "CLIENT_TO_DEV",
+            "title": "Kind",
+            "type": "string"
+          },
+          "overall": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Overall",
+            "type": "integer"
+          },
+          "reviewee_id": {
+            "format": "uuid",
+            "title": "Reviewee Id",
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/ClientToDevScores"
+          }
+        },
+        "required": [
+          "reviewee_id",
+          "overall",
+          "kind",
+          "scores"
+        ],
+        "title": "ClientToDevReviewIn",
+        "type": "object"
+      },
+      "ClientToDevScores": {
+        "additionalProperties": false,
+        "properties": {
+          "communication": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Communication",
+            "type": "integer"
+          },
+          "quality": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Quality",
+            "type": "integer"
+          },
+          "timeliness": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Timeliness",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "communication",
+          "quality",
+          "timeliness"
+        ],
+        "title": "ClientToDevScores",
         "type": "object"
       },
       "CodeRequest": {
@@ -3532,43 +3677,84 @@
         "title": "ConstraintCheck",
         "type": "object"
       },
-      "Contribution": {
+      "ContestIn": {
+        "additionalProperties": false,
+        "description": "The reviewee contests a revealed review about them (D226).",
         "properties": {
-          "comp": {
-            "title": "Comp",
-            "type": "number"
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Evidence Ids",
+            "type": "array"
           },
-          "cost": {
-            "title": "Cost",
-            "type": "number"
-          },
-          "perf": {
-            "title": "Perf",
-            "type": "number"
-          },
-          "team": {
-            "title": "Team",
-            "type": "number"
-          },
-          "time": {
-            "title": "Time",
-            "type": "number"
-          },
-          "total": {
-            "title": "Total",
-            "type": "number"
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
           }
         },
         "required": [
-          "comp",
-          "team",
-          "time",
-          "cost",
-          "perf",
-          "total"
+          "reason"
         ],
-        "title": "Contribution",
+        "title": "ContestIn",
         "type": "object"
+      },
+      "ContestOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "review_id": {
+            "format": "uuid",
+            "title": "Review Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContestStatus"
+          }
+        },
+        "required": [
+          "id",
+          "review_id",
+          "status",
+          "reason",
+          "evidence_ids",
+          "created_at"
+        ],
+        "title": "ContestOut",
+        "type": "object"
+      },
+      "ContestStatus": {
+        "enum": [
+          "OPEN",
+          "UPHELD",
+          "REJECTED"
+        ],
+        "title": "ContestStatus",
+        "type": "string"
       },
       "CpmNodeOut": {
         "description": "Schedule of one milestone (day offsets from project start).",
@@ -3711,7 +3897,7 @@
       "DashboardForClient": {
         "properties": {
           "budget": {
-            "$ref": "#/components/schemas/Budget"
+            "$ref": "#/components/schemas/app__schemas__monitoring__Budget"
           },
           "evaluated_at": {
             "anyOf": [
@@ -3947,6 +4133,63 @@
         "title": "DeclineIn",
         "type": "object"
       },
+      "Delay": {
+        "description": "A day the forecast finish slipped, and the milestones that caused it (D151).",
+        "properties": {
+          "added_days": {
+            "title": "Added Days",
+            "type": "integer"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/DelayCause"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "total_days": {
+            "title": "Total Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "added_days",
+          "total_days",
+          "causes"
+        ],
+        "title": "Delay",
+        "type": "object"
+      },
+      "DelayCause": {
+        "properties": {
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "milestone_id": {
+            "format": "uuid",
+            "title": "Milestone Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestone_id",
+          "name",
+          "days_late"
+        ],
+        "title": "DelayCause",
+        "type": "object"
+      },
       "DependenciesReplace": {
         "additionalProperties": false,
         "description": "Whole-set replace of a project's milestone dependencies (acyclic; checked by CPM).",
@@ -4047,6 +4290,156 @@
           "amount_paisa"
         ],
         "title": "DepositIn",
+        "type": "object"
+      },
+      "DevToClientReviewIn": {
+        "additionalProperties": false,
+        "description": "A developer reviews the client.",
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "kind": {
+            "const": "DEV_TO_CLIENT",
+            "title": "Kind",
+            "type": "string"
+          },
+          "overall": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Overall",
+            "type": "integer"
+          },
+          "reviewee_id": {
+            "format": "uuid",
+            "title": "Reviewee Id",
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/DevToClientScores"
+          }
+        },
+        "required": [
+          "reviewee_id",
+          "overall",
+          "kind",
+          "scores"
+        ],
+        "title": "DevToClientReviewIn",
+        "type": "object"
+      },
+      "DevToClientScores": {
+        "additionalProperties": false,
+        "properties": {
+          "clarity": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Clarity",
+            "type": "integer"
+          },
+          "fairness": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Fairness",
+            "type": "integer"
+          },
+          "timely_approvals": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Timely Approvals",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clarity",
+          "fairness",
+          "timely_approvals"
+        ],
+        "title": "DevToClientScores",
+        "type": "object"
+      },
+      "DevToDevReviewIn": {
+        "additionalProperties": false,
+        "description": "A developer reviews a teammate.",
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "kind": {
+            "const": "DEV_TO_DEV",
+            "title": "Kind",
+            "type": "string"
+          },
+          "overall": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Overall",
+            "type": "integer"
+          },
+          "reviewee_id": {
+            "format": "uuid",
+            "title": "Reviewee Id",
+            "type": "string"
+          },
+          "scores": {
+            "$ref": "#/components/schemas/DevToDevScores"
+          }
+        },
+        "required": [
+          "reviewee_id",
+          "overall",
+          "kind",
+          "scores"
+        ],
+        "title": "DevToDevReviewIn",
+        "type": "object"
+      },
+      "DevToDevScores": {
+        "additionalProperties": false,
+        "properties": {
+          "collaboration": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Collaboration",
+            "type": "integer"
+          },
+          "help": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Help",
+            "type": "integer"
+          },
+          "reliability": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Reliability",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collaboration",
+          "reliability",
+          "help"
+        ],
+        "title": "DevToDevScores",
         "type": "object"
       },
       "DeveloperProfileOut": {
@@ -4626,6 +5019,62 @@
         "title": "DraftOut",
         "type": "object"
       },
+      "Duration": {
+        "properties": {
+          "actual_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Days"
+          },
+          "deadline_days": {
+            "title": "Deadline Days",
+            "type": "integer"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "planned_days": {
+            "title": "Planned Days",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          }
+        },
+        "required": [
+          "planned_days",
+          "actual_days",
+          "deadline_days",
+          "start_date",
+          "finished_on"
+        ],
+        "title": "Duration",
+        "type": "object"
+      },
       "EarningLine": {
         "description": "One of your payments for a milestone: what was paid and any reward (your own only).",
         "properties": {
@@ -4928,7 +5377,9 @@
           "ESCROW_NOT_FUNDED",
           "ESCROW_FROZEN",
           "SPLIT_INVALID",
-          "DEPOSIT_LIMIT"
+          "DEPOSIT_LIMIT",
+          "REVIEW_EXISTS",
+          "CONTEST_EXISTS"
         ],
         "title": "ErrorCode",
         "type": "string"
@@ -7033,6 +7484,38 @@
         "title": "MemberEvidence",
         "type": "object"
       },
+      "MemberReputation": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "developer_id": {
+            "format": "uuid",
+            "title": "Developer Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slot_label": {
+            "title": "Slot Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "developer_id",
+          "name",
+          "slot_label",
+          "changes"
+        ],
+        "title": "MemberReputation",
+        "type": "object"
+      },
       "MilestoneIn": {
         "additionalProperties": false,
         "description": "A milestone in a whole-set replace; `id` is present for an existing milestone.",
@@ -7322,6 +7805,129 @@
           "skill_ids"
         ],
         "title": "MilestoneOut",
+        "type": "object"
+      },
+      "MilestoneRow": {
+        "properties": {
+          "actual_finish": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Finish"
+          },
+          "actual_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Start"
+          },
+          "critical": {
+            "title": "Critical",
+            "type": "boolean"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "planned_finish": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Finish"
+          },
+          "planned_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Start"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "revisions": {
+            "title": "Revisions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "planned_start",
+          "planned_finish",
+          "actual_start",
+          "actual_finish",
+          "days_late",
+          "revisions",
+          "rating",
+          "critical"
+        ],
+        "title": "MilestoneRow",
+        "type": "object"
+      },
+      "MilestoneWorked": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          }
+        },
+        "required": [
+          "name",
+          "rating"
+        ],
+        "title": "MilestoneWorked",
         "type": "object"
       },
       "MilestonesReplace": {
@@ -8221,6 +8827,41 @@
         "title": "Page[WalletLine]",
         "type": "object"
       },
+      "ParameterChange": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "new": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "New",
+            "type": "string"
+          },
+          "old": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Old",
+            "type": "string"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameter",
+          "label",
+          "old",
+          "new",
+          "reason"
+        ],
+        "title": "ParameterChange",
+        "type": "object"
+      },
       "PaymentsForClient": {
         "description": "The client's (and an admin's) view: also the wallet, and the start quote while the project\nwaits to start (D199).",
         "properties": {
@@ -8543,6 +9184,36 @@
           "case"
         ],
         "title": "PayoutForMember",
+        "type": "object"
+      },
+      "PendingReview": {
+        "description": "A review the caller still owes.",
+        "properties": {
+          "can_review": {
+            "title": "Can Review",
+            "type": "boolean"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReviewKind"
+          },
+          "reviewee": {
+            "$ref": "#/components/schemas/PersonRef"
+          }
+        },
+        "required": [
+          "reviewee",
+          "kind",
+          "categories",
+          "can_review"
+        ],
+        "title": "PendingReview",
         "type": "object"
       },
       "PendingSubmissionOut": {
@@ -9162,6 +9833,187 @@
         "title": "PostCreate",
         "type": "object"
       },
+      "PostMortemForClient": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/app__schemas__post_mortem__Budget"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "delays": {
+            "items": {
+              "$ref": "#/components/schemas/Delay"
+            },
+            "title": "Delays",
+            "type": "array"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/Duration"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneRow"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reputation": {
+            "items": {
+              "$ref": "#/components/schemas/MemberReputation"
+            },
+            "title": "Reputation",
+            "type": "array"
+          },
+          "reviews_expected": {
+            "title": "Reviews Expected",
+            "type": "integer"
+          },
+          "reviews_submitted": {
+            "title": "Reviews Submitted",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "CLIENT",
+              "ADMIN"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "team_changes": {
+            "items": {
+              "$ref": "#/components/schemas/TeamChange"
+            },
+            "title": "Team Changes",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "title",
+          "completed_at",
+          "duration",
+          "milestones",
+          "delays",
+          "team_changes",
+          "reputation",
+          "reviews_submitted",
+          "reviews_expected",
+          "role",
+          "budget"
+        ],
+        "title": "PostMortemForClient",
+        "type": "object"
+      },
+      "PostMortemForMember": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "delays": {
+            "items": {
+              "$ref": "#/components/schemas/Delay"
+            },
+            "title": "Delays",
+            "type": "array"
+          },
+          "duration": {
+            "$ref": "#/components/schemas/Duration"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneRow"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "my_paid_paisa": {
+            "format": "int64",
+            "title": "My Paid Paisa",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reputation": {
+            "items": {
+              "$ref": "#/components/schemas/MemberReputation"
+            },
+            "title": "Reputation",
+            "type": "array"
+          },
+          "reviews_expected": {
+            "title": "Reviews Expected",
+            "type": "integer"
+          },
+          "reviews_submitted": {
+            "title": "Reviews Submitted",
+            "type": "integer"
+          },
+          "role": {
+            "const": "MEMBER",
+            "title": "Role",
+            "type": "string"
+          },
+          "team_changes": {
+            "items": {
+              "$ref": "#/components/schemas/TeamChange"
+            },
+            "title": "Team Changes",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "title",
+          "completed_at",
+          "duration",
+          "milestones",
+          "delays",
+          "team_changes",
+          "reputation",
+          "reviews_submitted",
+          "reviews_expected",
+          "role",
+          "my_paid_paisa"
+        ],
+        "title": "PostMortemForMember",
+        "type": "object"
+      },
       "PreferenceItem": {
         "description": "One §12 row with the caller's switches (defaults where never changed).",
         "properties": {
@@ -9245,7 +10097,7 @@
             "items": {
               "$ref": "#/components/schemas/PreferenceSet"
             },
-            "maxItems": 20,
+            "maxItems": 22,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -9385,11 +10237,21 @@
         "type": "object"
       },
       "ProjectClient": {
-        "description": "Who posted the project: the organisation from the client profile, else their display\nname. Shown to signed-in callers only (never to anonymous visitors). The client rating\narrives with reviews (Phase 11).",
+        "description": "Who posted the project: the organisation from the client profile, else their display\nname, and how developers rated them (Phase 11, D231). Shown to signed-in callers only (never\nto anonymous visitors).",
         "properties": {
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "reputation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClientRatingSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11387,6 +12249,16 @@
             "title": "Completed At",
             "type": "string"
           },
+          "contribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__schemas__reputation__Contribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "domain": {
             "title": "Domain",
             "type": "string"
@@ -11395,6 +12267,18 @@
             "format": "uuid",
             "title": "History Id",
             "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           },
           "project_label": {
             "title": "Project Label",
@@ -11571,6 +12455,291 @@
         ],
         "title": "ResetPasswordRequest",
         "type": "object"
+      },
+      "ReviewKind": {
+        "enum": [
+          "CLIENT_TO_DEV",
+          "DEV_TO_DEV",
+          "DEV_TO_CLIENT"
+        ],
+        "title": "ReviewKind",
+        "type": "string"
+      },
+      "ReviewList": {
+        "description": "`GET /projects/{id}/reviews`: before reveal only the caller's own reviews; after, every\nrevealed review, ordered by reviewee name then id (D241).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "revealed": {
+            "title": "Revealed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revealed",
+          "items"
+        ],
+        "title": "ReviewList",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "description": "One review as the caller may see it: their own (any time) or a revealed one.",
+        "properties": {
+          "about_me": {
+            "title": "About Me",
+            "type": "boolean"
+          },
+          "can_contest": {
+            "title": "Can Contest",
+            "type": "boolean"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "contest_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contest Deadline"
+          },
+          "contest_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContestStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReviewKind"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "overall": {
+            "title": "Overall",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reviewee": {
+            "$ref": "#/components/schemas/PersonRef"
+          },
+          "reviewer": {
+            "$ref": "#/components/schemas/PersonRef"
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "communication",
+                "quality",
+                "timeliness",
+                "collaboration",
+                "reliability",
+                "help",
+                "clarity",
+                "fairness",
+                "timely_approvals"
+              ]
+            },
+            "title": "Scores",
+            "type": "object"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ReviewVisibility"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "weight_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Weight Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "kind",
+          "reviewer",
+          "reviewee",
+          "scores",
+          "overall",
+          "comment",
+          "visibility",
+          "status",
+          "submitted_at",
+          "weight",
+          "weight_reasons",
+          "mine",
+          "about_me",
+          "can_contest",
+          "contest_deadline",
+          "contest_status"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
+      "ReviewStatus": {
+        "enum": [
+          "ACTIVE",
+          "CONTESTED",
+          "INVALIDATED"
+        ],
+        "title": "ReviewStatus",
+        "type": "string"
+      },
+      "ReviewStatusOut": {
+        "description": "`GET /projects/{id}/reviews/pending` (D247): the window, \"N of M submitted\" and what the\ncaller still owes.",
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "expected_count": {
+            "title": "Expected Count",
+            "type": "integer"
+          },
+          "my_expected_count": {
+            "title": "My Expected Count",
+            "type": "integer"
+          },
+          "my_submitted_count": {
+            "title": "My Submitted Count",
+            "type": "integer"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "pending": {
+            "items": {
+              "$ref": "#/components/schemas/PendingReview"
+            },
+            "title": "Pending",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_status": {
+            "title": "Project Status",
+            "type": "string"
+          },
+          "revealed": {
+            "title": "Revealed",
+            "type": "boolean"
+          },
+          "revealed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revealed At"
+          },
+          "submitted_count": {
+            "title": "Submitted Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "project_status",
+          "opens_at",
+          "closes_at",
+          "revealed",
+          "revealed_at",
+          "submitted_count",
+          "expected_count",
+          "pending",
+          "my_submitted_count",
+          "my_expected_count"
+        ],
+        "title": "ReviewStatusOut",
+        "type": "object"
+      },
+      "ReviewVisibility": {
+        "enum": [
+          "HIDDEN",
+          "VISIBLE"
+        ],
+        "title": "ReviewVisibility",
+        "type": "string"
       },
       "RiskList": {
         "properties": {
@@ -13378,6 +14547,41 @@
         "title": "TaskStatus",
         "type": "string"
       },
+      "TeamChange": {
+        "description": "`member.left` / `member.replaced`, with dates and no reasons (D149).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "LEFT",
+              "REMOVED",
+              "REPLACED"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slot_label": {
+            "title": "Slot Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "slot_label",
+          "name",
+          "at"
+        ],
+        "title": "TeamChange",
+        "type": "object"
+      },
       "TeamCostOut": {
         "description": "Cheapest eligible way to fill every slot, against the budget after the platform fee.",
         "properties": {
@@ -13871,7 +15075,7 @@
             "type": "number"
           },
           "contribution": {
-            "$ref": "#/components/schemas/Contribution"
+            "$ref": "#/components/schemas/app__schemas__formation__Contribution"
           },
           "days_needed": {
             "title": "Days Needed",
@@ -14768,6 +15972,44 @@
         "title": "WeightsOut",
         "type": "object"
       },
+      "app__schemas__formation__Contribution": {
+        "properties": {
+          "comp": {
+            "title": "Comp",
+            "type": "number"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "perf": {
+            "title": "Perf",
+            "type": "number"
+          },
+          "team": {
+            "title": "Team",
+            "type": "number"
+          },
+          "time": {
+            "title": "Time",
+            "type": "number"
+          },
+          "total": {
+            "title": "Total",
+            "type": "number"
+          }
+        },
+        "required": [
+          "comp",
+          "team",
+          "time",
+          "cost",
+          "perf",
+          "total"
+        ],
+        "title": "Contribution",
+        "type": "object"
+      },
       "app__schemas__money__StartIn": {
         "additionalProperties": false,
         "description": "\"Start project\" with its funding (D184): the total the dialog showed, and whether to fund\nthe bonus pool (only possible now). A different total is 409 AMOUNT_CHANGED.",
@@ -14789,6 +16031,140 @@
           "expected_total_paisa"
         ],
         "title": "StartIn",
+        "type": "object"
+      },
+      "app__schemas__monitoring__Budget": {
+        "properties": {
+          "budget_paisa": {
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "committed_paisa": {
+            "title": "Committed Paisa",
+            "type": "integer"
+          },
+          "released_paisa": {
+            "title": "Released Paisa",
+            "type": "integer"
+          },
+          "remaining_paisa": {
+            "title": "Remaining Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "budget_paisa",
+          "released_paisa",
+          "committed_paisa",
+          "remaining_paisa"
+        ],
+        "title": "Budget",
+        "type": "object"
+      },
+      "app__schemas__post_mortem__Budget": {
+        "description": "Planned vs actual money (the client and admins only).",
+        "properties": {
+          "bonus_funded_paisa": {
+            "format": "int64",
+            "title": "Bonus Funded Paisa",
+            "type": "integer"
+          },
+          "bonus_returned_paisa": {
+            "format": "int64",
+            "title": "Bonus Returned Paisa",
+            "type": "integer"
+          },
+          "bonus_rewards_paisa": {
+            "format": "int64",
+            "title": "Bonus Rewards Paisa",
+            "type": "integer"
+          },
+          "budget_paisa": {
+            "format": "int64",
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "fees_paisa": {
+            "format": "int64",
+            "title": "Fees Paisa",
+            "type": "integer"
+          },
+          "funded_paisa": {
+            "format": "int64",
+            "title": "Funded Paisa",
+            "type": "integer"
+          },
+          "paid_to_members_paisa": {
+            "format": "int64",
+            "title": "Paid To Members Paisa",
+            "type": "integer"
+          },
+          "refunded_paisa": {
+            "format": "int64",
+            "title": "Refunded Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "budget_paisa",
+          "funded_paisa",
+          "paid_to_members_paisa",
+          "fees_paisa",
+          "refunded_paisa",
+          "bonus_funded_paisa",
+          "bonus_rewards_paisa",
+          "bonus_returned_paisa"
+        ],
+        "title": "Budget",
+        "type": "object"
+      },
+      "app__schemas__reputation__Contribution": {
+        "description": "What the developer did on one completed DevSync project (their own figures only).",
+        "properties": {
+          "checkins_expected": {
+            "title": "Checkins Expected",
+            "type": "integer"
+          },
+          "checkins_on_time": {
+            "title": "Checkins On Time",
+            "type": "integer"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneWorked"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "paid_paisa": {
+            "format": "int64",
+            "title": "Paid Paisa",
+            "type": "integer"
+          },
+          "slot_label": {
+            "title": "Slot Label",
+            "type": "string"
+          },
+          "task_hours": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Task Hours",
+            "type": "string"
+          },
+          "tasks_done": {
+            "title": "Tasks Done",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "slot_label",
+          "milestones",
+          "tasks_done",
+          "task_hours",
+          "checkins_on_time",
+          "checkins_expected",
+          "paid_paisa"
+        ],
+        "title": "Contribution",
         "type": "object"
       },
       "app__schemas__role_assessments__AnswerIn": {
@@ -23228,6 +24604,150 @@
         "summary": "Report a frontend error",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/api/v1/clients/{client_id}/reputation": {
+      "get": {
+        "description": "How developers rated this client, from completed projects (\"New client\" before the\nfirst). Any signed-in user.",
+        "operationId": "get_client_reputation_api_v1_clients__client_id__reputation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "client_id": "1c2b3a4d-5e6f-4a70-8b9c-0d1e2f3a4b5c",
+                  "completed_projects": 3,
+                  "dispute_rate": "0.0000",
+                  "new_client": false,
+                  "on_time_approval_rate": "0.9000",
+                  "rating_display": "4.30"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ClientReputationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A client's rating",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -42057,6 +43577,237 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/post-mortem": {
+      "get": {
+        "description": "Planned vs actual, delays and their causes, team changes and each member's reputation\nchange, once the project is completed (participants and admins). The client sees the\nbudget; a member sees only their own payments.",
+        "operationId": "get_post_mortem_api_v1_projects__project_id__post_mortem_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "budget": {
+                    "bonus_funded_paisa": 1000000,
+                    "bonus_returned_paisa": 700000,
+                    "bonus_rewards_paisa": 300000,
+                    "budget_paisa": 10000000,
+                    "fees_paisa": 500000,
+                    "funded_paisa": 10500000,
+                    "paid_to_members_paisa": 9800000,
+                    "refunded_paisa": 200000
+                  },
+                  "completed_at": "2026-12-01T06:00:00Z",
+                  "delays": [
+                    {
+                      "added_days": 2,
+                      "causes": [
+                        {
+                          "days_late": 2,
+                          "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                          "name": "Dashboard frontend"
+                        }
+                      ],
+                      "day": "2026-11-16",
+                      "total_days": 2
+                    }
+                  ],
+                  "duration": {
+                    "actual_days": 22,
+                    "deadline_days": 30,
+                    "finished_on": "2026-11-26",
+                    "planned_days": 20,
+                    "start_date": "2026-11-05"
+                  },
+                  "milestones": [
+                    {
+                      "actual_finish": "2026-11-17",
+                      "actual_start": "2026-11-05",
+                      "critical": true,
+                      "days_late": 2,
+                      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "name": "Dashboard frontend",
+                      "planned_finish": "2026-11-15",
+                      "planned_start": "2026-11-05",
+                      "rating": 4,
+                      "revisions": 1
+                    }
+                  ],
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "reputation": [
+                    {
+                      "changes": [
+                        {
+                          "label": "Punctuality",
+                          "new": "0.600",
+                          "old": "0.620",
+                          "parameter": "t",
+                          "reason": "Finished in 22 of 20 planned days."
+                        }
+                      ],
+                      "developer_id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e",
+                      "name": "Arif Hossain",
+                      "slot_label": "Frontend developer"
+                    }
+                  ],
+                  "reviews_expected": 6,
+                  "reviews_submitted": 6,
+                  "role": "CLIENT",
+                  "team_changes": [],
+                  "title": "Company website"
+                },
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PostMortemForClient"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PostMortemForMember"
+                    }
+                  ],
+                  "title": "Response Get Post Mortem Api V1 Projects  Project Id  Post Mortem Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The project's post-mortem",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/publish": {
       "post": {
         "operationId": "publish_project_api_v1_projects__project_id__publish_post",
@@ -42459,6 +44210,618 @@
         "summary": "Team repair proposal",
         "tags": [
           "team"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews": {
+      "get": {
+        "description": "Your own reviews until they are revealed; then every revealed review.",
+        "operationId": "list_reviews_api_v1_projects__project_id__reviews_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "about_me": false,
+                      "can_contest": false,
+                      "comment": "Clear updates every week and careful work.",
+                      "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+                      "kind": "CLIENT_TO_DEV",
+                      "mine": true,
+                      "overall": 4,
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "reviewee": {
+                        "id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e",
+                        "name": "Arif Hossain"
+                      },
+                      "reviewer": {
+                        "id": "1c2b3a4d-5e6f-4a70-8b9c-0d1e2f3a4b5c",
+                        "name": "Rahim Chowdhury"
+                      },
+                      "scores": {
+                        "communication": 4,
+                        "quality": 5,
+                        "timeliness": 4
+                      },
+                      "status": "ACTIVE",
+                      "submitted_at": "2026-12-01T06:00:00Z",
+                      "visibility": "HIDDEN",
+                      "weight_reasons": []
+                    }
+                  ],
+                  "revealed": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Reviews of a project",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "description": "Once per person you review, while the window is open; it can't be changed afterwards.\n409 `REVIEW_EXISTS` for a second review, `INVALID_STATE` after the window closes.",
+        "operationId": "submit_review_api_v1_projects__project_id__reviews_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "client": {
+                  "value": {
+                    "comment": "Clear updates every week and careful work.",
+                    "kind": "CLIENT_TO_DEV",
+                    "overall": 4,
+                    "reviewee_id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e",
+                    "scores": {
+                      "communication": 4,
+                      "quality": 5,
+                      "timeliness": 4
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ClientToDevReviewIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevToDevReviewIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DevToClientReviewIn"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "about_me": false,
+                  "can_contest": false,
+                  "comment": "Clear updates every week and careful work.",
+                  "id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+                  "kind": "CLIENT_TO_DEV",
+                  "mine": true,
+                  "overall": 4,
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "reviewee": {
+                    "id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e",
+                    "name": "Arif Hossain"
+                  },
+                  "reviewer": {
+                    "id": "1c2b3a4d-5e6f-4a70-8b9c-0d1e2f3a4b5c",
+                    "name": "Rahim Chowdhury"
+                  },
+                  "scores": {
+                    "communication": 4,
+                    "quality": 5,
+                    "timeliness": 4
+                  },
+                  "status": "ACTIVE",
+                  "submitted_at": "2026-12-01T06:00:00Z",
+                  "visibility": "HIDDEN",
+                  "weight_reasons": []
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Submit a review",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/reviews/pending": {
+      "get": {
+        "description": "The window, \"N of M submitted\", whether reviews are revealed, and your pending reviews\n(participants and admins; 409 before the window opens).",
+        "operationId": "review_status_api_v1_projects__project_id__reviews_pending_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "closes_at": "2026-12-08T06:00:00Z",
+                  "expected_count": 9,
+                  "my_expected_count": 2,
+                  "my_submitted_count": 1,
+                  "opens_at": "2026-12-01T06:00:00Z",
+                  "pending": [
+                    {
+                      "can_review": true,
+                      "categories": [
+                        "communication",
+                        "quality",
+                        "timeliness"
+                      ],
+                      "kind": "CLIENT_TO_DEV",
+                      "reviewee": {
+                        "id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e",
+                        "name": "Arif Hossain"
+                      }
+                    }
+                  ],
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "project_status": "REVIEW_WINDOW",
+                  "revealed": false,
+                  "submitted_count": 3
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Review status and the reviews you still owe",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -45728,6 +48091,219 @@
         "summary": "Invite a replacement",
         "tags": [
           "team"
+        ]
+      }
+    },
+    "/api/v1/reviews/{review_id}/contest": {
+      "post": {
+        "description": "The person reviewed, once, within the contest period after the reveal. The review\ndoesn't count until an admin decides. 409 `CONTEST_EXISTS` or `INVALID_STATE`.",
+        "operationId": "contest_review_api_v1_reviews__review_id__contest_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "reviewee": {
+                  "value": {
+                    "evidence_ids": [],
+                    "reason": "The milestone was late because the client changed the requirements twice."
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ContestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-09T06:00:00Z",
+                  "evidence_ids": [],
+                  "id": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+                  "reason": "The milestone was late because the client changed the requirements twice.",
+                  "review_id": "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d",
+                  "status": "OPEN"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ContestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Contest a review about you",
+        "tags": [
+          "reviews"
         ]
       }
     },

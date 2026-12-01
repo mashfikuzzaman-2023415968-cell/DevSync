@@ -201,3 +201,18 @@ export type Earnings = Schemas["Earnings"];
 export type EarningLine = Schemas["EarningLine"];
 export type AwaitingApproval = Schemas["AwaitingApproval"];
 export type AwaitingItem = Schemas["AwaitingItem"];
+
+// Phase 11: reviews, contests, the post-mortem and client reputation (D224–D247).
+export type ReviewStatusView = Schemas["ReviewStatusOut"];
+export type PendingReview = Schemas["PendingReview"];
+export type ReviewView = Schemas["ReviewOut"];
+export type ReviewListView = Schemas["ReviewList"];
+export type ReviewKind = ReviewView["kind"];
+export type ReviewBody =
+  Schemas["ClientToDevReviewIn"] | Schemas["DevToDevReviewIn"] | Schemas["DevToClientReviewIn"];
+export type ContestBody = Schemas["ContestIn"];
+export type ContestView = Schemas["ContestOut"];
+export type PostMortemForClient = Schemas["PostMortemForClient"];
+export type PostMortemForMember = Schemas["PostMortemForMember"];
+export type PostMortem = PostMortemForClient | PostMortemForMember;
+export type ClientReputationView = Schemas["ClientReputationOut"];

@@ -155,6 +155,14 @@ class ContestOut(BaseModel):
     created_at: datetime
 
 
+class ClientRatingSummary(BaseModel):
+    """The client rating shown on project details (screen 11, D231): no ids, no rates."""
+
+    new_client: bool
+    rating_display: Decimal | None
+    completed_projects: int
+
+
 class ClientReputationOut(BaseModel):
     """`GET /clients/{id}/reputation` (D231): safe fields only. `rating_display` is the
     Bayesian-smoothed rating in stars (§9.14 rule 7, display only); null for a new client."""

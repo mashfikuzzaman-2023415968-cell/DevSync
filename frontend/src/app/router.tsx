@@ -421,6 +421,20 @@ export const routes: RouteObject[] = [
                   Component: (await import("@/features/workspace/WorkspaceTeamPage")).default,
                 }),
               },
+              {
+                path: "reviews",
+                handle: { title: "Reviews" },
+                lazy: async () => ({
+                  Component: (await import("@/features/reviews/ReviewsTab")).default,
+                }),
+              },
+              {
+                path: "post-mortem",
+                handle: { title: "Post-mortem" },
+                lazy: async () => ({
+                  Component: (await import("@/features/postmortem/PostMortemTab")).default,
+                }),
+              },
             ],
           },
         ],

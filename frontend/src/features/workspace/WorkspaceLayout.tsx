@@ -14,7 +14,7 @@ import { Card, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
 import { useTeam } from "@/features/team/api";
 import { cn } from "@/lib/cn";
-import { useWorkspace, WORKSPACE_TABS, workspaceContext } from "./context";
+import { useWorkspace, visibleTabs, workspaceContext } from "./context";
 
 /** Tabs with a page in this build; the rest show as coming, never as dead links. */
 const BUILT = new Set([
@@ -29,6 +29,8 @@ const BUILT = new Set([
   "payments",
   "evidence",
   "risks",
+  "reviews",
+  "post-mortem",
 ]);
 
 export default function WorkspaceLayout() {
@@ -87,7 +89,7 @@ export default function WorkspaceLayout() {
           inside the scroller they escape its clipping and widen the page on phones. */}
       <nav aria-label="Workspace" className="relative -mx-4 mb-6 overflow-x-auto px-4">
         <ul className="flex min-w-max gap-1 border-b border-border">
-          {WORKSPACE_TABS.map((tab) => {
+          {visibleTabs(ctx.team.project_status).map((tab) => {
             const open = BUILT.has(tab.path) && (ctx.started || tab.path === "team");
             if (!open) {
               const why = tab.later

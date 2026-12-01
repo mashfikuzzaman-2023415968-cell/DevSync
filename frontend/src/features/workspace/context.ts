@@ -7,6 +7,8 @@ export interface WorkspaceTab {
   label: string;
   /** Filled by a later phase: shown, not linked, saying which. */
   later?: string;
+  /** Shown only in these project states (Phase 11: reviews from the window on, D249). */
+  when?: readonly string[];
 }
 
 /** §13.4's order (D160). */
@@ -22,7 +24,14 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "payments", label: "Payments" },
   { path: "evidence", label: "Evidence" },
   { path: "risks", label: "Risks" },
+  { path: "reviews", label: "Reviews", when: ["REVIEW_WINDOW", "COMPLETED"] },
+  { path: "post-mortem", label: "Post-mortem", when: ["COMPLETED"] },
 ];
+
+/** The tabs this project shows in its current state. */
+export function visibleTabs(projectStatus: string): WorkspaceTab[] {
+  return WORKSPACE_TABS.filter((t) => !t.when || t.when.includes(projectStatus));
+}
 
 export interface WorkspaceContext {
   team: TeamView;

@@ -89,6 +89,17 @@ def test_FR_REP_2_the_update_builds_platform_history_from_real_evidence(  # noqa
                                  "WHERE client_id = :c", c=completed["client"].user_id)  # fmt: skip
     assert client[0][0] == 1
     assert Decimal("0.75") <= Decimal(client[0][1]) <= 1  # 5★ and 4★, trust-weighted
+    # Screen 11's client rating (D231, D240): stars smoothed for display, any signed-in user.
+    rating = api2.get(f"{BASE}/clients/{completed['client'].user_id}/reputation")
+    assert rating.status_code == 200, rating.text
+    shown = rating.json()
+    assert shown["new_client"] is False
+    assert shown["completed_projects"] == 1
+    assert 1 <= Decimal(shown["rating_display"]) <= 5
+    assert set(shown) == {"client_id", "new_client", "rating_display", "completed_projects",
+                          "on_time_approval_rate", "dispute_rate"}  # fmt: skip
+    # A developer isn't a client: 404.
+    assert api2.get(f"{BASE}/clients/{lead}/reputation").status_code == 404
     # §17: the stored values equal the pure functions' for the same inputs.
     result = _job(_check())
     assert result.mismatches == []
@@ -97,6 +108,18 @@ def test_FR_REP_2_the_update_builds_platform_history_from_real_evidence(  # noqa
     history = api2.get(f"{BASE}/me/reputation/history").json()["items"]
     mine = next(i for i in history if i["project_label"] == by_dev[lead][5])
     assert mine["simulated"] is False
+    assert mine["project_id"] == pid
+    # §13.5 #16's contribution history: the lead's own figures only.
+    contribution = mine["contribution"]
+    assert [m["rating"] for m in contribution["milestones"]] == [5, 4]
+    paid = _sql(
+        migration_url,
+        "SELECT coalesce(sum(paid_paisa), 0) FROM payouts WHERE project_id = :p "
+        "AND developer_id = :d",
+        p=pid,
+        d=lead,
+    )[0][0]
+    assert contribution["paid_paisa"] == paid
     assert mine["changes"]
     assert all(c["reason"] for c in mine["changes"])
 

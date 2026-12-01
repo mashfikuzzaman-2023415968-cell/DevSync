@@ -14,13 +14,14 @@ import { Link } from "react-router";
 import { ApiError } from "@/api/client";
 import type { DeveloperReputation, ReputationHistoryItem } from "@/api/types";
 import { RadarChart } from "@/components/RadarChart";
+import { starWords } from "@/components/RatingStars";
 import { ReputationPanel } from "@/components/ReputationPanel";
 import { TrendChart } from "@/components/TrendChart";
 import { Button } from "@/components/ui/Button";
 import { Badge, Card, CardHeader, NewcomerBadge, Skeleton } from "@/components/ui/Display";
 import { Alert, EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
 import { useMe } from "@/features/auth/api";
-import { formatDate, formatScore } from "@/lib/format";
+import { formatDate, formatMoney, formatScore } from "@/lib/format";
 import { PARAMETERS, domainLabel, toNumber } from "@/lib/reputation";
 import { useDeveloperReputation, useMyReputationHistory } from "./api";
 
@@ -143,6 +144,44 @@ function trendOf(items: readonly ReputationHistoryItem[]) {
   };
 }
 
+/** §13.5 #16's contribution history for a real project: the developer's own figures only. */
+function ContributionSummary({ item }: { item: ReputationHistoryItem }) {
+  const c = item.contribution;
+  if (!c) return null;
+  const facts = [
+    c.slot_label ? `As ${c.slot_label}` : null,
+    `${String(c.tasks_done)} ${c.tasks_done === 1 ? "task" : "tasks"} done (${String(Number(c.task_hours))} hours estimated)`,
+    c.checkins_expected
+      ? `${String(c.checkins_on_time)} of ${String(c.checkins_expected)} check-ins on time`
+      : null,
+    `${formatMoney(c.paid_paisa)} paid to you`,
+  ].filter((f): f is string => Boolean(f));
+  return (
+    <div className="mt-2 space-y-1 text-body-sm text-text-muted">
+      <p>{facts.join(". ")}.</p>
+      {c.milestones.length ? (
+        <p>
+          Milestones:{" "}
+          {c.milestones
+            .map((m) => (m.rating ? `${m.name} (${starWords(m.rating)})` : m.name))
+            .join(", ")}
+          .
+        </p>
+      ) : null}
+      {item.project_id ? (
+        <p>
+          <Link
+            className="text-primary underline-offset-2 hover:underline"
+            to={`/w/${item.project_id}/post-mortem`}
+          >
+            Read the post-mortem
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function ChangeList({ items }: { items: readonly ReputationHistoryItem[] }) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, FIRST_PROJECTS);
@@ -154,11 +193,20 @@ function ChangeList({ items }: { items: readonly ReputationHistoryItem[] }) {
           return (
             <li key={item.history_id} className="px-5 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 className="text-body font-semibold text-text">{item.project_label}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-body font-semibold text-text">{item.project_label}</h3>
+                  {item.simulated ? (
+                    <Badge tone="info">Simulated</Badge>
+                  ) : (
+                    <Badge tone="success">Completed on DevSync</Badge>
+                  )}
+                </div>
                 <p className="text-body-sm text-text-muted">
-                  {domainLabel(item.domain)} project, finished {formatDate(item.completed_at)}
+                  {domainLabel(item.domain)} project, finished{" "}
+                  <span data-volatile>{formatDate(item.completed_at)}</span>
                 </p>
               </div>
+              {item.contribution ? <ContributionSummary item={item} /> : null}
               {changed.length ? (
                 <ul className="mt-2 space-y-1.5 text-body-sm text-text">
                   {changed.map((c) => (
@@ -304,8 +352,8 @@ export default function ReputationPage() {
       <div className="space-y-6">
         {data.simulated ? (
           <Alert tone="info">
-            These projects come from DevSync’s market simulator, which stands in for real work until
-            projects are completed and reviewed on the platform.
+            Projects marked Simulated come from DevSync’s market simulator, which stands in for real
+            work until projects are completed and reviewed on the platform.
           </Alert>
         ) : null}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">

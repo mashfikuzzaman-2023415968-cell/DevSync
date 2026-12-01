@@ -80,6 +80,23 @@ class ReputationChange(BaseModel):
     reason: str
 
 
+class MilestoneWorked(BaseModel):
+    name: str
+    rating: int | None
+
+
+class Contribution(BaseModel):
+    """What the developer did on one completed DevSync project (their own figures only)."""
+
+    slot_label: str
+    milestones: list[MilestoneWorked]
+    tasks_done: int
+    task_hours: Decimal
+    checkins_on_time: int
+    checkins_expected: int
+    paid_paisa: int = Field(json_schema_extra={"format": "int64"})
+
+
 class ReputationHistoryItem(BaseModel):
     """What one completed project changed (`/me/reputation/history`), newest project first."""
 
@@ -89,6 +106,10 @@ class ReputationHistoryItem(BaseModel):
     completed_at: datetime
     simulated: bool
     changes: list[ReputationChange]
+    # Phase 11 (§13.5 #16 "contribution history per project", D228): a real project's id and
+    # what the developer did on it — only their own figures, never a teammate's (D181, D220).
+    project_id: uuid.UUID | None = None
+    contribution: Contribution | None = None
 
 
 EX_REPUTATION = {

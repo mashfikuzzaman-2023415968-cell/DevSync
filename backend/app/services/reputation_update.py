@@ -56,6 +56,7 @@ from app.models.reviews import (
 )
 from app.models.workspace import ActivityEvent, Checkin, Task
 from app.schemas.platform_settings import PlatformSettingsValues
+from app.schemas.reputation import Contribution, MilestoneWorked
 from app.services import (
     integrity,
     notifications,
@@ -562,3 +563,59 @@ async def update_project(project_id: uuid.UUID, now: datetime) -> RunResult | No
         result = await run(db, project_id, now=now)
         await db.commit()
     return result
+
+
+# ------------------------------------------------------------------ contribution (§13.5 #16)
+
+
+async def contribution(
+    db: AsyncSession, project_id: uuid.UUID, developer_id: uuid.UUID
+) -> Contribution | None:
+    """What one developer did on one completed project, from the same evidence the update
+    reads (D228); only their own figures (D181, D220). None if they weren't a member."""
+    project = await db.get(Project, project_id)
+    team = await team_of(db, project_id) if project is not None else None
+    if project is None or team is None:
+        return None
+    member = await db.scalar(
+        select(TeamMember).where(TeamMember.team_id == team.id,
+                                 TeamMember.developer_id == developer_id)
+    )  # fmt: skip
+    if member is None:
+        return None
+    _t, first_start = await member_timing(db, project, developer_id, member.joined_at)
+    ev, _answered = await _evidence(db, project, member, first_start)
+    rated = (
+        await db.execute(
+            select(Milestone.name, MilestoneRating.rating)
+            .join(MilestoneRating, MilestoneRating.milestone_id == Milestone.id)
+            .where(MilestoneRating.project_id == project_id,
+                   MilestoneRating.developer_ids.contains([developer_id]))
+            .order_by(MilestoneRating.at, MilestoneRating.id)
+        )
+    ).all()  # fmt: skip
+    done_ids = list(
+        await db.scalars(
+            select(ActivityEvent.entity_id).where(
+                ActivityEvent.project_id == project_id, ActivityEvent.type == "task.done",
+                ActivityEvent.actor_id == developer_id,
+            ).distinct()
+        )
+    )  # fmt: skip
+    hours = await db.scalar(
+        select(func.coalesce(func.sum(Task.estimate_hours), 0)).where(Task.id.in_(done_ids))
+    ) if done_ids else 0  # fmt: skip
+    paid = await db.scalar(
+        select(func.coalesce(func.sum(Payout.paid_paisa), 0)).where(
+            Payout.project_id == project_id, Payout.developer_id == developer_id
+        )
+    )
+    label = await db.scalar(
+        select(ProjectSlot.label).where(ProjectSlot.id == member.slot_id)
+    )  # fmt: skip
+    return Contribution(
+        slot_label=label or "", milestones=[MilestoneWorked(name=n, rating=r) for n, r in rated],
+        tasks_done=len(done_ids), task_hours=Decimal(hours or 0),
+        checkins_on_time=ev.on_time_checkins, checkins_expected=ev.expected_weeks,
+        paid_paisa=int(paid or 0),
+    )  # fmt: skip

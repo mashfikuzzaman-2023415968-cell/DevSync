@@ -24,6 +24,8 @@ from app.algorithms.reputation import TraceEntry
 from app.algorithms.reputation_explain import explain_change
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.settings_cache import active_settings
+from app.db.context import DbContext
+from app.db.session import open_session
 from app.models.profiles import Skill
 from app.models.reputation import (
     ReputationHistory,
@@ -42,7 +44,7 @@ from app.schemas.reputation import (
     ReputationParameters,
     SkillCompetency,
 )
-from app.services import reputation_inputs, reputation_read
+from app.services import reputation_inputs, reputation_read, reputation_update
 from app.services.context import Ctx
 
 PLACES = Decimal("0.001")
@@ -201,6 +203,11 @@ async def my_history(
     for r in page:
         entries = sorted(by_history.get(r.id, []), key=lambda e: _ORDER.index(e.parameter))
         changes = [c for c in (_change(e) for e in entries) if c is not None]
+        detail = None
+        if r.source is ReputationSource.PLATFORM and r.project_id is not None:
+            # Read as SYSTEM: the row is the caller's own (D228); only their figures come back.
+            async with open_session(DbContext.system(), job=True) as sysdb:
+                detail = await reputation_update.contribution(sysdb, r.project_id, ctx.uid)
         items.append(
             ReputationHistoryItem(
                 history_id=r.id,
@@ -209,6 +216,8 @@ async def my_history(
                 completed_at=r.completed_at,
                 simulated=r.source is ReputationSource.SIMULATED,
                 changes=changes,
+                project_id=r.project_id if r.source is ReputationSource.PLATFORM else None,
+                contribution=detail,
             )
         )
     return Page[ReputationHistoryItem](

@@ -111,3 +111,39 @@ class PostMortemForClient(_PostMortem):
 class PostMortemForMember(_PostMortem):
     role: Literal["MEMBER"]
     my_paid_paisa: Paisa
+
+
+# --------------------------------------------------------------------------- example (§10.4)
+
+EX_POST_MORTEM = {
+    "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+    "title": "Company website",
+    "completed_at": "2026-12-01T06:00:00Z",
+    "role": "CLIENT",
+    "duration": {"planned_days": 20, "actual_days": 22, "deadline_days": 30,
+                 "start_date": "2026-11-05", "finished_on": "2026-11-26"},
+    "milestones": [
+        {"id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d", "name": "Dashboard frontend",
+         "planned_start": "2026-11-05", "planned_finish": "2026-11-15",
+         "actual_start": "2026-11-05", "actual_finish": "2026-11-17", "days_late": 2,
+         "revisions": 1, "rating": 4, "critical": True},
+    ],
+    "delays": [
+        {"day": "2026-11-16", "added_days": 2, "total_days": 2,
+         "causes": [{"milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                     "name": "Dashboard frontend", "days_late": 2}]},
+    ],
+    "team_changes": [],
+    "reputation": [
+        {"developer_id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e", "name": "Arif Hossain",
+         "slot_label": "Frontend developer",
+         "changes": [{"parameter": "t", "label": "Punctuality", "old": "0.620", "new": "0.600",
+                      "reason": "Finished in 22 of 20 planned days."}]},
+    ],
+    "reviews_submitted": 6,
+    "reviews_expected": 6,
+    "budget": {"budget_paisa": 10000000, "funded_paisa": 10500000,
+               "paid_to_members_paisa": 9800000, "fees_paisa": 500000, "refunded_paisa": 200000,
+               "bonus_funded_paisa": 1000000, "bonus_rewards_paisa": 300000,
+               "bonus_returned_paisa": 700000},
+}  # fmt: skip

@@ -243,6 +243,7 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/projects/{project_id}/reviews"): ({CLIENT, DEV}, "auth", True),
     ("POST", "/api/v1/reviews/{review_id}/contest"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/post-mortem"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/reputation"): (ACTIVE, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
