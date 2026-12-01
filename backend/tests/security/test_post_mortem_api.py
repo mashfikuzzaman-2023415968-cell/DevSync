@@ -77,7 +77,9 @@ def test_FR_REP_3_post_mortem_for_the_client_and_for_a_member(  # noqa: N802
 
 
 def test_client_analytics_counts_the_clients_own_projects(
-    api: Api, api2: Api, completed: dict[str, Any]  # noqa: F811
+    api: Api,
+    api2: Api,
+    completed: dict[str, Any],  # noqa: F811
 ) -> None:
     """Screen 28 (§13.5, `GET /me/client-analytics`): started and completed projects, on-time
     rate, spend against budget, revisions and the ratings given; developers can't read it."""

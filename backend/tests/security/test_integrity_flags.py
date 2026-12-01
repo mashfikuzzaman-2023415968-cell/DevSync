@@ -67,8 +67,7 @@ def test_FR_REV_2_an_open_flag_holds_weight_back_neutrally_and_decisions_restore
     assert client_weights(migration_url, pid, client) == [Decimal(0), Decimal(0)]
     slots = _sql(
         migration_url,
-        "SELECT internal_slots FROM reputation_history WHERE project_id = :p "
-        "AND developer_id = :d",
+        "SELECT internal_slots FROM reputation_history WHERE project_id = :p AND developer_id = :d",
         p=pid,
         d=lead,
     )[0][0]

@@ -1779,7 +1779,6 @@ async def _assert_inventory_money(pid: uuid.UUID) -> None:
         )
 
 
-
 # --------------------------------------------------------------------------- Phase 11 (D238)
 
 # Extra people for the Phase 11 projects (D238): new accounts, so no golden reputation (D93,
@@ -2035,8 +2034,9 @@ async def _seed_company_website(ids: dict[str, uuid.UUID], skills: dict[str, uui
         (rina, "DEV_TO_CLIENT", farzana, 5, "Clear feedback, fast approvals."),
         (omar, "DEV_TO_CLIENT", farzana, 4, None),
     ):  # fmt: skip
-        await _review(who, "DEVELOPER", pid, at=at, kind=kind, reviewee=target, stars=stars,
-                      comment=note)
+        await _review(
+            who, "DEVELOPER", pid, at=at, kind=kind, reviewee=target, stars=stars, comment=note
+        )
     await _review(farzana, "CLIENT", pid, at=at, kind="CLIENT_TO_DEV", reviewee=rina, stars=4,
                   comment="Good work; the design took two extra days.")  # fmt: skip
     return pid
@@ -2076,8 +2076,10 @@ async def _seed_phase11(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID],
     if status != ProjectStatus.REVIEW_WINDOW or done != len(R1_PROJECTS):
         raise SystemExit("seed assertion failed: Company website isn't waiting for its last "
                          "review, or the R1 projects didn't complete")  # fmt: skip
-    print(f"seed-demo STAGE=2: “{COMPANY_WEBSITE}” in review window (5 of 6 reviews; Farzana "
-          f"reviews Omar live); {done} completed projects with post-mortems; 1 R1 flag")
+    print(
+        f"seed-demo STAGE=2: “{COMPANY_WEBSITE}” in review window (5 of 6 reviews; Farzana "
+        f"reviews Omar live); {done} completed projects with post-mortems; 1 R1 flag"
+    )
 
 
 def main() -> int:
