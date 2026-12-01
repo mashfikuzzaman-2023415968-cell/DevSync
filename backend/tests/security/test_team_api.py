@@ -18,6 +18,8 @@ from app.services import team as team_svc
 from tests.helpers import Api, SeededUser
 from tests.helpers import wait_for_next_totp_window as next_totp
 from tests.security.formation_world import BASE, UNKNOWN, _code, _sql
+from tests.security.money_world import start as start_funded
+from tests.security.money_world import start_early
 from tests.security.test_formation_api import _run
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -302,7 +304,7 @@ def test_FR_INV_5_lead_choice_decline_and_start(  # noqa: N802
     view = team(api, world["pid"])
     assert view["can_start"] is False
     assert view["recommendation"] is None  # not every place accepted yet
-    early = api.post(f"{BASE}/projects/{world['pid']}/start")
+    early = start_early(api, world["pid"])
     assert (early.status_code, _code(early)) == (409, "INVALID_STATE")
     accept_all(api2, world, run)
     view = team(api, world["pid"])
@@ -346,7 +348,7 @@ def test_FR_INV_5_lead_choice_decline_and_start(  # noqa: N802
         == 200
     )
     # Start: D118/D119.
-    r = api.post(f"{BASE}/projects/{world['pid']}/start")
+    r = start_funded(api, world["pid"])
     assert r.status_code == 200, r.text
     project = api.get(f"{BASE}/projects/{world['pid']}").json()
     assert project["status"] == "IN_PROGRESS"
@@ -373,7 +375,7 @@ def test_FR_INV_5_lead_choice_decline_and_start(  # noqa: N802
         p=world["pid"],
     )
     assert [r[0] for r in res] == ["CONFIRMED"]
-    assert api.post(f"{BASE}/projects/{world['pid']}/start").status_code == 409
+    assert start_early(api, world["pid"]).status_code == 409
     cancel = api.post(f"{BASE}/projects/{world['pid']}/cancel", json={"reason": "No longer needed"})
     assert cancel.status_code == 409  # IN_PROGRESS isn't cancellable yet (D135)
     # After start the lead can change, with a reason.
@@ -489,7 +491,7 @@ def test_leave_removal_and_cancel(
     view = team(api, world["pid"])
     lead_id = view["recommendation"]["member_id"]
     api.post(f"{BASE}/projects/{world['pid']}/team/lead", json={"member_id": lead_id})
-    assert api.post(f"{BASE}/projects/{world['pid']}/start").status_code == 200
+    assert start_funded(api, world["pid"]).status_code == 200
     members = team(api, world["pid"])["members"]
     other = next(m for m in members if m["id"] != lead_id)
     # Removal for inactivity needs repair_days (10) without activity (D150): the member just

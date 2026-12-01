@@ -151,16 +151,44 @@ async def execute_repair(proposal_id: uuid.UUID) -> dict[str, str]:
     return {"status": await seed.execute_repair(proposal_id)}
 
 
+class AsOfRequest(StrictRequest):
+    """Run a job as if it were this instant (D155); omitted means now. No stored time moves."""
+
+    as_of: datetime | None = None
+
+
+@router.post("/ledger/verify")
+async def ledger_verify_now() -> dict[str, object]:
+    """Run `ledger.verify` now and return its result (D195; the gate reads it after the E2E)."""
+    from app.services import ledger_verify  # noqa: PLC0415
+
+    result = await ledger_verify.verify(get_clock().now())
+    return {"ok": result.ok, "counts": result.counts, "mismatches": result.mismatches}
+
+
 @router.post("/lifecycle/expire")
-async def lifecycle_expire() -> dict[str, int]:
-    """Send unsent and expire overdue invitations, close reopened places, now (D133)."""
-    return await seed.run_lifecycle_expire()
+async def lifecycle_expire(body: AsOfRequest | None = None) -> dict[str, int]:
+    """Send unsent and expire overdue invitations, close reopened places, auto-approve due
+    submissions and agree silent splits, now or on `as_of` (D133, D186, D195)."""
+    return await seed.run_lifecycle_expire(body.as_of if body else None)
 
 
 @router.post("/invitations/{invitation_id}/expiry", status_code=204)
 async def invitation_expiry(invitation_id: uuid.UUID, body: ExpiryRequest) -> Response:
     """Move a sent invitation's expiry (E2E countdown and expiry states, D133)."""
     if not await seed.set_invitation_expiry(invitation_id, body.expires_at):
+        raise HTTPException(status_code=404)
+    return Response(status_code=204)
+
+
+class JoinedRequest(StrictRequest):
+    joined_at: datetime
+
+
+@router.post("/projects/{project_id}/team-joined", status_code=204)
+async def team_joined(project_id: uuid.UUID, body: JoinedRequest) -> Response:
+    """Move when the active members joined (E2E: a weekday-independent check-ins screen, D222)."""
+    if not await seed.set_team_joined(project_id, body.joined_at):
         raise HTTPException(status_code=404)
     return Response(status_code=204)
 
@@ -246,12 +274,6 @@ async def role_answer_key(attempt_id: uuid.UUID) -> dict[str, list[dict[str, obj
     if key is None:
         raise HTTPException(status_code=404)
     return {"answers": key}
-
-
-class AsOfRequest(StrictRequest):
-    """Run a job as if it were this instant (D155); omitted means now. No stored time moves."""
-
-    as_of: datetime | None = None
 
 
 @router.post("/projects/{project_id}/monitoring/evaluate")

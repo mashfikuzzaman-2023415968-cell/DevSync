@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Header
 
 from app.api.deps import acting
 from app.schemas.common import error_responses
+from app.schemas.money import StartIn
 from app.schemas.repair import EX_REPAIR, ChooseIn, RaiseBudgetIn, RepairOut
 from app.schemas.team import (
     EX_ACTION,
@@ -59,6 +60,11 @@ Admin = Annotated[Ctx, Depends(acting("admin.access"))]
 IfMatch = Annotated[
     int | None, Header(alias="If-Match", ge=0, le=2_147_483_647, description="Project version")
 ]
+IdempotencyKey = Annotated[
+    uuid.UUID,
+    Header(alias="Idempotency-Key", description="A UUID per intent; a repeat returns the stored "
+           "response, the same key with another body is 409 (§10.1)."),
+]  # fmt: skip
 
 
 def _ok(example: object, *errors: int) -> dict[int | str, dict[str, object]]:
@@ -184,14 +190,22 @@ async def withdraw_lead_change(request_id: uuid.UUID, ctx: Requester) -> ActionO
 
 @router.post(
     "/projects/{project_id}/start",
-    summary="Start the project",
+    summary="Start the project (and fund its first milestones)",
     response_model=ActionOut,
     responses=ACTION,
 )
-async def start(project_id: uuid.UUID, ctx: Starter, if_match: IfMatch = None) -> ActionOut:
+async def start(
+    project_id: uuid.UUID,
+    body: StartIn,
+    ctx: Starter,
+    idempotency_key: IdempotencyKey,
+    if_match: IfMatch = None,
+) -> ActionOut:
     """Once every place is accepted and a lead chosen: the project starts today (or on its planned
-    date if later), the first milestones activate and the workspace opens (D118, D119)."""
-    return await svc.start_project(ctx, project_id, if_match)
+    date if later), the first milestones are funded from your wallet and activate, and the
+    workspace opens (D118, D119, D184). Send the total the dialog showed
+    (`GET /projects/{id}/payments` → `start_quote`) and whether to fund the bonus pool."""
+    return await svc.start_project(ctx, project_id, if_match, body, str(idempotency_key))
 
 
 @router.get(

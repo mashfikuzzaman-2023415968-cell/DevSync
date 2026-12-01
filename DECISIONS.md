@@ -2138,3 +2138,940 @@ expected) and a number in a date field; it now also refuses any non-boolean valu
 only types are `bool` (or `bool | None`). Fields that also accept numbers or text are untouched,
 and form fields don't use `StrictRequest`. It applies to every JSON request body, which fails
 closed, and is covered by unit cases for both the guard and a model.
+
+## Phase 10 — deliverables, escrow, payments
+
+D180–D199 were decided by Taeen (team leader) and Sara (owner of Phases 9–11) before Phase 10
+started. They are binding requirements. Where one turns out to be unworkable, the closest
+workable option is a new entry that names the decision it adjusts. Sara's own decisions start at
+D200.
+
+**D180 · Phase 10's scope (2026-11-29).**
+- **Built now:**
+  - the ledger (accounts, transactions, entries, balances) and `post_transaction()`;
+  - the simulated wallet and deposits;
+  - escrow funding with the platform fee and the optional bonus pool;
+  - submission; approval with a rating; request changes; auto-approval;
+  - contribution splits (proposal, suggestion, agree, object);
+  - payouts through the [PCS] policy, with its details stored;
+  - earnings, the client's payments overview and the formula-safe CSV;
+  - `ledger.verify` and `make ledger-report`;
+  - the dispute *hold* (D189) and the project's move to `REVIEW_WINDOW`.
+- **Screens:** Milestones tab (32) completed; Payments tab (37); client Payments (26); Earnings
+  (17); the money parts of the dashboards (9, 20) and the Overview (29, the budget donut).
+- **Service functions only, tested with §9.12.1's paisa, no endpoints:** `DISPUTE_PARTIAL` (row 5;
+  Phase 12's admin decision), `REFUND` of un-started escrows (Phase 12's in-progress
+  cancellation) and `BONUS_RETURN` (row 7; D185 says when).
+- **Later phases:**
+  - Phase 12: the dispute workflow (statements, evidence snapshots, the 72 h window, withdraw,
+    the admin decision with step-up, unfreezing), `IN_PROGRESS` cancellation (still refused,
+    D135) and the admin Payments page (screen 51, whose nav marker moves from `phase: 10` to
+    `phase: 12`; until then the manual check is `make ledger-report`);
+  - Phase 11: reviews, `milestone_ratings`, reputation updates and project completion;
+  - Phase 13: GitHub PRs in the split suggestion (task hours only until then, as §9.13 allows);
+  - plan change requests stay deferred (D141).
+- **Simulated money only (§0.2 rule 17):** no payment provider and no bank withdrawals. Earnings
+  stay in the wallet, and the Earnings page says so in one line.
+- FR-INV-5 "payments recalculated" is met by D187's split membership. D178 item 5 is closed in
+  this phase (D197).
+
+**D181 · Who sees and changes money (2026-11-29).**
+- **Wallets and wallet transactions:** own only. Admins read project money through the project
+  routes; the per-user support view is Phase 12, and until then an admin gets 404 on another
+  user's wallet.
+- **Project money** (escrows, submissions, splits, payouts, the payments overview): participants
+  (`is_participant()`, D142) and admins. Former members keep reading their own payouts and
+  earnings.
+- **Role-shaped responses (the D130 pattern: separate `…ForClient` / `…ForMember` models):**
+  - the client and admins see everything;
+  - a member sees their own payout in full, including q, the case, u, ε, their own V and c;
+    everyone's split shares; each teammate's base amount and the milestone's case;
+  - a member never sees a teammate's reward, V or claimed cost c (they derive from sealed bid
+    prices, D130);
+  - escrow, fee and bonus-pool amounts are visible to every participant.
+- **Writes:**
+  - deposits: the client, own wallet;
+  - fund, approve, request changes: the project's client;
+  - submit, propose a split: the lead;
+  - agree or object: members of the split (the lead's proposal counts as their agreement);
+  - the dispute hold: the client, a member or the lead.
+  - Everything else is 403. Project money writes need `IN_PROGRESS` (409 `INVALID_STATE`), except
+    the start (from `TEAM_PENDING`, D184) and deposits. Admins never write money in Phase 10.
+- **RLS (§14.15 money row):**
+  - ledger tables (`accounts`, `account_balances`, `ledger_entries`, `ledger_transactions`): the
+    account owner; the project's client for that project's ESCROW and BONUS accounts; admins;
+    SYSTEM. Members never read raw escrow or bonus entries, because a release's entries would
+    show teammates' amounts;
+  - `escrows`, `milestone_submissions`, `contribution_splits`, `payouts`: participants and
+    admins. Payouts' column privacy is enforced by the response models and a test that scans a
+    member's responses;
+  - writes only through the services in SYSTEM sessions or the definer.
+
+**D182 · The ledger (2026-11-29).**
+- **Accounts:** `owner_type` is `USER`, `PLATFORM`, `ESCROW`, `BONUS` and **`EXTERNAL`**, an
+  addition to §7.6's enum that §9.12.1 invariant 5 needs. One `USER` account per user, created
+  on first use; one `PLATFORM`; one `EXTERNAL`; one `ESCROW` per milestone; one `BONUS` per
+  project. Uniqueness is enforced by partial unique indexes.
+- **`post_transaction()`** (`SECURITY DEFINER`, pinned `search_path`) is the only writer of
+  `ledger_transactions`, `ledger_entries` and `account_balances`. `devsync_app` and
+  `devsync_worker` get EXECUTE only.
+  - It takes the kind, the reference, the idempotency key, the entries and a note.
+  - It locks the balance rows `FOR UPDATE` in account-id order, inserts, and updates the
+    balances in the same transaction.
+  - A repeated key returns the existing transaction (§9.12.1 row 6); a repeated key with
+    different entries is refused.
+- **Who may post what (enforced by the definer):**
+  - a web session may post only `DEPOSIT` to its own account, and `ESCROW_FUND` / `BONUS_FUND`
+    from its own account as that project's client;
+  - every other kind is SYSTEM-only (the services authorize, then post through `_system()`,
+    D149);
+  - per kind, the accounts and signs must match the posting table (e.g. `ESCROW_FUND` is exactly
+    client −G, platform +F, escrow +A).
+- **Database guarantees:**
+  - a deferred constraint trigger checks Σ = 0 per transaction;
+  - `amount_paisa <> 0`;
+  - `CHECK (balance_paisa >= 0)` except for `EXTERNAL`;
+  - transactions and entries append-only through `reject_mutation()`;
+  - balances changed only by the definer;
+  - `idempotency_key UNIQUE`.
+- **Keys:** `fund:{milestone}`, `release:{milestone}:r{round}`, `reward:{milestone}:{member}`,
+  `bonus-fund:{project}`, `bonus-return:{project}`, `dispute:{dispute_id}`,
+  `deposit:{user}:{Idempotency-Key}`, `refund:{milestone}`.
+- **`FEE`** stays in the enum but is never posted on its own (§9.12.1 posts the fee inside
+  `ESCROW_FUND`).
+- **Zero amounts:** an entry of 0 is never written. A member whose amount floors to 0 gets a 0
+  payout row and no entry. A transaction with fewer than two non-zero entries isn't posted, and
+  the service records why.
+- **`created_by`:** the user whose action caused the posting; `NULL`, with the job's name in
+  `note`, for SYSTEM jobs.
+- **Settings:** every payout stores the `platform_settings` version whose `pay.*` values it used.
+- **New error codes:** `INSUFFICIENT_FUNDS` 409, `AMOUNT_CHANGED` 409, `ESCROW_NOT_FUNDED` 409,
+  `ESCROW_FROZEN` 409, `SPLIT_INVALID` 422 and `DEPOSIT_LIMIT` 429. A reused key with another
+  body keeps the existing `IDEMPOTENCY_CONFLICT` 409 (`core/idempotency.py`). Refused transitions
+  are `INVALID_STATE` with `allowed_actions`.
+- **Sizes:** amounts are BIGINT. The largest (2·10¹⁰) is a safe JS integer; OpenAPI declares
+  `integer`/`int64`.
+- Every money change is audit-logged; every API amount ends in `_paisa`.
+- **HTTP:** deposit, fund, approve and start require an `Idempotency-Key` (UUID); the same key
+  returns the stored response, and the same key with another body is 409.
+- **A fresh key is not a fresh payment:** funding a funded milestone or approving an approved
+  submission with a new key is 409 `INVALID_STATE`. The service checks the state before relying
+  on the ledger's natural key.
+
+**D183 · Wallet and deposits (2026-11-29).**
+- **Routes:** `GET /wallet` (developers and clients); `GET /wallet/transactions` (cursor, own
+  entries, total order by (`at`, id), D140); `POST /wallet/deposit` (client only).
+- A deposit posts `DEPOSIT`: EXTERNAL −x, client +x. The UI says "Simulated deposit: no real
+  money moves."
+- **Named constants (D63):**
+  - one deposit is 10,000–100,000,000 paisa;
+  - at most 20 deposits per user per day, counted under a per-user lock;
+  - a wallet may not exceed 20,000,000,000 paisa.
+- A developer's deposit is 403; an admin has no wallet (404).
+
+**D184 · Funding and the start (2026-11-29).**
+- **Amounts:** G = `floor(budget × share_bp / 10000)` from the current budget (D127); F =
+  `floor(G × pay.platform_fee_bp / 10000)`; A = G − F, all through `money.apply_basis_points`.
+  The few paisa by which Σ G may fall short of the budget are never charged.
+- **Escrow rows:** at the start every milestone gets an `UNFUNDED` escrow row, and the migration
+  backfills them for existing `IN_PROGRESS` projects.
+- **"Start project" funds the first milestones in its one transaction** (D118 now requires
+  `FUNDED`, and §8 says there is no escrow before `IN_PROGRESS`):
+  - each milestone without predecessors goes `PLANNED → FUNDED → ACTIVE` (escrow `FUNDED`);
+  - optionally the bonus pool: off by default, amount `floor(budget × pay.bonus_pool_bp /
+    10000)`, posted as `BONUS_FUND`, and never later (§9.12.1 "funded once at project start");
+  - then the project becomes `IN_PROGRESS`.
+- **The start request** carries `expected_total_paisa`, `bonus_pool`, `If-Match` and an
+  `Idempotency-Key`.
+  - A different total is 409 `AMOUNT_CHANGED`.
+  - A short wallet is 409 `INSUFFICIENT_FUNDS`, naming the shortfall and offering "Add money"
+    prefilled with it.
+  - Nothing is half-applied.
+- **Later milestones:** the client funds any `PLANNED` milestone while `IN_PROGRESS` (`POST
+  /milestones/{id}/escrow/fund`, `expected_gross_paisa`, `Idempotency-Key`), and it becomes
+  `FUNDED`.
+- **Activation (§8):** `milestone_may_activate()` becomes "`FUNDED` and every predecessor `PAID`
+  or `APPROVED`".
+  - It runs whichever comes last, funding or the last predecessor's approval.
+  - `actual_start` is that day in Asia/Dhaka.
+  - A ready but unfunded milestone stays `PLANNED`, shows "Waiting for funding", and the client
+    is notified once (in-app).
+- **Legacy:** a milestone `ACTIVE` without funding (projects started before Phase 10) may be
+  funded while `ACTIVE`. Submission requires the escrow `FUNDED`.
+- **Funded amounts are fixed:** a later budget raise (D127, repair) changes only unfunded
+  milestones.
+- **Share 0:** the milestone is "funded" without a posting, and its release pays nothing.
+- Funding is audited and drops the dashboard cache (§15.1).
+- **Every caller of the start route changes with it:** test fixtures, `workspace_world.py`, the
+  seed, `startedProject()` and the Start dialog. They get a deposit first and send the new
+  fields. Every existing start assertion is kept, and no start test is deleted.
+
+**D185 · Submission and review (2026-11-29).**
+- **Submit** (lead): `POST /milestones/{id}/submissions`, `description` 1–4000, `evidence_ids`
+  0–50 (this project's task evidence or project files, D173).
+  - The milestone must be `ACTIVE` or `CHANGES_REQUESTED` and the escrow `FUNDED`.
+  - `round` = previous + 1.
+  - The milestone becomes `SUBMITTED`; `auto_approve_at` = `submitted_at` +
+    `pay.auto_approve_days`.
+  - At most one `PENDING` submission per milestone (partial unique index).
+  - Unfinished tasks don't block it; both sides are told how many aren't done.
+- **Approve** (client): `rating` 1–5, optional `comment` ≤ 2000, `Idempotency-Key`. In one
+  transaction:
+  - submission `APPROVED`;
+  - milestone `APPROVED`, `approved_at`, and `actual_finish` = the Asia/Dhaka date of this
+    round's `submitted_at` (review time never makes the team late);
+  - the release (D188) → `PAID`;
+  - the successors' activation check.
+- **Request changes** (client): `reason` ∈ {`MISUNDERSTOOD_REQUIREMENTS`, `BUGS`, `INCOMPLETE`,
+  `DESIGN_QUALITY`, `OTHER`}, `comment` 1–2000.
+  - Submission `CHANGES`; milestone `CHANGES_REQUESTED`; `revision_count += 1`;
+    `auto_approve_at` cleared.
+- **Concurrency:** milestone, escrow and submission are locked `FOR UPDATE` and re-checked. Racing
+  approvals, auto-approval or a request for changes leave one outcome; the loser gets 409 (or the
+  stored response for the same key).
+- **For Phase 11:** the rating lives on `milestone_submissions.rating`; Phase 11 creates
+  `milestone_ratings`. `decided_at` and whether the decision was automatic are stored.
+  `actual_start` / `actual_finish` are right for every milestone (§9.1.1's t).
+- **End of the project:** when every milestone is `PAID`, the project moves `IN_PROGRESS →
+  REVIEW_WINDOW` in the same transaction (audited).
+  - The remaining bonus pool is returned then (`BONUS_RETURN`; §9.12.1's "at project completion"
+    read as the move to `REVIEW_WINDOW`, after which no reward can be paid).
+  - Members stay `ACTIVE` and reservations `CONFIRMED` until Phase 11's completion.
+  - Workspace writes stop (D142).
+
+**D186 · Auto-approval (2026-11-29).**
+- `lifecycle.expire` (every 5 min, §11) auto-approves each `SUBMITTED` milestone whose
+  `auto_approve_at` has passed: submission and milestone `AUTO_APPROVED`, then `PAID` through
+  the same release, with r̂ = 0.75 (4 stars).
+  - It runs in a SYSTEM session, is idempotent per submission, and re-checks every row inside
+    the transaction.
+- **The warning:** at ≤ 2 days the client is warned once (in-app and email; natural key), and the
+  risk engine's `AUTO_APPROVAL_SOON` gets real inputs.
+- **The countdown** comes from the server's `auto_approve_at` and `server_time`, never the
+  browser clock.
+- **FrozenClock tests:**
+  - one minute before → not approved; at the instant → approved;
+  - a request for changes one second before wins;
+  - a skipped run catches up;
+  - two workers → one release.
+
+**D187 · Contribution splits (2026-11-29).**
+- **Members of a milestone's split:**
+  - the union of `ACTIVE` members whose slot skill is among the milestone's skills (D129) and
+    every team member with a `DONE` task in it (including members who left or were removed:
+    FR-INV-5);
+  - if the union is empty, every `ACTIVE` member;
+  - a one-person split is `AGREED` at 10000 automatically.
+- **Suggestion:** `algorithms/splits.py` (pure): each member's share of the milestone's `DONE`
+  task estimate hours (from the D143 events), largest-remainder rounding, ties by member id,
+  equal shares when nothing is done. It is property-tested to sum to exactly 10000.
+- **Propose (lead):**
+  - shares in bp for exactly the split's members (0–10000 each, Σ 10000);
+  - only while the milestone is `ACTIVE`, `SUBMITTED` or `CHANGES_REQUESTED`;
+  - `deadline_at` = now + `split.objection_hours`;
+  - re-proposals while `PROPOSED`, at most 5 per milestone (a named constant), each resetting
+    the agreements.
+- **Agree / object** (members): object needs a reason of 20–1000 characters, sets the split
+  `DISPUTED` and opens the hold (D189). **Silence is agreement:** at `deadline_at`,
+  `lifecycle.expire` marks it `AGREED`.
+- **At approval:**
+  - `AGREED` → its shares;
+  - none or `PROPOSED` → the suggestion, stored as `DEFAULT_APPLIED` (an addition to §7.6's enum
+    that §9.13 names);
+  - `DISPUTED` → no release; the milestone stays `APPROVED` with the escrow `FROZEN`.
+- **Base amounts:** cᵢ = `floor(A × bpᵢ / 10000)`. The remainder goes to the lead if the lead is in
+  the split, otherwise to the largest share (ties by member id).
+- **Immutable** once `AGREED`, `DEFAULT_APPLIED` or used (trigger).
+- **Team changes:** a `PROPOSED` split whose members leave or are replaced becomes `WITHDRAWN`, and
+  the lead is told to propose again. An `AGREED` split stays.
+- Re-proposals, agreements and objections send `If-Match` with the split's `version` (D66, D172).
+- An objection freezes the money but not the work.
+
+**D188 · The payment policy and the release (2026-11-29).**
+- **`algorithms/payment_policy.py`** is pure: `Decimal` through `core/money.py`, `Decimal.exp()`,
+  never a float, ≥ 95 % coverage.
+  - Π̂ = 0.7·r̂ + 0.3·max(0, 1 − 0.25·revisions) (r̂ = (rating − 1)/4; 0.75 when auto-approved);
+    q = 1 − Π̂;
+  - `on_time` = `actual_finish` ≤ the baseline EF date (D9 item 4 stays open for the supervisor);
+  - Eq. 21's three cases; u by Eq. 22 (0 if V ≤ c); ε by Eq. 23 with A11's sign.
+- **The two c values (§9.12.1 row 3, D9 item 5):**
+  - the payout base is the split share of A;
+  - the reward's cᵣ = `floor(accepted price_paisa × share_bp / 10000)`;
+  - V = `floor(median eligible bid for the slot at formation × share_bp / 10000)`, from the
+    confirmed run's candidate snapshot. A replacement uses their own price and the same slot
+    median.
+- **Rounding:** `ROUND_FLOOR` once per amount.
+- **Penalty:** each member gets `floor(ε × base)`. The rest of the escrow goes back to the client
+  inside the same `RELEASE` (escrow `PARTIALLY_RELEASED`, otherwise `RELEASED`); the fee is never
+  refunded.
+- **Rewards:** separate `REWARD` postings from the bonus pool. If the pool can't cover them all,
+  every reward is scaled by pool ÷ Σu (`ROUND_FLOOR` each), and the UI says so. No pool → no
+  rewards.
+- **`payouts` stores** `base_paisa`, `adjustment_paisa`, `policy` {q_i, case, u, epsilon, V_i,
+  c_reward, on_time, rating, revisions, scaled} as decimal strings, and `transaction_id`. One plain
+  "why" sentence per case; paper terms only in "Policy details".
+- **Mandatory tests use §9.12.1's numbers:** `test_payout_normal`, `test_payout_reward`,
+  `test_payout_penalty`, `test_dispute_partial`, `test_release_retry_is_idempotent`,
+  `test_bonus_return_after_reward`, one per setup row, plus hand examples for each branch.
+- Payout notifications carry the member's own amount only.
+
+**D189 · The dispute hold (2026-11-29).**
+- Phase 10 creates the `disputes` table with §7.8's columns, enums, RLS (parties and admins read;
+  inserts through the service) and indexes.
+- **One path to open a dispute:**
+  - the client's "Open dispute" on a `SUBMITTED` milestone (`MILESTONE_QUALITY`, claim 20–4000,
+    requested outcome);
+  - a member's split objection (`PAYMENT_SPLIT`, the reason as the claim).
+- **Opening:**
+  - for `MILESTONE_QUALITY`: the milestone becomes `DISPUTED` (from `ACTIVE` or `SUBMITTED`), the
+    pending submission becomes `DISPUTED`, and auto-approval stops;
+  - for `PAYMENT_SPLIT`: only the split is `DISPUTED`, and review goes on;
+  - in both: the escrow goes `FUNDED → FROZEN` with `frozen_reason`; audit; notifications to the
+    parties (in-app and email) and to admins (in-app).
+- `ratelimit.dispute` (5/day) applies. `POST /disputes` accepts only those two categories (others
+  422, "arrives in Phase 12"); `GET /disputes/{id}` serves the parties and admins. Status stays
+  `OPEN`.
+- **Nothing ever releases from a `FROZEN` escrow,** tested on every release path.
+
+**D190 · Verification, alerts and the ledger report (2026-11-29).**
+- **`ledger.verify`** (in `TASKS`, 10 min timeout, 1 retry; daily at 03:30 Asia/Dhaka) checks all
+  six §9.12.1 invariants for the whole ledger and records its result.
+- **On a mismatch:** a CRITICAL `platform_alerts` row (the table is created in Phase 10;
+  admin-only RLS, SYSTEM inserts; the viewer is Phase 12) and an in-app notification to admins.
+  An `OPEN` alert for the same invariant and entity is updated, not duplicated; only an admin
+  resolves it (Phase 12).
+- **`make ledger-report [PROJECT=<id>]`** prints per project and milestone: G, F, A, payouts with
+  their case, refunds, rewards, the bonus pool, escrow remaining and the verify result. It runs
+  as the worker role, with names only. It is §17's manual check until screen 51.
+
+**D191 · Earnings, the payments overview and CSV (2026-11-29).**
+- **`GET /me/earnings`:** available; pending (an estimate from funded escrows on the member's
+  milestones, by the agreed split or the suggestion); this Asia/Dhaka month's total; history
+  with project and date filters (cursor).
+- **`GET /me/earnings.csv`:** streamed and formula-safe. A text cell starting with `=`, `+`, `-`,
+  `@`, tab or CR gets a `'` prefix; amounts are plain unsigned numbers with a separate Type
+  column.
+- **`GET /projects/{id}/payments`:** participants, role-shaped (D181); screens 37 and 26 read it.
+- **`/client/payments` (26):** the client's projects with these overviews, the wallet card and the
+  deposit.
+
+**D192 · Notifications and evidence events (2026-11-29).**
+- **Catalogue (D162), one type per §12 row:**
+  - milestone submitted (client; in-app and email);
+  - auto-approval in 2 days (client; in-app and email);
+  - approved / changes requested (team; in-app and email);
+  - auto-approved (team and client);
+  - payment released / reward / penalty (the member; in-app and email);
+  - split proposed (members; in-app) and split objection (lead; in-app);
+  - dispute opened (parties in-app and email; admins in-app);
+  - waiting for funding (client; in-app);
+  - platform alert (admins; in-app);
+  - and, for §1.6, one "payment released" to the client per release (total paid, penalty refund,
+    reward).
+- Preferences apply (D163). Templates are autoescaped, and a member's email shows only their own
+  amounts.
+- **Links:** submissions and countdowns → `/w/:id/milestones?milestone=…`; payments and splits →
+  `/w/:id/payments`; earnings → `/dev/earnings`.
+- **Activity events:** `milestone.submitted|approved|changes_requested|auto_approved` and
+  `split.proposed|agreed|objected`, with their Phase 9 schemas (ids and round only; no amounts,
+  shares, ratings or reasons). SYSTEM paths use the D149 route. Payments and deposits are not
+  evidence events.
+
+**D193 · Monitoring wiring (2026-11-29).**
+- **The risk engine's money inputs come from the ledger:**
+  - released = Σ released to members;
+  - funded = Σ escrow currently `FUNDED`;
+  - wallet = the client's balance;
+  - next milestone amount = the G of the earliest unfunded milestone by baseline ES.
+- `BUDGET` and `AUTO_APPROVAL_SOON` fire by §9.11 and stay client- and admin-only (D151).
+- The Overview's donut shows real numbers.
+- Money events trigger the debounced evaluation and drop the role-shaped cache (D151, D165).
+- The Milestones tab reads its escrow state, submission and countdown from the plan response
+  (D152).
+- **Dashboards:** the client's "Awaiting your approval" (soonest countdown) and "Wallet"; the
+  developer's "Earnings this month".
+
+**D194 · The stage-2 seed's money (2026-11-29).**
+- **The Inventory dashboard** keeps exactly its D154 history, now through the real Phase 10
+  services under a `FrozenClock` per simulated day:
+  - deposit; start (Requirements funded, bonus pool on);
+  - Requirements submitted and approved → `PAID`;
+  - UI design funded, submitted, changes requested (revision 1), resubmitted and approved →
+    `PAID`;
+  - Inventory API and Dashboard frontend funded and `ACTIVE`;
+  - Integration and Testing unfunded.
+- D154's SYSTEM milestone helper is removed, or shrunk to what the services can't do (recorded).
+- **The monitoring result must not change:** forecast 25 (+2), exactly the D154 risks, "At risk".
+  The free details (wallet, funding, split, ratings) are chosen so neither `BUDGET` rule fires.
+- **The two paid milestones:** one agreed split, one `DEFAULT_APPLIED`, and at least one payout
+  with a reward (asserted).
+- §18.4's "open split dispute" waits for Phase 12; the Demo 2 walkthrough creates its objection
+  live.
+- **Wallets:** Rahim and the Clinic client can start their projects with the pool on.
+- **Must not change:** the ordering project's bids and D116 team, the golden reputations, the
+  Clinic repair, the homepage figures.
+- **Timing and cleanup:**
+  - `make demo-reset STAGE=2` stays < 30 s;
+  - the seed ends with a passing `ledger.verify`;
+  - `demo_reset.py` truncates every ledger table explicitly (PLATFORM and EXTERNAL belong to no
+    user), and the new append-only tables join its list. `test_demo_reset.py` proves reset →
+    seed → clean verify.
+
+**D195 · Test-only routes (2026-11-29).** Only under `DEVSYNC_ENV=test` (`assert_no_test_routes`,
+D133/D155):
+- `/lifecycle/expire` takes an optional `as_of` as the job's "now";
+- run `ledger.verify` now and return its result;
+- deposit into a seeded user's wallet through `post_transaction()`.
+
+No route changes stored timestamps or balances directly.
+
+**D196 · Endpoints §10.2 doesn't list (2026-11-29).** Added with schemas, examples and errors, §10.2's
+names kept for the rest:
+- `GET /milestones/{id}/submissions`;
+- `GET /milestones/{id}/split`;
+- `GET /me/earnings.csv`;
+- the funding fields on `POST /projects/{id}/start` (`expected_total_paisa`, `bonus_pool`,
+  `Idempotency-Key`; it keeps `If-Match`);
+- D195's test routes.
+
+The final list is in `docs/plans/phase-10.md`.
+
+**D197 · Screens, baselines and D178 item 5 (2026-11-29).**
+- **Milestones tab (32):**
+  - the payment stage, submission history and the countdown;
+  - the lead's "Submit milestone" dialog (evidence from tasks and files, warnings for unfinished
+    tasks or an unagreed split);
+  - the client's review panel: keyboard-operable stars, "Approve and release payment" with the
+    payouts after a success animation, "Request changes", "Open dispute" (`ConfirmDialog`).
+- **Payments tab (37):**
+  - EscrowTimeline from the server's `payment_stage`;
+  - SplitEditor (percent to 2 decimals, parsed to bp by a tested helper, never a float; Σ must
+    read 100.00 %);
+  - role-shaped payouts with the policy explanation; the bonus pool usage.
+- **Client Payments (26):** milestone states with icon and text, "Fund escrow" (`ConfirmDialog`),
+  the bonus pool, payouts, and the wallet card with "Add money (simulated)".
+- **Earnings (17):** available, pending (estimate), this month, filtered history, "Download CSV".
+- **The Start dialog** gains the funding summary and the bonus pool switch.
+- **Every view:** four states, light and dark, the five viewports; `formatMoney`, tabular
+  numbers; one "why" sentence per amount; `motion.ts`; `min-h-11 lg:min-h-9` small buttons
+  (D178); a Vitest file per new unit; bottom sheets and card lists on phones.
+- **D178 item 5:** `[data-volatile]` stand-ins for every date on the nine workspace tabs,
+  `randomContent` off, baselines created with `make visual-update --grep`, reviewed by eye, and
+  matching twice on fresh data.
+
+**D198 · Order of work (2026-11-29).**
+1. Migration 0017 and its tests.
+2. `payment_policy.py` / `splits.py`.
+3. Wallet.
+4. Funding and the start.
+5. Submission, review and release.
+6. Splits.
+7. Auto-approval.
+8. The dispute hold.
+9. `ledger.verify`, alerts, the ledger report.
+10. Monitoring and notifications.
+11. The screens (Milestones and Payments tabs first).
+12. The seed and `phase10_checks`.
+13. D178 item 5 and the baselines.
+
+D199 applies from item 1. Nothing in Phase 10 may move to Demo 3 (§17.0).
+
+**D199 · One vocabulary and one source of truth (2026-11-29).**
+- **One money format** on both sides (`core/money.py` `format_taka`, `lib/format.ts`
+  `formatMoney`):
+  - "৳12,500" when there are no paisa, otherwise "৳758.54";
+  - Bangladeshi grouping; "−" (U+2212) for negatives;
+  - integer arithmetic only;
+  - shared vectors 0, 1, 99, 100, 75,854, 1,147,787, 12,000,000, −50, 20,000,000,000.
+- **Labels:** one table per side (`features/payments/labels.ts` with an exhaustive `switch`,
+  `app/core/money_labels.py`), tested against every enum value. The milestone, escrow,
+  submission, split, payout-case and wallet-line words are in `docs/plans/phase-10.md`.
+  - **Payout case vs Eq. 21:** `REWARD` = branch 1 with u > 0; `BASE` = branch 1 with u = 0, or
+    branch 3; `PENALTY` = branch 2.
+  - **Enum additions:** the split's `WITHDRAWN` and the submission's `DISPUTED`, alongside
+    `EXTERNAL` and `DEFAULT_APPLIED`.
+- **`payment_stage`:** derived on the server, with precedence Frozen > Refunded > Paid > In review
+  > Funded > Not funded.
+- **One server function per fact:** the stage, escrow amounts, released / committed / remaining,
+  and awaiting approval come from one function used by the plan, payments, monitoring and
+  dashboard responses. A test asserts that all four agree.
+- **Flags from the server** (`can_fund`, `can_submit`, `can_review`, `can_open_dispute`,
+  `can_propose_split`, `can_agree`, `can_object`, `can_deposit`, `can_start` with
+  `start_blocked_reason`), computed by the same `authz.py` policies and guards as the writes,
+  and tested against the writes.
+- **Dialog amounts come from the server:** the `TEAM_PENDING` start quote and the fund quote. The
+  dialog sends back what it showed; `AMOUNT_CHANGED` refetches; `INSUFFICIENT_FUNDS` shows the
+  shortfall.
+- **Countdowns** use `server_time` and the monotonic clock, and refetch at zero.
+- **Request bodies, one name per field:** `amount_paisa` only on the deposit; anywhere else it is a
+  mass-assignment 422. Splits are a typed list `{shares: [{member_id, share_bp}]}`.
+- **One verb per action** (button → toast → notification → audit → activity), as listed in the
+  plan.
+- **The activity feed** has a sentence for each new event (no amounts), and a test checks that
+  every type has one.
+- **Risk actions:** `BUDGET` → "Review payments" (or "Add money"); `AUTO_APPROVAL_SOON` → "Review
+  milestone".
+- **Links:** the Milestones and Payments tabs open `?milestone=`; a foreign id shows the tab
+  normally.
+- **Generated API types only**, MSW handlers for every new endpoint, and Settings lists the new
+  §12 rows by itself.
+
+**D200 · `PENALTY_REFUND` stays in the enum but is never posted on its own (2026-11-29).** §7.6
+lists `PENALTY_REFUND` as a transaction kind, but §9.12.1 row 4 posts the penalty refund as a
+`client +…` entry inside the `RELEASE` ("the rest returns to the client"), so the escrow is 0 in
+one transaction. This is the same treatment D182 gives `FEE`. `post_transaction()` refuses both
+kinds as standalone postings, and a test proves it.
+- *Rejected:* a separate `PENALTY_REFUND` transaction after the release (two transactions where
+  §9.12.1 has one, and a window where the escrow is half-emptied); dropping the value from the
+  enum (§7.6 lists it, and Phase 12 might use it for a manual correction).
+
+**D201 · Phase 10's dispute hold doesn't move the project to `ON_HOLD` (2026-11-29).** §8 has
+`IN_PROGRESS ↔ ON_HOLD` for "an open blocking dispute". D187 and D189 say an objection freezes
+the money, not the work, and a `MILESTONE_QUALITY` hold freezes one milestone. Which disputes
+block the whole project is part of Phase 12's dispute workflow, the admin's decision included.
+So in Phase 10 the project stays `IN_PROGRESS` with a frozen escrow and the team keeps working.
+- *Rejected:* `ON_HOLD` on every dispute. It would stop all workspace writes (D142) over one
+  milestone's money, and Phase 10 has no admin path to leave `ON_HOLD`, so the project would
+  stay stuck until Phase 12.
+
+**D202 · Which session posts (2026-11-29).**
+- **Deposits** run in the client's own web session (`devsync_app`), so `post_transaction()`'s web
+  branch really enforces "DEPOSIT, own account, role CLIENT".
+- **Every other money action** (start, fund, approve, request changes, auto-approve, release,
+  splits, the dispute hold) runs in one SYSTEM transaction (`open_session(DbContext.system(),
+  job=True)`, the D149 pattern), because it changes milestone, escrow and submission rows that
+  only SYSTEM writes. The `idempotency_keys` row (its `own_rows` policy allows SYSTEM) is
+  reserved and completed in that same transaction, so a crash leaves neither the key nor the
+  posting.
+- The definer takes the acting user (→ `created_by`) only from SYSTEM. On the web branch,
+  `created_by` is always `app_uid()`.
+- *Rejected:*
+  - everything through the web session: it can't write the state tables;
+  - deposits as SYSTEM: the web branch D182 describes would never be used.
+
+**D203 · Ledger entries name their accounts by owner, and the definer resolves them
+(2026-11-29).**
+- `post_transaction(kind, reference_type, reference_id, key, entries jsonb, note, acting_for)`
+  takes entries of the form `{"account": {"type": "USER", "user_id": …} | {"type": "ESCROW",
+  "milestone_id": …} | {"type": "BONUS", "project_id": …} | {"type": "PLATFORM"} | {"type":
+  "EXTERNAL"}, "amount_paisa": n}`.
+- It resolves the accounts, creating USER, ESCROW and BONUS accounts on first use. PLATFORM and
+  EXTERNAL are inserted once by the migration.
+- The per-kind sign rules are checked on owner types, and no caller can point an entry at a raw
+  account id.
+- *Rejected:* callers passing account ids. That needs a second definer to create accounts, and the
+  rules couldn't see who owns an account.
+
+**D204 · The stage-2 seed's reward and its two kinds of split (2026-11-29).** D194 needs one
+agreed split, one `DEFAULT_APPLIED` split and at least one reward on Inventory's two paid
+milestones. But Requirements' only skill is React and only Arif finished its tasks, which would
+give a one-person split. And every bid was ৳24,000, one per slot, so V = c and no reward is
+possible. Therefore:
+- **Requirements:** Nusrat finishes its second task ("Screens to build") on day 2. That is before
+  her last activity on day 3, so `INACTIVE_MEMBER` stays at 8 days. Nobody proposes a split, so
+  approval applies the suggestion (`DEFAULT_APPLIED`).
+- **UI design:** Arif (lead) proposes and Nusrat agrees (`AGREED`).
+- **The reward:** Arif's React bid becomes ৳20,000, and two more eligible React bids (existing
+  seed developers) at ৳26,000 and ৳28,000 put the slot median at ৳26,000. Requirements is on time
+  with 5 stars and no revisions, so Arif's u > 0.
+- The seed asserts that formation still picks the D154 team; the D116 ordering project is
+  untouched.
+- *Fallback, if formation changes:* put the extra bids on the UI/UX slot instead.
+- *Rejected:* changing D154's milestone skills or dates, which would change the documented risk
+  set.
+
+**D205 · The risk engine's money inputs are measured in escrow amounts (2026-11-29).** This refines
+D193.
+- `released_paisa` = Σ member base payouts after any penalty. Rewards come from the bonus pool,
+  not the budget.
+- `committed_paisa` = Σ escrow amounts (A) while `FUNDED` or `FROZEN`. Frozen money is still held.
+- `next_milestone_paisa` = the G of the earliest unfunded milestone by baseline ES, because the
+  wallet must cover G.
+- On the Inventory seed at day 12 this is (2 paid + 2 funded milestones) × 0.95 ≈ 66.5 % against
+  progress ≈ 49 % + 20 points, so `BUDGET` doesn't fire, as D194 requires.
+- *Rejected:* gross amounts (70 % would fire `BUDGET` on the seed, and the fee is the platform's
+  money, not spending on the work); leaving `FROZEN` out (frozen money would look unspent).
+
+**D206 · Escrow rows keep G, F and A (2026-11-29).** §7.6 gives `escrows` only `amount_paisa`. D184
+("a funded escrow keeps the amount it was funded with") and §9.12.1 invariant 3 (G = fee + payouts
++ refunds + remaining) need all three. So `escrows` has `gross_paisa`, `fee_paisa` and
+`amount_paisa` (A), written at funding, with `CHECK (gross_paisa = fee_paisa + amount_paisa)`.
+Nothing changes them after funding.
+- *Rejected:* recomputing G from the current budget, which breaks after a D127 budget raise.
+
+**D207 · The daily deposit cap and the wallet ceiling are checked under a per-user advisory lock
+(2026-11-29).**
+- The deposit service takes `pg_advisory_xact_lock` keyed on the user, then counts today's
+  (Asia/Dhaka) `DEPOSIT` transactions and reads the balance.
+- `devsync_app` has no UPDATE right on `account_balances`, so it can't lock the balance row
+  `FOR UPDATE`.
+- `post_transaction()` checks the bounds and the ceiling again as the second gate.
+- *Rejected:* a Redis counter, which isn't transactional with the posting.
+
+**D208 · The pure algorithms keep their own copy of the money arithmetic (2026-11-29).** This
+refines D188's "only through `core/money.py`". `app/algorithms/` may import only
+`app/algorithms/` (the PURE layer rule that `scripts/check_layers.py` enforces), so
+`payment_policy.py` and `splits.py` can't import `core/money.py`. Instead,
+`app/algorithms/decimal_money.py` repeats its arithmetic unchanged:
+- the same fixed `Decimal` context (precision 28);
+- `ROUND_FLOOR` once per amount;
+- basis points in exact integers;
+- floats refused.
+
+`tests/algorithms/test_decimal_money.py` proves the two agree (the context, flooring on shared
+values, and basis points under Hypothesis).
+- *Rejected:*
+  - loosening the layer rule for one module;
+  - moving the policy into `services/`, where it would no longer be pure or unit-testable
+    without a database.
+
+**D209 · "On time" uses the forecast's day convention (2026-11-29).** §9.12's `on_time =
+actual_finish ≤ baseline EF` is evaluated in project days: (`actual_finish` − start date) ≤ the
+baseline EF of the milestone. This is exactly how the monitoring forecast compares a finished
+milestone with its plan (`days_late = forecast_finish − planned_ef`), so a milestone finishing on
+day EF is on time, and one day later is late. "On time" for pay and "days late" in monitoring can
+never disagree.
+
+D185 makes `actual_finish` the Asia/Dhaka date of the approved round's submission, so a client's
+review time never makes a team late. D9 item 4 (Eq. 21's on-time condition) stays open for the
+supervisor.
+- *Rejected:* the inclusive "last day" of D178's finish chip (EF − 1). It's a display choice, and
+  it would call every milestone that finishes on its planned day late.
+
+**D210 · The reward's c and V use the milestone's share of the budget (2026-11-29).** This makes
+D188 precise. For the reward:
+- cᵣ = floor(accepted price × milestone share_bp / 10000);
+- V = floor(slot median × milestone share_bp / 10000).
+
+A bid prices the whole project, so its part for one milestone uses that milestone's share of the
+budget. §9.12 says "V_i = median … × milestone share", and §9.12.1 row 3 multiplies both bids by
+0.2, M2's share, while the split is 60/40. The member's split share sets only the payout base
+(cᵢ = floor(A × split bp / 10000)), as D9 item 5's "two different c values" requires.
+- *Rejected:* the member's split share, which would turn row 3's 720,000 / 840,000 into 432,000 /
+  504,000 and break the mandatory 75,854.
+
+**D211 · The slot median for V is exact, and V is floored once (2026-11-29).** §9.12's V is the
+median eligible bid for the member's slot at formation × the milestone share (D210). With an
+even number of eligible bids, the median is the mean of the middle two, which can end in half
+a paisa. The release reads the eligible bids from the confirmed run's candidate snapshot and
+passes the median as an exact `Decimal`. The payment policy then floors V = median × share /
+10000 exactly once (§9.12.1: "conversion to paisa happens once per amount").
+- *Rejected:*
+  - flooring the median first: two roundings, and a 90 % milestone can lose a paisa;
+  - the lower middle value: not the median.
+
+**D212 · `POST /disputes` in Phase 10, and items 6 and 8 in one commit (2026-11-29).** D189 gives
+the hold one opening path, used two ways.
+- `POST /disputes` with `MILESTONE_QUALITY` is the project's client on a SUBMITTED milestone. A
+  member asking for it is refused (403).
+- `PAYMENT_SPLIT` through `POST /disputes` is a member of the milestone's split objecting to a
+  PROPOSED split: exactly `/splits/{id}/object`, found by milestone, without `If-Match`. The lead
+  proposes again instead of objecting (403).
+- The other §7.8 categories are 422, "arrives in Phase 12". Admins never open one (403).
+- Both routes count against `ratelimit.dispute` (5 a day).
+- The split objection opens the dispute hold, so items 6 (splits) and 8 (the hold) are built and
+  committed together.
+- *Rejected:* letting any member open MILESTONE_QUALITY (§2.2 allows members to open disputes, but
+  D189 names only these two paths for Phase 10; the rest is Phase 12's workflow).
+
+**D213 · "Sent once" is stored, not inferred (2026-11-29).** D192 sends the 2-day auto-approval
+warning once, and waiting-for-funding once.
+- **The warning:** `milestone_submissions.warned_at` (a column added to `0017_money`, which is
+  not merged yet) is stamped in the same SYSTEM transaction as the notification and its email.
+  `lifecycle.expire` warns rounds that auto-approve within 48 h (§9.11's window, the same constant
+  as the risk) and skips rows another worker holds (`SKIP LOCKED`). Once per round: a resubmission
+  is a new round and is warned again.
+- **Waiting for funding** (in-app only, D192) is sent after an approval leaves a successor ready
+  but unfunded, through `notify_once` with the milestone's link and no time limit.
+- *Rejected:* `notify_once` for the warning. It finds the earlier in-app row, so a client who
+  switched the in-app notice off but kept the email would be emailed on every run of the job.
+
+**D214 · Who hears about a dispute (2026-11-29).** D192 says "dispute opened (parties in-app and
+email; admins in-app)" and "split objection (lead; in-app)".
+- **A split objection:** the lead and the client get `SPLIT_OBJECTION` (in-app). The other
+  parties (the remaining members) get `DISPUTE_OPENED`, in-app and by email. The objector gets
+  nothing. Nobody is told twice.
+- **A quality dispute** (the client's): every active member gets `DISPUTE_OPENED`, in-app and by
+  email; the client, who opened it, gets nothing.
+- **Admins** get `DISPUTE_OPENED` in-app for both, linking to `/admin/disputes/{id}` (Phase 12's
+  page). A job does this (`dispute.notify_admins`, queued after the commit; 2 minutes, one
+  retry, idempotent per admin and dispute), so a request never waits on the number of admins.
+  The first full run timed out an objection with hundreds of test admins. If queueing fails,
+  only the admins' notice is lost and the dispute stands.
+- The client is added to the split objection's recipients (the plan's table already names "lead
+  and client"): an objection freezes the client's escrow, so they need to know.
+
+**D215 · The client's "Awaiting your approval" has its own read (2026-11-29).** D193 puts it on
+the client's dashboard (screen 9), which spans projects, so the project dashboard can't carry it.
+- `GET /me/awaiting-approval` (clients, `milestone.review`): the client's PENDING submissions on
+  IN_PROGRESS projects, soonest `auto_approve_at` first (at most 50), with `server_time` for the
+  countdowns (D199).
+- The wallet card reads `GET /wallet`; the developer's "Earnings this month" reads
+  `GET /me/earnings` `month_paisa`.
+- *Rejected:* adding the list to `GET /projects/mine` (it would make every project list query
+  the submissions).
+
+**D216 · The earnings figures (2026-11-29).** D191 leaves the exact sums open.
+- **available** = the developer's wallet balance.
+- **pending** (`pending_is_estimate` always true) = Σ over FUNDED escrows of unpaid milestones on
+  the developer's active IN_PROGRESS teams of ⌊A × share / 10000⌋. The share comes from the
+  AGREED or OVERRIDDEN split, otherwise from the §9.13 suggestion. Rewards and reductions are left
+  out because they aren't known until the review. FROZEN escrows are left out: a dispute decides
+  them.
+- **month** = Σ (payment + reward) of the developer's payouts dated in this Asia/Dhaka month.
+- **history** = the developer's payouts, newest first (time, then id; D140), filtered by project
+  and by Asia/Dhaka dates (inclusive). "from" after "to" is a 422.
+- **The CSV** has the same filters and no cursor, at most 5,000 payouts. Columns are Date (Asia/
+  Dhaka), Project, Milestone, Type (Payment or Reward) and Amount (BDT, "12500.00"). Every text
+  cell is made formula-safe (`app/core/csv_safe.py`).
+- Payouts are read through the developer's own web session (RLS `developer_id`), so a former
+  member keeps their history. The names and the estimate are read as SYSTEM.
+
+**D217 · The money screens read the payments overview (2026-11-29).** D193 says the Milestones
+tab reads its escrow state, submission and countdown "from the plan response". Every fact comes
+from `escrow.project_money` either way (D199), so the screens read them from
+`GET /projects/{id}/payments` instead of a second copy in the plan.
+- **Each milestone gains** `submission` (the pending round: id, round, submitted, auto-approves
+  at), `frozen_reason`, `revision_count` and the caller's `can_submit`, `can_review` and
+  `can_open_dispute`. These sit beside `can_fund` and are computed by `submissions.may_submit`,
+  `may_review` and `may_dispute`, which are the write paths' own conditions. A test checks each
+  flag against its write.
+- **Payouts are role-shaped:** the client and admins get `PayoutForClient` (everything, with the
+  policy); a member gets `PayoutForMember` (their own in full; a teammate's share, base and case
+  only). Every payout carries its `milestone_id`.
+- The plan keeps the dates and progress. The Milestones tab joins the two responses by milestone
+  id.
+- *Rejected:* `ForecastNode.money` (it would duplicate the payments overview, and the plan is
+  cached for the forecast, not for flags).
+
+**D218 · The money screens' smaller choices (2026-11-30).** Item 11 follows the plan, with these
+choices:
+- **Submit milestone** takes what was delivered. `evidence_ids` is sent empty: the milestone's
+  task evidence is already on its tasks, and D173 makes evidence optional. A picker can come
+  later without an API change.
+- **Dialogs stay centred dialogs on phones** (full width less 16 px gutters, scrolling body).
+  Bottom sheets are not used, because the shared `Dialog` already meets the 375 px checks and
+  one pattern is simpler.
+- **The approval's confirmation is the toast** ("Payment released", or "Approved" with the hold
+  explained). There is no extra animation, which keeps reduced motion trivially right.
+- **Rounds and splits load on demand:** a milestone's rounds when "Rounds" is opened, a split
+  only for milestones still in play.
+- **The Start dialog:** switching the bonus pool changes the amount, so it starts a new intent
+  (a new Idempotency-Key). The server refuses a reused key with another body.
+- **`can_fund` doesn't look at the wallet** (D217). The fund and start dialogs show the
+  shortfall with "Add money" prefilled.
+- **Dashboards:** the client gets a Wallet stat and "Awaiting your approval"; the developer gets
+  "Earnings this month".
+
+**D219 · The stage-2 seed's money history, as built (2026-11-30).** D204 holds, with three
+changes found while building it.
+- **The second React bid is Nadia's** (৳32,000), not two bids from experienced developers. No
+  experienced seed developer besides Arif and Nusrat has React, and giving one React would
+  change the golden reputations. Nadia is a newcomer, so she first passes the Inventory React
+  slot's role assessment with a real attempt, exactly as a newcomer must before bidding. Her bid
+  is then eligible, and the slot median is (৳20,000 + ৳32,000) / 2 = ৳26,000 > Arif's ৳20,000:
+  the on-time, 5-star Requirements pays Arif a reward. The seed asserts that formation still
+  picks D154's team.
+- **The UI design split is agreed by silence:** Arif proposes 60/40 on day 5 and it becomes
+  AGREED when the 72-hour window closes on day 8. Nusrat agreeing herself would be activity
+  after day 3, and INACTIVE_MEMBER (8 days) would no longer hold.
+- **The history runs through the money services**, and the D154 SYSTEM shortcut is gone:
+  - Requirements is submitted and approved with 5 stars on day 3;
+  - UI design is funded on day 3 and the Inventory API on day 4;
+  - UI design is submitted on day 7 and changes requested (one revision), resubmitted on day 8,
+    approved with 4 stars after the split is agreed;
+  - the Dashboard frontend is funded on day 8.
+
+  The day-12 risk set, the forecast 25 (+2) and the health are unchanged; `BUDGET` stays quiet
+  (D205). The seed asserts one AGREED and one DEFAULT_APPLIED split, a reward, and a clean
+  `ledger.verify`.
+- **Timing:** on this laptop the stage-2 seed takes about 63 s inside the test container. That
+  is mostly Phase 9's task history; the money adds about 7 s. This machine runs roughly twice as
+  slow as the one where the 28 s figure was measured, so the 30 s target is measured on Taeen's
+  machine at the gate. If it fails there, the fix is to speed up the task history, not to cut the
+  money history.
+
+**D220 · Members see the bonus pool's funded amount only (2026-11-30).** D181 says both "bonus-pool
+amounts are visible to every participant" and "a member never sees a teammate's reward". The
+money privacy scan found the two clash. When one teammate is rewarded, the pool's rewards total
+is that teammate's reward, and so is what remains (funded − remaining). Spec intent and security
+come first (sealed bid prices, D130), so:
+- a member's `bonus_pool` has `funded_paisa` only; `rewards_paisa`, `returned_paisa` and
+  `remaining_paisa` are null (the Payments tab shows "Bonus pool funded");
+- the client and admins keep every figure;
+- a member still sees their own reward on their own payout.
+- *Rejected:* hiding the totals only when one member was rewarded. Whether a field is present
+  would itself say something, and two rewards with a known split can still be worked out.
+
+**D221 · A lock cycle between two money writes is a clean "try again" (2026-11-30).** The
+concurrency tests found that two transactions posting to the same two new wallets in opposite
+orders can deadlock.
+- **Why it happens:** the definer creates an account on first use (D203), and an unfinished
+  insert makes the other transaction wait outside the per-posting lock order.
+- **Effect:** PostgreSQL aborts one, so money is never wrong, but that caller got a 500.
+- **Exposure:** small. No service posts this pattern (deposits post once per transaction; a
+  release pays one project's members); the nearest real case is two simultaneous first payouts
+  to developers who are on both teams.
+- **The fix:** `ledger.post` turns `40P01` (deadlock) and `40001` (serialization) into 503
+  `DEPENDENCY_UNAVAILABLE`, "Another payment was being made at the same moment. Nothing was
+  charged; please try again." Everything rolled back, the Idempotency-Key reservation too, so
+  the client's retry with the same key is safe.
+- **The tests:** opposite entry orders within one posting never deadlock; opposite orders across
+  two transactions either both commit or one is refused cleanly and succeeds on retry, with
+  exact balances.
+- *Rejected:* pre-creating accounts in a separate committed transaction (a second definer
+  function and a migration change for a rare case), and retrying inside the service (an aborted
+  transaction can't continue, and replaying the whole write belongs to the caller with its key).
+
+**D222 · Phase 10 gate preparation on the native Linux laptop (2026-11-30).** The Phase 10 E2E
+had never run (the WSL laptop's Chromium is too slow, as in Phase 9). Run here, it found two real
+UI bugs and four test faults. Each was fixed at its cause:
+1. **Lost success messages (UI).** The payments hooks' `onSuccess` awaited the refetch of
+   everything a money action changes. The fresh data removes the control that started the action
+   (a funded milestone loses "Fund escrow"), and TanStack Query drops the callbacks passed to
+   `mutate()` once that component unmounts. So "Escrow funded", "Milestone submitted" and the
+   other toasts never showed, and the dialog's own cleanup never ran. `useRefresh` now starts the
+   refetch without awaiting it: the mutation settles while the caller is still on screen, and the
+   fresh data replaces the control a moment later. A second click before that is refused by the
+   server (409), so money safety doesn't depend on it.
+2. **"Reward u" showed a raw decimal (UI).** Policy details printed Eq. 22's exact paisa
+   (`20136.5878…`). It now shows the amount floored to the paisa, as paid (৳201.36), and q and ε
+   are cut to four decimals for display (the server keeps the full values). Both helpers read the
+   digits as text, never through a float, and are unit-tested.
+3. **Test faults:**
+   - `startedProject()` deposits exactly the start quote, so the client's wallet was empty when
+     the test funded two more milestones. The app rightly refused ("৳18,000 short"); the test now
+     deposits the two milestones' quoted amounts first.
+   - The layout checks measured a dialog while it scaled out (44 px buttons read 43 px). They now
+     wait for finite animations to finish, as Phase 9's do before axe.
+   - The test checked the visually hidden 5-star radio; a person clicks the star, its label, so
+     the test does too.
+   - Two locator fixes: the payout rows are found through the list's accessible name
+     ("Payouts", added to `PayoutBreakdown`), not every `li` containing "% share".
+4. **Layout check (`e2e/layout-checks.ts`):** the content of a closed `<details>` is laid out but
+   not shown, so it read as text overflowing its card. Closed details are skipped, and the test
+   opens "Policy details" and checks the layout with it open, so the open state is still checked.
+5. **Dates without stand-ins:** the Check-ins tab printed the week start and the Tuesday deadline
+   in the card descriptions, and the review panel printed when a round was submitted. They
+   change with the day the test runs; each is now a `[data-volatile]` span, like every other date
+   (D178 item 5).
+
+`phase10.spec.ts` then passed on Chromium, Firefox and WebKit. The 84 new baselines (14 screens,
+light and dark, 390, 768 and 1440 px) were created here and reviewed by eye. Creating a
+baseline needs two identical captures within 5 s, and a few long pages took 2.5–3.6 s per capture
+on this laptop, so those were created on a second try. Checking against a baseline takes one
+capture, so the gate is unaffected.
+6. **Two lists sorted on a random id (found by the full visual run):**
+   - the contribution split and the payouts listed people by member id, so names came out in a
+     different order on every run. They are now sorted by name, then id (D140);
+   - the client's wallet lines: the start posts the bonus pool and the first escrow in one
+     database transaction, so both share one `at`, and the entry id decided their order. The
+     wallet now sorts by time, then ledger kind (the enum's order), then entry id; the cursor
+     carries all three. A test checks the order and pages through the tie one line at a time.
+7. **Baselines Phase 10 changed, reviewed by eye:** the developer home (the "Earnings this month"
+   card), Settings (the new money notification rows), the assessment screens (the Gantt date
+   axis is now masked), the payments screens (names in order, the wallet order). Five homepage
+   section images moved by 1 px; Phase 10 touches no homepage or shared UI code, so those were
+   not taken. All 42 changed images matched again on fresh data.
+8. **Gate attempt p10a, step 9 (coverage):** every backend test passed, but
+   `app/services/ledger_verify.py` (a security-critical module, ≥ 95 %) was at 88.8 %. The shared
+   fixture posts to the ledger without `escrows` rows, so "G ≠ fee + paid + refunded + remaining"
+   was never reached, and `verify()`'s alert path and `latest()`'s empty case were never run. Three
+   tests now drive them, each inside a rolled-back transaction (the D222-style rule that no broken
+   row may stay for the gate's later `ledger.verify`): an escrow whose money doesn't add up; a
+   failed run that records itself, raises one alert per problem and tells admins once (not again
+   while the alerts are open); `latest()` before any run. The module is at 100 %. The bar was not
+   lowered.
+9. **Gate attempt p10b, step 12 (frontend coverage):** from Phase 10 the frontend minimum is 75 %
+   for every measure (`coverage_thresholds()`), and functions were at 73.7 % and branches at
+   72.4 %. The least-tested code was Phase 10's own money UI and Phase 9's task panel. Real tests
+   were added, not a lower bar: `features/payments/actions.test.tsx` (the review panel's approve
+   with a note and a held payment, request changes and its validation, the dispute with its
+   20-character claim, fund and submit refusals, the rounds list, the split panel's propose,
+   propose again with the version, a stale version, the objection, a refused agreement, agreed
+   and withdrawn splits), `features/workspace/taskDrawer.test.tsx` (loading and error states, the
+   moves with reasons, dependencies, evidence as plain links and files, adding evidence with
+   field and general errors, the lead's edit and delete) and `taskForm.test.tsx` (create with its
+   validation, edit with `If-Match`, the server's errors). Frontend coverage: functions 77.1 %,
+   branches 75.3 %, lines 82.7 %; 755 tests pass.
+10. **Gate attempt p10c, step 11 (API contract):** schemathesis sent `display_name` = a tab + 80
+    characters (81 as sent) to `PATCH /me`, whose contract says `maxLength` 80, and got 200.
+    Every request body strips surrounding whitespace (`StrictRequest`'s `str_strip_whitespace`)
+    before the length check, so any length-limited text field accepted more than its published
+    contract allows. Phase 1 code; a random input found it only now. **Fixed in one place, the
+    D179 way:** `StrictRequest`'s before-validator now refuses a string longer than the field's
+    declared `max_length` as sent (`declared_max_length()` reads `Field(max_length=…)` and
+    `StringConstraints`; list fields, where `max_length` counts items, are untouched). Unit tests
+    cover both kinds of declaration, the boundary, and lists. 1,309 unit tests and the 93
+    registration and profile security tests pass.
+11. **Gate attempt p10d, step 11 (API contract):** for `POST /me/external-reviews` schemathesis
+    made the `file` part a boolean and reported the 201 as "invalid data accepted". A multipart
+    part is bytes: the "boolean" went out as a file part holding the text `False`, an ordinary
+    5-byte text upload, so the server was right to accept it. No API change. **The contract test
+    now skips only the "invalid data is rejected" check, and only when a multipart body is
+    invalid solely through the type of a file part** (`_invalid_only_in_file_parts` re-checks the
+    body against its published schema with each file part replaced by a placeholder file). A
+    missing file part, any other field out of its rules, raw bytes in a non-file field, and every
+    other check (no 5xx, documented statuses, response schemas) still apply in full. All 75
+    contract cases of the four multipart endpoints pass.
+12. **Gate attempt p10e, step 11 (API contract):** `GET /me/earnings?from=0001-01-01` gave a
+    500: midnight of that day in Asia/Dhaka is still year 0 in UTC, which the database driver
+    can't encode (`to=9999-12-31` would fail the same way, as the next midnight doesn't exist).
+    `GET /admin/assessments?from=0001-01-01T00:00:00+05:00` had the same latent fault. Both are
+    valid dates, so the answer is a 200, not an invented 422. **Fixed in one place:**
+    `app/core/clock.utc_bound()` turns a query bound into UTC and clamps an instant outside years
+    1–9999 to `EARLIEST`/`LATEST`. No stored time lies beyond either, so each filter returns
+    exactly what it would if the bound could be sent. Earnings uses it for both day bounds (the
+    end of 9999-12-31 is `LATEST`), and the admin attempts list for `from`/`to`. Unit tests cover
+    the edges and naive times; the earnings and assessment API tests cover the widest range and
+    the empty ones; the failing fuzz case passes.
+13. **Gate attempt p10f, step 13 (E2E):** the Phase 8 flow (FR-INV-1..5) still confirmed the
+    start in the Phase 8 `alertdialog` with "Start project". Phase 10 (D184) made the start a
+    funding step: a `dialog` showing the quote with "Start and pay ৳…", paid from the client's
+    wallet, which in this flow was empty. The spec was stale; the product is right. It now adds
+    the quoted total through the real deposit route as setup (as `stateful-screens.ts` does) and
+    confirms "Start and pay". It passes; no other spec used the old dialog.
+14. **Late-step preflight p10g, step 15 (visual):** `workspace-checkins` drew 96 px shorter on a
+    Tuesday than its Monday baseline. Under D145 a member is expected from the first Monday on or
+    after joining, so a team formed on Monday owes check-ins that week and one formed on Tuesday
+    doesn't. The screen depended on the weekday the run happened on. It also exposed a Phase 9
+    copy bug: with nobody expected yet the card said "Everyone has checked in." under "No
+    check-ins yet". **Fixes:** (a) `this_week.expected_count` (additive response field: members
+    expected this week); the card says "Nobody is due yet. Members check in from the first Monday
+    after they join." when it is 0, and "Everyone has checked in." only when every expected
+    member posted. (b) Test-only route `POST /__test__/projects/{id}/team-joined` (like the
+    invitation-expiry route) moves the active members' join time; the visual scenario sets it 8
+    days back, so the screen shows "Still to check in" on any weekday, as the backend feed test
+    already did by SQL. API test for the 0 case and the route's 404; two component tests.
+15. **Phase 11 starts before Phase 10's gate passes (Taeen, 2026-12-01).** A recorded exception
+    to strict phase order (§0.1), because of the Demo 2 date (7 December). Every gate step up to
+    E2E had passed and the remaining failures were fixtures, not Phase 10 behaviour. Raisa
+    branches `phase-11` from `origin/phase-10`, merges `origin/phase-10` at the start of every
+    session, and sends Phase 10 problems back to `phase-10` instead of fixing them on her branch.
+    Later Phase 10 gate fixes stay items of D222, so Phase 11's decisions start at D223 with no
+    collision. **The Phase 11 gate still waits for Phase 10's:** it runs only after `phase-10` is
+    merged into `main` and tagged, and `main` is merged into `phase-11`. Rejected: waiting about
+    four hours for the pass (Demo 2 time), and branching from `main` (Phase 11 needs Phase 10's
+    code).
+16. **Late-step preflight p10h, step 18 (phase checks):** `ledger_check` reported one milestone
+    (a backend-test project with a dispute decision) as "client paid ৳24,000 ≠ fee ৳1,200 +
+    payments 0 + refunds ৳9,120". The missing ৳13,680 was the two members' shares of the dispute
+    decision. `payouts.dispute_partial` pays members straight from escrow without a `payouts` row,
+    by design, and `ledger.verify` already counts those entries as paid (0 mismatches). The
+    checker summed member payments from `payouts` rows only. **Fixed in the checker, not the
+    money:** `dispute_shares()` adds the members' DISPUTE_PARTIAL entries (any user but the
+    client; the client's share stays a refund) to the payments. Every other comparison is as
+    strict as before. Unit tests cover the dispute shape and the five postings that must not
+    count; the check passes on the same database (every milestone and the totals reconcile).
+17. **Gate attempt p10k, step 7 (dependency audit):** advisories published on 2026-12-01 made
+    `npm audit` report 1 critical (`cross-spawn` 7.0.0–7.0.6, command injection on Windows), 1
+    high (`react-router` ≤ 7.18.4: SSR route-manifest DoS and a prototype pollution in its
+    vendored turbo-stream) and 9 moderate (`vite` 6.4.4 `server.fs.deny` bypass, `fast-uri`,
+    `minimatch`, `typescript-eslint` ≤ 8.72.2). **Updated within the same majors, exact pins
+    kept** (D15: npm 10): `react-router` 7.18.7, `vite` 6.4.6, `typescript-eslint` 8.74.0; the
+    transitive `cross-spawn` and `fast-uri` through `npm audit fix` (lockfile only). `npm audit`
+    reports 0 at every level. The newer `typescript-eslint` reports 12 deprecated calls under
+    the existing `no-deprecated` rule; the code was changed, not the rule: Zod's `message`
+    option → `error` (9 places), Framer Motion's `staggerChildren: x` → `delayChildren:
+    stagger(x)` (3, same timing; the library's `stagger` imported as `staggerBy` beside the
+    tokens' `stagger` object). Lint, types, 757 frontend tests and the build pass.

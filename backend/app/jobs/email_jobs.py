@@ -28,6 +28,8 @@ from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
 from app.services import repair as repair_svc
+from app.services import splits as splits_svc
+from app.services import submissions as submissions_svc
 from app.services import team as team_svc
 
 log = get_logger(__name__)
@@ -127,13 +129,18 @@ def _scrubbed(payload: dict[str, Any]) -> dict[str, Any]:
     return {k: ("[sent]" if k == "link" else v) for k, v in payload.items()}
 
 
-async def expire_records() -> dict[str, int]:
+async def expire_records(now: datetime | None = None) -> dict[str, int]:
     """Delete old sessions (30 days after expiry), expired tokens, OTPs and idempotency keys;
     send unsent invitations and expire overdue ones (D123, §11: invitations first); close
-    reopened slots whose 48 h ended (D126)."""
-    now = get_clock().now()
+    reopened slots whose 48 h ended (D126); approve submissions whose countdown passed and agree
+    splits whose objection window closed in silence (D186, D187). `now` is the clock's, or a test
+    route's `as_of` (D195)."""
+    now = now or get_clock().now()
     team_counts = await team_svc.expire_due(now)
     team_counts["slots_closed"] = await repair_svc.close_reopened(now)
+    team_counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
+    team_counts["auto_approval_warned"] = await submissions_svc.warn_auto_approval_soon(now)
+    team_counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     async with open_session(DbContext.system(), job=True) as db:
         sessions = await db.execute(
             delete(Session).where(Session.expires_at < now - SESSION_RETENTION)

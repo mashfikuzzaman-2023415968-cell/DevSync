@@ -73,6 +73,7 @@ CRITICAL_MODULES = (
     "app/core/ratelimit.py",
     "app/core/redirects.py",
     "app/core/money.py",
+    "app/core/idempotency.py",  # money endpoints' replay protection (Phase 10)
     "app/services/ledger",
     "app/uploads/",
     "app/algorithms/",
@@ -758,6 +759,7 @@ def step_phase_checks(g: Gate) -> str:
         7: phase7_checks,
         8: phase8_checks,
         9: phase9_checks,
+        10: phase10_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1051,6 +1053,51 @@ def phase9_checks(g: Gate) -> str:
         if not (ROOT / doc).exists():
             raise StepFailed(f"{doc} is missing")
     return f"{p8}; {line.removeprefix('monitoring-check: ')}; workspace RLS, API and engine checks"
+
+
+def _ledger_check(where: str) -> str:
+    """`scripts/ledger_check.py` (D190): every funded milestone reconciles, payouts and rewards
+    match their entries, ledger.verify's six invariants hold, and something was actually paid."""
+    proc = in_tests(["python", "scripts/ledger_check.py"])
+    lines = proc.stdout.splitlines()
+    if not any(x == "ledger_check: PASS" for x in lines):
+        raise StepFailed(f"ledger_check failed on {where}:\n" + "\n".join(lines[-20:]))
+    summary = next((x for x in lines if "funded milestones" in x), "ledger_check: ?")
+    return summary.removeprefix("ledger_check: ")
+
+
+def phase10_checks(g: Gate) -> str:
+    """Phase 10 checks (spec §17): the ledger the tests and the E2E left reconciles (checked
+    before anything reloads it); everything of Phase 9 (which chains 8, 7 and 6 and loads the
+    stage-2 seed); the seeded Inventory money reconciles too (one agreed and one default split,
+    a reward, D194/D204/D219, asserted by the seed itself); the named Phase 10 tests hold."""
+    tested = _ledger_check("the test database")
+    p9 = phase9_checks(g)
+    seeded = _ledger_check("the stage-2 seed")
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/algorithms/test_payment_policy.py", "tests/algorithms/test_splits.py",
+            "tests/algorithms/test_decimal_money.py",
+            "tests/integration/test_ledger_db.py", "tests/integration/test_ledger_service.py",
+            "tests/integration/test_payouts_service.py",
+            "tests/jobs/test_ledger_verify.py",
+            "tests/unit/test_money_text.py", "tests/unit/test_money_labels.py",
+            "tests/security/test_wallet_api.py", "tests/security/test_funding_api.py",
+            "tests/security/test_submissions_api.py", "tests/security/test_splits_api.py",
+            "tests/security/test_auto_approval.py", "tests/security/test_money_flags.py",
+            "tests/security/test_money_notifications.py", "tests/security/test_earnings_api.py",
+            "tests/security/test_money_monitoring.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-10.md",
+        "docs/PAPER_ALIGNMENT.md",
+        "docs/security-reviews/phase-10.md",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return f"{p9}; tests' ledger: {tested}; seeded ledger: {seeded}; money tests"
 
 
 def role_assessment_checks() -> str:

@@ -236,6 +236,7 @@ async def _this_week(ctx: Ctx, ws: wsp.Workspace, names: dict[uuid.UUID, str]) -
         due_at=weeks.due_at(monday),
         posted=ws.me is not None and ws.me.id in posted,
         missing=[PersonRef(id=m.developer_id, name=names.get(m.developer_id, "")) for m in missing],
+        expected_count=len(expected),
     )
 
 

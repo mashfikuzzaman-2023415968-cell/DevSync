@@ -19,7 +19,7 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "check-ins", label: "Check-ins" },
   { path: "files", label: "Files" },
   { path: "discussion", label: "Discussion" },
-  { path: "payments", label: "Payments", later: "Phase 10" },
+  { path: "payments", label: "Payments" },
   { path: "evidence", label: "Evidence" },
   { path: "risks", label: "Risks" },
 ];

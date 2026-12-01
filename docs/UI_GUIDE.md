@@ -119,6 +119,21 @@ ConvergenceChart, RiskList, EscrowTimeline, SplitEditor and more from these prim
 - **`MyProjectRow`** and **`ClientProjectPulse`**: progress, next deadline, days late and risk
   at a glance (`features/projects/ProjectPulse.tsx`).
 
+**Phase 10 composites (money; amounts only through `formatMoney`, labels through
+`features/payments/labels.ts`, permissions only from the server's `can_*` flags):**
+- **`EscrowTimeline`:** Not funded → Funded → In review → Paid; Frozen or Refunded end the path.
+- **`RatingStars`:** a native radio group (arrow keys), with a read-only form.
+- **`Countdown`:** time left to a server deadline, from the response's `server_time` and the
+  monotonic clock; refetches at zero; `data-volatile` for screenshots.
+- **`PayoutBreakdown`:** who was paid what, one "why" sentence each, "Policy details" for the
+  paper's numbers; a member sees a teammate's share and outcome only.
+- **`SplitEditor`:** percentages to two decimals (basis points), a live total that must read
+  exactly 100 %, "Use the suggestion".
+- **`WalletCard` / `DepositDialog`**, `AwaitingApprovalCard`, and the milestone actions
+  (`FundButton`, `SubmitButton`, `ReviewPanel`, `Rounds`) and `SplitPanel` in
+  `features/payments/`. A write that moves money sends one Idempotency-Key per intent
+  (`useIntentKey`): the same across retries, a new one when the amount changes.
+
 ## 6. Page pattern
 
 Every signed-in page renders inside the role shell and starts with `PageHeader`: breadcrumbs

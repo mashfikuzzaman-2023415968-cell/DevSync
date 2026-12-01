@@ -112,7 +112,12 @@ def test_preferences_list_every_row_with_its_defaults(api: Api, w: dict[str, Any
     r = api.get(f"{BASE}/notification-preferences")
     assert r.status_code == 200, r.text
     rows = {i["category"]: i for i in r.json()["items"]}
-    assert len(rows) == 13
+    # Phase 9's 13 rows, the platform alerts row and Phase 10's six money rows (D190, D192).
+    assert len(rows) == 20
+    for money in ("milestone_review", "milestone_decision", "payments", "disputes"):
+        assert (rows[money]["in_app"], rows[money]["email"]) == (True, True), money
+    for in_app_only in ("splits", "funding"):
+        assert rows[in_app_only]["email_available"] is False, in_app_only
     assert rows["mentions"] == {
         "category": "mentions",
         "label": "Someone mentioned you",

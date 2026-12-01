@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState, PageHeader, StatCard } from "@/components/ui/Feedback";
 import { useMe } from "@/features/auth/api";
+import { useWallet } from "@/features/payments/api";
+import { AwaitingApprovalCard } from "@/features/payments/AwaitingApprovalCard";
 import { useMyProjectsOverview } from "@/features/projects/api";
 import { ClientProjectPulse } from "@/features/projects/ProjectPulse";
 import {
@@ -30,9 +32,9 @@ function byUpdated(a: ProjectListItem, b: ProjectListItem): number {
   return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
 }
 
-/** Client dashboard (spec §13.5 #20): stats, the latest projects with their next step, and
- * recent activity from the client's real projects. Approvals and the wallet join with payments
- * (Phase 10). */
+/** Client dashboard (spec §13.5 #20): the wallet and project counts, the latest projects with
+ * their next step, the milestones awaiting approval (soonest countdown first, D193) and recent
+ * activity from the client's real projects. */
 export default function ClientHome() {
   const me = useMe();
   const user = me.data;
@@ -159,7 +161,8 @@ function Dashboard({
 
   return (
     <div className="space-y-6">
-      <section aria-label="Project counts" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="Project counts" className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+        <WalletStat />
         <StatCard
           {...atLeast}
           label="Active projects"
@@ -194,6 +197,7 @@ function Dashboard({
         </Card>
         <div className="space-y-6">
           {checklist}
+          <AwaitingApprovalCard />
           <Card>
             <CardHeader title="Recent activity" description="Your latest project changes." />
             {recent
@@ -218,6 +222,33 @@ function Dashboard({
           </Card>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The wallet on the dashboard (D193): the balance, linking to Payments to add money. */
+function WalletStat() {
+  const wallet = useWallet();
+  if (wallet.isPending) return <Skeleton className="col-span-2 h-28 rounded-lg lg:col-span-1" />;
+  return (
+    <div className="col-span-2 lg:col-span-1">
+      {wallet.isError ? (
+        <Card className="p-5">
+          <p className="text-body-sm text-text-muted">Wallet</p>
+          <p className="mt-2 text-body-sm text-text">Couldn’t load your wallet.</p>
+        </Card>
+      ) : (
+        <StatCard
+          label="Wallet"
+          value={wallet.data.balance_paisa}
+          format={formatMoney}
+          hint={
+            <Link to="/client/payments" className="text-primary underline-offset-4 hover:underline">
+              Add money
+            </Link>
+          }
+        />
+      )}
     </div>
   );
 }

@@ -57,19 +57,30 @@ def apply_basis_points(amount_paisa: int, bp: int) -> int:
     return (amount_paisa * bp) // BASIS_POINTS
 
 
+MINUS = "−"  # "−", the same sign the frontend shows (D199)
+
+
+def _group(digits: str) -> str:
+    """Bangladeshi/Indian grouping: the last 3 digits, then pairs (1,20,00,000)."""
+    if len(digits) <= 3:  # noqa: PLR2004 - grouping rule
+        return digits
+    head, tail = digits[:-3], digits[-3:]
+    pairs: list[str] = []
+    while len(head) > 2:  # noqa: PLR2004
+        pairs.insert(0, head[-2:])
+        head = head[:-2]
+    if head:
+        pairs.insert(0, head)
+    return ",".join([*pairs, tail])
+
+
 def format_taka(amount_paisa: int) -> str:
-    """Human display `৳12,500` (whole taka, Bangladeshi/Indian digit grouping)."""
-    if amount_paisa < 0:
-        return "-" + format_taka(-amount_paisa)
-    taka = amount_paisa // PAISA_PER_TAKA
-    digits = str(taka)
-    if len(digits) > 3:  # noqa: PLR2004 - grouping rule: last 3 digits, then pairs
-        head, tail = digits[:-3], digits[-3:]
-        pairs: list[str] = []
-        while len(head) > 2:  # noqa: PLR2004
-            pairs.insert(0, head[-2:])
-            head = head[:-2]
-        if head:
-            pairs.insert(0, head)
-        digits = ",".join([*pairs, tail])
-    return f"৳{digits}"
+    """The one money format on every layer (D199): `৳12,500` when there are no paisa, otherwise
+    `৳758.54`; Bangladeshi grouping; negatives with `−` (U+2212). Integer arithmetic only, the
+    same rule as the frontend's `formatMoney` (shared test vectors)."""
+    if isinstance(amount_paisa, bool) or not isinstance(amount_paisa, int):
+        raise TypeError("format_taka takes integer paisa")
+    sign = MINUS if amount_paisa < 0 else ""
+    taka, paisa = divmod(abs(amount_paisa), PAISA_PER_TAKA)
+    fraction = f".{paisa:02d}" if paisa else ""
+    return f"{sign}৳{_group(str(taka))}{fraction}"

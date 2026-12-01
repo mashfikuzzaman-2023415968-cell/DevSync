@@ -229,6 +229,13 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/reputation/ReputationPage")).default,
             }),
           },
+          {
+            path: "dev/earnings",
+            handle: { title: "Earnings" },
+            lazy: async () => ({
+              Component: (await import("@/features/payments/EarningsPage")).default,
+            }),
+          },
           ...upcoming("/dev/"),
         ],
       },
@@ -291,6 +298,13 @@ export const routes: RouteObject[] = [
             handle: { title: "Team formation" },
             lazy: async () => ({
               Component: (await import("@/features/formation/FormationPage")).default,
+            }),
+          },
+          {
+            path: "client/payments",
+            handle: { title: "Payments" },
+            lazy: async () => ({
+              Component: (await import("@/features/payments/ClientPaymentsPage")).default,
             }),
           },
           ...upcoming("/client/"),
@@ -384,6 +398,13 @@ export const routes: RouteObject[] = [
                 handle: { title: "Discussion" },
                 lazy: async () => ({
                   Component: (await import("@/features/workspace/DiscussionTab")).default,
+                }),
+              },
+              {
+                path: "payments",
+                handle: { title: "Payments" },
+                lazy: async () => ({
+                  Component: (await import("@/features/workspace/PaymentsTab")).default,
                 }),
               },
               {

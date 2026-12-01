@@ -81,7 +81,8 @@ export function ScheduleView({
                     {n.critical ? <Badge tone="danger">Critical path</Badge> : null}
                   </p>
                   <p className="text-text-muted">
-                    Planned {date(n.es)} to {date(Math.max(n.es, n.ef - 1))}
+                    Planned <span data-volatile>{date(n.es)}</span> to{" "}
+                    <span data-volatile>{date(Math.max(n.es, n.ef - 1))}</span>
                     {n.critical ? "." : `; can slip ${formatDays(n.slack)}.`}
                   </p>
                   {f ? (
@@ -89,7 +90,8 @@ export function ScheduleView({
                       className={late > 0 ? "font-medium text-warning" : "text-success"}
                       data-volatile
                     >
-                      Forecast to finish {date(Math.max(f.forecast_es, f.forecast_ef - 1))}
+                      Forecast to finish{" "}
+                      <span data-volatile>{date(Math.max(f.forecast_es, f.forecast_ef - 1))}</span>
                       {late > 0 ? `, ${formatDays(late)} late.` : ", on plan."}
                     </p>
                   ) : null}

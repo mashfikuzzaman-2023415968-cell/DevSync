@@ -214,6 +214,28 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/assessment-attempts/{attempt_id}/heartbeat"): (DEV_ANY, "auth", True),
     ("GET", "/api/v1/assessment-attempts/{attempt_id}/result"): (DEV_ANY, "auth", True),
     ("GET", "/api/v1/me/role-assessments"): (DEV_ANY, "auth", False),
+    # Phase 10 money (D181, D183). Admins have no wallet: reading it is a 404 (allowed through
+    # the gate, then "not found", hence object-scoped); depositing is a client's right only.
+    ("GET", "/api/v1/wallet"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/wallet/transactions"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/wallet/deposit"): ({CLIENT}, "auth", False),
+    ("POST", "/api/v1/milestones/{milestone_id}/escrow/fund"): ({CLIENT}, "auth", True),
+    # The project decides: participants and admins read (404 for anyone else, D181).
+    ("GET", "/api/v1/projects/{project_id}/payments"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/milestones/{milestone_id}/submissions"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/milestones/{milestone_id}/submissions"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/submissions/{submission_id}/approve"): ({CLIENT}, "auth", True),
+    ("POST", "/api/v1/submissions/{submission_id}/request-changes"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/milestones/{milestone_id}/split"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/milestones/{milestone_id}/split"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/splits/{split_id}/agree"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/splits/{split_id}/object"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/disputes"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}"): (ACTIVE, "auth", True),
+    # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
+    ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/me/awaiting-approval"): ({CLIENT}, "auth", False),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -257,6 +279,25 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "days_needed": 20,
     },
     ("PATCH", "/api/v1/bids/{bid_id}"): {"price_paisa": 1_900_000},
+    ("POST", "/api/v1/milestones/{milestone_id}/escrow/fund"): {"expected_gross_paisa": 100},
+    ("POST", "/api/v1/projects/{project_id}/start"): {"expected_total_paisa": 0},
+    ("POST", "/api/v1/wallet/deposit"): {"amount_paisa": 10_000},
+    ("POST", "/api/v1/milestones/{milestone_id}/submissions"): {"description": "Done"},
+    ("POST", "/api/v1/submissions/{submission_id}/approve"): {"rating": 5},
+    ("POST", "/api/v1/milestones/{milestone_id}/split"): {
+        "shares": [{"member_id": str(uuid.uuid4()), "share_bp": 10_000}]
+    },
+    ("POST", "/api/v1/splits/{split_id}/object"): {"reason": "Not fair at all, I did most."},
+    ("POST", "/api/v1/disputes"): {
+        "category": "MILESTONE_QUALITY",
+        "milestone_id": str(uuid.uuid4()),
+        "claim": "The delivered work is not what we agreed.",
+        "requested_outcome": "Rework",
+    },
+    ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
+        "reason": "BUGS",
+        "comment": "Fix it",
+    },
     ("POST", "/api/v1/projects/{project_id}/bidding-terms/preview"): {"budget_paisa": 13_000_000},
     ("PATCH", "/api/v1/projects/{project_id}/bidding-terms"): {"budget_paisa": 13_000_000},
     ("POST", "/api/v1/projects/{project_id}/slots/{slot_id}/assessment/attempts"): {

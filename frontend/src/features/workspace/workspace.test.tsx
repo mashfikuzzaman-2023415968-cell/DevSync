@@ -1,5 +1,5 @@
 /** Workspace layout and Team tab (screens 29–39, 33; D120, D130, D160): the §13.4 tab bar with
- * eleven tabs (Payments says Phase 10), members without anyone's price, leaving with a reason of
+ * eleven tabs (all of them links since Phase 10), members without anyone's price, leaving with a reason of
  * the right length, asking for a lead change; 404 for others; a project that hasn't started
  * shows only the Team tab. */
 import { screen, within } from "@testing-library/react";
@@ -67,8 +67,10 @@ describe("WorkspaceTeamPage", () => {
     expect(within(nav).getAllByRole("listitem")).toHaveLength(11);
     expect(within(nav).getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Tasks" })).toBeInTheDocument();
-    expect(within(nav).getByText("(arrives in Phase 10)")).toBeInTheDocument(); // Payments
-    expect(within(nav).queryByText(/arrives in Phase 9/)).not.toBeInTheDocument();
+    // Phase 10 opens Payments: every tab is now a link, none "arrives" later.
+    expect(within(nav).getByRole("link", { name: "Payments" })).toBeInTheDocument();
+    expect(within(nav).getAllByRole("link")).toHaveLength(11);
+    expect(within(nav).queryByText(/arrives in Phase/)).not.toBeInTheDocument();
   });
 
   it("shows only the Team tab before the project starts", async () => {
@@ -80,7 +82,8 @@ describe("WorkspaceTeamPage", () => {
     show();
     const nav = await screen.findByRole("navigation", { name: "Workspace" });
     expect(within(nav).getAllByRole("link")).toHaveLength(1);
-    expect(within(nav).getAllByText("(opens when the project starts)")).toHaveLength(9);
+    // Every tab but Team, Payments included now (it was "arrives in Phase 10" before).
+    expect(within(nav).getAllByText("(opens when the project starts)")).toHaveLength(10);
   });
 
   it("leaves only with a reason of 20–500 characters", async () => {

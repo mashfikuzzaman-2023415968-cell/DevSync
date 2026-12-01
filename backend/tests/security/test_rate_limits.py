@@ -52,7 +52,6 @@ PENDING_SCOPES = {
     "coding_submit": "Phase 13 (coding challenges)",
     "coding_practice": "Phase 13 (coding challenges, practice mode)",
     "review": "Phase 11 (reviews)",
-    "dispute": "Phase 12 (disputes)",
     "github_sync": "Phase 13 (GitHub manual sync)",
     "data_export": "Phase 12 (data export)",
 }
@@ -90,6 +89,8 @@ TESTED_SCOPES = {
     "client_errors": "tests/api/test_public.py::test_client_errors_are_rate_limited",
     # Phase 9: comments (discussion posts join this scope in item 9).
     "comment": "tests/security/test_comments_api.py::test_sixty_comments_an_hour",
+    # Phase 10: opening disputes and split objections share one scope (D189, D212).
+    "dispute": "tests/security/test_splits_api.py::test_five_disputes_a_day",
 }
 
 

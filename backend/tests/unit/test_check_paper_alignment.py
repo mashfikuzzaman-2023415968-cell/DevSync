@@ -1,8 +1,9 @@
-"""The paper-alignment checker (Phase 6, extended to Eq. 13–19 in Phase 7) on a small synthetic
-repository (the tests container has no `docs/`; the gate runs the real check on the checkout):
-it passes when aligned, and reports a missing row, a function that doesn't exist (in
-`reputation.py` for Eq. 1–12, in `bpso.py`/`fitness.py` for Eq. 13–19), a missing status, an
-equation without a test, a missing formation module and a missing document."""
+"""The paper-alignment checker (Phase 6, extended to Eq. 13–19 in Phase 7 and to the payment
+policy's Eq. 20–23 in Phase 10) on a small synthetic repository (the tests container has no
+`docs/`; the gate runs the real check on the checkout): it passes when aligned, and reports a
+missing row, a function that doesn't exist (in `reputation.py` for Eq. 1–12, in
+`bpso.py`/`fitness.py` for Eq. 13–19, in `payment_policy.py` for Eq. 20–23), a missing status, an
+equation without a test, a missing formation or payment module and a missing document."""
 
 from __future__ import annotations
 
@@ -17,16 +18,24 @@ pytestmark = pytest.mark.unit
 STATUS = ["exact", "exact with documented resolution (A1)", "DevSync extension"]
 
 
+LAST = 23  # Eq. 1–23
+
+
 def _function_for(n: int) -> str:
-    """Eq. 1–12 are `eqNN_…` in reputation.py; 13–16 live in bpso.py, 17–19 in fitness.py."""
-    return f"eq{n:02d}_thing" if n <= 12 else (f"pso_step_{n}" if n <= 16 else f"fitness_{n}")
+    """Eq. 1–12 are `eqNN_…` in reputation.py; 13–16 live in bpso.py, 17–19 in fitness.py,
+    20–23 in payment_policy.py."""
+    if n <= 12:
+        return f"eq{n:02d}_thing"
+    if n <= 16:
+        return f"pso_step_{n}"
+    return f"fitness_{n}" if n <= 19 else f"payment_{n}"
 
 
 def _repo(tmp_path: Path) -> Path:
     (tmp_path / "docs").mkdir()
     rows = "\n".join(
         f"| Eq. {n} thing | {STATUS[n % 3]} | `{_function_for(n)}` | `test_eq{n:02d}_thing` |"
-        for n in range(1, 20)
+        for n in range(1, LAST + 1)
     )
     (tmp_path / "docs" / "PAPER_ALIGNMENT.md").write_text(
         f"# Paper\n\n| Paper element | Status | Function | Tests |\n|---|---|---|---|\n{rows}\n",
@@ -36,12 +45,16 @@ def _repo(tmp_path: Path) -> Path:
     algo.mkdir(parents=True)
     funcs = "\n".join(f"def eq{n:02d}_thing():\n    pass\n" for n in range(1, 13))
     (algo / "reputation.py").write_text(funcs, encoding="utf-8")
-    for module, eqs in (("bpso.py", range(13, 17)), ("fitness.py", range(17, 20))):
+    for module, eqs in (
+        ("bpso.py", range(13, 17)),
+        ("fitness.py", range(17, 20)),
+        ("payment_policy.py", range(20, LAST + 1)),
+    ):
         body = "\n".join(f"def {_function_for(n)}():\n    pass\n" for n in eqs)
         (algo / module).write_text(body, encoding="utf-8")
     tests = tmp_path / "backend" / "tests" / "unit"
     tests.mkdir(parents=True)
-    names = "\n".join(f"def test_eq{n:02d}_thing():\n    pass\n" for n in range(1, 20))
+    names = "\n".join(f"def test_eq{n:02d}_thing():\n    pass\n" for n in range(1, LAST + 1))
     (tests / "test_fake.py").write_text(names, encoding="utf-8")
     return tmp_path
 
@@ -112,4 +125,30 @@ def test_a_missing_formation_module_is_reported_not_a_crash(tmp_path: Path, modu
     assert f"app/algorithms/{module} is missing" in problems
     lost = range(13, 17) if module == "bpso.py" else range(17, 20)
     for eq in lost:
+        assert any(p.startswith(f"Eq. {eq}: function") for p in problems), eq
+
+
+def test_payment_equations_need_a_function_in_payment_policy(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    doc = root / "docs" / "PAPER_ALIGNMENT.md"
+    text = doc.read_text(encoding="utf-8")
+    text = text.replace("`payment_21`", "`fitness_17`")  # exists, but not in payment_policy.py
+    text = "\n".join(ln for ln in text.splitlines() if "| Eq. 23 " not in ln)
+    doc.write_text(text, encoding="utf-8")
+    fake = root / "backend" / "tests" / "unit" / "test_fake.py"
+    fake.write_text(fake.read_text(encoding="utf-8").replace("test_eq22_thing", "test_reward"),
+                    encoding="utf-8")  # fmt: skip
+    problems = "\n".join(check(root))
+    assert "Eq. 21: function — not found in app/algorithms/payment_policy.py" in problems
+    assert "Eq. 23: no row" in problems
+    assert "Eq. 22: no test name contains 'eq22'" in problems
+    assert "Eq. 20:" not in problems
+
+
+def test_a_missing_payment_module_is_reported_not_a_crash(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    (root / "backend" / "app" / "algorithms" / "payment_policy.py").unlink()
+    problems = check(root)
+    assert "app/algorithms/payment_policy.py is missing" in problems
+    for eq in range(20, LAST + 1):
         assert any(p.startswith(f"Eq. {eq}: function") for p in problems), eq

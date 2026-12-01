@@ -280,12 +280,34 @@ money leaking to members.
 | Preferences honoured by both writers; account and security emails always sent (D163) | `services/notification_prefs.py`, `services/outbox.py` | `tests/unit/test_notification_catalogue.py`, `test_notifications_live.py` |
 | DAST: ZAP passive scan, signed in, fails on any High or Medium (D157, D177) | `backend/scripts/zap_scan.py`, gate step 17 | `tests/unit/test_zap_scan.py` |
 
+## Controls implemented (Phase 10)
+Threats added by money: double spending (two requests, two workers, a retry); replaying a
+request; tampering with the ledger or a balance; a negative balance; posting a kind or to an
+account the caller has no right to; one client funding or approving another's milestone; a
+member learning a teammate's reward or bid-derived V and c; formula injection through the
+earnings CSV; and money created or lost by rounding.
+
+| Control | Where | Tests |
+|---|---|---|
+| The ledger is written only by the `post_transaction()` SECURITY DEFINER (pinned `search_path`, EXECUTE revoked from PUBLIC); the runtime roles have SELECT only on accounts, balances, transactions and entries | migration 0017 | `tests/integration/test_ledger_db.py` (direct INSERT/UPDATE denied for both roles) |
+| Per-kind rules: fixed accounts and signs; entries balance (also a deferred trigger); escrows settle in full; a web session posts only its client's own deposits (D202; tightened after the security review) | migration 0017 (`post_transaction`, `ledger_txn_balanced`) | `test_ledger_db.py` (refusals), `tests/property/test_ledger_properties.py` |
+| Append-only ledger, payouts and verify runs (UPDATE, DELETE, TRUNCATE refused even for the migrator); escrow, submission and split guards: nothing leaves FROZEN but back to FUNDED, decided rounds and used splits never change | migration 0017 triggers | `test_ledger_db.py` |
+| No negative balance but EXTERNAL; a wallet ceiling; deposits bounded and capped per day under a per-user advisory lock (D207) | migration 0017 (`balance_nonneg`), `services/wallet.py` | `test_wallet_api.py`, `test_money_concurrency.py` |
+| Only the right person moves money: the project's client funds, starts and reviews; the lead submits and proposes; split members agree or object; all checked before the SYSTEM write, 404 for others' ids | `services/{escrow,team,submissions,splits,disputes}.py`, `core/authz.py` | `test_authz_matrix.py`, `test_funding_api.py`, `test_submissions_api.py`, `test_splits_api.py`, `test_money_flags.py` |
+| Replays and races: Idempotency-Key per user, fingerprinted and stored in the money transaction; locks in one order; a lock cycle refused cleanly as "try again" (D221) | `core/idempotency.py`, `services/ledger.py` | `test_money_concurrency.py`, `tests/integration/test_idempotency_db.py`, `test_auto_approval.py` |
+| Exact money: integer paisa, `Decimal` once per amount with ROUND_FLOOR; every §9.12.1 row to the paisa; six invariants nightly (`ledger.verify`, CRITICAL alert) and at the gate (`scripts/ledger_check.py`) | `algorithms/payment_policy.py`, `services/ledger_verify.py` | `tests/algorithms/test_payment_policy.py`, `tests/jobs/test_ledger_verify.py` |
+| Privacy (D130, D181, D220): members never see a teammate's reward, V or c, nor how the bonus pool was used; each person's notifications carry only their own amount | `services/{payments,submissions,money_notify}.py`, `schemas/money.py` | `tests/security/test_money_privacy.py` (response scan), `test_money_notifications.py` |
+| GETs never write; money responses and the CSV are `no-store`; the CSV is formula-safe (leading spaces included) | `api/v1/earnings.py`, `core/csv_safe.py` | `test_money_reads.py`, `tests/unit/test_money_text.py` |
+| DAST: the money pages in the ZAP start URLs, money POSTs kept out of the spider | `backend/scripts/zap_scan.py` | `tests/unit/test_zap_scan.py`, gate step 17 |
+
 ## Dependency update policy (§14.21)
 Dependabot weekly (pip, npm, Docker, GitHub Actions). Critical vulnerabilities fixed within
 48 hours, high within 7 days. `make lock` re-resolves Python locks; the gate fails on unfixed
 high/critical findings.
 
 ## Residual risks (§14.14)
-Simulated payments only; determined collusion with many real identities can evade rules;
+Simulated payments only (no real money moves; deposits are free, D183); a lock cycle between
+two money writes is refused as "try again" rather than prevented (D221); determined
+collusion with many real identities can evade rules;
 self-hosted TLS certificates in development; Judge0 sandbox strength depends on Judge0;
 SMS simulated in development; no third-party penetration test.

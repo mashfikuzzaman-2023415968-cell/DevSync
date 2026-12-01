@@ -38,6 +38,25 @@ class FrozenClock(Clock):
         self._at = at.astimezone(UTC)
 
 
+# The earliest and latest instants a query bound can hold. PostgreSQL stores a wider range, but
+# no time DevSync stores lies outside these, so a bound clamped to them filters exactly the same.
+EARLIEST = datetime.min.replace(tzinfo=UTC)
+LATEST = datetime.max.replace(tzinfo=UTC)
+
+
+def utc_bound(at: datetime) -> datetime:
+    """`at` as a UTC instant for a query bound (`>=` / `<`). A requested time whose UTC instant
+    lies before year 1 or after year 9999, such as `0001-01-01T00:00+06:00`, becomes EARLIEST or
+    LATEST instead of failing in the database driver with a 500 (Phase 10 gate, D222). A naive
+    time is taken as UTC, as the driver takes it."""
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    try:
+        return at.astimezone(UTC)
+    except OverflowError:
+        return EARLIEST if at.year == 1 else LATEST
+
+
 _clock: Clock = Clock()
 
 

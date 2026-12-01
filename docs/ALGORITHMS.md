@@ -489,3 +489,32 @@ Weeks start on Monday in Asia/Dhaka.
 - A member's first expected week is the one starting on the first Monday on or after the day
   they became active.
 - The Monday job records each finished week with no check-in once, as `checkin.missed`.
+
+## Payment policy — [PCS] Eq. 20–23 — Phase 10
+
+`app/algorithms/payment_policy.py` (pure, `Decimal`, floored to paisa once) decides each
+member's payment when a milestone is approved. `app/algorithms/splits.py` decides the shares.
+
+1. **Shares (§9.13, D187).** A split proposed by the lead and agreed by every member, or by
+   silence after `split.objection_hours` (72 h). Otherwise the suggestion, made from finished
+   task hours. Shares are basis points summing to exactly 10,000; any remainder goes to the
+   lead. Base cᵢ = ⌊A × bpᵢ / 10,000⌋, where A is the escrowed amount after the fee.
+2. **Quality (Eq. 20).** r̂ = (rating − 1)/4; Π̂ = 0.7·r̂ + 0.3·max(0, 1 − 0.25·revisions);
+   q = 1 − Π̂. An automatic approval rates 4 stars.
+3. **Branch (Eq. 21).** It is 1 when q ≤ q_max and the milestone finished on time (the actual
+   finish ≤ the baseline EF), 2 when q > q_max, and 3 otherwise (late).
+4. **Branch 1: reward (Eq. 22).**
+   - u = (V − cᵣ)·(1 − e^{(q − q_max)·θ1}) when V > cᵣ, where V = ⌊slot median × milestone
+     share⌋ and cᵣ = ⌊bid price × milestone share⌋ (D210, D211).
+   - The reward comes from the bonus pool. When the pool can't cover everyone, every reward is
+     scaled by the same factor; with no pool there are no rewards.
+5. **Branch 2: reduction (Eq. 23).** ε = e^{−(q − q_max)·θ2} (A11). The member is paid ⌊ε·cᵢ⌋,
+   and the rest returns to the client inside the same release.
+6. **Branch 3:** the base, with no reward.
+
+§9.12.1's worked example is in `tests/algorithms/test_payment_policy.py`:
+- **row 3:** u = 120,000 × 0.632… → ৳758.54;
+- **row 4:** q 0.425, ε 0.4965853037…, refund ৳11,477.87.
+
+Every posting is one balanced ledger transaction (`app/services/ledger.py`). The six invariants
+are checked nightly by `ledger.verify` and at the gate by `scripts/ledger_check.py`.

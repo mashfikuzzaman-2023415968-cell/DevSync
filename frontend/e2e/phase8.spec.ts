@@ -205,12 +205,31 @@ test("FR-INV-1..5: a declined invitation is repaired, a lead chosen and the proj
   await page.getByRole("button", { name: "Confirm lead" }).click();
   await expect(page.getByText(/leads the team\.$/)).toBeVisible(LOAD);
 
-  // FR-INV-5: the client starts the project; the workspace opens on the Team tab.
+  // FR-INV-5: the client starts the project; the workspace opens on the Team tab. Since Phase 10
+  // (D184) the start funds the first milestones and the bonus pool from the client's wallet:
+  // add the quoted total first (setup, through the real deposit route), then confirm the start.
+  const money = (await (
+    await page.request.get(`/api/v1/projects/${projectId}/payments`)
+  ).json()) as {
+    start_quote: { total_with_pool_paisa: number } | null;
+    wallet_paisa: number | null;
+  };
+  const owed = (money.start_quote?.total_with_pool_paisa ?? 0) - (money.wallet_paisa ?? 0);
+  if (owed > 0) {
+    const added = await page.request.post("/api/v1/wallet/deposit", {
+      headers: {
+        ...(await csrfHeaders(page.request, base)),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: { amount_paisa: Math.max(owed, 10_000) }, // ৳100 is the smallest deposit (D183)
+    });
+    if (!added.ok()) throw new Error(`deposit → ${String(added.status())} ${await added.text()}`);
+  }
   await expect(page.getByRole("button", { name: "Start project" })).toBeEnabled();
   await page.getByRole("button", { name: "Start project" }).click();
   await page
-    .getByRole("alertdialog", { name: "Start the project?" })
-    .getByRole("button", { name: "Start project" })
+    .getByRole("dialog", { name: "Start the project?" })
+    .getByRole("button", { name: /^Start and pay ৳/ })
     .click();
   await page.getByRole("link", { name: "Open workspace" }).click(LOAD);
   const tabs = page.getByRole("navigation", { name: "Workspace" });

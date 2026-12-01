@@ -41,6 +41,7 @@ from hypothesis.stateful import (
     rule,
     run_state_machine_as_test,
 )
+from jsonschema_rs import Draft202012Validator
 from schemathesis.python.asgi import ASGIClient
 from schemathesis.specs.openapi.checks import negative_data_rejection, positive_data_acceptance
 
@@ -86,6 +87,53 @@ def _clear_rate_limits() -> None:
         _REDIS.delete(key)
 
 
+def _file_parts(case: schemathesis.Case) -> tuple[dict[str, Any], set[str]] | None:
+    """For a multipart body: its published JSON schema (with the document's components, so
+    `$ref`s resolve) and the names of its file parts. None for any other body."""
+    if case.media_type != "multipart/form-data" or not isinstance(case.body, dict):
+        return None
+    raw = schema.raw_schema
+    # Schemathesis also probes methods the path does not declare (TRACE, …): no body schema.
+    operation = raw["paths"].get(case.path, {}).get(case.method.lower(), {})
+    content = operation.get("requestBody", {}).get("content", {})
+    if "multipart/form-data" not in content:
+        return None
+    body_schema: dict[str, Any] = content["multipart/form-data"]["schema"]
+    ref = body_schema.get("$ref", "")
+    if ref.startswith("#/components/schemas/"):
+        body_schema = raw["components"]["schemas"][ref.rsplit("/", 1)[-1]]
+    files = {
+        name
+        for name, prop in body_schema.get("properties", {}).items()
+        if "contentMediaType" in prop or prop.get("format") == "binary"
+    }
+    return {**body_schema, "components": raw.get("components", {})}, files
+
+
+def _invalid_only_in_file_parts(case: schemathesis.Case) -> bool:
+    """True when a multipart body breaks its schema only through the *type* of a file part.
+
+    A multipart part is bytes: schemathesis sends a "boolean" `file` as a file part holding the
+    text `False`, which on the wire is an ordinary 5-byte text upload — indistinguishable from
+    valid data, so accepting it is right (Phase 10 gate, D222). The body is checked with every
+    file part present replaced by a placeholder file: if that is valid, the only violation was
+    one the wire cannot carry. A missing file part, or any other field out of its rules, still
+    leaves the body invalid and the "invalid data is rejected" check applies in full."""
+    found = _file_parts(case)
+    if found is None:
+        return False
+    body_schema, files = found
+    body = case.body
+    assert isinstance(body, dict)
+    if not files & body.keys():
+        return False
+    as_sent = {key: ("file" if key in files else value) for key, value in body.items()}
+    try:
+        return Draft202012Validator(body_schema).is_valid(as_sent)
+    except ValueError:  # raw bytes in a field that isn't a file: not this case, check in full
+        return False
+
+
 def _validate(
     case: schemathesis.Case,
     response: Any,
@@ -96,14 +144,15 @@ def _validate(
     a 422 naming a fuzzed page cursor (a cursor is an opaque token only the server issues, so a
     generated one is almost never valid), and a documented 413 — an oversized body is refused
     before it is parsed, so an invalid body that is also too large gets 413, not 422; only the
-    "invalid data is rejected with 4xx-but-not-413" check is skipped for it. Everything else is
-    validated in full."""
+    "invalid data is rejected with 4xx-but-not-413" check is skipped for it. The same check is
+    skipped for a multipart body whose only violation is the type of a file part, which the wire
+    cannot carry (`_invalid_only_in_file_parts`). Everything else is validated in full."""
     assert response.status_code < 500, response.text
     fuzzed_cursor = isinstance(case.query, dict) and case.query.get("cursor") is not None
     refused = response.status_code == 422 and response.json()["error"].get("fields", {})
     if fuzzed_cursor and refused and "cursor" in refused:
         return
-    if response.status_code == 413:
+    if response.status_code == 413 or _invalid_only_in_file_parts(case):
         excluded = [*(excluded or []), negative_data_rejection]
     case.validate_response(response, excluded_checks=excluded, transport_kwargs=transport or None)
 

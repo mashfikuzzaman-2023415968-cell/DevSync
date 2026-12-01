@@ -26,6 +26,13 @@ class Category(StrEnum):
     CHECKIN_REMINDER = "checkin_reminder"
     CRITICAL_RISK = "critical_risk"
     VERIFICATION = "verification"
+    PLATFORM_ALERTS = "platform_alerts"
+    MILESTONE_REVIEW = "milestone_review"
+    MILESTONE_DECISION = "milestone_decision"
+    PAYMENTS = "payments"
+    SPLITS = "splits"
+    DISPUTES = "disputes"
+    FUNDING = "funding"
 
 
 @dataclass(frozen=True)
@@ -58,6 +65,19 @@ CATEGORIES: dict[Category, CategoryInfo] = {
         "A critical risk opened on your project", True, True, True
     ),
     Category.VERIFICATION: CategoryInfo("Assessment and verification results", True, False, False),
+    # §12 "Integrity flag / platform alert": admins, in-app (D190).
+    Category.PLATFORM_ALERTS: CategoryInfo("Platform alerts (admins)", True, False, False),
+    # Phase 10: money (D192).
+    Category.MILESTONE_REVIEW: CategoryInfo(
+        "A milestone was submitted or approves itself in 2 days", True, True, True
+    ),
+    Category.MILESTONE_DECISION: CategoryInfo(
+        "Milestone approved or changes requested", True, True, True
+    ),
+    Category.PAYMENTS: CategoryInfo("Payments released, rewards and reductions", True, True, True),
+    Category.SPLITS: CategoryInfo("Split proposed or objected to", True, False, False),
+    Category.DISPUTES: CategoryInfo("A dispute was opened", True, True, True),
+    Category.FUNDING: CategoryInfo("A milestone is waiting for funding", True, False, False),
 }
 
 
@@ -97,6 +117,21 @@ class NotificationType(StrEnum):
     BLOCKER_REPORTED = "BLOCKER_REPORTED"
     CHECKIN_REMINDER = "CHECKIN_REMINDER"
     RISK_CRITICAL = "RISK_CRITICAL"
+    # Phase 10: money
+    PLATFORM_ALERT = "PLATFORM_ALERT"
+    MILESTONE_SUBMITTED = "MILESTONE_SUBMITTED"
+    AUTO_APPROVAL_SOON = "AUTO_APPROVAL_SOON"
+    MILESTONE_APPROVED = "MILESTONE_APPROVED"
+    MILESTONE_CHANGES_REQUESTED = "MILESTONE_CHANGES_REQUESTED"
+    MILESTONE_AUTO_APPROVED = "MILESTONE_AUTO_APPROVED"
+    PAYMENT_RELEASED = "PAYMENT_RELEASED"
+    PAYMENT_REWARD = "PAYMENT_REWARD"
+    PAYMENT_PENALTY = "PAYMENT_PENALTY"
+    PAYMENTS_RELEASED_CLIENT = "PAYMENTS_RELEASED_CLIENT"
+    SPLIT_PROPOSED = "SPLIT_PROPOSED"
+    SPLIT_OBJECTION = "SPLIT_OBJECTION"
+    DISPUTE_OPENED = "DISPUTE_OPENED"
+    MILESTONE_WAITING_FUNDING = "MILESTONE_WAITING_FUNDING"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -132,6 +167,20 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.BLOCKER_REPORTED: Category.BLOCKERS,
     NotificationType.CHECKIN_REMINDER: Category.CHECKIN_REMINDER,
     NotificationType.RISK_CRITICAL: Category.CRITICAL_RISK,
+    NotificationType.PLATFORM_ALERT: Category.PLATFORM_ALERTS,
+    NotificationType.MILESTONE_SUBMITTED: Category.MILESTONE_REVIEW,
+    NotificationType.AUTO_APPROVAL_SOON: Category.MILESTONE_REVIEW,
+    NotificationType.MILESTONE_APPROVED: Category.MILESTONE_DECISION,
+    NotificationType.MILESTONE_CHANGES_REQUESTED: Category.MILESTONE_DECISION,
+    NotificationType.MILESTONE_AUTO_APPROVED: Category.MILESTONE_DECISION,
+    NotificationType.PAYMENT_RELEASED: Category.PAYMENTS,
+    NotificationType.PAYMENT_REWARD: Category.PAYMENTS,
+    NotificationType.PAYMENT_PENALTY: Category.PAYMENTS,
+    NotificationType.PAYMENTS_RELEASED_CLIENT: Category.PAYMENTS,
+    NotificationType.SPLIT_PROPOSED: Category.SPLITS,
+    NotificationType.SPLIT_OBJECTION: Category.SPLITS,
+    NotificationType.DISPUTE_OPENED: Category.DISPUTES,
+    NotificationType.MILESTONE_WAITING_FUNDING: Category.FUNDING,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row
@@ -155,6 +204,12 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "mentioned": NotificationType.MENTIONED,
     "checkin_reminder": NotificationType.CHECKIN_REMINDER,
     "risk_critical": NotificationType.RISK_CRITICAL,
+    "milestone_submitted": NotificationType.MILESTONE_SUBMITTED,
+    "auto_approval_soon": NotificationType.AUTO_APPROVAL_SOON,
+    "milestone_decision": NotificationType.MILESTONE_APPROVED,
+    "payment_member": NotificationType.PAYMENT_RELEASED,
+    "payments_client": NotificationType.PAYMENTS_RELEASED_CLIENT,
+    "dispute_opened": NotificationType.DISPUTE_OPENED,
 }
 
 

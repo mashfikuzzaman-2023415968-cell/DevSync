@@ -163,7 +163,8 @@ export default function DiscussionTab() {
             </Button>
             <h2 className="break-words text-h4 font-semibold">{open.title}</h2>
             <p className="mb-4 text-caption text-text-muted">
-              Started by {open.created_by.name} on {formatDateTime(open.created_at)}
+              Started by {open.created_by.name} on{" "}
+              <span data-volatile>{formatDateTime(open.created_at)}</span>
             </p>
             <Comments
               targetType="DISCUSSION_POST"
@@ -233,7 +234,7 @@ function ThreadButton({
         title={formatDateTime(thread.last_post_at)}
       >
         {thread.post_count} {thread.post_count === 1 ? "post" : "posts"}, last{" "}
-        {formatRelative(thread.last_post_at)}
+        <span data-volatile>{formatRelative(thread.last_post_at)}</span>
       </span>
     </button>
   );

@@ -351,8 +351,12 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
   ...PHASE9_SCREENS(),
 ];
 
+const DEPOSIT_MIN_PAISA = 10_000; // ৳100 (D183)
+const DEPOSIT_MAX_PAISA = 100_000_000; // ৳10,00,000 per deposit
+
 /** A started ordering project (§13.5 #29–39 need one): the confirmed team accepts, the client
- * confirms the recommended lead and starts the project. Leaves the client signed in. */
+ * confirms the recommended lead, adds the quoted amount to their wallet and starts the project
+ * with the bonus pool. Leaves the client signed in. */
 export async function startedProject(
   page: Page,
   baseURL: string,
@@ -385,11 +389,33 @@ export async function startedProject(
   const now = (await (await page.request.get(`/api/v1/projects/${projectId}/team`)).json()) as {
     project_version: number;
   };
+  // Phase 10 (D184): the start funds the first milestones and the bonus pool from the client's
+  // wallet. Add exactly the quoted total (deposits are ৳10,00,000 at most), then start with it.
+  const money = (await (
+    await page.request.get(`/api/v1/projects/${projectId}/payments`)
+  ).json()) as {
+    start_quote: { total_with_pool_paisa: number } | null;
+    wallet_paisa: number | null;
+  };
+  const total = money.start_quote?.total_with_pool_paisa ?? 0;
+  for (let left = total - (money.wallet_paisa ?? 0); left > 0; left -= DEPOSIT_MAX_PAISA) {
+    const deposit = await page.request.post("/api/v1/wallet/deposit", {
+      headers: {
+        ...(await csrfHeaders(page.request, baseURL)),
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: { amount_paisa: Math.max(Math.min(left, DEPOSIT_MAX_PAISA), DEPOSIT_MIN_PAISA) },
+    });
+    if (!deposit.ok())
+      throw new Error(`deposit → ${String(deposit.status())} ${await deposit.text()}`);
+  }
   const start = await page.request.post(`/api/v1/projects/${projectId}/start`, {
     headers: {
       ...(await csrfHeaders(page.request, baseURL)),
       "If-Match": String(now.project_version),
+      "Idempotency-Key": crypto.randomUUID(),
     },
+    data: { expected_total_paisa: total, bonus_pool: true },
   });
   if (!start.ok()) throw new Error(`start → ${String(start.status())} ${await start.text()}`);
   const leadName = view.members.find((m) => m.id === leadId)?.developer_name ?? "";
@@ -411,17 +437,24 @@ export async function signInAsBidder(
   await apiSignInAs(page, baseURL, must(bidders, name));
 }
 
-/** Phase 9's workspace screens (§13.5 #29–39). Dates on them follow the day the project starts
- * (forecast dates, check-in weeks, "Started" days), so they get no pixel baseline: the axe scan
- * and the viewport matrix cover them in full, and the E2E walkthrough covers what they do. */
+/** The workspace screens (§13.5 #29–39) and Phase 10's money screens (#17, #26, #37). Every
+ * date on them follows the day the project starts, so each is marked `data-volatile` (a text
+ * stand-in) or, where the dates shape the drawing (the Gantt axis), `data-volatile-box` (a fixed
+ * mask); the amounts come from the fixed ordering project. So they get pixel baselines
+ * (D178 item 5, D197). */
 function PHASE9_SCREENS(): StatefulScreen[] {
-  const tab = (name: string, path: string, as: "lead" | "client"): StatefulScreen => ({
+  const tab = (
+    name: string,
+    path: string,
+    as: "lead" | "client",
+    setup?: (page: Page, baseURL: string, projectId: string) => Promise<void>,
+  ): StatefulScreen => ({
     name,
-    randomContent: true,
     prepare: async (page, baseURL) => {
       const { projectId, bidders, lead } = await startedProject(page, baseURL);
+      if (setup) await setup(page, baseURL, projectId);
       if (as === "lead") await apiSignInAs(page, baseURL, must(bidders, lead));
-      return { path: `/w/${projectId}/${path}` };
+      return { path: path.startsWith("/") ? path : `/w/${projectId}/${path}` };
     },
   });
   return [
@@ -429,11 +462,25 @@ function PHASE9_SCREENS(): StatefulScreen[] {
     tab("workspace-tasks", "tasks", "lead"),
     tab("workspace-timeline", "timeline", "client"),
     tab("workspace-milestones", "milestones", "client"),
-    tab("workspace-checkins", "check-ins", "lead"),
+    // Who owes a check-in depends on the weekday the team formed (D145): a team formed on a
+    // Monday is expected that week, one formed later in the week only from the next Monday. The
+    // team "joined" eight days ago, so every member is due this week whatever day it runs (D222).
+    tab("workspace-checkins", "check-ins", "lead", async (page, baseURL, projectId) => {
+      const joined = new Date(Date.now() - 8 * 24 * 3_600_000).toISOString();
+      await post(page, baseURL, `/api/v1/__test__/projects/${projectId}/team-joined`, {
+        joined_at: joined,
+      });
+    }),
     tab("workspace-files", "files", "lead"),
     tab("workspace-discussion", "discussion", "lead"),
     tab("workspace-evidence", "evidence", "client"),
     tab("workspace-risks", "risks", "client"),
+    // Phase 10 (D197): the money screens of the same started project.
+    tab("workspace-payments-client", "payments", "client"),
+    tab("workspace-payments-lead", "payments", "lead"),
+    tab("workspace-milestones-lead", "milestones", "lead"),
+    tab("client-payments", "/client/payments", "client"),
+    tab("dev-earnings", "/dev/earnings", "lead"),
   ];
 }
 

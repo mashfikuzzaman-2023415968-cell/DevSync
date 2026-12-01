@@ -13,7 +13,7 @@ What each action does is listed in its docstring; the rules are D118–D136.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import availability as avail
 from app.algorithms.lead import LeadCandidate, recommend_lead
+from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import authorize
 from app.core.clock import get_clock, to_display
@@ -61,6 +62,7 @@ from app.models.projects import (
 from app.models.workspace import ActivityEvent, Task, TaskStatus
 from app.repositories import bids as bidrepo
 from app.repositories import projects as projrepo
+from app.schemas.money import StartIn
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.schemas.team import (
     ActionOut,
@@ -83,8 +85,9 @@ from app.schemas.team import (
     TeamMemberForClient,
     TeamMemberForMember,
 )
-from app.services import activity, outbox, reputation_read
+from app.services import activity, escrow, monitoring, outbox, reputation_read
 from app.services import repair as repair_svc
+from app.services import splits as splits_svc
 from app.services.context import Ctx
 from app.services.notifications import notify
 
@@ -115,10 +118,13 @@ def _link_workspace(project_id: uuid.UUID) -> str:
     return f"/w/{project_id}/team"
 
 
-def milestone_may_activate(milestone: Milestone, predecessors: set[uuid.UUID]) -> bool:
-    """D118: at project start a milestone with no predecessors becomes ACTIVE. Phase 10 tightens
-    this to also require the milestone to be FUNDED (escrow), as §8 says."""
-    return not predecessors and milestone.status == MilestoneStatus.PLANNED
+def milestone_may_activate(
+    milestone: Milestone, predecessor_statuses: Iterable[MilestoneStatus]
+) -> bool:
+    """§8 "FUNDED → ACTIVE when all predecessors are PAID (or APPROVED)": the tightening D118
+    promised for Phase 10 (D184). At the start, the milestones without predecessors are funded
+    first, so they activate; later ones activate when funded and their predecessors are done."""
+    return escrow.may_activate(milestone, predecessor_statuses)
 
 
 # What counts as a member being active in a project (D150): their check-ins, task events,
@@ -466,6 +472,8 @@ async def accept(ctx: Ctx, invitation_id: uuid.UUID) -> ActionOut:
         res.status = ReservationStatus.CONFIRMED
         res.from_date, res.to_date = period.from_, period.to
         if a.invitation.is_replacement:  # D149: the team was repaired
+            await db.flush()
+            await splits_svc.withdraw_on_team_change(db, a.project.id, a.team, ctx.now)
             activity.record_system(
                 db,
                 project_id=a.project.id,
@@ -1329,10 +1337,56 @@ async def withdraw_lead_change(ctx: Ctx, request_id: uuid.UUID) -> ActionOut:
 # ------------------------------------------------------------------------------- start
 
 
-async def start_project(ctx: Ctx, project_id: uuid.UUID, if_match: int | None) -> ActionOut:
-    """TEAM_PENDING → IN_PROGRESS (D118, D119), all or nothing."""
+async def _check_still_available(
+    db: AsyncSession,
+    project: Project,
+    active: list[TeamMember],
+    start: date,
+    period: avail.Period,
+) -> None:
+    """D119: every ACTIVE member still has the hours they committed from the start date."""
+    rows = await db.execute(
+        select(User.id, User.display_name).where(User.id.in_([m.developer_id for m in active]))
+    )
+    names: dict[uuid.UUID, str] = {row[0]: row[1] for row in rows.all()}
+    for m in active:
+        hours, committed = await free_hours(db, m.developer_id, project.id, period)
+        bid = await db.get(Bid, m.bid_id)
+        need = bid.hours_per_week_committed if bid is not None else 20
+        if committed + need > hours:
+            who = names.get(m.developer_id, "A member")
+            raise DomainError(
+                f"{who} doesn't have enough free hours from {start:%d %b %Y}. Wait until they "
+                "free some hours, or use leave and team repair.",
+                code=ErrorCode.UNAVAILABLE,
+                extra={"member_id": str(m.id)},
+            )
+
+
+async def start_project(
+    ctx: Ctx,
+    project_id: uuid.UUID,
+    if_match: int | None,
+    body: StartIn,
+    idempotency_key: str | None,
+) -> ActionOut:
+    """TEAM_PENDING → IN_PROGRESS (D118, D119), all or nothing, now with its funding (D184): after
+    the team checks, the first milestones are funded (and the bonus pool, if asked for) from the
+    client's wallet, then they activate. The total must be the quoted one (AMOUNT_CHANGED
+    otherwise) and the wallet must cover it (INSUFFICIENT_FUNDS); a repeated Idempotency-Key gets
+    the stored answer."""
     authorize(ctx.principal, "project.start")
+    key = idempotency.parse_key(idempotency_key)
+    fingerprint = idempotency.request_fingerprint(
+        "POST", f"/api/v1/projects/{project_id}/start", body.model_dump(mode="json")
+    )
     async with _system() as db:
+        stored = await idempotency.begin(
+            db, user_id=ctx.uid, key=key, fingerprint=fingerprint, now=ctx.now
+        )
+        if stored is not None:
+            await db.rollback()
+            return ActionOut.model_validate(stored.body)
         project = await _lock_project(db, project_id)
         if project.client_id != ctx.uid:
             raise NotFoundError
@@ -1359,29 +1413,7 @@ async def start_project(ctx: Ctx, project_id: uuid.UUID, if_match: int | None) -
         start = max(project.start_date or today, today)
         period = avail.Period(start, start + timedelta(days=project.deadline_days))
         active = [m for m in members if m.status == MemberStatus.ACTIVE]
-        names = dict(
-            (
-                await db.execute(
-                    select(User.id, User.display_name).where(
-                        User.id.in_([m.developer_id for m in active])
-                    )
-                )
-            )
-            .tuples()
-            .all()
-        )
-        for m in active:
-            hours, committed = await free_hours(db, m.developer_id, project.id, period)
-            bid = await db.get(Bid, m.bid_id)
-            need = bid.hours_per_week_committed if bid is not None else 20
-            if committed + need > hours:
-                who = names.get(m.developer_id, "A member")
-                raise DomainError(
-                    f"{who} doesn't have enough free hours from {start:%d %b %Y}. Wait until they "
-                    "free some hours, or use leave and team repair.",
-                    code=ErrorCode.UNAVAILABLE,
-                    extra={"member_id": str(m.id)},
-                )
+        await _check_still_available(db, project, active, start, period)
         for m in active:
             res = await _reservation(db, project.id, m.developer_id, lock=True)
             if res is not None:
@@ -1391,7 +1423,15 @@ async def start_project(ctx: Ctx, project_id: uuid.UUID, if_match: int | None) -
         project.status = ProjectStatus.IN_PROGRESS
         project.version += 1
         team.status = TeamStatus.ACTIVE
-        activated = await _activate_and_approve(db, project_id, start)
+        charged = await escrow.fund_for_start(
+            db,
+            project,
+            bonus_pool=body.bonus_pool,
+            expected_total_paisa=body.expected_total_paisa,
+            now=ctx.now,
+            actor=ctx.uid,
+        )
+        activated = await _activate_and_approve(db, project, start)
         await _start_notices(db, project, active)
         await write_audit(
             db,
@@ -1404,35 +1444,33 @@ async def start_project(ctx: Ctx, project_id: uuid.UUID, if_match: int | None) -
                 "start_date": start.isoformat(),
                 "milestones_active": activated,
                 "members": len(active),
+                "charged_paisa": charged,
+                "bonus_pool": body.bonus_pool,
             },
         )
+        out = ActionOut(status="IN_PROGRESS", message="The project has started.")
+        await idempotency.complete(
+            db, user_id=ctx.uid, key=key, status_code=200, body=out.model_dump(mode="json")
+        )
         await db.commit()
-    return ActionOut(status="IN_PROGRESS", message="The project has started.")
+    await monitoring.mark_dirty(project_id, ctx.now)
+    return out
 
 
-async def _activate_and_approve(db: AsyncSession, project_id: uuid.UUID, start: date) -> int:
-    """D118: root milestones ACTIVE from the start date; D119: the lead approves the baseline."""
-    milestones = list(await projrepo.load_milestones(db, project_id))
-    deps = await projrepo.load_dependencies(db, project_id)
-    preds: dict[uuid.UUID, set[uuid.UUID]] = {m.id: set() for m in milestones}
-    for d in deps:
-        preds.setdefault(d.successor_id, set()).add(d.predecessor_id)
-    activated = 0
-    for m in milestones:
-        if milestone_may_activate(m, preds.get(m.id, set())):
-            m.status = MilestoneStatus.ACTIVE
-            m.actual_start = start
-            activated += 1
+async def _activate_and_approve(db: AsyncSession, project: Project, start: date) -> int:
+    """D118/D184: the funded first milestones become ACTIVE from the start date; D119: the lead
+    approves the baseline."""
+    activated, _waiting = await escrow.activate_ready(db, project, start)
     baseline = await db.scalar(
         select(PlanBaseline)
-        .where(PlanBaseline.project_id == project_id)
+        .where(PlanBaseline.project_id == project.id)
         .order_by(PlanBaseline.version.desc())
         .limit(1)
         .with_for_update()
     )
     if baseline is not None:
         baseline.approved_by_lead = True
-    return activated
+    return len(activated)
 
 
 async def _start_notices(db: AsyncSession, project: Project, active: list[TeamMember]) -> None:
@@ -1518,6 +1556,7 @@ async def _depart(
         at=now,
     )
     await _unassign_tasks(db, project, team, member, now=now)
+    await splits_svc.withdraw_on_team_change(db, project.id, team, now)
     return await repair_svc.open_repair(db, project, team, member, now=now, settings=settings)
 
 

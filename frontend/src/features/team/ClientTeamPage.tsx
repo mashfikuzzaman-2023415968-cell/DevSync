@@ -5,12 +5,14 @@
  *   booked" (D124), price and days, competency and teamwork 0–100, newcomer and lead badges.
  * - The lead: the system's recommendation with its reason (§1.6 rule 1), a selector of accepted
  *   members, "Confirm lead"; after the start "Change lead" with a reason.
- * - "Start project", disabled with plain reasons until every place is accepted and a lead chosen.
+ * - "Start project", disabled with plain reasons until every place is accepted and a lead chosen;
+ *   its dialog shows the server's funding quote and the bonus pool choice (D184, D199).
  * - Team repair: while computing the swarm indicator; then the impact and the top three
  *   candidates with "Invite"; with nobody, the reasons with "Reopen place (48 h)" and
  *   "Raise budget".
  * - Lead-change requests (approve / reject with a reason) and removal requests.
  */
+import { useQueryClient } from "@tanstack/react-query";
 import { Crown, Users } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
@@ -29,11 +31,14 @@ import {
   NewcomerBadge,
   Skeleton,
 } from "@/components/ui/Display";
+import { Switch } from "@/components/ui/Choice";
 import { FormField, Input } from "@/components/ui/Field";
 import { Alert, EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
-import { ConfirmDialog, Dialog } from "@/components/ui/Overlay";
+import { Dialog } from "@/components/ui/Overlay";
 import { Select } from "@/components/ui/Select";
 import { toast } from "@/components/ui/toast-store";
+import { useIntentKey, usePayments } from "@/features/payments/api";
+import { DepositDialog } from "@/features/payments/WalletCard";
 import { formatDays, formatMoney } from "@/lib/format";
 import {
   useChooseLead,
@@ -297,9 +302,152 @@ function LeadCard({ team }: { team: TeamForClient }) {
   );
 }
 
-function StartCard({ team }: { team: TeamForClient }) {
+/** "Start project" with its funding (D184, D199): the server's quote for the first milestones and
+ * the optional bonus pool; the dialog sends back the total it showed. AMOUNT_CHANGED refetches the
+ * quote; INSUFFICIENT_FUNDS shows the shortfall with "Add money" prefilled. */
+function StartDialog({ team, onClose }: { team: TeamForClient; onClose: () => void }) {
+  const payments = usePayments(team.project_id);
   const start = useStartProject(team.project_id);
-  const error = start.error instanceof ApiError ? start.error.message : null;
+  const intent = useIntentKey();
+  const qc = useQueryClient();
+  const [pool, setPool] = useState(true);
+  const [deposit, setDeposit] = useState(false);
+  const quote = payments.data && "start_quote" in payments.data ? payments.data.start_quote : null;
+  const wallet =
+    payments.data && "wallet_paisa" in payments.data ? payments.data.wallet_paisa : null;
+  const hasPool = (quote?.bonus_pool_paisa ?? 0) > 0;
+  const total = quote
+    ? pool && hasPool
+      ? quote.total_with_pool_paisa
+      : quote.total_without_pool_paisa
+    : 0;
+  const err = start.error instanceof ApiError ? start.error : null;
+  const shortfall =
+    err?.code === "INSUFFICIENT_FUNDS" && typeof err.details.shortfall_paisa === "number"
+      ? err.details.shortfall_paisa
+      : null;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+      title="Start the project?"
+      description="It starts today (or on its planned date if later). Your wallet funds the first milestones now; later ones are funded as the work reaches them."
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!quote}
+            loading={start.isPending}
+            onClick={() => {
+              start.mutate(
+                {
+                  version: team.project_version,
+                  expectedTotal: total,
+                  bonusPool: pool && hasPool,
+                  key: intent.key(),
+                },
+                {
+                  onSuccess: () => {
+                    void qc.invalidateQueries({ queryKey: ["wallet"] });
+                    toast({ tone: "success", title: "Project started" });
+                    onClose();
+                  },
+                  onError: (e) => {
+                    if (e instanceof ApiError && e.code === "AMOUNT_CHANGED") {
+                      intent.reset();
+                      void payments.refetch();
+                    }
+                  },
+                },
+              );
+            }}
+          >
+            {quote ? `Start and pay ${formatMoney(total)}` : "Start project"}
+          </Button>
+        </>
+      }
+    >
+      {payments.isPending ? (
+        <Skeleton className="h-32 w-full" aria-busy="true" />
+      ) : !quote ? (
+        <Alert tone="danger">The amounts didn’t load. Close this and try again.</Alert>
+      ) : (
+        <div className="space-y-4 text-body-sm">
+          <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2 tabular">
+            {quote.milestones.map((m) => (
+              <div key={m.milestone_id} className="contents">
+                <dt className="text-text-muted">
+                  “{m.name}” (fee {formatMoney(m.fee_paisa)} included)
+                </dt>
+                <dd className="text-right text-text">{formatMoney(m.gross_paisa)}</dd>
+              </div>
+            ))}
+            {hasPool ? (
+              <>
+                <dt className="text-text-muted">Bonus pool for rewards</dt>
+                <dd className="text-right text-text">
+                  {pool ? formatMoney(quote.bonus_pool_paisa) : formatMoney(0)}
+                </dd>
+              </>
+            ) : null}
+            <dt className="border-t border-border pt-2 font-medium text-text">You pay now</dt>
+            <dd className="border-t border-border pt-2 text-right font-semibold text-text">
+              {formatMoney(total)}
+            </dd>
+            {wallet !== null ? (
+              <>
+                <dt className="text-text-muted">Your wallet</dt>
+                <dd className="text-right text-text">{formatMoney(wallet)}</dd>
+              </>
+            ) : null}
+          </dl>
+          {hasPool ? (
+            <Switch
+              checked={pool}
+              onCheckedChange={(v) => {
+                // Another amount is another intent: a new Idempotency-Key (the server refuses a
+                // reused key with a different body).
+                setPool(v);
+                intent.reset();
+                start.reset();
+              }}
+              label={<span className="font-medium">Fund the bonus pool</span>}
+              description="Rewards for on-time, well-rated work come from it; what is left comes back to you at the end. It can only be funded now."
+            />
+          ) : null}
+          {shortfall !== null ? (
+            <Alert tone="warning">
+              Your wallet is {formatMoney(shortfall)} short.{" "}
+              <Button
+                variant="link"
+                onClick={() => {
+                  setDeposit(true);
+                }}
+              >
+                Add money
+              </Button>
+            </Alert>
+          ) : err?.code === "AMOUNT_CHANGED" ? (
+            <Alert tone="info">
+              The amounts changed since this opened. Check them and start again.
+            </Alert>
+          ) : err ? (
+            <Alert tone="danger">{err.message}</Alert>
+          ) : null}
+        </div>
+      )}
+      <DepositDialog open={deposit} onOpenChange={setDeposit} prefill={shortfall ?? undefined} />
+    </Dialog>
+  );
+}
+
+function StartCard({ team }: { team: TeamForClient }) {
+  const [open, setOpen] = useState(false);
   return (
     <Card>
       <CardHeader title="Start the project" />
@@ -312,25 +460,25 @@ function StartCard({ team }: { team: TeamForClient }) {
           </ul>
         ) : (
           <p className="text-text">
-            Every place is accepted and the lead is chosen. Starting opens the workspace and the
-            first milestones.
+            Every place is accepted and the lead is chosen. Starting funds the first milestones from
+            your wallet and opens the workspace.
           </p>
         )}
-        <ConfirmDialog
-          destructive={false}
-          title="Start the project?"
-          description="It starts today (or on its planned date if later). The team is told and the workspace opens."
-          confirmLabel="Start project"
-          onConfirm={async () => {
-            await start.mutateAsync(team.project_version);
-            toast({ tone: "success", title: "Project started" });
+        <Button
+          disabled={!team.can_start}
+          onClick={() => {
+            setOpen(true);
           }}
-          trigger={<Button disabled={!team.can_start}>Start project</Button>}
-        />
-        {error ? (
-          <p className="text-danger" role="alert">
-            {error}
-          </p>
+        >
+          Start project
+        </Button>
+        {open ? (
+          <StartDialog
+            team={team}
+            onClose={() => {
+              setOpen(false);
+            }}
+          />
         ) : null}
       </div>
     </Card>

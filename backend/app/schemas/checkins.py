@@ -47,6 +47,11 @@ class ThisWeek(BaseModel):
     due_at: datetime = Field(description="Tuesday 23:59 Asia/Dhaka: posted by then is on time")
     posted: bool = Field(description="Whether the caller (a member) has checked in this week")
     missing: list[PersonRef] = Field(description="Active members who haven't checked in yet")
+    expected_count: int = Field(
+        ge=0,
+        description="Active members expected to check in this week: each from the first Monday "
+        "on or after joining (D145). 0 means nobody owes one yet, not that everyone posted.",
+    )
 
 
 class CheckinFeed(BaseModel):

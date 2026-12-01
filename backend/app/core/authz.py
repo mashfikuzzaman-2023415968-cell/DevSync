@@ -460,3 +460,76 @@ def _workspace_write(p: Principal, _r: Any) -> None:
     _require_active(p)
     if p.role not in ("CLIENT", "DEVELOPER"):
         raise ForbiddenError("Admins see workspace conversations with disputes (Phase 12).")
+
+
+# --------------------------------------------------------------------------- Phase 10 money
+# The account side of D181; the project decides the rest in the services (participants, the
+# project's client or lead, IN_PROGRESS), and RLS is the second gate. Admins never write money.
+
+
+@policy("wallet.read")
+def _wallet_read(p: Principal, _r: Any) -> None:
+    """Your own wallet: clients and developers (an admin's is 404 in the service, D183)."""
+    _require_active(p)
+
+
+@policy("wallet.deposit")
+def _wallet_deposit(p: Principal, _r: Any) -> None:
+    """Simulated deposits: clients only (D183)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("earnings.read")
+def _earnings_read(p: Principal, _r: Any) -> None:
+    """Your own earnings: developers (D191)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("escrow.fund")
+def _escrow_fund(p: Principal, _r: Any) -> None:
+    """Funding a milestone: the project's client (decided per project, D184)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("payments.read")
+def _payments_read(p: Principal, _r: Any) -> None:
+    """A project's payments: its participants and admins (decided per project, D181)."""
+    _require_active(p)
+
+
+@policy("milestone.submit")
+def _milestone_submit(p: Principal, _r: Any) -> None:
+    """Submitting a milestone: the project's lead (decided per project, D185)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("milestone.review")
+def _milestone_review(p: Principal, _r: Any) -> None:
+    """Approving or requesting changes: the project's client (decided per project, D185)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("split.propose")
+def _split_propose(p: Principal, _r: Any) -> None:
+    """Proposing a split: the project's lead (decided per project, D187)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("split.respond")
+def _split_respond(p: Principal, _r: Any) -> None:
+    """Agreeing or objecting: the members of the split (decided per split, D187)."""
+    _require_role(p, "DEVELOPER")
+
+
+@policy("dispute.open")
+def _dispute_open(p: Principal, _r: Any) -> None:
+    """Opening a dispute: the client or a member (decided per project, D189); never an admin."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("dispute.read")
+def _dispute_read(p: Principal, _r: Any) -> None:
+    """A dispute: its parties and admins (decided per dispute)."""
+    _require_active(p)

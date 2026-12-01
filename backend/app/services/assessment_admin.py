@@ -22,7 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import DBAPIError
 
 from app.core.audit import write_audit
-from app.core.clock import get_clock
+from app.core.clock import get_clock, utc_bound
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
@@ -117,9 +117,9 @@ async def list_attempts(
     if flagged is not None:
         stmt = stmt.where(TestAttempt.flagged.is_(flagged))
     if since is not None:
-        stmt = stmt.where(TestAttempt.started_at >= since)
+        stmt = stmt.where(TestAttempt.started_at >= utc_bound(since))
     if until is not None:
-        stmt = stmt.where(TestAttempt.started_at < until)
+        stmt = stmt.where(TestAttempt.started_at < utc_bound(until))
     if skill_id is not None:
         stmt = stmt.where(AssessmentBlueprint.primary_skill_id == skill_id)
     stmt = stmt.order_by(TestAttempt.started_at.desc()).limit(MAX_LIST)

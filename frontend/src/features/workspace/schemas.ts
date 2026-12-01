@@ -31,15 +31,15 @@ export const evidenceFormSchema = z
   })
   .refine((v) => !isLink(v.kind) || v.url.startsWith("https://"), {
     path: ["url"],
-    message: "Links start with https://",
+    error: "Links start with https://",
   })
   .refine((v) => v.kind !== "PR" || PR.test(v.url), {
     path: ["url"],
-    message: "A pull request link looks like https://github.com/owner/repo/pull/12",
+    error: "A pull request link looks like https://github.com/owner/repo/pull/12",
   })
   .refine((v) => isLink(v.kind) || v.file_id !== "", {
     path: ["file_id"],
-    message: "Choose a file from the project’s Files",
+    error: "Choose a file from the project’s Files",
   });
 
 function isLink(kind: string): boolean {

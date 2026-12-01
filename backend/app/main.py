@@ -32,6 +32,9 @@ from app.api.v1 import (
     checkins,
     comments,
     discussion,
+    disputes,
+    earnings,
+    escrow,
     files,
     formation,
     health,
@@ -47,8 +50,11 @@ from app.api.v1 import (
     reputation,
     role_assessments,
     skill_tests,
+    splits,
+    submissions,
     tasks,
     team,
+    wallet,
 )
 from app.core.auth_middleware import CsrfMiddleware, GlobalRateLimitMiddleware, SessionMiddleware
 from app.core.config import (
@@ -227,6 +233,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         tasks,
         notifications,
         jobs,
+        wallet,
+        earnings,
+        escrow,
+        submissions,
+        splits,
+        disputes,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.DEVSYNC_ENV is Environment.TEST:

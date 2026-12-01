@@ -23,16 +23,34 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-GB", {
 });
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 
-/** Paisa (integer) → "৳12,500". Whole taka unless paisa are present. */
+const MINUS = "−";
+
+/** Bangladeshi grouping: the last 3 digits, then pairs ("1,20,00,000"). */
+function groupDigits(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const tail = digits.slice(-3);
+  let head = digits.slice(0, -3);
+  const pairs: string[] = [];
+  while (head.length > 2) {
+    pairs.unshift(head.slice(-2));
+    head = head.slice(0, -2);
+  }
+  if (head) pairs.unshift(head);
+  return [...pairs, tail].join(",");
+}
+
+/**
+ * Paisa (integer) → "৳12,500", or "৳758.54" when paisa are present; negatives with "−".
+ * The one money format of every layer (D199): integer arithmetic only (never a division of
+ * paisa), the same rule and test vectors as the backend's `format_taka`.
+ */
 export function formatMoney(paisa: number): string {
-  const taka = paisa / 100;
-  const whole = Number.isInteger(taka);
-  const body = whole
-    ? grouped.format(Math.abs(taka))
-    : new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
-        Math.abs(taka),
-      );
-  return `${taka < 0 ? "−" : ""}৳${body}`;
+  const whole = Math.trunc(paisa);
+  const abs = Math.abs(whole);
+  const cents = abs % 100;
+  const taka = (abs - cents) / 100;
+  const fraction = cents ? `.${String(cents).padStart(2, "0")}` : "";
+  return `${whole < 0 ? MINUS : ""}৳${groupDigits(String(taka))}${fraction}`;
 }
 
 export function formatCount(n: number): string {

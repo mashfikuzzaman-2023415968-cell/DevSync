@@ -57,6 +57,7 @@ from app.algorithms.weeks import DHAKA
 from app.core.authz import Principal
 from app.core.clock import get_clock
 from app.core.config import Settings, get_settings
+from app.core.money_types import PayoutCase
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -71,6 +72,7 @@ from app.models.formation import (
     TeamMember,
 )
 from app.models.identity import User
+from app.models.money import ContributionSplit, Payout
 from app.models.profiles import (
     ClientProfile,
     DeveloperProfile,
@@ -85,7 +87,6 @@ from app.models.projects import (
     Milestone,
     MilestoneDependency,
     MilestoneSkill,
-    MilestoneStatus,
     Project,
     ProjectSlot,
     ProjectStatus,
@@ -95,21 +96,27 @@ from app.models.workspace import CommentTarget, ForecastSnapshot, Risk, RiskStat
 from app.schemas.checkins import CheckinCreate
 from app.schemas.comments import CommentCreate
 from app.schemas.formation import FormationRunCreate
+from app.schemas.money import ApproveIn, ChangesIn, ShareIn, SplitIn, StartIn, SubmitIn
 from app.schemas.tasks import TaskCreate, TaskMove
 from app.schemas.team import ChooseLeadIn, DeclineIn
 from app.services import bids as bids_svc
 from app.services import checkins as checkins_svc
 from app.services import comments as comments_svc
+from app.services import escrow as escrow_svc
 from app.services import formation as formation_svc
 from app.services import (
     formation_runner,
+    ledger_verify,
     monitoring,
     platform_settings,
     reputation_engine,
     role_assessments,
 )
+from app.services import splits as splits_svc
+from app.services import submissions as submissions_svc
 from app.services import tasks as tasks_svc
 from app.services import team as team_svc
+from app.services import wallet as wallet_svc
 from app.services.context import Ctx
 from app.services.testing import role_attempts
 from app.services.testing.seed import create_user
@@ -1236,6 +1243,15 @@ INVENTORY_TEAM = [
     ("Testing", "imran"),
 ]
 INVENTORY_HOURS = 10
+INVENTORY_PRICE = 2_400_000
+# D204/D219: the React slot's bids are Arif ৳20,000 and Nadia ৳32,000 (an eligible newcomer:
+# React practice 85 %), so the slot median is ৳26,000 > Arif's price and the on-time, 5-star
+# Requirements pays Arif a reward. Formation still picks Arif (asserted).
+INVENTORY_PRICES = {"arif": 2_000_000}
+INVENTORY_EXTRA_BIDS = [("React", "nadia", 3_200_000)]
+# Rahim's wallet after the start (D194): enough for the later milestones and to keep covering
+# the next one, so the BUDGET wallet rule stays quiet (D205).
+INVENTORY_WALLET_SPARE = 10_000_000
 # §18.2 item 2: (name, days, share_bp, predecessors, skills). Planned 23 days; the critical path
 # is Requirements → UI design → Dashboard frontend → Integration → Testing; Inventory API has 6
 # days of slack.
@@ -1263,18 +1279,71 @@ async def _as_ctx_at(user_id: uuid.UUID, role: str, at: datetime, fn: Any) -> An
         return await fn(ctx)
 
 
-async def _system_milestone(pid: uuid.UUID, name: str, **values: Any) -> None:
-    """Phase 10's milestone transitions (approval, activating a successor) don't exist yet, so the
-    seed sets them directly as SYSTEM — the only rows it writes without a service (D154)."""
-    async with open_session(DbContext.system(), job=True) as db:
-        m = await db.scalar(
-            select(Milestone).where(Milestone.project_id == pid, Milestone.name == name)
+async def _deposit(client: uuid.UUID, at: datetime, amount_paisa: int) -> None:
+    """The client adds simulated money through the wallet service, in their own session (D202)."""
+    left = amount_paisa
+    while left > 0:
+        chunk = min(left, 100_000_000)
+        await _as_ctx_at(
+            client,
+            "CLIENT",
+            at,
+            lambda ctx, c=chunk: wallet_svc.deposit(ctx, c, str(uuid.uuid4())),
         )
-        if m is None:
+        left -= chunk
+
+
+async def _fund(rahim: uuid.UUID, pid: uuid.UUID, name: str, at: datetime) -> None:
+    """The client funds a milestone with the amount the dialog shows (D184)."""
+    async with open_session(DbContext.system(), job=True) as db:
+        project = await db.get(Project, pid)
+        if project is None:
+            raise SystemExit("seed assertion failed: the Inventory project vanished")
+        money = await escrow_svc.project_money(db, project)
+        found = [mm for mm in money.milestones if mm.milestone.name == name]
+        if not found:
             raise SystemExit(f"seed assertion failed: no milestone {name!r}")
-        for key, value in values.items():
-            setattr(m, key, value)
-        await db.commit()
+        mid, gross = found[0].milestone.id, found[0].quote.gross
+    await _as_ctx_at(
+        rahim, "CLIENT", at,
+        lambda ctx: escrow_svc.fund_milestone(ctx, mid, gross, str(uuid.uuid4())),
+    )  # fmt: skip
+
+
+async def _submit(lead: uuid.UUID, milestone: uuid.UUID, at: datetime, text: str) -> uuid.UUID:
+    out = await _as_ctx_at(
+        lead, "DEVELOPER", at,
+        lambda ctx: submissions_svc.submit(ctx, milestone, SubmitIn(description=text)),
+    )  # fmt: skip
+    return uuid.UUID(str(out.id))
+
+
+UI_SPLIT_MEMBERS = 2  # the UI design split is Arif (credited tasks) and Nusrat (UI/UX, D219)
+
+
+async def _propose_split(lead: uuid.UUID, milestone: uuid.UUID, at: datetime) -> None:
+    """The lead proposes 60 % for themselves and 40 % for the other member of the split."""
+    view = await _as_ctx_at(
+        lead, "DEVELOPER", at, lambda ctx: splits_svc.get_split(ctx, milestone)
+    )  # fmt: skip
+    shares = [
+        ShareIn(member_id=m.member_id, share_bp=6000 if m.is_lead else 4000) for m in view.members
+    ]
+    if len(shares) != UI_SPLIT_MEMBERS:
+        raise SystemExit(f"seed assertion failed: the UI design split has {len(shares)} members")
+    await _as_ctx_at(
+        lead, "DEVELOPER", at,
+        lambda ctx: splits_svc.propose(ctx, milestone, SplitIn(shares=shares), None),
+    )  # fmt: skip
+
+
+async def _approve(rahim: uuid.UUID, submission: uuid.UUID, at: datetime, rating: int) -> None:
+    await _as_ctx_at(
+        rahim, "CLIENT", at,
+        lambda ctx: submissions_svc.approve(
+            ctx, submission, ApproveIn(rating=rating), str(uuid.uuid4())
+        ),
+    )  # fmt: skip
 
 
 async def _inventory_team(
@@ -1322,17 +1391,29 @@ async def _inventory_team(
         pid = project.id
         milestones = {m.name: m.id for m in rows}
         await db.commit()
-    for name, slug in INVENTORY_TEAM:
+    # Nadia is a newcomer: like any newcomer bidding, she passes the slot's role assessment first
+    # (a real attempt, §4.4), so her bid is eligible and counts towards the slot's median (D219).
+    await role_assessments.ensure_links_as_system(pid)  # blueprints, as at publish
+    taken = await role_attempts.take(
+        ids["nadia"], pid, slot_ids["React"], seed=1101, plan=role_attempts.wrong_on(2, 9)
+    )
+    if not taken.passed or taken.evidence_id is None:
+        raise SystemExit("seed assertion failed: Nadia's Inventory role assessment should pass")
+    evidence = {"nadia": taken.evidence_id}
+    bidders = [(name, slug, INVENTORY_PRICES.get(slug, INVENTORY_PRICE))
+               for name, slug in INVENTORY_TEAM] + INVENTORY_EXTRA_BIDS  # fmt: skip
+    for name, slug, price in bidders:
         async with _as(ids[slug], "DEVELOPER") as db:
             db.add(
                 Bid(
                     project_id=pid,
                     developer_id=ids[slug],
                     slot_id=slot_ids[name],
-                    price_paisa=2_400_000,
+                    price_paisa=price,
                     days_needed=20,
                     hours_per_week_committed=INVENTORY_HOURS,
                     status=BidStatus.ACTIVE,
+                    assessment_evidence_id=evidence.get(slug),
                 )
             )
             await db.commit()
@@ -1378,8 +1459,10 @@ async def _inventory_team(
                 .where(Team.project_id == pid)
             )
         ).all()
-    if len(invitations) != len(INVENTORY_TEAM):
-        raise SystemExit(f"seed assertion failed: Inventory formed {len(invitations)} places")
+    if len(invitations) != len(INVENTORY_TEAM) or {d for _i, d in invitations} != {
+        ids[slug] for _n, slug in INVENTORY_TEAM
+    }:
+        raise SystemExit("seed assertion failed: the Inventory formation didn't pick D154's team")
     for inv_id, dev_id in invitations:
         await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: team_svc.accept(ctx, i))
     async with open_session(DbContext.system(), job=True) as db:
@@ -1399,8 +1482,25 @@ async def _inventory_team(
     )
     async with open_session(DbContext.system(), job=True) as db:
         version_now = await db.scalar(select(Project.version).where(Project.id == pid))
+        inventory = await db.get(Project, pid)
+        if inventory is None:
+            raise SystemExit("seed assertion failed: the Inventory project vanished")
+        quote = await escrow_svc.start_quote(db, inventory)
+    # D184/D194: the client adds money, then "Start project" funds Requirements and the bonus
+    # pool from the wallet, with the total the dialog would show.
+    total = quote.total_with_pool
+    await _deposit(rahim, _at(start, 0, 8, 30), total + INVENTORY_WALLET_SPARE)
     await _as_ctx_at(
-        rahim, "CLIENT", _at(start, 0, 9), lambda ctx: team_svc.start_project(ctx, pid, version_now)
+        rahim,
+        "CLIENT",
+        _at(start, 0, 9),
+        lambda ctx: team_svc.start_project(
+            ctx,
+            pid,
+            version_now,
+            StartIn(expected_total_paisa=total, bonus_pool=True),
+            str(uuid.uuid4()),
+        ),
     )
     return pid, milestones
 
@@ -1474,7 +1574,9 @@ async def _seed_inventory(
         arif,
         _at(start, 0),
         ms["Requirements"],
-        [("Stock rules and user roles", "2.0", arif), ("Screens to build", "2.0", arif)],
+        # Nusrat lists the screens (day 2, before her last activity on day 3), so Requirements has
+        # a two-person split nobody proposes: the suggestion is applied (DEFAULT_APPLIED, D204).
+        [("Stock rules and user roles", "2.0", arif), ("Screens to build", "2.0", nusrat)],
     )
     ui = await _make_tasks(
         arif,
@@ -1502,45 +1604,47 @@ async def _seed_inventory(
         await _checkin(who, pid, _at(start, 1, 9))
     for i, task in enumerate(req):
         await _finish(task, start, 1 + i)  # done on days 1 and 2
-    if until(3):  # Requirements approved on day 3; UI design starts (D154 helper)
-        await _system_milestone(
-            pid,
-            "Requirements",
-            status=MilestoneStatus.APPROVED,
-            actual_start=start,
-            actual_finish=start + timedelta(days=3),
-        )
-        await _system_milestone(
-            pid, "UI design", status=MilestoneStatus.ACTIVE, actual_start=start + timedelta(days=3)
-        )
+    rahim = ids["rahim"]
+    if until(3):
+        # Day 3: Arif submits Requirements, Rahim funds UI design and approves Requirements with
+        # 5 stars: Arif and Nusrat are paid (Arif with a reward), UI design starts.
+        req_sub = await _submit(arif, ms["Requirements"], _at(start, 3, 9),
+                                "Stock rules, user roles and the list of screens.")  # fmt: skip
+        await _fund(rahim, pid, "UI design", _at(start, 3, 9, 30))
+        await _approve(rahim, req_sub, _at(start, 3, 10), 5)
         await _finish(ui[0], start, 3, 22)  # Nusrat's last activity: day 3, 22:00–22:30
-    if until(4):
-        await _system_milestone(
-            pid,
-            "Inventory API",
-            status=MilestoneStatus.ACTIVE,
-            actual_start=start + timedelta(days=4),
-        )
+    if until(4):  # Day 4: Rahim funds the Inventory API, which starts
+        await _fund(rahim, pid, "Inventory API", _at(start, 4, 9))
     for i, task in enumerate(api[:7]):  # 7 of 10 done → p = 0.7
         if until(4 + i):
             await _finish(task, start, 4 + i, 14)  # days 4 to 10
     for i, task in enumerate(ui[1:]):
         if until(5 + i):
             await _finish(task, start, 5 + i)  # days 5 and 6
-    if until(8):  # UI design approved after one revision; the dashboard starts
-        await _system_milestone(
-            pid,
-            "UI design",
-            status=MilestoneStatus.APPROVED,
-            actual_finish=start + timedelta(days=8),
-            revision_count=1,
-        )
-        await _system_milestone(
-            pid,
-            "Dashboard frontend",
-            status=MilestoneStatus.ACTIVE,
-            actual_start=start + timedelta(days=8),
-        )
+    if until(5):
+        # Day 5: Arif proposes the UI design split; Nusrat doesn't answer, so it is agreed by
+        # silence when the 72-hour window closes on day 8 (AGREED, D187, D219).
+        await _propose_split(arif, ms["UI design"], _at(start, 5, 12))
+    if until(7):  # Day 7: submitted; Rahim asks for changes (one revision)
+        ui_sub = await _submit(
+            arif, ms["UI design"], _at(start, 7, 9),
+            "Wireframes, component styles and the low-stock alert.",
+        )  # fmt: skip
+        await _as_ctx_at(
+            rahim, "CLIENT", _at(start, 7, 15),
+            lambda ctx: submissions_svc.request_changes(
+                ctx, ui_sub,
+                ChangesIn(reason="DESIGN_QUALITY", comment="The alert needs more contrast."),
+            ),
+        )  # fmt: skip
+    if until(8):  # Day 8: resubmitted, the split agreed by silence, approved; the dashboard starts
+        ui_sub = await _submit(
+            arif, ms["UI design"], _at(start, 8, 9),
+            "Alert contrast raised to AA; everything else as before.",
+        )  # fmt: skip
+        await splits_svc.agree_by_silence(_at(start, 8, 12, 1))
+        await _fund(rahim, pid, "Dashboard frontend", _at(start, 8, 13))
+        await _approve(rahim, ui_sub, _at(start, 8, 14), 4)
         for who in (arif, farhan):
             await _checkin(who, pid, _at(start, 8, 9))
     for i, task in enumerate(dash[:4]):  # 4 of 10 done → p = 0.4
@@ -1619,6 +1723,7 @@ async def _assert_inventory(pid: uuid.UUID, day: int, result: dict[str, Any]) ->
     )
     if day != DEFAULT_DAY:
         return
+    await _assert_inventory_money(pid)
     expected = sorted(
         [
             ("CRITICAL_PATH_DELAY", "CRITICAL", "MILESTONE"),
@@ -1638,6 +1743,33 @@ async def _assert_inventory(pid: uuid.UUID, day: int, result: dict[str, Any]) ->
         raise SystemExit(
             f"seed assertion failed: Inventory dashboard on day 12 is {found}, "
             f"health {health}, snapshot {snap and snap['finish_day']}"
+        )
+
+
+async def _assert_inventory_money(pid: uuid.UUID) -> None:
+    """D194/D204/D219 on day 12: one AGREED and one DEFAULT_APPLIED split, at least one reward,
+    the risk set without BUDGET (D205, asserted with the others), and a clean ledger."""
+    async with open_session(DbContext.system(), job=True) as db:
+        splits = sorted(
+            s.value
+            for s in await db.scalars(
+                select(ContributionSplit.status).where(ContributionSplit.project_id == pid)
+            )
+        )
+        rewards = await db.scalar(
+            select(func.count())
+            .select_from(Payout)
+            .where(Payout.project_id == pid, Payout.payout_case == PayoutCase.REWARD)
+        )
+    verified = await ledger_verify.verify(datetime.now(UTC))
+    print(
+        f"seed-demo STAGE=2: Inventory money: splits {', '.join(splits)}; {rewards} reward(s); "
+        f"ledger.verify {'PASS' if verified.ok else 'FAIL'} {verified.counts}"
+    )
+    if splits != ["AGREED", "DEFAULT_APPLIED"] or not rewards or not verified.ok:
+        raise SystemExit(
+            f"seed assertion failed: Inventory money is splits {splits}, rewards {rewards}, "
+            f"ledger ok {verified.ok}"
         )
 
 

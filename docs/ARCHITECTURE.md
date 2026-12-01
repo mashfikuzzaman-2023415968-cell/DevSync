@@ -128,7 +128,7 @@ RQ jobs reload their data and re-check permissions; they never trust the queue p
 |---|---|---|---|
 | `ping` | 5 min | low | Heartbeat |
 | `email.send` | 30 s | high | Delivers the transactional outbox (`email_outbox`, written in the business transaction) with backoff |
-| `lifecycle.expire` | 5 min | low | Removes expired sessions, OTPs, email tokens, idempotency keys |
+| `lifecycle.expire` | 5 min | low | Removes expired sessions, OTPs, email tokens, idempotency keys; approves submissions whose countdown passed (4 stars), warns clients 2 days before, agrees splits by silence (D186, D187, D213) |
 | `uploads.cleanup` | 1 h | low | Orphan and deleted uploads (§14.9) |
 | `attempts.expire` | 1 min | default | Scores skill-test attempts whose deadline passed |
 | `bidding.deadline` | 5 min | default | Closes bidding (→ FORMING, or too-few-bids notice + email), marks filtered-out bids INELIGIBLE, shortfall reminder at 7 days, auto-cancel at 14 days (D54) |
@@ -136,12 +136,32 @@ RQ jobs reload their data and re-check permissions; they never trust the queue p
 | `bids.daily_digest` | 08:00 Dhaka | low | One email per client summarising the previous Dhaka day's new bids (§12) |
 | `checkin.reminders` | Monday 10:00 Dhaka | default | Reminds members who haven't checked in; records each finished missed week once (D145) |
 | `monitoring.sweep` | 15 min | default | Enqueues `monitoring.evaluate` for every project in progress (time-based risks) |
+| `ledger.verify` | 03:30 Dhaka | low | The six ledger invariants; one CRITICAL platform alert per problem (D190) |
+| `dispute.notify_admins` | on demand | default | Tells every active admin of a new dispute, after it committed (D214) |
 | `monitoring.flush` | 30 s | default | Enqueues `monitoring.evaluate` for projects marked dirty by task and milestone changes, clearing the mark first so no change is lost (D165) |
 
 `monitoring.evaluate` (default queue, 60 s) runs the pure risk engine (`algorithms/risks.py`)
 on a SYSTEM snapshot of one project, under a per-project advisory lock. It upserts the risks,
 writes the day's forecast snapshot, sends CRITICAL notices once per opening, and invalidates the
 project's dashboard cache.
+
+### Money: the ledger, idempotency and verification (Phase 10, D182–D221)
+
+- **One writer.** Every movement is one balanced transaction posted through
+  `post_transaction()`, a SECURITY DEFINER that resolves accounts by owner, checks the kind's
+  accounts and signs, locks balance rows in account-id order and updates them. The runtime roles
+  can only read the ledger. Deposits post from the client's web session; every other money write
+  runs in one SYSTEM transaction after the service checked the caller (D202).
+- **Idempotency at both layers.** The API stores each `Idempotency-Key` per user with a
+  fingerprint of method, path and body, reserved and completed in the money transaction. The
+  ledger refuses a repeated transaction key with other entries (`idempotency_key` UNIQUE). A
+  retried request therefore returns the first answer and never posts twice.
+- **Locks in one order:** project → milestones → escrows → submission → split → balances.
+- **Verification.** `ledger.verify` (03:30 Asia/Dhaka) recomputes the six invariants: balanced
+  transactions, balances = entries, each escrow's G = fee + payments + refunds + left, each bonus
+  pool, the platform sum, no negative balance. Each problem opens one CRITICAL platform alert.
+  `scripts/ledger_check.py` reconciles every funded milestone at the gate; `make ledger-report`
+  traces one project.
 
 ### Notifications: written, published, streamed (Phase 9, D153, D162–D164)
 
@@ -218,6 +238,7 @@ Ten migrations (`backend/alembic/versions/0001`–`0010`) create 36 tables, grou
 | Identity | `users`, `sessions`, `otp_codes`, `email_tokens`, `totp_credentials`, `recovery_codes`, `devices_seen`, `notifications`, `email_outbox` | 1 |
 | Profiles and tests | `skills`, `developer_profiles`, `developer_skills`, `client_profiles`, `files`, `portfolio_items`, `portfolio_images`, `certificates`, `external_reviews`, `question_bank`, `skill_tests`, `test_attempts`, `skill_evidence` | 3 |
 | Projects and planning | `projects`, `project_slots`, `milestones`, `milestone_skills`, `milestone_dependencies`, `plan_baselines`, `plan_change_requests` | 4 |
+| Money | `accounts`, `account_balances`, `ledger_transactions`, `ledger_entries` (append-only), `escrows`, `milestone_submissions`, `contribution_splits`, `payouts`, `disputes`, `platform_alerts`, `ledger_verify_runs` (migration 0017) | 10 |
 | Bidding | `bids`, `availability_reservations`, `reputation_snapshots` (+ project search vector, bidding terms in 0007, best verified score in 0008, bid version/evaluation and `captcha.max_number` in 0009, profile versions and job-run policy in 0010) | 5 |
 
 Money is `BIGINT` paisa everywhere; times are `timestamptz` (UTC) and shown in Asia/Dhaka.
@@ -244,7 +265,7 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
 | 7 | Formation runs as RQ jobs (BPSO, exact solver ≤ 18, fairness, explanations), job status polling, run quotas and idempotency |
 | 8 | Invitations, team lead, team repair; availability re-checked on acceptance |
 | 9 (done) | Workspace tables (RLS, `record_activity()` definer, append-only evidence), Kanban, check-ins, comments and discussion, project files, risk engine and forecasts with the debounced evaluation jobs, the dashboard cache, live notifications (SSE + Redis pub/sub) and preferences, DAST (ZAP) in the gate |
-| 10 | Double-entry ledger with `post_transaction()` (SECURITY DEFINER), escrow, payouts, idempotency keys in use |
+| 10 (done) | Double-entry ledger with `post_transaction()` (SECURITY DEFINER), wallets, escrow funded at the start and per milestone, submission and review with auto-approval, contribution splits, the [PCS] payment policy, the dispute hold, `ledger.verify` and platform alerts, idempotency keys in use |
 | 11–12 | Blind reviews, integrity rules, disputes, the full admin console with step-up |
 | 13 | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
 | 14 | Replicas under load (k6), chaos tests, PgBouncer and caching decisions, ZAP |

@@ -11,6 +11,7 @@ import type { Dashboard, RiskItem } from "@/api/types";
 import { BudgetDonut } from "@/components/BudgetDonut";
 import { RiskList } from "@/components/RiskList";
 import { renderRoutes } from "@/test/render";
+import { clientPayments, milestoneMoney } from "@/test/money";
 import { server } from "@/test/server";
 import MilestonesTab from "./MilestonesTab";
 import OverviewTab, { forecastSentence } from "./OverviewTab";
@@ -151,14 +152,24 @@ describe("TimelineTab and MilestonesTab", () => {
       .toBeInTheDocument(); // prettier-ignore
   });
 
-  it("lists milestones read-only with progress, forecast and revisions", async () => {
+  it("lists milestones with progress, forecast, revisions and their money", async () => {
+    server.use(
+      http.get(`${API}/projects/${PID}/payments`, () =>
+        HttpResponse.json(
+          clientPayments([
+            milestoneMoney({ milestone_id: "a" }),
+            milestoneMoney({ milestone_id: "b", name: "Dashboard frontend", revision_count: 1 }),
+          ]),
+        ),
+      ),
+    );
     show("client", "milestones", <MilestonesTab />);
     expect(await screen.findByRole("heading", { name: "Dashboard frontend" })).toBeInTheDocument();
     expect(screen.getByText(/1 revision\./)).toBeInTheDocument();
     expect(screen.getByText(/2 days late/)).toBeInTheDocument();
-    expect(screen.getByText("Submitting, reviewing and paying for milestones arrive in Phase 10."))
-      .toBeInTheDocument(); // prettier-ignore
-    expect(screen.queryByRole("button", { name: /submit/i })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("list", { name: "Payment: Funded" })).toHaveLength(2);
+    // No flag, no button: nothing to fund, submit or review here.
+    expect(screen.queryByRole("button", { name: /submit|fund|approve/i })).not.toBeInTheDocument();
   });
 });
 

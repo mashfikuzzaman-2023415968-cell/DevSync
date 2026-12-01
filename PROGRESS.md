@@ -1,8 +1,105 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Sara Binte Shafayet (tester), Phases 9–11, from 2026-11-27 (start prompt `phase-09-start-prompt.md`; Raisa owned Phases 6–8 until 2026-11-25).
-- **Current phase:** 10 (not started; Sara, from `main` after the Phase 9 merge).
+- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt
+  `phase-11-start-prompt.md`; Sara owned Phases 9–10, 2026-11-27 to 2026-11-30).
+- **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **in
+  progress** on `phase-11`, branched from `origin/phase-10` before Phase 10's gate passed (D222
+  item 15); Raisa merges `main` into it now that Phase 10 is merged.
+- **Phase 10 (deliverables, escrow, payments): PHASE 10 GATE: PASS** on 2026-12-02 00:23 Dhaka
+  (`runs/gate-p10m.log`, commit `48e414a`): backend 2,707 tests at 94.9 % coverage, security 791,
+  contract 957, frontend 757 at 82.65 %, E2E 109, a11y 50, visual 227 (316 baselines), DAST 0
+  high/medium. Gate fixes: D222 items 1–17. Below, Sara's build record for Phase 10.
+  - **Done (D198 items 1–3):** migration `0017_money` (ledger, `post_transaction()` definer,
+    triggers, RLS, grants), the money vocabulary and one money format (`5b1d386`); the payment
+    policy and splits, pure, with every §9.12.1 number (`d727e35`); the ledger service and the
+    wallet with deposits (`85c99ef`).
+  - **Done (item 4, `19e2176`):** funding and the start (escrow rows, activation by §8, the
+    payments overview with the start quote).
+  - **Done (item 5, `8d2090f`):** submission, request changes, approval with the release
+    through the payment policy (rewards, penalty refunds, REVIEW_WINDOW with the pool
+    returned); D211 (an exact slot median).
+  - **Done (items 6 and 8):** splits (propose, agree, object, silence, withdraw on a team
+    change) and the dispute hold (D212).
+  - **Done (item 7):** auto-approval and split deadlines in `lifecycle.expire`; the test
+    route takes `as_of` (D195).
+  - **Done (item 9):** `ledger.verify` (the six invariants, nightly at 03:30, one alert per
+    problem), `make ledger-report`.
+  - **Done (item 10):** monitoring reads the escrows and wallet (D193, D205); money
+    notifications and emails (D192, D213, D214; admins via the `dispute.notify_admins` job);
+    activity sentences for every type; `GET /me/earnings`, `/me/earnings.csv`,
+    `/me/awaiting-approval` (D215, D216); the payments overview's flags and role-shaped
+    payouts for the screens (D217). Full backend suite: all green but the edge tests,
+    which need the nginx stack.
+  - **Done (item 11):**
+    - Screens: the Milestones tab (fund, submit, review, dispute, rounds, countdown,
+      `?milestone=`), the Payments tab (totals, payouts by role, splits), `/client/payments`,
+      `/dev/earnings`, the dashboards and the Start dialog's funding.
+    - Components EscrowTimeline, RatingStars, Countdown, PayoutBreakdown, SplitEditor,
+      WalletCard / DepositDialog.
+    - E2E `startedProject()` deposits and starts with the quote.
+    - Vitest: 716 pass. The build test passes alone; in the full parallel run it can hit
+      its 20 s limit on this laptop.
+  - **Done (item 12):**
+    - The stage-2 seed's money history runs through the services (D219). `_system_milestone`
+      is gone.
+    - Seed assertions: the risk set is unchanged; one AGREED and one DEFAULT_APPLIED split;
+      a reward for Arif; `ledger.verify` clean.
+    - `scripts/ledger_check.py` reconciles each funded milestone from payouts and entries
+      and fails if nothing was paid. `phase10_checks` runs it on the tests' ledger and the
+      seed, plus the money tests.
+    - The stage-2 seed takes about 63 s on this laptop: Taeen measures the 30 s target.
+  - **Done (item 13, code):**
+    - Every date on the workspace and money screens is a `[data-volatile]` text stand-in.
+      The Gantt axis, whose shape follows the start day, is a fixed `[data-volatile-box]`
+      mask.
+    - The nine workspace tabs are baseline screens now (`randomContent` off). Five money
+      screens are added: workspace payments for the client and the lead, the lead's
+      milestones, `/client/payments` and `/dev/earnings`.
+    - `e2e/phase10.spec.ts` is the Demo 2 walkthrough: fund, submit, request changes,
+      approve with 5 stars, payouts by role, auto-approval by `as_of`, objection → Frozen.
+  - **For Taeen's machine** (this laptop's Chromium is too slow, as in Phase 9):
+    1. `make visual-update` for `workspace-`, `client-payments` and `dev-earnings`;
+       review each image by eye and check it matches twice on fresh data (D197).
+    2. `npx playwright test e2e/phase10.spec.ts`, once on Chromium and once each on
+       Firefox and WebKit.
+    3. Time `make demo-reset STAGE=2` (target under 30 s, D219).
+  - **Done (Step 7, tests):**
+    - Concurrency: double approve, approve against changes, double fund, deposits at the
+      cap, opposite posting orders.
+    - A Hypothesis ledger property; the member privacy scan (it found D220: members see
+      the pool's funded amount only); `ledger.verify` on 50,000 entries under 2 minutes.
+  - **Done (Step 8, 2026-11-30):**
+    - `/security-review`: 0 high, 0 medium (`docs/security-reviews/phase-10.md`). Its two low
+      notes are fixed: the definer's web branch posts DEPOSIT only; the CSV guard looks past
+      leading spaces.
+    - Cross-checked against the start prompt's Steps 7 and 8. Added:
+      - tests: GETs never write; a money state machine (fuzz); read perf with fixed query counts;
+        `alerts`;
+      - fixes: the ZAP start URLs; a Semgrep fix (no f-string in `text()`); module tests (0
+        missing); the admin Payments marker set to Phase 12.
+    - Docs: API, SECURITY, ARCHITECTURE, ALGORITHMS, PAPER_ALIGNMENT (Eq. 20–23, checker
+      extended), UI_GUIDE, BACKLOG, TESTING, OWNERSHIP, sprint-08, and the hand-over to Phases 11
+      and 12 in `docs/plans/phase-10.md`.
+  - **Results here (WSL 2 laptop, 2026-11-30):**
+    - gate steps 3–6 (`--only lint,types,static-security,forbidden,migrations`) PASS;
+    - backend suite (`not perf and not chaos and not fuzz`, edge excluded) 2,652 passed; its two
+      paper-alignment checker tests were updated for Eq. 20–23 and pass;
+    - money perf 2 passed; `make fuzz` 978 passed; Vitest 56 files passed; `make zap` PASS
+      (High 0, Medium 0, Low 0);
+    - `make ledger-report` on the stage-2 seed matches the hand calculation to the paisa.
+  - **Open on the gate laptop:** the three items above, `make gate PHASE=10`, and the
+    keyboard-only pass in `docs/TESTING.md`.
+  - **Open for Sara:** the tester's human check in `docs/security-reviews/phase-10.md`.
+  - **Laptop notes (2026-11-29):** WSL 2 with no GPU. Docker Desktop hung at the start of the day
+    with under 1 GB free; `wsl --shutdown` and a fresh Docker Desktop fixed it. Run the scripts
+    with `uv` on PATH (`~/.local/bin`) and nvm loaded. The tests container can't overwrite
+    `docs/design/erd.svg`; regenerate it with `--user $(id -u):$(id -g)`.
+  - **After a WSL or Docker Desktop restart** the test stack's database can come back
+    empty (no roles): recreate it with `docker compose -p devsync-test -f
+    docker-compose.yml -f docker-compose.test.yml up -d --force-recreate --wait
+    postgres redis`. If `docker` is missing inside Ubuntu, quit Docker Desktop, run
+    `wsl --shutdown` and start Docker Desktop again.
 - **Phase 9:** done (gate PASS 2026-11-29 08:08 Asia/Dhaka on Taeen's laptop), merged to `main`, tagged `phase-9`.
 - **Last gate result:** Phase 9 PASS, 2026-11-29 08:08 Asia/Dhaka (`runs/gate-p9c-pass.log`): backend 2,423 (94.8%), security 712, contract 866, frontend 649 (80.1%), E2E 103 + edge 25, a11y 45, visual 197 (232 baselines), Lighthouse desktop 100/100/96/100 and mobile 94/100/96/100, GPU 5/5, algorithm budgets met, ZAP 0 high/medium/low, phase checks (workspace RLS, API and engine; Inventory dashboard) and regression guard clean. Fixes needed: D178 (Makefile, SSE stream slots, touch targets, E2E synchronisation, baselines) and D179 (booleans in request bodies).
 - **Open for Phase 10 (D178 item 5):** the nine Phase 9 workspace tabs have no pixel baselines (`randomContent`); give their dates stand-ins and add baselines.
@@ -23,12 +120,22 @@
 | 7 Team formation | Raisa (gate fixes: Taeen) | done | PASS | 2026-11-23 | phase-7 |
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
 | 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
-| 10–15 | — | not started | — | — | — |
+| 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
+| 11 Reviews & reputation updates | Raisa | in progress | — | — | — |
+| 12–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-01T18:23:03+00:00 | phase 10 | PASS | backend 2707 / frontend 757 tests |
+| 2026-12-01T15:16:24+00:00 | phase 10 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-01T00:16:14+00:00 | phase 10 | FAIL (step 13) | backend 2700 / frontend 755 tests |
+| 2026-11-30T22:02:34+00:00 | phase 10 | FAIL (step 11) | backend 2694 / frontend - tests |
+| 2026-11-30T20:07:03+00:00 | phase 10 | FAIL (step 11) | backend 2694 / frontend - tests |
+| 2026-11-30T17:55:33+00:00 | phase 10 | FAIL (step 11) | backend 2686 / frontend - tests |
+| 2026-11-30T16:02:07+00:00 | phase 10 | FAIL (step 12) | backend 2686 / frontend - tests |
+| 2026-11-30T14:14:08+00:00 | phase 10 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-11-29T02:08:31+00:00 | phase 9 | PASS | backend 2423 / frontend 649 tests |
 | 2026-11-28T23:48:56+00:00 | phase 9 | FAIL (step 11) | backend 2413 / frontend - tests |
 | 2026-11-28T22:15:01+00:00 | phase 9 | FAIL (step 7) | backend - / frontend - tests |
@@ -159,6 +266,35 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-11-30 to 2026-12-02 — Taeen (with Claude Code), Phase 10 gate on the native Linux laptop
+- E2E on three browsers and 84 new baselines finished here; then the gate, attempts p10a–p10m,
+  each failure fixed at its cause and recorded in D222:
+  - coverage: `ledger_verify` to 100 % (item 8), frontend to 82.65 % with real tests (item 9);
+  - contract: text refused over its `max_length` as sent (10), a multipart file part fuzzed to
+    another type (11), date filters at the calendar's edge clamped by `utc_bound()` (12);
+  - E2E: the Phase 8 flow funds the wallet and confirms "Start and pay" (13);
+  - visual: the check-ins screen made weekday-independent, plus `expected_count` and "Nobody is
+    due yet" instead of a false "Everyone has checked in" (14);
+  - phase checks: `ledger_check` counts members' dispute shares as payments (16);
+  - dependency audit: advisories published 2026-12-01 (`react-router`, `vite`,
+    `typescript-eslint`, `cross-spawn`, `fast-uri`), deprecated Zod and Motion options (17).
+- Phase 11 started early on `origin/phase-10` by decision (item 15); its gate waits for this one.
+- The laptop throttled to ~500 MHz on its charger (battery "Not charging"); timing checks fail
+  then. Gate only at full speed: check `scaling_cur_freq` and "Charging" first.
+- PASS on `48e414a` (`runs/gate-p10m.log`). Merged to `main`, tagged `phase-10`, pushed.
+
+### 2026-11-29/30 — Sara (with Claude Code), Phase 10 build (WSL 2 laptop)
+- Plan approved; D198 items 1–13 built and committed in order, then Step 7's tests and Step 8's
+  security review and docs; decisions D200–D221 recorded (own decisions from D200).
+- Real bugs found by tests and fixed:
+  - **D220:** members could work out a teammate's reward from the bonus pool totals.
+  - **D221:** a lock cycle between two money writes returned a 500.
+  - A deposit dialog ignored a late shortfall; the start reused an Idempotency-Key for another
+    amount.
+  - An admin-notice loop timed out with many admins (moved to a job, D214).
+  - The definer's web branch allowed fundings no route used.
+- Docker Desktop lost its WSL integration twice; the recovery is in Current state.
+- E2E, visual baselines and the `demo-reset` timing are left for the gate laptop, as in Phase 9.
 ### 2026-11-29 — Taeen (with Claude Code), Phase 9 gate on the native Linux laptop
 - E2E and visual baselines finished here (D178): Makefile `load` directive, SSE stream slots that leaked on cancellation (shielded cleanup, `SseResponse`), 44 px touch targets, the Phase 9 E2E synchronised on the app's own signals, 21 baselines re-created and reviewed.
 - Gate attempts: step 7 (Wi-Fi drop, then a Debian `libzstd1` CVE fixed by rebuilding the images without cache), step 11 (`{"email": 0}` accepted as false; fixed in `wrong_json_type`, D179), then PASS (`runs/gate-p9c-pass.log`).

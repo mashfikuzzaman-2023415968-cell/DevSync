@@ -6,9 +6,9 @@ from datetime import date, datetime
 from typing import Annotated
 
 import pytest
-from pydantic import AfterValidator, AwareDatetime, Field, ValidationError
+from pydantic import AfterValidator, AwareDatetime, Field, StringConstraints, ValidationError
 
-from app.schemas.common import StrictRequest, has_nul, wrong_json_type
+from app.schemas.common import StrictRequest, declared_max_length, has_nul, wrong_json_type
 
 pytestmark = pytest.mark.unit
 
@@ -160,3 +160,45 @@ def test_right_values_still_pass(payload: dict[str, object]) -> None:
 )
 def test_wrong_json_type(value: object, annotation: object, wrong: bool) -> None:
     assert wrong_json_type(value, annotation) is wrong
+
+
+class _Limited(StrictRequest):
+    name: str = Field(min_length=1, max_length=5)
+    tags: list[str] = Field(default_factory=list, max_length=2)
+    label: Annotated[str, StringConstraints(max_length=3)] = ""
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"name": "\tabcde"},  # 6 as sent, 5 once stripped: still over the contract's maxLength
+        {"name": "abcdef"},
+        {"label": " abc"},
+    ],
+)
+def test_text_longer_than_its_declared_max_is_refused_as_sent(payload: dict[str, object]) -> None:
+    """D222: `maxLength` in the published contract applies to the value in the request, before
+    surrounding whitespace is stripped (schemathesis sent "\\t" + 80 characters to an 80-character
+    field, and stripping first let it through)."""
+    with pytest.raises(ValidationError) as caught:
+        _Limited.model_validate({"name": "a", **payload})
+    assert any(e["type"] == "string_too_long" for e in caught.value.errors())
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"name": "abcde"},
+        {"name": " abc "},  # 5 as sent
+        {"name": "a", "tags": ["x", "y"]},  # max_length on a list counts items, not characters
+        {"name": "a", "label": "abc"},
+    ],
+)
+def test_text_within_its_declared_max_passes(payload: dict[str, object]) -> None:
+    _Limited.model_validate(payload)
+
+
+def test_declared_max_length_reads_field_and_string_constraints() -> None:
+    assert declared_max_length(_Limited.model_fields["name"].metadata) == 5
+    assert declared_max_length(_Limited.model_fields["label"].metadata) == 3
+    assert declared_max_length([]) is None

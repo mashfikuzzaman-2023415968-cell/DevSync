@@ -13,6 +13,7 @@ import { useRecommended } from "@/features/marketplace/api";
 import { useMyProjects } from "@/features/projects/myProjectsApi";
 import { MyProjectRow } from "@/features/projects/ProjectPulse";
 import { useDeveloper, usePortfolio, useSkillTests } from "@/features/profile/api";
+import { useEarnings } from "@/features/payments/api";
 import { formatDays, formatMoney, formatScore } from "@/lib/format";
 import { InvitationBanners } from "@/features/team/InvitationBanners";
 import { Checklist } from "./Checklist";
@@ -23,7 +24,7 @@ const RECENT_BIDS = 5;
 
 /** Developer dashboard (spec §13.5 #9): invitations with a countdown and your teams (Phase 8),
  * open bids, competency and performance (or "Building your record"), recommended projects,
- * recent bids and the newcomer checklist. Earnings join in Phase 10. */
+ * recent bids, the newcomer checklist and this month's earnings (D193). */
 export default function DeveloperHome() {
   const me = useMe();
   const user = me.data;
@@ -52,8 +53,9 @@ export default function DeveloperHome() {
         }
       />
       <InvitationBanners />
-      <section aria-label="Your numbers" className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <div className="col-span-2 lg:col-span-1">
+      <section aria-label="Your numbers" className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <EarningsStat />
+        <div>
           {bids.isPending ? (
             <Skeleton className="h-28 rounded-lg" />
           ) : bids.isError ? (
@@ -153,6 +155,33 @@ export default function DeveloperHome() {
         ) : null}
       </div>
     </>
+  );
+}
+
+/** "Earnings this month" (D193): this Asia/Dhaka month's payments and rewards. */
+function EarningsStat() {
+  const earnings = useEarnings();
+  const first = earnings.data?.pages[0];
+  if (earnings.isPending) return <Skeleton className="h-28 rounded-lg" />;
+  if (!first) {
+    return (
+      <Card className="p-5">
+        <p className="text-body-sm text-text-muted">Earnings this month</p>
+        <p className="mt-2 text-body-sm text-text">Couldn’t load your earnings.</p>
+      </Card>
+    );
+  }
+  return (
+    <StatCard
+      label="Earnings this month"
+      value={first.month_paisa}
+      format={formatMoney}
+      hint={
+        <Link to="/dev/earnings" className="text-primary underline-offset-4 hover:underline">
+          See your earnings
+        </Link>
+      }
+    />
   );
 }
 

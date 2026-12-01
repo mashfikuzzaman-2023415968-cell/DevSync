@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import ROUND_FLOOR, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal
 
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from app.core.clock import Clock, FrozenClock, get_clock, to_display
+from app.core.clock import (
+    EARLIEST,
+    LATEST,
+    Clock,
+    FrozenClock,
+    get_clock,
+    to_display,
+    utc_bound,
+)
 from app.core.money import (
     apply_basis_points,
     format_taka,
@@ -72,19 +80,39 @@ def test_basis_point_split_never_creates_money(amount: int, bp: int) -> None:
     assert part + rest <= amount
 
 
+# D199: one money format on every layer. These vectors are repeated verbatim in
+# frontend/src/lib/lib.test.ts (formatMoney); both sides must give the identical string. Whole
+# taka are unchanged from before; paisa now show (99 was "৳0") and negatives use "−" (was "-").
+SHARED_MONEY_VECTORS = [
+    (0, "৳0"),
+    (1, "৳0.01"),
+    (99, "৳0.99"),
+    (100, "৳1"),
+    (75_854, "৳758.54"),
+    (1_147_787, "৳11,477.87"),
+    (12_000_000, "৳1,20,000"),
+    (-50, "−৳0.50"),
+    (20_000_000_000, "৳20,00,00,000"),
+]
+
+
 @pytest.mark.parametrize(
     ("paisa", "text"),
     [
-        (0, "৳0"),
-        (99, "৳0"),
+        *SHARED_MONEY_VECTORS,
         (1_250_000, "৳12,500"),
-        (12_000_000, "৳1,20,000"),
         (1_234_567_800, "৳1,23,45,678"),
-        (-50_000, "-৳500"),
+        (-50_000, "−৳500"),
     ],
 )
 def test_format_taka_uses_bangladeshi_grouping(paisa: int, text: str) -> None:
     assert format_taka(paisa) == text
+
+
+@pytest.mark.parametrize("bad", [1.5, "100", True, None])
+def test_format_taka_takes_integer_paisa_only(bad: object) -> None:
+    with pytest.raises(TypeError):
+        format_taka(bad)  # type: ignore[arg-type]
 
 
 def test_frozen_clock() -> None:
@@ -98,6 +126,30 @@ def test_frozen_clock() -> None:
         FrozenClock(datetime(2026, 1, 1))
     with pytest.raises(ValueError, match="timezone-aware"):
         clock.set(datetime(2026, 1, 1))
+
+
+DHAKA_OFFSET = timezone(timedelta(hours=6))
+
+
+@pytest.mark.parametrize(
+    ("at", "expected"),
+    [
+        (datetime(2026, 10, 12, 10, tzinfo=DHAKA_OFFSET), datetime(2026, 10, 12, 4, tzinfo=UTC)),
+        (datetime(2026, 10, 12, 4), datetime(2026, 10, 12, 4, tzinfo=UTC)),  # naive: taken as UTC
+        (datetime(1, 1, 1, tzinfo=timezone(timedelta(hours=6))), EARLIEST),  # year 0 in UTC
+        (datetime(9999, 12, 31, 23, tzinfo=timezone(timedelta(hours=-5))), LATEST),  # year 10000
+        (datetime(1, 1, 1, 6, tzinfo=timezone(timedelta(hours=6))), EARLIEST),  # exactly the edge
+        (LATEST, LATEST),
+    ],
+)
+def test_utc_bound_clamps_instants_outside_years_1_to_9999(
+    at: datetime, expected: datetime
+) -> None:
+    """D222: a query bound outside what the driver can send becomes the earliest or latest
+    instant instead of a 500; inside the range it is the same instant in UTC."""
+    bound = utc_bound(at)
+    assert bound == expected
+    assert bound.tzinfo is UTC
 
 
 def test_real_clock_is_utc_aware() -> None:

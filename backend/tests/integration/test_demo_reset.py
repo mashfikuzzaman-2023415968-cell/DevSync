@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, func, select, table, text
 
-from scripts.demo_reset import PRESERVED, reset
+from scripts.demo_reset import LEDGER_TABLES, PRESERVED, reset
 
 pytestmark = pytest.mark.integration
 
@@ -22,6 +22,10 @@ USER_SCOPED = {
     # Phase 9 workspace (D141): tasks, evidence, talk, events and preferences go with their users.
     "activity_events", "comments", "discussion_posts", "discussion_threads",
     "notification_preferences", "task_evidence", "tasks",
+    # Phase 10 money (D194): wallets, the ledger, review and payouts go with their users; the
+    # reset also empties the rest of the ledger by name (LEDGER_TABLES).
+    "accounts", "contribution_splits", "disputes", "ledger_transactions",
+    "milestone_submissions", "payouts",
 }  # fmt: skip
 
 REFERENCING_USERS = text(
@@ -60,4 +64,37 @@ def test_reset_keeps_the_catalog_and_empties_user_data(migrated: str) -> None:
             assert conn.execute(text(unlinked)).scalar_one() == 0
         finally:
             tx.rollback()  # the test database keeps its users
+    engine.dispose()
+
+
+def test_reset_empties_the_whole_ledger_and_keeps_the_two_singletons(migrated: str) -> None:
+    """D194: nothing of the old ledger survives (not even the PLATFORM and EXTERNAL balances,
+    which belong to no user), so the platform-wide sum is 0 again; the singletons come back."""
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            reset(conn)
+            for name in LEDGER_TABLES:
+                expected = 2 if name in ("accounts", "account_balances") else 0
+                count = conn.execute(select(func.count()).select_from(table(name))).scalar_one()
+                assert count == expected, name
+            singletons = conn.execute(
+                text(
+                    "SELECT a.owner_type::text, b.balance_paisa, b.may_go_negative "
+                    "FROM accounts a JOIN account_balances b ON b.account_id = a.id "
+                    "ORDER BY 1"
+                )
+            ).all()
+            assert [tuple(r) for r in singletons] == [("EXTERNAL", 0, True), ("PLATFORM", 0, False)]
+            # The append-only guards are back on after the reset.
+            enabled = conn.execute(
+                text(
+                    "SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgenabled = 'D' "
+                    "AND tgrelid::regclass::text IN ('ledger_entries', 'ledger_transactions')"
+                )
+            ).scalar_one()
+            assert enabled == 0
+        finally:
+            tx.rollback()
     engine.dispose()

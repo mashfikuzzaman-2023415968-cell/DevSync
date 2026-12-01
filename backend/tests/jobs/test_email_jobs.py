@@ -142,4 +142,9 @@ async def test_expire_records_runs() -> None:
         "invitations_sent",
         "invitations_expired",
         "slots_closed",
+        # Phase 10: due submissions approved automatically, silent splits agreed (D186, D187).
+        "auto_approved",
+        "splits_agreed",
+        # and the client's 2-day warning, once per round (D213).
+        "auto_approval_warned",
     }

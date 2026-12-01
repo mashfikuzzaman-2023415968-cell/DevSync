@@ -135,6 +135,9 @@ export function layoutProblems({ touch }: LayoutOptions): string[] {
     const st = getComputedStyle(el);
     if (st.visibility === "hidden" || Number(st.opacity) === 0) return false;
     if (el.closest(".sr-only")) return false;
+    // The content of a closed <details> is laid out but not shown (only its <summary> is).
+    const closed = el.closest("details:not([open])");
+    if (closed && !el.closest("summary") && el !== closed) return false;
     return r.bottom > 0 && r.top < window.innerHeight * 3;
   };
   const clipsX = (el: Element) => {

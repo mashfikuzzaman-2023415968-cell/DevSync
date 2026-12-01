@@ -1,8 +1,8 @@
 /**
  * Budget donut (spec §13.5 #29, §13.3; D151): released, committed (funded, not released) and
  * remaining, as a custom SVG ring with a legend (colour plus name and amount) and a "View as
- * table" alternative. Until Phase 10 brings escrow, released and committed are honestly zero, and
- * the donut says so.
+ * table" alternative. The numbers come from the escrows (D193, D205: escrow amounts, not what the
+ * client paid with fees); before anything is funded the donut says so.
  */
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";

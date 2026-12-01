@@ -161,6 +161,48 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>A critical risk opened on “$project”: $risk</p>"
         '<p><a href="$link">See what to do</a></p>',
     ),
+    "milestone_submitted": EmailTemplate(
+        subject="“$milestone” is ready for your review",
+        text="Hi $name,\n\nThe team submitted “$milestone” on “$project”. Review it before "
+        "$deadline, or it is approved automatically: $link",
+        html="<p>Hi $name,</p><p>The team submitted “$milestone” on “$project”. Review it before "
+        "$deadline, or it is approved automatically.</p>"
+        '<p><a href="$link">Review the milestone</a></p>',
+    ),
+    "auto_approval_soon": EmailTemplate(
+        subject="“$milestone” approves itself on $deadline",
+        text="Hi $name,\n\n“$milestone” on “$project” is approved automatically on $deadline "
+        "unless you review it first: $link",
+        html="<p>Hi $name,</p><p>“$milestone” on “$project” is approved automatically on "
+        '$deadline unless you review it first.</p><p><a href="$link">Review the milestone</a></p>',
+    ),
+    "milestone_decision": EmailTemplate(
+        subject="$headline: “$milestone”",
+        text="Hi $name,\n\n$headline on “$milestone” of “$project”. $detail\n\nOpen it: $link",
+        html="<p>Hi $name,</p><p>$headline on “$milestone” of “$project”. $detail</p>"
+        '<p><a href="$link">Open the milestone</a></p>',
+    ),
+    "payment_member": EmailTemplate(
+        subject="You were paid $amount for “$milestone”",
+        text="Hi $name,\n\nYou were paid $amount for “$milestone” on “$project”. $detail\n\n"
+        "See your earnings: $link",
+        html="<p>Hi $name,</p><p>You were paid $amount for “$milestone” on “$project”. "
+        '$detail</p><p><a href="$link">See your earnings</a></p>',
+    ),
+    "payments_client": EmailTemplate(
+        subject="Payment released for “$milestone”",
+        text="Hi $name,\n\nThe team was paid $paid for “$milestone” on “$project”. $detail\n\n"
+        "See the payments: $link",
+        html="<p>Hi $name,</p><p>The team was paid $paid for “$milestone” on “$project”. "
+        '$detail</p><p><a href="$link">See the payments</a></p>',
+    ),
+    "dispute_opened": EmailTemplate(
+        subject="A dispute was opened on “$project”",
+        text="Hi $name,\n\nA dispute was opened about “$milestone” on “$project”. The money "
+        "for it is on hold until an admin decides: $link",
+        html="<p>Hi $name,</p><p>A dispute was opened about “$milestone” on “$project”. The money "
+        'for it is on hold until an admin decides.</p><p><a href="$link">Open the project</a></p>',
+    ),
 }
 
 
