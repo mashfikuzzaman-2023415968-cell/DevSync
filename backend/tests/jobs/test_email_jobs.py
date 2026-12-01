@@ -147,4 +147,6 @@ async def test_expire_records_runs() -> None:
         "splits_agreed",
         # and the client's 2-day warning, once per round (D213).
         "auto_approval_warned",
+        # Phase 11: review windows past their 14 days complete their projects.
+        "projects_completed",
     }

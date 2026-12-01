@@ -15,16 +15,18 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import task_queue
 from app.core.audit import write_audit
 from app.core.authz import authorize
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
+from app.core.logging import get_logger
 from app.core.notification_types import NotificationType
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -34,6 +36,9 @@ from app.models.reviews import ContestStatus, Review, ReviewContest, ReviewStatu
 from app.schemas.reviews import ContestIn, ContestOut
 from app.services import notifications, platform_settings, reviews, submissions
 from app.services.context import Ctx
+
+log = get_logger(__name__)
+EVER = datetime(2000, 1, 1, tzinfo=UTC)
 
 # §8 Review, the part after the reveal.
 TRANSITIONS: dict[tuple[ReviewStatus, ReviewStatus], str] = {
@@ -114,18 +119,49 @@ async def contest(ctx: Ctx, review_id: uuid.UUID, body: ContestIn) -> ContestOut
             body=f"An admin will look at it. Until then it doesn't count. (“{project.title}”)",
             link=link, at=ctx.now,
         )  # fmt: skip
-        for admin in await _admins(db):
-            await notifications.notify(
-                db, admin, NotificationType.REVIEW_CONTESTED,
-                title="A review was contested",
-                body=f"A review on “{project.title}” is waiting for a decision.",
-                link="/admin/flags", at=ctx.now,
-            )  # fmt: skip
         out = _out(row)
         project_id = project.id
         await db.commit()
+    queue_admin_notice(out.id)  # after the commit, so a request never waits on admins (D263)
     reviews.after_completion(project_id)  # re-run the update: the review drops out (D232)
     return out
+
+
+def admin_contest_link(contest_id: uuid.UUID) -> str:
+    return f"/admin/contests/{contest_id}"
+
+
+async def tell_admins_of_contest(contest_id: uuid.UUID) -> int:
+    """The `review.contest_admins` job (D263): every active admin in-app, once per contest (a
+    retried job finds the earlier row). Runs after the contest committed, like Phase 10's
+    dispute notice (D214)."""
+    async with open_session(DbContext.system(), job=True) as db:
+        title = await db.scalar(
+            select(Project.title)
+            .join(ReviewContest, ReviewContest.project_id == Project.id)
+            .where(ReviewContest.id == contest_id)
+        )
+        if title is None:
+            return 0
+        told = 0
+        for admin in await _admins(db):
+            told += await notifications.notify_once(
+                db, admin, NotificationType.REVIEW_CONTESTED,
+                title="A review was contested",
+                body=f"A review on “{title}” is waiting for a decision.",
+                link=admin_contest_link(contest_id), since=EVER,
+            )  # fmt: skip
+        await db.commit()
+    return told
+
+
+def queue_admin_notice(contest_id: uuid.UUID) -> None:
+    """Queue `review.contest_admins`. Failing to queue loses only the admins' in-app notice:
+    the contest stands (Phase 12 lists open contests)."""
+    try:
+        task_queue.enqueue("review.contest_admins", str(contest_id))
+    except Exception:
+        log.warning("contest_admin_notice_not_queued", contest_id=str(contest_id))
 
 
 # --------------------------------------------------------------------------- Phase 12 (D235)

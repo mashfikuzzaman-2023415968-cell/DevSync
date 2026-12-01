@@ -51,7 +51,6 @@ BOT_OK = {"captcha": "test-bypass"}
 PENDING_SCOPES = {
     "coding_submit": "Phase 13 (coding challenges)",
     "coding_practice": "Phase 13 (coding challenges, practice mode)",
-    "review": "Phase 11 (reviews)",
     "github_sync": "Phase 13 (GitHub manual sync)",
     "data_export": "Phase 12 (data export)",
 }
@@ -91,6 +90,8 @@ TESTED_SCOPES = {
     "comment": "tests/security/test_comments_api.py::test_sixty_comments_an_hour",
     # Phase 10: opening disputes and split objections share one scope (D189, D212).
     "dispute": "tests/security/test_splits_api.py::test_five_disputes_a_day",
+    # Phase 11: writing and contesting reviews share one scope.
+    "review": "test_review_limit_is_per_user",
 }
 
 
@@ -571,6 +572,26 @@ def test_assessment_start_limit_is_per_user(api: Api, api2: Api) -> None:
         10,
         HOUR,
     )
+
+
+def test_review_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Reviews and contests: 30/hour per user, one shared budget. Refused requests count too
+    (an unknown project or review is a 404), so probing can't go around the limit."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    body = {"kind": "DEV_TO_CLIENT", "reviewee_id": str(uuid.uuid4()), "overall": 4,
+            "scores": {"clarity": 4, "fairness": 4, "timely_approvals": 4}}  # fmt: skip
+    review = f"/api/v1/projects/{uuid.uuid4()}/reviews"
+    contest = f"/api/v1/reviews/{uuid.uuid4()}/contest"
+    sent = [0]
+
+    def send() -> Any:  # alternates, so both routes draw on the one budget
+        sent[0] += 1
+        if sent[0] % 2:
+            return api.post(review, json=body)
+        return api.post(contest, json={"reason": "The review describes another project."})
+
+    _per_user("review", send, lambda: api2.post(review, json=body), 30, HOUR)
 
 
 def test_formation_run_limit_is_per_user(api: Api, api2: Api) -> None:

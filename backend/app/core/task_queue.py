@@ -44,6 +44,10 @@ TASKS: dict[str, TaskSpec] = {
         "app.jobs.reputation_jobs.update_project_job", "default", 60, 3
     ),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
+    # D263: tell the admins of a new contest after it committed, like D214's disputes.
+    "review.contest_admins": TaskSpec(
+        "app.jobs.reputation_jobs.contest_admins_job", "default", 120, 1
+    ),
 }
 
 

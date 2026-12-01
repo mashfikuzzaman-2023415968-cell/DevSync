@@ -27,7 +27,13 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs.queues import get_queue
 from app.jobs.runs import run_recorded
-from app.services import integrity, platform_settings, reputation_engine, reputation_update
+from app.services import (
+    contests,
+    integrity,
+    platform_settings,
+    reputation_engine,
+    reputation_update,
+)
 
 JOB_TYPE = "reputation.recalculate_all"
 TIMEOUT_SECONDS = 30 * 60
@@ -90,3 +96,13 @@ async def _dispatch() -> dict[str, Any]:
 def integrity_dispatch_job() -> dict[str, Any]:
     """Every minute: queue a scan when reviews arrived at least two minutes ago (D165, D230)."""
     return asyncio.run(_dispatch())
+
+
+async def contest_admins(contest_id: str) -> dict[str, Any]:
+    """Every active admin told of one contest, once (D263)."""
+    return {"told": await contests.tell_admins_of_contest(uuid.UUID(contest_id))}
+
+
+def contest_admins_job(contest_id: str) -> dict[str, Any]:
+    """RQ entry point for `review.contest_admins` (2 minutes, one retry, like D214)."""
+    return asyncio.run(run_recorded("review.contest_admins", lambda: contest_admins(contest_id)))

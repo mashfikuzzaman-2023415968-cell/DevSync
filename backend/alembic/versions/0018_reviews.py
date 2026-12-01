@@ -762,6 +762,15 @@ def downgrade() -> None:
         "ck_reputation_history_platform_has_project"
     )
     op.drop_constraint("uq_reputation_log_entry", "reputation_log", type_="unique")
+    # The old key holds one entry per (history, parameter, version): keep the latest revision.
+    # The log is append-only, so its guard is paused for this one cleanup.
+    op.execute("ALTER TABLE reputation_log DISABLE TRIGGER reputation_log_append_only")
+    op.execute(
+        "DELETE FROM reputation_log l USING reputation_log n "
+        "WHERE n.history_id = l.history_id AND n.parameter = l.parameter "
+        "AND n.settings_version = l.settings_version AND n.inputs_revision > l.inputs_revision"
+    )
+    op.execute("ALTER TABLE reputation_log ENABLE TRIGGER reputation_log_append_only")
     op.create_unique_constraint(
         "uq_reputation_log_entry", "reputation_log", ["history_id", "parameter", "settings_version"]
     )
