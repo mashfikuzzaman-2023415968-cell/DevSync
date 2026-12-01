@@ -3043,3 +3043,13 @@ capture, so the gate is unaffected.
     invitation-expiry route) moves the active members' join time; the visual scenario sets it 8
     days back, so the screen shows "Still to check in" on any weekday, as the backend feed test
     already did by SQL. API test for the 0 case and the route's 404; two component tests.
+15. **Phase 11 starts before Phase 10's gate passes (Taeen, 2026-12-01).** A recorded exception
+    to strict phase order (§0.1), because of the Demo 2 date (7 December). Every gate step up to
+    E2E had passed and the remaining failures were fixtures, not Phase 10 behaviour. Raisa
+    branches `phase-11` from `origin/phase-10`, merges `origin/phase-10` at the start of every
+    session, and sends Phase 10 problems back to `phase-10` instead of fixing them on her branch.
+    Later Phase 10 gate fixes stay items of D222, so Phase 11's decisions start at D223 with no
+    collision. **The Phase 11 gate still waits for Phase 10's:** it runs only after `phase-10` is
+    merged into `main` and tagged, and `main` is merged into `phase-11`. Rejected: waiting about
+    four hours for the pass (Demo 2 time), and branching from `main` (Phase 11 needs Phase 10's
+    code).
