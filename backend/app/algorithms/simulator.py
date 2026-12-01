@@ -442,7 +442,7 @@ class _Builder:
     """The market under construction (one seeded generator, a fixed order of draws)."""
 
     rng: np.random.Generator
-    now: datetime
+    as_of: datetime
     quality: dict[str, float]
     created: dict[str, datetime]
     fingerprints: dict[str, frozenset[str]]
@@ -455,7 +455,7 @@ class _Builder:
     truth: dict[str, tuple[frozenset[str], ...]] = field(default_factory=dict)
 
     def ago(self, days: float, minutes: float = 0) -> datetime:
-        return self.now - timedelta(days=days, minutes=minutes)
+        return self.as_of - timedelta(days=days, minutes=minutes)
 
     def rate(self, key: str, a: str, b: str, value: Decimal, *, at: datetime, project: str) -> None:
         self.ratings.append(ig.Rating(key, a, b, value, at, project))
@@ -570,7 +570,7 @@ def review_market(
     devs = [f"d{i}" for i in range(80)]
     people = clients + devs
     b = _Builder(
-        rng=rng, now=now,
+        rng=rng, as_of=now,
         quality={d: float(rng.beta(4, 2)) * 0.8 for d in devs},  # honest work rarely gets 5★
         created={u: now - timedelta(days=int(rng.integers(120, 900))) for u in people},
         fingerprints={u: frozenset({f"fp-{u}"}) for u in people},
