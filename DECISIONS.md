@@ -3519,3 +3519,9 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    assessment screenshots changed every day and passed only because the change stayed under the
    0.1 % pixel tolerance. The date is now `data-volatile`, and the bid-sheet capture applies the
    stand-in like every other screen. Phase 6's baselines are otherwise unchanged.
+8. **Gate attempt p11a, step 7 (dependency audit):** an advisory published on 2026-12-02 made
+   `npm audit` report 1 high: `ws` 7.0.0–7.5.13 and 8.0.0–8.22.2 (memory exhaustion through
+   unbounded automatic pong replies, GHSA-37g9-w4hg-h9qr), reached only through dev tools
+   (`jsdom` for Vitest, `lighthouse` and its `puppeteer-core`). **Updated, not ignored:**
+   `npx npm@10 audit fix` moved it to 7.5.14 and 8.23.1 (lockfile only, no direct dependency
+   changed). `npm audit` reports 0 at every level; pip-audit and Trivy stay clean.
