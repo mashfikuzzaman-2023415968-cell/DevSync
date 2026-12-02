@@ -14,6 +14,7 @@ Modules driven: `app/services/post_mortem.py`, `app/schemas/post_mortem.py`,
 from __future__ import annotations
 
 import json
+from datetime import date
 from typing import Any
 
 import pytest
@@ -75,6 +76,28 @@ def test_FR_REP_3_post_mortem_for_the_client_and_for_a_member(  # noqa: N802
     # Outsiders: 404.
     api3.sign_in_as("DEVELOPER")
     assert api3.get(f"{BASE}/projects/{pid}/post-mortem").status_code == 404
+
+
+def test_planned_dates_come_from_the_plan_when_no_forecast_was_stored(
+    api: Api,
+    completed: dict[str, Any],  # noqa: F811
+    migration_url: str,
+) -> None:
+    """A project finished before monitoring's first run has no forecast snapshot: the planned
+    bars still come from the milestones' own schedule (CPM), not from nothing."""
+    pid = completed["pid"]
+    _sql(migration_url, "DELETE FROM forecast_snapshots WHERE project_id = :p", p=pid)
+    body = api.get(f"{BASE}/projects/{pid}/post-mortem").json()
+    start = body["duration"]["start_date"]
+    rows = sorted(body["milestones"], key=lambda m: m["planned_start"])
+    assert all(m["planned_start"] and m["planned_finish"] for m in rows)
+    assert rows[0]["planned_start"] == start
+    for m in rows:
+        assert m["planned_finish"] > m["planned_start"]
+    durations = _sql(migration_url, "SELECT duration_days FROM milestones WHERE project_id = :p "
+                                    "ORDER BY position", p=pid)  # fmt: skip
+    span = (date.fromisoformat(rows[0]["planned_finish"]) - date.fromisoformat(start)).days
+    assert span in {d for (d,) in durations}
 
 
 def test_client_analytics_counts_the_clients_own_projects(

@@ -27,6 +27,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.algorithms.cpm import CpmError, MilestoneInput, compute_cpm
 from app.algorithms.reputation import TraceEntry
 from app.algorithms.reputation_explain import LABELS, explain_change
 from app.core.authz import authorize
@@ -36,7 +37,13 @@ from app.db.session import open_session
 from app.models.formation import MemberStatus, TeamMember
 from app.models.money import Escrow, MilestoneSubmission, Payout, SubmissionDecision
 from app.models.profiles import Skill
-from app.models.projects import Milestone, Project, ProjectSlot, ProjectStatus
+from app.models.projects import (
+    Milestone,
+    MilestoneDependency,
+    Project,
+    ProjectSlot,
+    ProjectStatus,
+)
 from app.models.reputation import ReputationLog
 from app.models.workspace import ActivityEvent, ForecastSnapshot
 from app.schemas.post_mortem import (
@@ -86,6 +93,31 @@ def delays_from(snapshots: list[ForecastSnapshot]) -> list[Delay]:
     return out
 
 
+async def _baseline_plan(
+    db: AsyncSession, project_id: uuid.UUID, rows: list[Milestone]
+) -> dict[str, dict[str, Any]]:
+    """The planned schedule from the milestones themselves (CPM), for a project that finished
+    before monitoring stored a forecast: the same `planned_es`/`planned_ef`/`critical` a
+    snapshot would hold. A plan that no longer computes leaves the planned dates empty."""
+    preds: dict[uuid.UUID, list[str]] = {m.id: [] for m in rows}
+    for d in await db.scalars(
+        select(MilestoneDependency).where(MilestoneDependency.project_id == project_id)
+    ):
+        preds.setdefault(d.successor_id, []).append(str(d.predecessor_id))
+    try:
+        cpm = compute_cpm([
+            MilestoneInput(id=str(m.id), duration_days=m.duration_days,
+                           predecessors=tuple(sorted(preds.get(m.id, ()))), name=m.name)
+            for m in rows
+        ])  # fmt: skip
+    except CpmError:
+        return {}
+    return {
+        mid: {"planned_es": n.es, "planned_ef": n.ef, "critical": n.critical}
+        for mid, n in cpm.nodes.items()
+    }
+
+
 async def _milestones(
     db: AsyncSession, project: Project, last: ForecastSnapshot | None
 ) -> list[MilestoneRow]:
@@ -106,6 +138,8 @@ async def _milestones(
     ):  # fmt: skip
         if sub.rating is not None:
             ratings[sub.milestone_id] = sub.rating
+    if not plan:
+        plan = await _baseline_plan(db, project.id, rows)
     out = []
     for m in rows:
         p = plan.get(str(m.id), {})

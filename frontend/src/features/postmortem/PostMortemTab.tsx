@@ -16,7 +16,7 @@ import { EmptyState, ErrorState } from "@/components/ui/Feedback";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useWorkspace } from "@/features/workspace/context";
 import { usePostMortem } from "@/features/reviews/api";
-import { formatDate, formatMoney, formatScore } from "@/lib/format";
+import { formatDate, formatMoney } from "@/lib/format";
 
 type Row = PostMortem["milestones"][number];
 
@@ -25,14 +25,16 @@ function dayOf(start: string | null | undefined, d: string | null | undefined): 
   return Math.round((Date.parse(d) - Date.parse(start)) / 86_400_000);
 }
 
+const days = (n: number) => `${String(n)} ${n === 1 ? "day" : "days"}`;
+
 export function durationSentence(pm: PostMortem): string {
   const { planned_days: planned, actual_days: actual } = pm.duration;
-  if (actual == null) return `Planned for ${String(planned)} days.`;
+  if (actual == null) return `Planned for ${days(planned)}.`;
   const diff = actual - planned;
-  if (diff === 0) return `Finished in ${String(actual)} days, exactly as planned.`;
+  if (diff === 0) return `Finished in ${days(actual)}, exactly as planned.`;
   return diff > 0
-    ? `Finished in ${String(actual)} days, ${String(diff)} ${diff === 1 ? "day" : "days"} later than the ${String(planned)} planned.`
-    : `Finished in ${String(actual)} days, ${String(-diff)} ${diff === -1 ? "day" : "days"} earlier than the ${String(planned)} planned.`;
+    ? `Finished in ${days(actual)}, ${days(diff)} later than the ${String(planned)} planned.`
+    : `Finished in ${days(actual)}, ${days(-diff)} earlier than the ${String(planned)} planned.`;
 }
 
 export function delaySentence(d: PostMortem["delays"][number]): string {
@@ -252,12 +254,8 @@ export default function PostMortemTab() {
                   </p>
                   <ul className="mt-1 space-y-1 text-body-sm">
                     {r.changes.map((c) => (
-                      <li key={c.parameter} className="text-text">
-                        <span className="font-medium">{c.label}</span>{" "}
-                        <span className="tabular">
-                          {formatScore(Number(c.old))} to {formatScore(Number(c.new))}
-                        </span>
-                        <span className="text-text-muted">: {c.reason}</span>
+                      <li key={c.parameter} className="tabular text-text">
+                        {c.reason}
                       </li>
                     ))}
                   </ul>

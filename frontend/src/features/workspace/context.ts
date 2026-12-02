@@ -61,3 +61,18 @@ export function workspaceContext(team: TeamView): WorkspaceContext {
 export function useWorkspace(): WorkspaceContext {
   return useOutletContext<WorkspaceContext>();
 }
+
+/** The workspace header's one line: where the project is now. Unknown states read as started,
+ * so a later phase's state never shows "waiting to start" on a running project. */
+export function statusLine(projectStatus: string): string {
+  switch (projectStatus) {
+    case "TEAM_PENDING":
+      return "Waiting to start: the other tabs open when it does.";
+    case "REVIEW_WINDOW":
+      return "Every milestone is paid. Reviews are open until the window closes.";
+    case "COMPLETED":
+      return "Completed.";
+    default:
+      return "In progress.";
+  }
+}

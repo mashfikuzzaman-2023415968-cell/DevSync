@@ -14,7 +14,7 @@ import { Card, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
 import { useTeam } from "@/features/team/api";
 import { cn } from "@/lib/cn";
-import { useWorkspace, visibleTabs, workspaceContext } from "./context";
+import { statusLine, useWorkspace, visibleTabs, workspaceContext } from "./context";
 
 /** Tabs with a page in this build; the rest show as coming, never as dead links. */
 const BUILT = new Set([
@@ -74,9 +74,7 @@ export default function WorkspaceLayout() {
     <>
       <PageHeader
         title={q.data.project_title}
-        description={
-          ctx.started ? "In progress." : "Waiting to start: the other tabs open when it does."
-        }
+        description={statusLine(q.data.project_status)}
         action={
           ctx.isClient ? (
             <Button asChild variant="outline">

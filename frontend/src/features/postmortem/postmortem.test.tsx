@@ -109,4 +109,17 @@ describe("PostMortemTab", () => {
       "+1 day",
     );
   });
+
+  it("says “1 day”, never “1 days”", () => {
+    const base = pm("MEMBER");
+    expect(durationSentence({ ...base, duration: { ...base.duration, actual_days: 1 } })).toBe(
+      "Finished in 1 day, 19 days earlier than the 20 planned.",
+    );
+    expect(
+      durationSentence({
+        ...base,
+        duration: { ...base.duration, planned_days: 1, actual_days: null },
+      }),
+    ).toBe("Planned for 1 day.");
+  });
 });

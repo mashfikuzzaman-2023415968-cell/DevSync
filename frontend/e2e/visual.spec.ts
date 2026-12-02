@@ -191,7 +191,8 @@ for (const scheme of ["light", "dark"] as const) {
       await sheet.evaluate(() => {
         (document.activeElement as HTMLElement | null)?.blur();
       });
-      await snap(sheet, `bid-sheet-${scheme}-${String(width)}`);
+      // The assessment's "counts until" date moves with the day the test runs.
+      await snap(sheet, `bid-sheet-${scheme}-${String(width)}`, ["[data-volatile]"]);
       await ctx.close();
 
       await page.goto(`/client/projects/${id}/bids`);

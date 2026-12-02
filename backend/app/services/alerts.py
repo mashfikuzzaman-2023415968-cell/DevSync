@@ -36,5 +36,9 @@ async def tell_admins(new_alerts: int, now: datetime) -> int:
                 link="/admin",
                 at=now,
             )
+            # Write each row now: `notify` checks the admin's preferences on another connection,
+            # so holding every row until the commit leaves this transaction idle long enough to
+            # pass the 10 s idle limit when there are many admins (D263, D264).
+            await db.flush()
         await db.commit()
     return len(admins)

@@ -3473,3 +3473,49 @@ new connection per recipient (no pooling in the test environment), so a session 
 admins sits idle in its transaction until the commit and passes the 10 s idle limit once N is
 large. Phase 11's admin loops therefore write each row as they go (a flush per admin, or
 `notify_once`, which queries first). Phase 10's `alerts.tell_admins` needs the same flush.
+
+**D264 · Phase 11 gate preparation on the native Linux laptop (2026-12-02, Taeen).** `main`
+(Phase 10, PASS) was merged into `phase-11` first; the only conflicts were the logs
+(`DECISIONS.md`, `PROGRESS.md`), resolved by keeping both sides. The Phase 11 E2E had not run on
+the WSL laptop. Run here on Chromium, Firefox and WebKit, it found one server fault, one UI bug
+and one test fault. Each was fixed at its cause; nothing was loosened:
+1. **The review-window test route returned 500.** `seed.finish_milestones` read
+   `mm.escrow.status` after the session that loaded it had committed (`DetachedInstanceError`),
+   so every Phase 11 E2E and visual screen that needs the window failed. The status and the gross
+   are now read inside the session. No backend test called the route, which is why the full
+   suite stayed green: `test_reputation_update_api.py` now runs it to `REVIEW_WINDOW` from an
+   unfunded second milestone (both milestones rated), refuses an unknown project (404) and a
+   rating outside 1–5 (422). Lesson for later phases: every `__test__` route gets its own API test.
+2. **The E2E clicked the star's hidden text.** `reviewOnScreen` clicked the `sr-only` "5 stars"
+   span, which the icon covers, so the click never landed. It now clicks the radio's label, as a
+   person does and as Phase 10's flow does, and asserts the radio is checked. (Playwright resolves
+   `filter({ has })` inside each label, so the inner locator starts from the page.)
+3. **"Contest review" was 36 px tall on touch sizes (UI).** The layout check at 768 px found it
+   below the 44 px target (§13.14). The button uses the app's existing pattern for small buttons,
+   `min-h-11 lg:min-h-9`.
+4. **Phase 10's `alerts.tell_admins` writes each admin's notification as it goes (D263).** It
+   held every row until the commit while `notify` checks each admin's preferences on another
+   connection, so with many admins the transaction passed the 10 s idle limit
+   (`test_every_active_admin_is_told_once_per_call` failed once on Raisa's laptop). A flush after
+   each `notify`, as Phase 11's admin loops already do. Behaviour is unchanged: one notification
+   per active admin, one commit.
+5. **The new screens, reviewed by eye before their baselines were kept (UI).** Three faults:
+   - the workspace header said "In progress." during the review window and after completion.
+     `statusLine()` now words each state: waiting to start, in progress, "Every milestone is
+     paid. Reviews are open until the window closes.", "Completed."; an unknown later state
+     (Phase 12's `ON_HOLD`) reads "In progress." until its phase words it;
+   - the post-mortem said "Finished in 1 days"; durations use one plural helper;
+   - each reputation line repeated its label and numbers ("Performance 59 to 78: Performance
+     59 → 78: …"). The line is now the explanation sentence alone, as on the reputation page.
+6. **The post-mortem's planned bars were empty without a forecast snapshot.** Planned dates came
+   only from the latest monitoring snapshot, so a project that completed before the nightly run
+   (the visual test's project, or a very short real one) showed slivers at day 0. When no
+   snapshot exists, `post_mortem._baseline_plan` computes them from the milestones and their
+   dependencies with the same CPM the plan uses (a plan that no longer computes leaves them
+   empty). API test: snapshots deleted → every milestone has planned dates, the first starts on
+   the start date and ends after its duration.
+7. **A date in two visual baselines moved with the calendar.** The role assessment's "counts for
+   this role until" date (pass date + 180 days) was not marked volatile, so the bid sheet and
+   assessment screenshots changed every day and passed only because the change stayed under the
+   0.1 % pixel tolerance. The date is now `data-volatile`, and the bid-sheet capture applies the
+   stand-in like every other screen. Phase 6's baselines are otherwise unchanged.
