@@ -21,6 +21,10 @@ rehearsed. Payments never move to a later demo (§17.0).
 | Phase 11 items 7–11: contests and Phase 12 functions, integrity rules (NetworkX), attack injection, `e4_smoke.py`, `reputation_check.py`, stage-2 seed, E2E | Raisa with Claude Code | |
 | Phase 11 item 12: client Analytics (28) | Raisa with Claude Code | the only item that may move to Demo 3 (§17.0) |
 | `make gate PHASE=11` on the native Linux laptop, after Phase 10 is merged and tagged | Taeen | |
+| Phase 12 start: `phase-12` from `origin/phase-11` (before Phase 11's gate, Taeen's decision), study, D265–D288 recorded, plan `docs/plans/phase-12.md` and approval | Sara with Claude Code | 2026-12-04 |
+| Phase 12 items 1–4 (demo path): migration 0019, the dispute workflow, admin Disputes (49), workspace Disputes tab (42), client Disputes (27), shared table/filter/pagination/step-up, the seed's open split dispute, `demo-2.spec.ts` → push | Sara with Claude Code | by Sat 5 Dec (D287) |
+| Phase 12 items 5–11: flags and contests, self-dealing, dashboard, users, projects and cancellation, alerts, settings, audit log, reputation, payments, formation runs, export and deletion, fairness, content, `phase12_checks`, docs, security review → push | Sara with Claude Code | by Sun 6 Dec noon; disputes never move (§17.0) |
+| `make gate PHASE=12` (demo gate: four browsers × three repeats) after `phase-11` is tagged and merged; `make demo-check DEMO=2` | Taeen | |
 | Demo 2 rehearsal: `make demo-reset STAGE=2`, the walkthrough (submit → changes → resubmit → approve → payout with reward → split objection), a recorded fallback | team | §17.0 |
 
 ## Review

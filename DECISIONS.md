@@ -3525,3 +3525,306 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    (`jsdom` for Vitest, `lighthouse` and its `puppeteer-core`). **Updated, not ignored:**
    `npx npm@10 audit fix` moved it to 7.5.14 and 8.23.1 (lockfile only, no direct dependency
    changed). `npm audit` reports 0 at every level; pip-audit and Trivy stay clean.
+
+**D265 · Phase 12's scope (2026-12-04, Taeen and Sara; decision 1 of the Phase 12 start prompt).**
+Built now (§17 Phase 12): the dispute workflow (all five §7.8 categories, the automatic evidence
+snapshot, the 72 h statement window, statements, withdraw, the admin's decision with every outcome
+in one transaction, reason ≥ 20, step-up); the admin console screens 43–55 (dashboard, users,
+projects with `IN_PROGRESS` cancellation, formation runs, integrity flags and contests, platform
+alerts, disputes, reputation tools, payments, fairness analytics, content, settings, audit log);
+client Disputes (27), the workspace Disputes tab (42), the Settings danger zone (export, deletion);
+Algorithm 1's self-dealing exclusion; external review verification (A8); the stage-2 seed's open
+split dispute, `e2e/demos/demo-2.spec.ts` and `phase12_checks`. **Not again:** Phase 10's dispute
+hold (D189) and Phase 11's service functions are called, not rewritten (a fault is fixed at its
+cause with its own entry). **Phase 13:** the GitHub evidence tab ("arrives in Phase 13") and
+running coding challenges. Nothing here is on §17.0's movable list; if time runs out it is
+reported to Taeen, never dropped. *Rejected:* moving any admin screen to Demo 3 on our own.
+
+**D266 · The dispute states (decision 2).** `0019` renames `DECIDED` to `RESOLVED` and adds
+`EVIDENCE` and `UNDER_REVIEW` (`ADD VALUE IF NOT EXISTS` in an autocommit block, D38, before the
+backfill uses them; the downgrade maps the new states back, drops the default, indexes and
+policies that name the column, rebuilds the type and restores them). Opening writes `OPEN`, takes
+the snapshot and moves to `EVIDENCE` in the same transaction (`evidence_deadline = opened_at +
+DISPUTE_EVIDENCE_HOURS`, a named constant of 72, D63). `EVIDENCE → UNDER_REVIEW` when
+`lifecycle.expire` finds the deadline passed or when every party (opener, current respondent,
+subject if any) has posted a statement; no admin decision before `UNDER_REVIEW` (409 with
+`allowed_actions`; the window is the parties' right to be heard). **Withdraw:** the opener only,
+in `OPEN|EVIDENCE`, never a `CANCELLATION`-origin dispute (`disputes.origin`); it unfreezes and
+restores exactly: a submission back to `PENDING` with `decided_at`/`decided_by` NULL and both
+auto-approval clocks resumed (`auto_approve_at + (now − decided_at)`), or the split back to
+`PROPOSED` with a fresh objection window (`now + objection_hours`: the members spent the old window
+on the dispute, and a past deadline would apply the default split at once); if the team changed,
+the split becomes `WITHDRAWN`; if the milestone was approved while the split was disputed, the
+split becomes `WITHDRAWN`, the escrow unfreezes and `payouts.release` runs at once with the
+approval's rating and D187's default split (`DEFAULT_APPLIED`; `released=False` rolls back).
+`0019` replaces `submission_guard` to allow exactly `DISPUTED → PENDING` and `DISPUTED → CHANGES`.
+Existing `OPEN` rows are backfilled to `EVIDENCE` with a snapshot "as of the migration"; `0019`
+refuses (naming them, "reseed this database") if two open disputes share a milestone. **Parties**
+(computed from the dispute row, never from current membership; `0019` adds `respondent_id` and
+`subject_user_id`, and a lead change re-points open disputes' respondent with an audit entry):
+`MILESTONE_QUALITY` client ↔ lead; `PAYMENT_SPLIT` objecting member ↔ lead; `UNFAIR_REVIEW`
+reviewee ↔ reviewer; `MEMBER_LEFT` opener ↔ the member who left (the subject); `OTHER` member
+opener ↔ client, client opener ↔ lead (plus a named `ACTIVE` subject). Other project participants
+see that a dispute exists, its category, state and the outcome with the reason; admins see
+everything. **Openers:** `MILESTONE_QUALITY` the client on a `SUBMITTED` milestone; `PAYMENT_SPLIT`
+an objecting member; `UNFAIR_REVIEW` the reviewee (D269); `MEMBER_LEFT` client or lead on an
+`IN_PROGRESS` project with a `LEFT`/`REMOVED` member; `OTHER` the client or an `ACTIVE` member of an
+`IN_PROGRESS` project, with or without a milestone. `MEMBER_LEFT`/`OTHER` naming a milestone with a
+`FUNDED` escrow freeze it through an extended `open_hold` and set the milestone (and a pending
+submission) `DISPUTED`; any other milestone state is 409. At most one open dispute per milestone
+and per review (partial unique indexes; 409 linking the open one); no money dispute opens while
+`ON_HOLD`. Phase 10's tests that pinned `OPEN`, the 422 for the other categories and
+`PHASE10_DISPUTES` are rewritten to assert the real behaviour, never deleted. **`ON_HOLD`:** only a
+`MEMBER_LEFT` dispute pauses the project (`projects.on_hold_since`), after its own `open_hold`;
+resolving or withdrawing the last blocking one returns it to `IN_PROGRESS` before
+`finish_if_all_paid`, moving every `PENDING` submission's auto-approval and every `PROPOSED`
+split's deadline later by the time on hold (a withdrawal during the hold moves its own clock only by
+`max(0, on_hold_since − decided_at)`). `splits.agree_by_silence` skips paused projects. Work stops;
+the dispute and team repair go on. Every `IN_PROGRESS` check is sorted as work / team repair / read
+in the plan. *Reason:* real escrow platforms freeze only the money in dispute; stopping a project
+for one milestone's quality would punish members who aren't part of it. *Rejected:* an admin
+"triage" step choosing which disputes block; an early-close path for admins.
+
+**D267 · The evidence snapshot (decision 3).** `dispute_evidence(dispute_id, kind, snapshot)`,
+written by SYSTEM at opening, append-only (trigger refuses UPDATE/DELETE, tested as the migrator).
+Kinds: `REQUIREMENTS`, `SUBMISSIONS`, `REVISIONS`, `DISCUSSION` (with deleted and edited items and
+their history, admin only, D146), `APPROVALS`, `TASK_BOARD`, `CHECKINS`, `SPLIT`, `REVIEW`,
+`GITHUB` (empty, "arrives in Phase 13"). Parties get a role-shaped reduced view (`…ForParty` /
+`…ForAdmin`, D130): never another member's reward, `V` or `c`, a flag, a rule or a review's weight;
+phones, emails and session data never enter a snapshot. Files by id through the signed-URL route;
+`0019` replaces `file_access()` to add an admin branch (a file referenced by a dispute's snapshot or
+statement, deleted or not, D147) and a party branch (a file referenced by a dispute the caller is a
+party of; live files only). Statement `file_ids` must be live `PROJECT_FILE`s of the project (a
+files-only check, unlike `submissions.check_evidence`); in `UNFAIR_REVIEW` the reviewer doesn't see
+the reviewee's `file_ids` (D226). Each snapshot ≤ 256 KB; longer lists are truncated with a count.
+*Rejected:* a new file kind or upload path for statements.
+
+**D268 · Outcomes and their effects (decision 4).** Every outcome runs in one SYSTEM transaction
+(D202) after the authorization and step-up checks, with an `Idempotency-Key`, locking project →
+milestones → escrows → submission → split → review → contest → dispute (the existing order), and
+re-checking state inside. Money outcomes write no `payouts` rows. Phase 11's `invalidate_review`,
+`decide_contest` (and `contest`) are split into inner functions that take a session, with thin
+wrappers. **Fixed first:** `escrow.project_money` joined `DISPUTE_PARTIAL` to a milestone id and so
+never counted a decision; it now joins through `disputes.milestone_id`, and members' totals
+(post-mortem, Earnings) add their `DISPUTE_PARTIAL` entries ("Dispute decision"). **Release full**
+= unfreeze + `dispute_partial` at 10 000 bp (escrow `RELEASED`; `dispute_partial` now sets
+`RELEASED` at 10 000 and `REFUNDED` at 0), milestone `PAID`, no reward and no `milestone_ratings`
+row (the payment policy isn't for admin decisions; a rating is the client's, §9.1.1); a `DISPUTED`
+submission is excluded from the client's on-time approval rate. **Partial %** (1–9 999 bp, agreed
+split or D187's default): `PAID`, `PARTIALLY_RELEASED`. **Refund** = `dispute_partial` at 0 bp:
+`REFUNDED`/`REFUNDED`, fee kept (D182). **Request revision** (a `DISPUTED` submission only):
+unfreeze, milestone `ACTIVE` with `revision_count + 1`, submission `CHANGES` (reason `OTHER`,
+comment = the admin's reason), labelled "Revision requested by an admin". `finish_if_all_paid`:
+all `PAID`/`REFUNDED` with ≥ 1 `PAID` → `REVIEW_WINDOW`; all `REFUNDED` → `CANCELLED` (bonus
+returned, team released, no reputation record). `REFUNDED` joins `PREDECESSOR_DONE`, `repair.DONE`
+and `team.DONE_MILESTONE`; `escrow.activate_ready` runs after every resolve and withdrawal.
+**`PAYMENT_SPLIT` new split** (shares for the current members, Σ 10 000): split `OVERRIDDEN`,
+unfreeze, an already-approved milestone releases now with its own rating. **`UNFAIR_REVIEW`:**
+remove review (`invalidate_review`) or keep it (`decide_contest(REJECTED)`). **`MEMBER_LEFT`:**
+partial % for the named milestone, optionally with a new split (only as an add-on to a release when
+money was frozen; alone only for a never-funded milestone; insert or update to `OVERRIDDEN`, never
+on a settled split). **Removal after a dispute** (D121): `RemovalBasis.DISPUTE` carries a
+`dispute_id` naming a `RESOLVED` `OTHER` dispute whose subject is that still-`ACTIVE` member;
+allowed while `IN_PROGRESS` or `ON_HOLD`. **`OTHER`:** any outcome valid for its milestone, or no
+action. **Claim rejected:** an `ACTIVE` milestone with no submission goes back to `ACTIVE`; a
+`SUBMITTED` one is restored as a withdrawal does; neither for a `CANCELLATION` dispute (release
+full, partial % or refund only). `MEMBER_LEFT` without a milestone: no action. **Preview** (`POST
+/admin/disputes/{id}/preview`) runs the same function in a rolled-back transaction; confirm sends
+its hash, 409 with the new preview if anything changed. **Reputation:** a decision on a `COMPLETED`
+project re-runs `reputation.update_project`; during `IN_PROGRESS` only money changes.
+
+**D269 · `UNFAIR_REVIEW` and contests are one case (decision 5).** Opened only by the reviewee on a
+`VISIBLE`, not `INVALIDATED` review within `review.contest_days` of the reveal; it files the contest
+in the same transaction if there is none (claim ≤ 2000 as `ContestIn`), links an `OPEN` one, and is
+refused (409) if the contest was already decided. Withdrawing a dispute that filed the contest
+rejects the contest ("withdrawn by the reviewee", actor = the reviewee); a pre-existing contest
+stays `OPEN`. Deciding either decides both in one transaction; a contest whose dispute is in
+`EVIDENCE` can't be decided from the queue. Every dispute, flag and contest decision reason is
+20–2000 characters; suspend/restore 20–500; settings, cancellation and alert resolution 20–2000.
+*Reason:* one review gets one outcome; two cases could disagree and the reviewee would argue twice.
+
+**D270 · Admin authorization (decision 6).** Every `/api/v1/admin/*` route: role `ADMIN` with TOTP;
+non-admins and anonymous callers get 404 (every policy named `admin.<area>.<verb>`). Admin services
+check authorization and step-up in the request's context, then write in a SYSTEM session (D202);
+reads use the `is_admin()` policies, or SYSTEM for sessions (only the fields shown). Step-up for
+§14.4's list (settings, dispute decisions, suspension and restore, project cancellation, reputation
+recalculation, creating admins) **plus confirming a flag and deciding a contest** (both lower a
+reputation). One helper `require_step_up(ctx)` replaces the three inline copies (own commit, tests
+unchanged); the check stays in the service (in the `admin_flags` wrapper for Phase 11's functions).
+A test lists every admin write route and whether it needs step-up. An admin never decides a case
+they are part of (403); the last active admin can't be suspended or deleted (checked under a lock);
+every admin write is audited, rate-limited (`ratelimit.admin`) and in the authz matrix.
+
+**D271 · Hidden reviews stay hidden from admin screens (decision 7).** The `reviews` RLS policy
+keeps `is_admin()` (§14.15), but admin services filter `visibility = 'VISIBLE'` explicitly and show
+counts for hidden ones; a test over every admin response schema that can carry a review asserts a
+hidden one never appears.
+
+**D272 · Integrity flags (47) and contests (decision 8).** Queue grouped by rule, oldest first, with
+subjects, the admin rule label, details and an R3 ring view (custom SVG with a table alternative);
+detail with visible affected reviews, `flag_effect`'s before/after and the decision form. Confirm
+(step-up, reason) with an optional "sanction" that suspends every subject through D275's service,
+after checking up front that every suspension is allowed (refuse the whole request otherwise);
+dismiss (reason, no step-up). Contests: `/admin/contests` and `/admin/contests/:contestId` as a tab
+of the flags area; Uphold/Reject with step-up and reason.
+
+**D273 · Self-dealing excluded in Algorithm 1 (decision 9).** A bid is ineligible when a
+`CONFIRMED` `SELF_DEALING` flag's subjects include both the project's client and the bidder. The
+two async callers of `_bid_input` read a boolean through a SYSTEM helper (flags are admin-only);
+open or dismissed flags don't exclude. The reason shown stays "Conflict of interest with this
+client". Stage-1 golden counts unchanged.
+
+**D274 · Platform alerts (48) (decision 10).** List (open first, by severity), detail, Resolve
+(reason, no step-up; `0019` adds `resolved_by`, `resolved_at`, `resolution_reason`; written as
+SYSTEM), filters, dates through `utc_bound()`. Types, de-duplicated per (type, entity): the ledger
+family; `dispute.unresolved` (open > 7 days) and `approvals.spike` (more than
+`alerts.auto_approval_spike` auto-approvals in 24 h; new setting, default 10, 1–1000, in settings
+v7 loaded by `0019`) from `admin.housekeeping`; `auth.failed_logins` (a lock or 429 burst, raised in
+its own SYSTEM session after the login's work, never changing its answer or timing); `job.failed`
+(an RQ `on_failure` callback in `enqueue` and the scheduler that alerts only when `not
+job.retries_left`, also reached by abandoned jobs). "Suspicious bidding" links to the B1–B3 flags
+instead of being a second alert. `alerts.tell_admins`' body and link are generalised
+(`/admin/alerts`). *Reason:* an operator tunes thresholds to volume; a constant needs a release.
+
+**D275 · Users (44) (decision 11).** Search (name, email, phone for admins), filters, cursor-paged
+table; detail with profile, reputation summary, projects, sessions (device, IP, last seen) and the
+audit trail. Suspend (step-up, reason 20–500): sessions revoked and read in a SYSTEM session (RLS
+makes `sessions` own-rows only, so an admin's session would silently revoke nothing),
+`refresh_status` at once, D136's rules; Restore (step-up, reason) undoes nothing automatically.
+Certificates and external reviews: Verify/Reject with a reason (no step-up), files through the
+signed-URL route, "Certificate verified/rejected" notification. Create admin (`POST /admin/admins`,
+step-up; §10.2 names no path): a SYSTEM-session user creation as `scripts/create_admin.py`, a
+`RESET` email token as the setup link, TOTP enforced at first sign-in, the registration's uniform
+answer for an existing email. An admin may suspend another admin (never themselves; last-admin
+rule).
+
+**D276 · Projects (45) and cancellation during `IN_PROGRESS` (decision 12).** Table and read-only
+detail. Cancel (step-up for admins, reason ≥ 20): before `IN_PROGRESS` as D135; during it, refused
+while a milestone is `SUBMITTED`, `CHANGES_REQUESTED` or `DISPUTED` or a dispute is open. A new
+SYSTEM-session service in `lock_project_money`'s order: un-started funded escrows refunded
+(`refund_unstarted`); each `ACTIVE` milestone with a funded escrow frozen through `open_hold` and an
+automatic `OTHER` dispute (`origin = CANCELLATION`, opened by the client, the cancelling admin is
+not a party); the project `CANCELLED` at once; the bonus pool returned; repair proposals closed;
+members notified. The team is released (members `COMPLETED`, reservations freed, one release
+function shared with Phase 11's completion) only when the last cancellation dispute is decided, or
+at once if none; the same release runs when an all-`REFUNDED` project becomes `CANCELLED`. The
+client's own cancel during `IN_PROGRESS` uses the same service without step-up.
+
+**D277 · Settings (54) (decision 13).** Grouped forms for every §6.2 key; `PUT /admin/settings`
+with step-up, `If-Match`, a reason 20–2000, `validate_settings()` with per-field errors, a new
+version via `create_version`, which gains `expected_version` compared after its advisory lock (two
+concurrent saves → one 409). `create_version`'s own audit entry is the one entry; the diff comes
+from `platform_settings` rows, never the audit (which redacts). The screen says "applies within a
+minute" (60 s cache) and marks keys that act at the next recalculation.
+
+**D278 · Audit log (55) (decision 14).** Filterable, cursor-paged, newest first, dates through
+`utc_bound()`; `GET /admin/audit/verify` runs `verify_chain` plus a `count(*)` ("Chain intact, N
+rows" or the first broken row); before/after re-redacted on output; CSV export neutralised. Every
+Phase 12 audit entry keeps ids in `entity_id` or short values and keeps dates out of before/after
+(the write-time redaction masks 32+ character tokens, UUIDs, ISO dates and long digit runs); a test
+reads one entry per new action back intact.
+
+**D279 · Reputation (50), Payments (51), Formation runs (46) (decision 15).** Reputation: breakdown
+(Eq. 1–12 with paper terms, admin only), log, recalculate one and all (step-up; the route creates
+the `jobs` row first with `requested_by`, the worker updates it; `reputation.recalculate_all` is
+registered in `TASKS`). Payments: totals, ledger search, a transaction's entries, the per-user
+wallet support view, the latest `ledger.verify` and "Run now". Formation runs: the existing list
+and verify get their screen (table and run detail).
+
+**D280 · Dashboard (43) and Fairness analytics (52) (decision 16).** Dashboard stat cards, worker
+distribution, fairness snapshot (newcomer share, Gini), recent alerts. Fairness: date range,
+newcomer share vs baseline, Gini, selection and cost-of-fairness distributions from real formation
+runs; "Run simulation" queues `analytics.simulate` (10 min, no retries; results in
+`simulation_runs`): §19 E3, DevSync against a top-rated greedy baseline on simulated jobs. The Gini
+coefficient and the E3 comparison are new pure, seeded, typed functions in `app/algorithms/` (≥ 95 %
+coverage, property tests). Custom SVG charts with "View as table" (D95); real numbers only.
+
+**D281 · Content (53) (decision 17).** Skills: create, rename, deactivate (never delete one in use)
+through admin-checked `SECURITY DEFINER` functions in `0019` (the table stays without app-role
+grants). Question bank: list, approve, CSV import with row-level validation (the rules move from
+`scripts/build_question_bank.py` into an `app/` module both use; imported questions inactive until
+approved; a preview; all or nothing) and neutralised CSV export. Coding challenges: `0019` adds
+`coding_challenges` (§7.2) with metadata CRUD, `active` false by default, "Running challenges
+arrives in Phase 13". The stale `phase: 3` marker on Content goes.
+
+**D282 · Data export and account deletion (decision 18).** Export: `POST /me/export` starts
+`export.user_data` (5 min, 1 retry, 2/day) and `GET /me/export` returns the latest status and a
+fresh 5-minute signed link (an adjustment of §10.2's `GET /me/export (job)`: a GET must not start
+work). A ZIP with `data.json` (own data only) and own files up to a size cap; a new `DATA_EXPORT`
+file kind, `application/zip` in `SERVABLE_TYPES` only (never an upload's `ALLOWED`), written by the
+job through a small `files` function (the upload pipeline rejects ZIPs by design), `attached_at`
+set, id in `jobs.result_ref`, deleted after 24 h by `admin.housekeeping`; `file_access()` limits
+`DATA_EXPORT` to its owner. Deletion (`POST /me/delete`: password, typed confirmation, step-up for
+admins): refused while `ACTIVE` in an `IN_PROGRESS`/`ON_HOLD` project, with escrow funds as a client,
+or with an open dispute or contest; a positive wallet balance is forfeited (stated, typed, audited;
+it stays on the pseudonymous account); then anonymisation (email `deleted+<id>@invalid`, phone null,
+"Deleted user", profile, portfolio and own files deleted; project files and dispute statements stay
+under the pseudonym), sessions revoked, never the last admin; `ledger.verify` and `verify_chain`
+pass after it. The danger zone's dialogs keep a refusal visible (an extended `ConfirmDialog` or one
+on `Dialog`, recorded in `references/components.md`).
+
+**D283 · Notifications, activity and admin loops (decision 19).** §12's dispute opened / statement
+added / resolved (parties and admins; admins in-app through the after-commit job, D214),
+certificate verified/rejected (developer, in-app) join the D162 catalogue; the `disputes`
+category's label widens. "Account suspended/restored" are account emails (`ACCOUNT_TEMPLATES`,
+always sent). Activity sentences for every new event, without other members' money or statement
+text. Every admin loop flushes after each `notify` (D263, D264 item 4). Notifications are written
+by SYSTEM only.
+
+**D284 · One vocabulary (decision 20).** `app/core/dispute_labels.py`, `features/disputes/labels.ts`
+and an admin labels module: one label per dispute state, category, outcome, alert type and user
+status, checked against each other by a test; payment entries keep their one owner ("Dispute
+decision"). `can_*` flags are computed by the same `authz.py` policy that guards the route.
+
+**D285 · The stage-2 seed's open split dispute (decision 21).** In Inventory dashboard the next
+milestone to be released becomes a two-member split the real way (a second member is the one who
+finished one of its already-done tasks, so no figure moves), the lead proposes, the other member
+objects through `splits.object_split`: `EVIDENCE` with its snapshot, deadline 72 h after seeding.
+`_assert_inventory_money` is updated on purpose. Every other asserted figure stays; reset the stage
+before each rehearsal (`docs/DEMO_TOOLS.md`). The walkthrough's own objection and decision are made
+live on a project the spec creates.
+
+**D286 · The Demo 2 walkthrough and the demo gate (decision 22).** `e2e/demos/demo-2.spec.ts` in
+`demo-1.spec.ts`'s format: §17.0's walkthrough ending "admin resolves with step-up 2FA → project
+completes → blind reviews → reputation changes and post-mortem", repeatable twelve times on one seed
+(it only reads seeded data and makes its own project, admin and dispute). `/__test__/projects/{id}/
+review-window` skips settled milestones and refuses (409) a `DISPUTED` one, with API tests. Both
+parties post a statement to reach `UNDER_REVIEW`. The Phase 12 gate is a demo gate (four browsers ×
+three repeats); Taeen tags `v0.2.0`.
+
+**D287 · Order of work, Demo 2 first (decision 23).** 1 `0019`; 2 the dispute backend; 3 the three
+dispute screens and the shared step-up; 4 the seed's dispute and `demo-2.spec.ts` → push; 5 flags,
+contests, self-dealing; 6 dashboard, users, projects with cancellation; 7 alerts, settings, audit;
+8 reputation, payments, formation runs; 9 export and deletion; 10 fairness, content; 11
+`phase12_checks`, docs, security review → push. Items 1–4 plus the shared table, filter, pagination
+and step-up pieces by Saturday 5 December; the rest by Sunday 6 December noon (no "coming soon" left
+in the admin nav). If item 9 or 10 won't fit, Taeen and the supervisor decide.
+
+**D288 · What the gate laptop needs (decision 24).** Every test-only route has an API test; TOTP
+replay handled by a `GET /__test__/totp?offset=` and polling for the next step, never a sleep; the
+E2E waits for responses, settles animations, clicks labels, finds rows by accessible name, never
+depends on today's date; no test over about 5 s without `perf`, new tests timed with
+`--durations=25` and reported; new security-critical modules ≥ 95 % in `CRITICAL_MODULES`;
+corruption only inside rolled-back transactions; baselines of every changed screen regenerated with
+`--update-snapshots=all` and looked at; an exact list for Taeen in `PROGRESS.md`.
+
+**D289 · No new dispute opens while a project is `ON_HOLD` (own decision, 2026-12-04).** D266 says
+no *money* dispute opens while `ON_HOLD`, and `MEMBER_LEFT`/`OTHER` need `IN_PROGRESS`, which
+leaves a second departure during the hold undefined. Every category is refused while `ON_HOLD`
+(409: "This project is paused for a dispute; open this once it is decided"); a further departure
+is raised as a statement in the open case or as its own dispute once the project resumes.
+*Reason:* one blocking case at a time is the simplest rule that keeps the hold's clocks
+(`on_hold_since`) single, and the parties lose nothing because statements stay open. *Rejected:*
+allowing a milestone-less `MEMBER_LEFT` during the hold (several blockers, overlapping clocks).
+
+**D290 · At most 20 statements per party per dispute (own decision).** §14.8 limits openings
+(5/day) but not statements; a named constant `DISPUTE_STATEMENTS_PER_PARTY = 20` (D63) bounds
+storage and keeps the thread readable within 72 h (409 beyond it). *Rejected:* unbounded
+(abuse, unbounded snapshot of the thread); a per-day rate limit (the window is only three days).
+
+**D291 · The preview's hash (own decision).** `POST /admin/disputes/{id}/preview` returns
+`preview_hash` = SHA-256 (hex) of the canonical JSON (sorted keys, no spaces) of the outcome's
+parameters, the postings (account, paisa) and the state changes. Resolve recomputes it inside its
+transaction and answers 409 `PREVIEW_STALE` with the new preview when it differs. *Reason:* the
+admin confirms exactly the money they saw. *Rejected:* a row version only (it misses a change in a
+split or a member's status that moves the postings).
