@@ -11,7 +11,8 @@ import { Link, Navigate, NavLink, Outlet, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Card, Skeleton } from "@/components/ui/Display";
-import { EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
+import { Alert, EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
+import { useProjectDisputes } from "@/features/disputes/api";
 import { useTeam } from "@/features/team/api";
 import { cn } from "@/lib/cn";
 import { statusLine, useWorkspace, visibleTabs, workspaceContext } from "./context";
@@ -31,11 +32,17 @@ const BUILT = new Set([
   "risks",
   "reviews",
   "post-mortem",
+  "disputes",
 ]);
 
 export default function WorkspaceLayout() {
   const { projectId = "" } = useParams();
   const q = useTeam(projectId);
+  // §13.4 "+ Disputes when any" (D300): the count also badges the tab while one is open.
+  const disputes = useProjectDisputes(
+    projectId,
+    q.isSuccess && q.data.project_status !== "TEAM_PENDING",
+  );
   if (q.isPending) {
     return (
       <>
@@ -87,7 +94,9 @@ export default function WorkspaceLayout() {
           inside the scroller they escape its clipping and widen the page on phones. */}
       <nav aria-label="Workspace" className="relative -mx-4 mb-6 overflow-x-auto px-4">
         <ul className="flex min-w-max gap-1 border-b border-border">
-          {visibleTabs(ctx.team.project_status).map((tab) => {
+          {visibleTabs(ctx.team.project_status, {
+            disputes: disputes.data?.items.length ?? 0,
+          }).map((tab) => {
             const open = BUILT.has(tab.path) && (ctx.started || tab.path === "team");
             if (!open) {
               const why = tab.later
@@ -121,12 +130,30 @@ export default function WorkspaceLayout() {
                   }
                 >
                   {tab.label}
+                  {tab.path === "disputes" && disputes.data?.open_count ? (
+                    <span className="ml-1.5 rounded-full bg-warning-bg px-1.5 text-caption font-semibold tabular text-warning">
+                      {disputes.data.open_count}
+                      <span className="sr-only"> open</span>
+                    </span>
+                  ) : null}
                 </NavLink>
               </li>
             );
           })}
         </ul>
       </nav>
+      {ctx.team.project_status === "ON_HOLD" ? (
+        <Alert tone="warning" title="Paused for a dispute" className="mb-6">
+          Nothing can be changed here until an admin decides the dispute about a member who left.
+          You can still read everything, and the team can look for a replacement.{" "}
+          <Link
+            to="disputes"
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            See the dispute
+          </Link>
+        </Alert>
+      ) : null}
       <Outlet context={ctx} />
     </>
   );

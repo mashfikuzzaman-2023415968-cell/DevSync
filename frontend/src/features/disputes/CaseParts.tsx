@@ -27,12 +27,12 @@ export function DisputeStatusBadge({ status }: { status: DisputeStatus }) {
 
 type Item = Record<string, unknown>;
 
-const str = (v: unknown): string =>
-  v === null || v === undefined
-    ? ""
-    : typeof v === "object"
-      ? JSON.stringify(v)
-      : String(v);
+function str(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return JSON.stringify(v);
+}
 const when = (v: unknown): string => (typeof v === "string" && v ? formatDateTime(v) : "");
 
 function Row({ title, meta, children }: { title: ReactNode; meta?: string; children?: ReactNode }) {

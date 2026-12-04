@@ -9,6 +9,8 @@ export interface WorkspaceTab {
   later?: string;
   /** Shown only in these project states (Phase 11: reviews from the window on, D249). */
   when?: readonly string[];
+  /** Shown when the project has disputes, or in these states (D300). */
+  whenDisputes?: readonly string[];
 }
 
 /** §13.4's order (D160). */
@@ -26,11 +28,19 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "risks", label: "Risks" },
   { path: "reviews", label: "Reviews", when: ["REVIEW_WINDOW", "COMPLETED"] },
   { path: "post-mortem", label: "Post-mortem", when: ["COMPLETED"] },
+  // §13.4 "+ Disputes when any"; also while the work is on, so a dispute can be opened (D300).
+  { path: "disputes", label: "Disputes", whenDisputes: ["IN_PROGRESS", "ON_HOLD"] },
 ];
 
 /** The tabs this project shows in its current state. */
-export function visibleTabs(projectStatus: string): WorkspaceTab[] {
-  return WORKSPACE_TABS.filter((t) => !t.when || t.when.includes(projectStatus));
+export function visibleTabs(
+  projectStatus: string,
+  counts: { disputes?: number } = {},
+): WorkspaceTab[] {
+  return WORKSPACE_TABS.filter((t) => {
+    if (t.whenDisputes) return (counts.disputes ?? 0) > 0 || t.whenDisputes.includes(projectStatus);
+    return !t.when || t.when.includes(projectStatus);
+  });
 }
 
 export interface WorkspaceContext {
@@ -72,6 +82,11 @@ export function statusLine(projectStatus: string): string {
       return "Every milestone is paid. Reviews are open until the window closes.";
     case "COMPLETED":
       return "Completed.";
+    // Phase 12 (D266, D276; D264 item 5): each state is worded.
+    case "ON_HOLD":
+      return "Paused while an admin decides a dispute about a member who left. The workspace is read-only.";
+    case "CANCELLED":
+      return "Cancelled.";
     default:
       return "In progress.";
   }

@@ -3874,3 +3874,11 @@ never the opener, all linking to the case at `/disputes/{id}` (observers open it
 A split objection's own notice doesn't stop the parties' prompt. Phase 10's test of who is told
 keeps its audience; its link assertion now matches the case. *Rejected:* parties only (members
 would learn of frozen money from the Payments tab); Phase 10's payments link (no way to the case).
+
+**D300 · When the workspace shows the Disputes tab (adjusts §13.4's "+ Disputes when any", own
+decision).** The tab shows when the project has any dispute, and also while it is `IN_PROGRESS` or
+`ON_HOLD`, because the tab holds the "Open a dispute" form for "a member left" and "something else"
+(D266); hiding it until a dispute exists would leave those two with no way in. Its label carries
+the number of open cases. A quality dispute still opens from the milestone in review and a split
+objection from Payments. *Rejected:* a second "Open a dispute" button on the Overview (two entry
+points for one action); hiding the tab until the first dispute (no entry point).
