@@ -160,6 +160,426 @@
         "title": "ActivityItem",
         "type": "object"
       },
+      "AdminDisputeDetail": {
+        "description": "`GET /admin/disputes/{id}`: the whole case for the decision (screen 49).",
+        "properties": {
+          "allowed_outcomes": {
+            "items": {
+              "enum": [
+                "RELEASE_FULL",
+                "PARTIAL",
+                "REFUND",
+                "REQUEST_REVISION",
+                "NEW_SPLIT",
+                "REMOVE_REVIEW",
+                "KEEP_REVIEW",
+                "CLAIM_REJECTED",
+                "NO_ACTION"
+              ],
+              "type": "string"
+            },
+            "title": "Allowed Outcomes",
+            "type": "array"
+          },
+          "amount_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Paisa"
+          },
+          "can_decide": {
+            "title": "Can Decide",
+            "type": "boolean"
+          },
+          "cannot_decide_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cannot Decide Reason"
+          },
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "escrow_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Status"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceTab"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Deadline"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "milestone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Name"
+          },
+          "milestone_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Status"
+          },
+          "new_split_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Split Note"
+          },
+          "opener": {
+            "title": "Opener",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "PARTY",
+              "CANCELLATION"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_status": {
+            "title": "Project Status",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "requested_outcome": {
+            "title": "Requested Outcome",
+            "type": "string"
+          },
+          "respondent": {
+            "title": "Respondent",
+            "type": "string"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "split_members": {
+            "items": {
+              "$ref": "#/components/schemas/SplitMember"
+            },
+            "title": "Split Members",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/AdminStatement"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "EVIDENCE",
+              "UNDER_REVIEW",
+              "RESOLVED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "project_title",
+          "project_status",
+          "milestone_id",
+          "milestone_name",
+          "milestone_status",
+          "review_id",
+          "category",
+          "status",
+          "origin",
+          "opener",
+          "respondent",
+          "subject",
+          "claim",
+          "requested_outcome",
+          "amount_paisa",
+          "escrow_status",
+          "evidence_deadline",
+          "statements",
+          "evidence",
+          "allowed_outcomes",
+          "split_members",
+          "new_split_note",
+          "outcome",
+          "can_decide",
+          "cannot_decide_reason",
+          "created_at",
+          "server_time"
+        ],
+        "title": "AdminDisputeDetail",
+        "type": "object"
+      },
+      "AdminDisputeItem": {
+        "properties": {
+          "amount_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Paisa"
+          },
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Deadline"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Name"
+          },
+          "opener": {
+            "title": "Opener",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "PARTY",
+              "CANCELLATION"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "EVIDENCE",
+              "UNDER_REVIEW",
+              "RESOLVED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "project_title",
+          "milestone_name",
+          "category",
+          "status",
+          "origin",
+          "opener",
+          "amount_paisa",
+          "evidence_deadline",
+          "created_at"
+        ],
+        "title": "AdminDisputeItem",
+        "type": "object"
+      },
+      "AdminDisputeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminDisputeItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "title": "AdminDisputeList",
+        "type": "object"
+      },
       "AdminRunOut": {
         "properties": {
           "confirmed": {
@@ -321,6 +741,62 @@
           "step_up_active"
         ],
         "title": "AdminSessionResponse",
+        "type": "object"
+      },
+      "AdminStatement": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "File Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENER",
+                  "RESPONDENT",
+                  "SUBJECT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "side",
+          "body",
+          "file_ids",
+          "created_at"
+        ],
+        "title": "AdminStatement",
         "type": "object"
       },
       "AnswerAccepted": {
@@ -4933,7 +5409,7 @@
       },
       "DisputeIn": {
         "additionalProperties": false,
-        "description": "Open a dispute (D189). Phase 10 takes MILESTONE_QUALITY (the client, on a submitted\nmilestone) and PAYMENT_SPLIT (a member of the milestone's split); the rest arrive in\nPhase 12.",
+        "description": "Open a dispute (D266): MILESTONE_QUALITY (the client, a submitted milestone), PAYMENT_SPLIT\n(a member objects to the milestone's split), UNFAIR_REVIEW (the reviewee, a revealed review),\nMEMBER_LEFT (the client or lead, about a member who left) and OTHER (the client or a member,\nwith or without a milestone). The project comes from the milestone or the review when one is\nnamed, else `project_id` is required.",
         "properties": {
           "category": {
             "enum": [
@@ -4953,24 +5429,210 @@
             "type": "string"
           },
           "milestone_id": {
-            "format": "uuid",
-            "title": "Milestone Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
           },
           "requested_outcome": {
             "maxLength": 1000,
             "minLength": 1,
             "title": "Requested Outcome",
             "type": "string"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "subject_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject User Id"
           }
         },
         "required": [
           "category",
-          "milestone_id",
           "claim",
           "requested_outcome"
         ],
         "title": "DisputeIn",
+        "type": "object"
+      },
+      "DisputeList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "open_count": {
+            "minimum": 0.0,
+            "title": "Open Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "open_count",
+          "next_cursor"
+        ],
+        "title": "DisputeList",
+        "type": "object"
+      },
+      "DisputeListItem": {
+        "properties": {
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Deadline"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Name"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENER",
+                  "RESPONDENT",
+                  "SUBJECT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "EVIDENCE",
+              "UNDER_REVIEW",
+              "RESOLVED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "project_title",
+          "milestone_name",
+          "category",
+          "status",
+          "side",
+          "evidence_deadline",
+          "created_at",
+          "resolved_at"
+        ],
+        "title": "DisputeListItem",
         "type": "object"
       },
       "DisputeOut": {
@@ -4995,6 +5657,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "evidence_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Deadline"
           },
           "id": {
             "format": "uuid",
@@ -5029,7 +5703,9 @@
           "status": {
             "enum": [
               "OPEN",
-              "DECIDED",
+              "EVIDENCE",
+              "UNDER_REVIEW",
+              "RESOLVED",
               "WITHDRAWN"
             ],
             "title": "Status",
@@ -5048,6 +5724,261 @@
           "created_at"
         ],
         "title": "DisputeOut",
+        "type": "object"
+      },
+      "DisputeView": {
+        "description": "`GET /disputes/{id}`: a party's view, or an observer's (no claim, statements or\nevidence).",
+        "properties": {
+          "blocks_project": {
+            "title": "Blocks Project",
+            "type": "boolean"
+          },
+          "can_post_statement": {
+            "title": "Can Post Statement",
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "title": "Can Withdraw",
+            "type": "boolean"
+          },
+          "category": {
+            "enum": [
+              "MILESTONE_QUALITY",
+              "PAYMENT_SPLIT",
+              "UNFAIR_REVIEW",
+              "MEMBER_LEFT",
+              "OTHER"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claim"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceTab"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "evidence_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Deadline"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestone_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Id"
+          },
+          "milestone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Milestone Name"
+          },
+          "opener": {
+            "title": "Opener",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "PARTY",
+              "CANCELLATION"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutcomeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "requested_outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Outcome"
+          },
+          "respondent": {
+            "title": "Respondent",
+            "type": "string"
+          },
+          "review_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Id"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENER",
+                  "RESPONDENT",
+                  "SUBJECT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/StatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "statements_left": {
+            "minimum": 0.0,
+            "title": "Statements Left",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "EVIDENCE",
+              "UNDER_REVIEW",
+              "RESOLVED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "view": {
+            "enum": [
+              "PARTY",
+              "OBSERVER"
+            ],
+            "title": "View",
+            "type": "string"
+          },
+          "your_amount_paisa": {
+            "anyOf": [
+              {
+                "format": "int64",
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Amount Paisa"
+          }
+        },
+        "required": [
+          "view",
+          "id",
+          "project_id",
+          "project_title",
+          "milestone_id",
+          "milestone_name",
+          "review_id",
+          "category",
+          "status",
+          "origin",
+          "side",
+          "opener",
+          "respondent",
+          "subject",
+          "claim",
+          "requested_outcome",
+          "evidence_deadline",
+          "statements",
+          "statements_left",
+          "evidence",
+          "outcome",
+          "your_amount_paisa",
+          "blocks_project",
+          "can_post_statement",
+          "can_withdraw",
+          "created_at",
+          "server_time"
+        ],
+        "title": "DisputeView",
         "type": "object"
       },
       "DraftOut": {
@@ -5155,7 +6086,8 @@
             "enum": [
               "REWARD",
               "BASE",
-              "PENALTY"
+              "PENALTY",
+              "DISPUTE"
             ],
             "title": "Case",
             "type": "string"
@@ -5411,6 +6343,7 @@
           "VERIFICATION_REQUIRED",
           "TOTP_REQUIRED",
           "STEP_UP_REQUIRED",
+          "PREVIEW_STALE",
           "TOKEN_INVALID",
           "ALREADY_VERIFIED",
           "PASSWORD_REJECTED",
@@ -5660,83 +6593,6 @@
         "title": "EvidenceKind",
         "type": "string"
       },
-      "EvidenceOut": {
-        "properties": {
-          "added_by": {
-            "$ref": "#/components/schemas/PersonRef"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "file_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Id"
-          },
-          "file_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Name"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/EvidenceKind"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "url",
-          "file_id",
-          "file_name",
-          "note",
-          "added_by",
-          "created_at"
-        ],
-        "title": "EvidenceOut",
-        "type": "object"
-      },
       "EvidenceSummary": {
         "properties": {
           "members": {
@@ -5751,6 +6607,47 @@
           "members"
         ],
         "title": "EvidenceSummary",
+        "type": "object"
+      },
+      "EvidenceTab": {
+        "properties": {
+          "captured": {
+            "title": "Captured",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "REQUIREMENTS",
+              "SUBMISSIONS",
+              "REVISIONS",
+              "DISCUSSION",
+              "APPROVALS",
+              "TASK_BOARD",
+              "CHECKINS",
+              "SPLIT",
+              "REVIEW",
+              "GITHUB"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "captured",
+          "total",
+          "truncated"
+        ],
+        "title": "EvidenceTab",
         "type": "object"
       },
       "ExternalReviewOut": {
@@ -8544,6 +9441,55 @@
         "title": "ObjectIn",
         "type": "object"
       },
+      "OutcomeOut": {
+        "description": "The decision as every participant reads it: what, the share released and the reason.",
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "RELEASE_FULL",
+              "PARTIAL",
+              "REFUND",
+              "REQUEST_REVISION",
+              "NEW_SPLIT",
+              "REMOVE_REVIEW",
+              "KEEP_REVIEW",
+              "CLAIM_REJECTED",
+              "NO_ACTION"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "release_bp": {
+            "anyOf": [
+              {
+                "maximum": 10000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Bp"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "decided_at"
+        ],
+        "title": "OutcomeOut",
+        "type": "object"
+      },
       "Page_ActivityItem_": {
         "properties": {
           "items": {
@@ -10082,6 +11028,49 @@
         "title": "PostMortemForMember",
         "type": "object"
       },
+      "Posting": {
+        "description": "One ledger entry the decision would write (account, who, paisa).",
+        "properties": {
+          "account": {
+            "enum": [
+              "ESCROW",
+              "MEMBER",
+              "CLIENT"
+            ],
+            "title": "Account",
+            "type": "string"
+          },
+          "amount_paisa": {
+            "format": "int64",
+            "title": "Amount Paisa",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "account",
+          "user_id",
+          "name",
+          "amount_paisa"
+        ],
+        "title": "Posting",
+        "type": "object"
+      },
       "PreferenceItem": {
         "description": "One §12 row with the caller's switches (defaults where never changed).",
         "properties": {
@@ -10220,6 +11209,63 @@
           "share_bp"
         ],
         "title": "PreviewMilestone",
+        "type": "object"
+      },
+      "PreviewOut": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/StateChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "RELEASE_FULL",
+              "PARTIAL",
+              "REFUND",
+              "REQUEST_REVISION",
+              "NEW_SPLIT",
+              "REMOVE_REVIEW",
+              "KEEP_REVIEW",
+              "CLAIM_REJECTED",
+              "NO_ACTION"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "postings": {
+            "items": {
+              "$ref": "#/components/schemas/Posting"
+            },
+            "title": "Postings",
+            "type": "array"
+          },
+          "preview_hash": {
+            "title": "Preview Hash",
+            "type": "string"
+          },
+          "refund_paisa": {
+            "format": "int64",
+            "title": "Refund Paisa",
+            "type": "integer"
+          },
+          "released_paisa": {
+            "format": "int64",
+            "title": "Released Paisa",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "postings",
+          "changes",
+          "released_paisa",
+          "refund_paisa",
+          "preview_hash"
+        ],
+        "title": "PreviewOut",
         "type": "object"
       },
       "ProjectAnalytics": {
@@ -12606,6 +13652,82 @@
         "title": "ResetPasswordRequest",
         "type": "object"
       },
+      "ResolveIn": {
+        "additionalProperties": false,
+        "description": "An admin's decision (§13.5 screen 49, D268). `release_bp` for PARTIAL (1–9 999); `shares`\nfor NEW_SPLIT, or with RELEASE_FULL / PARTIAL as a MEMBER_LEFT case's new split (Σ 10 000);\n`preview_hash` from `POST /admin/disputes/{id}/preview` (D291), required to resolve.",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "RELEASE_FULL",
+              "PARTIAL",
+              "REFUND",
+              "REQUEST_REVISION",
+              "NEW_SPLIT",
+              "REMOVE_REVIEW",
+              "KEEP_REVIEW",
+              "CLAIM_REJECTED",
+              "NO_ACTION"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "preview_hash": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 64,
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Hash"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          },
+          "release_bp": {
+            "anyOf": [
+              {
+                "maximum": 9999.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Bp"
+          },
+          "shares": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/app__schemas__disputes__ShareIn"
+                },
+                "maxItems": 20,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shares"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason"
+        ],
+        "title": "ResolveIn",
+        "type": "object"
+      },
       "ReviewKind": {
         "enum": [
           "CLIENT_TO_DEV",
@@ -13225,29 +14347,6 @@
         "title": "SessionList",
         "type": "object"
       },
-      "ShareIn": {
-        "additionalProperties": false,
-        "description": "One member's share in basis points (1 bp = 0.01 %).",
-        "properties": {
-          "member_id": {
-            "format": "uuid",
-            "title": "Member Id",
-            "type": "string"
-          },
-          "share_bp": {
-            "maximum": 10000.0,
-            "minimum": 0.0,
-            "title": "Share Bp",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "member_id",
-          "share_bp"
-        ],
-        "title": "ShareIn",
-        "type": "object"
-      },
       "SkillCompetency": {
         "description": "Per-skill competency C_{i,s} (§9.1.7), 0–1.",
         "properties": {
@@ -13652,7 +14751,7 @@
         "properties": {
           "shares": {
             "items": {
-              "$ref": "#/components/schemas/ShareIn"
+              "$ref": "#/components/schemas/app__schemas__money__ShareIn"
             },
             "maxItems": 50,
             "minItems": 1,
@@ -13664,6 +14763,37 @@
           "shares"
         ],
         "title": "SplitIn",
+        "type": "object"
+      },
+      "SplitMember": {
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proposed_share_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposed Share Bp"
+          }
+        },
+        "required": [
+          "member_id",
+          "name",
+          "proposed_share_bp"
+        ],
+        "title": "SplitMember",
         "type": "object"
       },
       "SplitOut": {
@@ -13970,6 +15100,132 @@
           "attempt_token"
         ],
         "title": "StartedOut",
+        "type": "object"
+      },
+      "StateChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "entity": {
+            "enum": [
+              "DISPUTE",
+              "MILESTONE",
+              "ESCROW",
+              "SUBMISSION",
+              "SPLIT",
+              "REVIEW",
+              "PROJECT"
+            ],
+            "title": "Entity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "entity",
+          "before",
+          "after"
+        ],
+        "title": "StateChange",
+        "type": "object"
+      },
+      "StatementIn": {
+        "additionalProperties": false,
+        "description": "A party's statement during the evidence window (D266): text and up to ten files already\nin the project (uploaded in the workspace's Files tab while the project is in progress).",
+        "properties": {
+          "body": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "File Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "StatementIn",
+        "type": "object"
+      },
+      "StatementOut": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Ids"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENER",
+                  "RESPONDENT",
+                  "SUBJECT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "side",
+          "mine",
+          "body",
+          "file_ids",
+          "created_at"
+        ],
+        "title": "StatementOut",
         "type": "object"
       },
       "SubmissionOut": {
@@ -14446,7 +15702,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/EvidenceOut"
+              "$ref": "#/components/schemas/app__schemas__tasks__EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -16122,6 +17378,115 @@
         "title": "WeightsOut",
         "type": "object"
       },
+      "app__schemas__disputes__EvidenceOut": {
+        "description": "One evidence snapshot (D293): items as captured at opening, reduced for parties.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "REQUIREMENTS",
+              "SUBMISSIONS",
+              "REVISIONS",
+              "DISCUSSION",
+              "APPROVALS",
+              "TASK_BOARD",
+              "CHECKINS",
+              "SPLIT",
+              "REVIEW",
+              "GITHUB"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENING",
+                  "MIGRATION"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "as_of",
+          "source",
+          "total",
+          "truncated",
+          "note",
+          "items"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "app__schemas__disputes__ShareIn": {
+        "additionalProperties": false,
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "share_bp"
+        ],
+        "title": "ShareIn",
+        "type": "object"
+      },
       "app__schemas__formation__Contribution": {
         "properties": {
           "comp": {
@@ -16158,6 +17523,29 @@
           "total"
         ],
         "title": "Contribution",
+        "type": "object"
+      },
+      "app__schemas__money__ShareIn": {
+        "additionalProperties": false,
+        "description": "One member's share in basis points (1 bp = 0.01 %).",
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "share_bp"
+        ],
+        "title": "ShareIn",
         "type": "object"
       },
       "app__schemas__money__StartIn": {
@@ -16390,6 +17778,83 @@
           "choice"
         ],
         "title": "AnswerIn",
+        "type": "object"
+      },
+      "app__schemas__tasks__EvidenceOut": {
+        "properties": {
+          "added_by": {
+            "$ref": "#/components/schemas/PersonRef"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "file_id",
+          "file_name",
+          "note",
+          "added_by",
+          "created_at"
+        ],
+        "title": "EvidenceOut",
         "type": "object"
       }
     }
@@ -17171,6 +18636,1092 @@
           }
         },
         "summary": "Void a role assessment",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes": {
+      "get": {
+        "description": "Oldest first, so the longest-waiting case is decided first. `status=OPEN` is every case\nnot yet decided or withdrawn.",
+        "operationId": "list_disputes_api_v1_admin_disputes_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "OPEN",
+                    "EVIDENCE",
+                    "UNDER_REVIEW",
+                    "RESOLVED",
+                    "WITHDRAWN"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "MILESTONE_QUALITY",
+                    "PAYMENT_SPLIT",
+                    "UNFAIR_REVIEW",
+                    "MEMBER_LEFT",
+                    "OTHER"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "description": "Project title",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Project title",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "amount_paisa": 2280000,
+                      "category": "PAYMENT_SPLIT",
+                      "created_at": "2026-12-04T06:00:00Z",
+                      "evidence_deadline": "2026-12-07T06:00:00Z",
+                      "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                      "milestone_name": "Inventory API",
+                      "opener": "Imran Kabir",
+                      "origin": "PARTY",
+                      "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "project_title": "Inventory dashboard",
+                      "status": "UNDER_REVIEW"
+                    }
+                  ],
+                  "total": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDisputeList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The dispute queue",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}": {
+      "get": {
+        "description": "The whole case: claim, statements, evidence tabs, the outcomes this case allows.",
+        "operationId": "get_dispute_api_v1_admin_disputes__dispute_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "allowed_outcomes": [
+                    "NEW_SPLIT"
+                  ],
+                  "amount_paisa": 2280000,
+                  "can_decide": true,
+                  "category": "PAYMENT_SPLIT",
+                  "claim": "I finished the stock screens; the split leaves me far too little.",
+                  "created_at": "2026-12-04T06:00:00Z",
+                  "escrow_status": "FROZEN",
+                  "evidence": [
+                    {
+                      "captured": true,
+                      "kind": "SPLIT",
+                      "total": 1,
+                      "truncated": false
+                    }
+                  ],
+                  "evidence_deadline": "2026-12-07T06:00:00Z",
+                  "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "milestone_name": "Inventory API",
+                  "milestone_status": "SUBMITTED",
+                  "opener": "Imran Kabir",
+                  "origin": "PARTY",
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "project_status": "IN_PROGRESS",
+                  "project_title": "Inventory dashboard",
+                  "requested_outcome": "A different split",
+                  "respondent": "Arif Hossain",
+                  "server_time": "2026-12-07T07:00:00Z",
+                  "split_members": [],
+                  "statements": [],
+                  "status": "UNDER_REVIEW"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDisputeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A dispute case",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}": {
+      "get": {
+        "description": "Everything captured at opening, including deleted and edited discussion (D146, D267).",
+        "operationId": "get_evidence_api_v1_admin_disputes__dispute_id__evidence__kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "REQUIREMENTS",
+                "SUBMISSIONS",
+                "REVISIONS",
+                "DISCUSSION",
+                "APPROVALS",
+                "TASK_BOARD",
+                "CHECKINS",
+                "SPLIT",
+                "REVIEW",
+                "GITHUB"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "as_of": "2026-12-04T06:00:00Z",
+                  "items": [
+                    {
+                      "decision": "DISPUTED",
+                      "description": "Delivered as agreed.",
+                      "round": 1
+                    }
+                  ],
+                  "kind": "SUBMISSIONS",
+                  "source": "OPENING",
+                  "total": 1,
+                  "truncated": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__disputes__EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A dispute's evidence (admin view)",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/preview": {
+      "post": {
+        "description": "Runs the decision in a transaction that is rolled back: who gets what in paisa, and every\nstate change. Nothing is written.",
+        "operationId": "preview_api_v1_admin_disputes__dispute_id__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "outcome": "PARTIAL",
+                "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+                "reason": "Most of the agreed screens were delivered; two were missing their filters.",
+                "release_bp": 6000
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "changes": [
+                    {
+                      "after": "PARTIALLY_RELEASED",
+                      "before": "FROZEN",
+                      "entity": "ESCROW"
+                    },
+                    {
+                      "after": "PAID",
+                      "before": "DISPUTED",
+                      "entity": "MILESTONE"
+                    },
+                    {
+                      "after": "RESOLVED",
+                      "before": "UNDER_REVIEW",
+                      "entity": "DISPUTE"
+                    }
+                  ],
+                  "outcome": "PARTIAL",
+                  "postings": [
+                    {
+                      "account": "ESCROW",
+                      "amount_paisa": -2280000,
+                      "name": "Inventory API"
+                    },
+                    {
+                      "account": "MEMBER",
+                      "amount_paisa": 820800,
+                      "name": "Arif Hossain",
+                      "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                    },
+                    {
+                      "account": "MEMBER",
+                      "amount_paisa": 547200,
+                      "name": "Imran Kabir",
+                      "user_id": "6b4e7d9f-2a8c-4d0e-9f1a-4b5c6d7e8f9a"
+                    },
+                    {
+                      "account": "CLIENT",
+                      "amount_paisa": 912000,
+                      "name": "Rahim Uddin",
+                      "user_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b"
+                    }
+                  ],
+                  "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "refund_paisa": 912000,
+                  "released_paisa": 1368000
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Preview a decision",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/resolve": {
+      "post": {
+        "description": "Step-up required. Send the preview's hash: if anything changed since, 409 PREVIEW_STALE\nand nothing is written. One transaction: the money, the states, the reason (20–2000).",
+        "operationId": "resolve_api_v1_admin_disputes__dispute_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per decision; a repeat returns it.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per decision; a repeat returns it.",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "outcome": "PARTIAL",
+                "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+                "reason": "Most of the agreed screens were delivered; two were missing their filters.",
+                "release_bp": 6000
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "allowed_outcomes": [
+                    "NEW_SPLIT"
+                  ],
+                  "amount_paisa": 2280000,
+                  "can_decide": false,
+                  "category": "PAYMENT_SPLIT",
+                  "claim": "I finished the stock screens; the split leaves me far too little.",
+                  "created_at": "2026-12-04T06:00:00Z",
+                  "escrow_status": "FROZEN",
+                  "evidence": [
+                    {
+                      "captured": true,
+                      "kind": "SPLIT",
+                      "total": 1,
+                      "truncated": false
+                    }
+                  ],
+                  "evidence_deadline": "2026-12-07T06:00:00Z",
+                  "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "milestone_name": "Inventory API",
+                  "milestone_status": "SUBMITTED",
+                  "opener": "Imran Kabir",
+                  "origin": "PARTY",
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "project_status": "IN_PROGRESS",
+                  "project_title": "Inventory dashboard",
+                  "requested_outcome": "A different split",
+                  "respondent": "Arif Hossain",
+                  "server_time": "2026-12-07T07:00:00Z",
+                  "split_members": [],
+                  "statements": [],
+                  "status": "RESOLVED"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminDisputeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Decide a dispute",
         "tags": [
           "admin"
         ]
@@ -26089,7 +28640,7 @@
     },
     "/api/v1/disputes": {
       "post": {
-        "description": "The client disputes a milestone in review (its escrow freezes and it stops auto-approving);\na member of the milestone's split objects to it. Five a day.",
+        "description": "The client disputes a milestone in review; a member objects to a split; the reviewee\ndisputes a revealed review; the client or lead raises a member who left (the project pauses);\nthe client or a member raises anything else, with or without a milestone. The evidence is\ncaptured now and the parties have 72 hours for statements. Five a day.",
         "operationId": "open_dispute_api_v1_disputes_post",
         "requestBody": {
           "content": {
@@ -26109,12 +28660,13 @@
                   "category": "MILESTONE_QUALITY",
                   "claim": "The delivered screens don't match the agreed designs at all.",
                   "created_at": "2026-11-29T06:00:00Z",
+                  "evidence_deadline": "2026-12-02T06:00:00Z",
                   "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
                   "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
                   "opened_by_you": true,
                   "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
                   "requested_outcome": "Rework or a partial refund",
-                  "status": "OPEN"
+                  "status": "EVIDENCE"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/DisputeOut"
@@ -26279,13 +28831,13 @@
         },
         "summary": "Open a dispute",
         "tags": [
-          "money"
+          "disputes"
         ]
       }
     },
     "/api/v1/disputes/{dispute_id}": {
       "get": {
-        "description": "For its parties and admins.",
+        "description": "The parties' view (claim, statements, evidence tabs), or the observer view for the\nproject's other participants (category, state, outcome and reason).",
         "operationId": "get_dispute_api_v1_disputes__dispute_id__get",
         "parameters": [
           {
@@ -26304,18 +28856,39 @@
             "content": {
               "application/json": {
                 "example": {
-                  "category": "MILESTONE_QUALITY",
-                  "claim": "The delivered screens don't match the agreed designs at all.",
-                  "created_at": "2026-11-29T06:00:00Z",
+                  "blocks_project": false,
+                  "can_post_statement": true,
+                  "can_withdraw": true,
+                  "category": "PAYMENT_SPLIT",
+                  "claim": "I finished the stock screens; the split leaves me far too little.",
+                  "created_at": "2026-12-04T06:00:00Z",
+                  "evidence": [
+                    {
+                      "captured": true,
+                      "kind": "SPLIT",
+                      "total": 1,
+                      "truncated": false
+                    }
+                  ],
+                  "evidence_deadline": "2026-12-07T06:00:00Z",
                   "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
                   "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
-                  "opened_by_you": true,
+                  "milestone_name": "Inventory API",
+                  "opener": "Imran Kabir",
+                  "origin": "PARTY",
                   "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
-                  "requested_outcome": "Rework or a partial refund",
-                  "status": "OPEN"
+                  "project_title": "Inventory dashboard",
+                  "requested_outcome": "A different split",
+                  "respondent": "Arif Hossain",
+                  "server_time": "2026-12-04T07:00:00Z",
+                  "side": "OPENER",
+                  "statements": [],
+                  "statements_left": 20,
+                  "status": "EVIDENCE",
+                  "view": "PARTY"
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/DisputeOut"
+                  "$ref": "#/components/schemas/DisputeView"
                 }
               }
             },
@@ -26426,7 +28999,572 @@
         },
         "summary": "A dispute",
         "tags": [
-          "money"
+          "disputes"
+        ]
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/evidence/{kind}": {
+      "get": {
+        "description": "As captured when the dispute opened, reduced for the parties.",
+        "operationId": "get_evidence_api_v1_disputes__dispute_id__evidence__kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "REQUIREMENTS",
+                "SUBMISSIONS",
+                "REVISIONS",
+                "DISCUSSION",
+                "APPROVALS",
+                "TASK_BOARD",
+                "CHECKINS",
+                "SPLIT",
+                "REVIEW",
+                "GITHUB"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "as_of": "2026-12-04T06:00:00Z",
+                  "items": [],
+                  "kind": "SPLIT",
+                  "source": "OPENING",
+                  "total": 0,
+                  "truncated": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/app__schemas__disputes__EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A dispute's evidence of one kind",
+        "tags": [
+          "disputes"
+        ]
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/statements": {
+      "post": {
+        "description": "A party, while the evidence window is open; up to 20 each and ten project files.",
+        "operationId": "add_statement_api_v1_disputes__dispute_id__statements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "author": "Imran Kabir",
+                  "body": "The screens match the approved designs; see the review notes.",
+                  "created_at": "2026-12-04T07:00:00Z",
+                  "file_ids": [],
+                  "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d",
+                  "mine": true,
+                  "side": "OPENER"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/StatementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Add a statement",
+        "tags": [
+          "disputes"
+        ]
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/withdraw": {
+      "post": {
+        "description": "The person who opened it, before an admin takes it: everything it held goes back as it\nwas (a split gets a fresh objection window).",
+        "operationId": "withdraw_api_v1_disputes__dispute_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per intent; a withdrawal can release money (D295).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per intent; a withdrawal can release money (D295).",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "category": "MILESTONE_QUALITY",
+                  "claim": "The delivered screens don't match the agreed designs at all.",
+                  "created_at": "2026-11-29T06:00:00Z",
+                  "evidence_deadline": "2026-12-02T06:00:00Z",
+                  "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                  "opened_by_you": true,
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "requested_outcome": "Rework or a partial refund",
+                  "status": "WITHDRAWN"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Withdraw a dispute",
+        "tags": [
+          "disputes"
         ]
       }
     },
@@ -30935,6 +34073,172 @@
         "summary": "Update my developer profile",
         "tags": [
           "profiles"
+        ]
+      }
+    },
+    "/api/v1/me/disputes": {
+      "get": {
+        "description": "Cases you are a party to, and (clients) every case on your projects; newest first.",
+        "operationId": "my_disputes_api_v1_me_disputes_get",
+        "parameters": [
+          {
+            "description": "From the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From the previous page",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [],
+                  "open_count": 0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "My disputes",
+        "tags": [
+          "disputes"
         ]
       }
     },
@@ -41486,6 +44790,182 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/disputes": {
+      "get": {
+        "description": "For the project's participants (the workspace's Disputes tab).",
+        "operationId": "project_disputes_api_v1_projects__project_id__disputes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "From the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From the previous page",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [],
+                  "open_count": 0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A project's disputes",
+        "tags": [
+          "disputes"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/draft": {
       "get": {
         "operationId": "get_draft_api_v1_projects__project_id__draft_get",
@@ -51031,7 +54511,7 @@
                   "url": "https://github.com/acme/inventory/pull/12"
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/EvidenceOut"
+                  "$ref": "#/components/schemas/app__schemas__tasks__EvidenceOut"
                 }
               }
             },

@@ -546,6 +546,14 @@ def _dispute_read(p: Principal, _r: Any) -> None:
     _require_active(p)
 
 
+@policy("dispute.mine")
+def _dispute_mine(p: Principal, _r: Any) -> None:
+    """Your own disputes (D292): clients and developers; admins use the queue."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
 @dataclass(frozen=True)
 class DisputeSide:
     """The caller's place in one dispute, from the dispute row (D266): OPENER, RESPONDENT,

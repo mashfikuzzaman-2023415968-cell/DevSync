@@ -29,6 +29,7 @@ router = APIRouter(tags=["disputes"])
 
 Opener = Annotated[Ctx, Depends(acting("dispute.open"))]
 Reader = Annotated[Ctx, Depends(acting("dispute.read"))]
+Mine = Annotated[Ctx, Depends(acting("dispute.mine"))]
 Speaker = Annotated[Ctx, Depends(acting("dispute.statement"))]
 Withdrawer = Annotated[Ctx, Depends(acting("dispute.withdraw"))]
 Cursor = Annotated[str | None, Query(max_length=200, description="From the previous page")]
@@ -83,10 +84,12 @@ async def open_dispute(body: DisputeIn, ctx: Opener) -> DisputeOut:
     "/me/disputes",
     summary="My disputes",
     response_model=DisputeList,
-    responses=_ok({"items": [], "open_count": 0, "next_cursor": None}, 400, 401, 403, 422, 429),
+    responses=_ok(
+        {"items": [], "open_count": 0, "next_cursor": None}, 400, 401, 403, 404, 422, 429
+    ),
     dependencies=[Depends(only_query("cursor"))],
 )
-async def my_disputes(ctx: Reader, cursor: Cursor = None) -> DisputeList:
+async def my_disputes(ctx: Mine, cursor: Cursor = None) -> DisputeList:
     """Cases you are a party to, and (clients) every case on your projects; newest first."""
     return await svc.my_disputes(ctx, cursor)
 

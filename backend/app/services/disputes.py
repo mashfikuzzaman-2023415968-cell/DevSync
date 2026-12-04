@@ -1240,9 +1240,7 @@ async def _page(db: AsyncSession, q: Any, uid: uuid.UUID, cursor: str | None) ->
 
 async def my_disputes(ctx: Ctx, cursor: str | None = None) -> DisputeList:
     """`GET /me/disputes` (D292): the cases you are a party to, and a client's projects' cases."""
-    authorize(ctx.principal, "dispute.read")
-    if ctx.principal.is_admin:
-        raise NotFoundError
+    authorize(ctx.principal, "dispute.mine")
     async with _system() as db:
         mine = or_(
             Dispute.opened_by == ctx.uid, Dispute.respondent_id == ctx.uid,

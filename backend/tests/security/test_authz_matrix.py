@@ -232,6 +232,17 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/splits/{split_id}/object"): ({DEV}, "auth", True),
     ("POST", "/api/v1/disputes"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/disputes/{dispute_id}"): (ACTIVE, "auth", True),
+    # Phase 12 (D266, D292–D295): parties and participants; admins read cases in /admin.
+    ("GET", "/api/v1/me/disputes"): ({CLIENT, DEV}, "auth", False),
+    ("GET", "/api/v1/projects/{project_id}/disputes"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/evidence/{kind}"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/statements"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/admin/disputes"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/resolve"): ({ADMIN}, HIDDEN, True),
     # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
@@ -302,6 +313,16 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "milestone_id": str(uuid.uuid4()),
         "claim": "The delivered work is not what we agreed.",
         "requested_outcome": "Rework",
+    },
+    ("POST", "/api/v1/disputes/{dispute_id}/statements"): {"body": "My side of it."},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): {
+        "outcome": "NO_ACTION",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/resolve"): {
+        "outcome": "NO_ACTION",
+        "reason": "A reason of more than twenty characters.",
+        "preview_hash": "0" * 64,
     },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",

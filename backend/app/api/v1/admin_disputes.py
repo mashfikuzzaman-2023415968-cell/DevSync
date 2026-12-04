@@ -40,6 +40,36 @@ EX_ITEM = {
     "origin": "PARTY", "opener": "Imran Kabir", "amount_paisa": 2280000,
     "evidence_deadline": "2026-12-07T06:00:00Z", "created_at": "2026-12-04T06:00:00Z",
 }  # fmt: skip
+EX_EVIDENCE = {
+    "kind": "SUBMISSIONS",
+    "as_of": "2026-12-04T06:00:00Z",
+    "source": "OPENING",
+    "total": 1,
+    "truncated": False,
+    "note": None,
+    "items": [{"round": 1, "description": "Delivered as agreed.", "decision": "DISPUTED"}],
+}
+EX_DETAIL = {
+    **EX_ITEM,
+    "project_status": "IN_PROGRESS",
+    "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+    "milestone_status": "SUBMITTED",
+    "review_id": None,
+    "respondent": "Arif Hossain",
+    "subject": None,
+    "claim": "I finished the stock screens; the split leaves me far too little.",
+    "requested_outcome": "A different split",
+    "escrow_status": "FROZEN",
+    "statements": [],
+    "evidence": [{"kind": "SPLIT", "captured": True, "total": 1, "truncated": False}],
+    "allowed_outcomes": ["NEW_SPLIT"],
+    "split_members": [],
+    "new_split_note": None,
+    "outcome": None,
+    "can_decide": True,
+    "cannot_decide_reason": None,
+    "server_time": "2026-12-07T07:00:00Z",
+}
 EX_PREVIEW = {
     "outcome": "PARTIAL",
     "postings": [
@@ -69,7 +99,9 @@ def _ok(example: object, *errors: int) -> dict[int | str, dict[str, object]]:
     "/disputes",
     summary="The dispute queue",
     response_model=AdminDisputeList,
-    responses=_ok({"items": [EX_ITEM], "total": 1, "next_cursor": None}, 400, 404, 422, 429),
+    responses=_ok(
+        {"items": [EX_ITEM], "total": 1, "next_cursor": None}, 400, 401, 403, 404, 422, 429
+    ),
     dependencies=[
         Depends(rate_limit("admin")),
         Depends(only_query("status", "category", "q", "cursor")),
@@ -91,7 +123,7 @@ async def list_disputes(
     "/disputes/{dispute_id}",
     summary="A dispute case",
     response_model=AdminDisputeDetail,
-    responses=error_responses(404, 422, 429),
+    responses=_ok(EX_DETAIL, 401, 403, 404, 422, 429),
     dependencies=[Depends(rate_limit("admin"))],
 )
 async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> AdminDisputeDetail:
@@ -103,7 +135,7 @@ async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> AdminDisputeDetail:
     "/disputes/{dispute_id}/evidence/{kind}",
     summary="A dispute's evidence (admin view)",
     response_model=EvidenceOut,
-    responses=error_responses(404, 422, 429),
+    responses=_ok(EX_EVIDENCE, 401, 403, 404, 422, 429),
     dependencies=[Depends(rate_limit("admin"))],
 )
 async def get_evidence(
@@ -119,7 +151,7 @@ async def get_evidence(
     response_model=PreviewOut,
     responses={
         200: {"content": {"application/json": {"example": EX_PREVIEW}}},
-        **error_responses(403, 404, 409, 422, 429),
+        **error_responses(401, 403, 404, 409, 422, 429),
     },
     openapi_extra={"requestBody": {"content": {"application/json": {"example": EX_RESOLVE_IN}}}},
     dependencies=[Depends(rate_limit("admin"))],
@@ -134,7 +166,9 @@ async def preview(dispute_id: uuid.UUID, body: ResolveIn, ctx: Reader) -> Previe
     "/disputes/{dispute_id}/resolve",
     summary="Decide a dispute",
     response_model=AdminDisputeDetail,
-    responses=error_responses(403, 404, 409, 422, 429),
+    responses=_ok(
+        {**EX_DETAIL, "status": "RESOLVED", "can_decide": False}, 401, 403, 404, 409, 422, 429
+    ),
     openapi_extra={"requestBody": {"content": {"application/json": {"example": EX_RESOLVE_IN}}}},
     dependencies=[Depends(rate_limit("admin"))],
 )
