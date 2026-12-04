@@ -3828,3 +3828,21 @@ parameters, the postings (account, paisa) and the state changes. Resolve recompu
 transaction and answers 409 `PREVIEW_STALE` with the new preview when it differs. *Reason:* the
 admin confirms exactly the money they saw. *Rejected:* a row version only (it misses a change in a
 split or a member's status that moves the postings).
+
+**D292 · Party lists of disputes (own decision, plan approval 2026-12-04).** §10.2 has no list
+route for parties: `GET /me/disputes` (client Disputes, screen 27; any party's own cases) and `GET
+/projects/{id}/disputes` (the workspace tab; parties get the party view, other participants the
+observer view of D266). *Rejected:* letting non-admins filter `GET /admin/disputes` (it would mix
+the hidden admin area, §14.17, with party routes).
+
+**D293 · Evidence is read one kind at a time.** `GET /disputes/{id}/evidence` lists the kinds with
+counts and truncation; `GET /disputes/{id}/evidence/{kind}` returns the party view and `GET
+/admin/disputes/{id}/evidence/{kind}` the admin view of one snapshot, so a case of ten 256 KB
+snapshots is never one response. *Rejected:* all snapshots inside `GET /disputes/{id}`.
+
+**D294 · An admin verification queue.** `GET /admin/verifications?kind=CERTIFICATE|EXTERNAL_REVIEW`
+(pending first) feeds the Users screen's "Verifications" tab; §10.2 names only the verify/reject
+routes. *Rejected:* finding pending items user by user.
+
+**D295 · Withdrawing a dispute takes an `Idempotency-Key`.** A withdrawal unfreezes and can release
+money (D266), so it follows D182's rule for money routes, like resolve and the admin cancel.
