@@ -3846,3 +3846,21 @@ routes. *Rejected:* finding pending items user by user.
 
 **D295 · Withdrawing a dispute takes an `Idempotency-Key`.** A withdrawal unfreezes and can release
 money (D266), so it follows D182's rule for money routes, like resolve and the admin cancel.
+
+**D296 · The migration's snapshot of an open Phase 10 dispute (adjusts D266, own decision).** `0019`
+can't call the application's snapshot builder (a migration never imports services), so it writes
+the four kinds SQL can read honestly at that moment: REQUIREMENTS, SUBMISSIONS, SPLIT and an empty
+GITHUB, each marked `"source": "MIGRATION"`. The other kinds are absent and the screen says "not
+captured" for them. Only test and development databases hold such rows; the gate's database is
+empty. *Rejected:* empty snapshots for every kind (they would claim evidence was captured).
+
+**D297 · Snapshots list the files they reference (own decision).** `dispute_evidence.file_ids`
+(GIN-indexed, like `dispute_statements.file_ids`) holds the stored files a snapshot references,
+so `file_access()` checks an array instead of scanning snapshot JSON for a UUID. *Rejected:*
+searching `snapshot::text` (a full scan on every download, and a UUID inside unrelated text would
+match).
+
+**D298 · Coding challenges don't reference users (own decision).** `coding_challenges` has no
+`created_by`: a foreign key to `users` would make the demo reset's `TRUNCATE users … CASCADE`
+empty the content catalogue. Who created or changed a challenge is in the audit log. *Rejected:*
+listing it in `USER_SCOPED` (content would vanish on every reset).
