@@ -72,7 +72,7 @@ from app.schemas.disputes import (
     AdminDisputeItem,
     AdminDisputeList,
     AdminStatement,
-    EvidenceOut,
+    DisputeEvidenceOut,
     Posting,
     PreviewOut,
     ResolveIn,
@@ -742,7 +742,7 @@ async def admin_detail(ctx: Ctx, dispute_id: uuid.UUID) -> AdminDisputeDetail:
         return await _detail(db, ctx, await load_case(db, dispute_id, lock=False))
 
 
-async def admin_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> EvidenceOut:
+async def admin_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> DisputeEvidenceOut:
     """`GET /admin/disputes/{id}/evidence/{kind}`: everything captured (D267)."""
     authorize(ctx.principal, "admin.dispute.read")
     async with _system() as db:

@@ -4658,6 +4658,28 @@
         "title": "DecisionIn",
         "type": "object"
       },
+      "DecisionShareIn": {
+        "additionalProperties": false,
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "share_bp"
+        ],
+        "title": "DecisionShareIn",
+        "type": "object"
+      },
       "DeclineIn": {
         "additionalProperties": false,
         "properties": {
@@ -5405,6 +5427,93 @@
           "self_level"
         ],
         "title": "DeveloperSkillOut",
+        "type": "object"
+      },
+      "DisputeEvidenceOut": {
+        "description": "One evidence snapshot (D293): items as captured at opening, reduced for parties.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "REQUIREMENTS",
+              "SUBMISSIONS",
+              "REVISIONS",
+              "DISCUSSION",
+              "APPROVALS",
+              "TASK_BOARD",
+              "CHECKINS",
+              "SPLIT",
+              "REVIEW",
+              "GITHUB"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OPENING",
+                  "MIGRATION"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "as_of",
+          "source",
+          "total",
+          "truncated",
+          "note",
+          "items"
+        ],
+        "title": "DisputeEvidenceOut",
         "type": "object"
       },
       "DisputeIn": {
@@ -6592,6 +6701,83 @@
         ],
         "title": "EvidenceKind",
         "type": "string"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "added_by": {
+            "$ref": "#/components/schemas/PersonRef"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "file_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Id"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EvidenceKind"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "url",
+          "file_id",
+          "file_name",
+          "note",
+          "added_by",
+          "created_at"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
       },
       "EvidenceSummary": {
         "properties": {
@@ -13708,7 +13894,7 @@
             "anyOf": [
               {
                 "items": {
-                  "$ref": "#/components/schemas/app__schemas__disputes__ShareIn"
+                  "$ref": "#/components/schemas/DecisionShareIn"
                 },
                 "maxItems": 20,
                 "minItems": 1,
@@ -14347,6 +14533,29 @@
         "title": "SessionList",
         "type": "object"
       },
+      "ShareIn": {
+        "additionalProperties": false,
+        "description": "One member's share in basis points (1 bp = 0.01 %).",
+        "properties": {
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "share_bp": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Share Bp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "member_id",
+          "share_bp"
+        ],
+        "title": "ShareIn",
+        "type": "object"
+      },
       "SkillCompetency": {
         "description": "Per-skill competency C_{i,s} (§9.1.7), 0–1.",
         "properties": {
@@ -14751,7 +14960,7 @@
         "properties": {
           "shares": {
             "items": {
-              "$ref": "#/components/schemas/app__schemas__money__ShareIn"
+              "$ref": "#/components/schemas/ShareIn"
             },
             "maxItems": 50,
             "minItems": 1,
@@ -15702,7 +15911,7 @@
           },
           "evidence": {
             "items": {
-              "$ref": "#/components/schemas/app__schemas__tasks__EvidenceOut"
+              "$ref": "#/components/schemas/EvidenceOut"
             },
             "title": "Evidence",
             "type": "array"
@@ -17378,115 +17587,6 @@
         "title": "WeightsOut",
         "type": "object"
       },
-      "app__schemas__disputes__EvidenceOut": {
-        "description": "One evidence snapshot (D293): items as captured at opening, reduced for parties.",
-        "properties": {
-          "as_of": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "As Of"
-          },
-          "items": {
-            "items": {
-              "additionalProperties": true,
-              "type": "object"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "kind": {
-            "enum": [
-              "REQUIREMENTS",
-              "SUBMISSIONS",
-              "REVISIONS",
-              "DISCUSSION",
-              "APPROVALS",
-              "TASK_BOARD",
-              "CHECKINS",
-              "SPLIT",
-              "REVIEW",
-              "GITHUB"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "enum": [
-                  "OPENING",
-                  "MIGRATION"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source"
-          },
-          "total": {
-            "minimum": 0.0,
-            "title": "Total",
-            "type": "integer"
-          },
-          "truncated": {
-            "title": "Truncated",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "kind",
-          "as_of",
-          "source",
-          "total",
-          "truncated",
-          "note",
-          "items"
-        ],
-        "title": "EvidenceOut",
-        "type": "object"
-      },
-      "app__schemas__disputes__ShareIn": {
-        "additionalProperties": false,
-        "properties": {
-          "member_id": {
-            "format": "uuid",
-            "title": "Member Id",
-            "type": "string"
-          },
-          "share_bp": {
-            "maximum": 10000.0,
-            "minimum": 0.0,
-            "title": "Share Bp",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "member_id",
-          "share_bp"
-        ],
-        "title": "ShareIn",
-        "type": "object"
-      },
       "app__schemas__formation__Contribution": {
         "properties": {
           "comp": {
@@ -17523,29 +17623,6 @@
           "total"
         ],
         "title": "Contribution",
-        "type": "object"
-      },
-      "app__schemas__money__ShareIn": {
-        "additionalProperties": false,
-        "description": "One member's share in basis points (1 bp = 0.01 %).",
-        "properties": {
-          "member_id": {
-            "format": "uuid",
-            "title": "Member Id",
-            "type": "string"
-          },
-          "share_bp": {
-            "maximum": 10000.0,
-            "minimum": 0.0,
-            "title": "Share Bp",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "member_id",
-          "share_bp"
-        ],
-        "title": "ShareIn",
         "type": "object"
       },
       "app__schemas__money__StartIn": {
@@ -17778,83 +17855,6 @@
           "choice"
         ],
         "title": "AnswerIn",
-        "type": "object"
-      },
-      "app__schemas__tasks__EvidenceOut": {
-        "properties": {
-          "added_by": {
-            "$ref": "#/components/schemas/PersonRef"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "file_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Id"
-          },
-          "file_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "File Name"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "$ref": "#/components/schemas/EvidenceKind"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "url",
-          "file_id",
-          "file_name",
-          "note",
-          "added_by",
-          "created_at"
-        ],
-        "title": "EvidenceOut",
         "type": "object"
       }
     }
@@ -19111,7 +19111,7 @@
                   "truncated": false
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__disputes__EvidenceOut"
+                  "$ref": "#/components/schemas/DisputeEvidenceOut"
                 }
               }
             },
@@ -29053,7 +29053,7 @@
                   "truncated": false
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__disputes__EvidenceOut"
+                  "$ref": "#/components/schemas/DisputeEvidenceOut"
                 }
               }
             },
@@ -54511,7 +54511,7 @@
                   "url": "https://github.com/acme/inventory/pull/12"
                 },
                 "schema": {
-                  "$ref": "#/components/schemas/app__schemas__tasks__EvidenceOut"
+                  "$ref": "#/components/schemas/EvidenceOut"
                 }
               }
             },

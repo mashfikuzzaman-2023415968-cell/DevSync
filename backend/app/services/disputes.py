@@ -72,10 +72,10 @@ from app.models.profiles import FileKind, StoredFile
 from app.models.projects import Milestone, MilestoneStatus, Project, ProjectStatus
 from app.models.reviews import ContestStatus, Review, ReviewContest
 from app.schemas.disputes import (
+    DisputeEvidenceOut,
     DisputeList,
     DisputeListItem,
     DisputeView,
-    EvidenceOut,
     EvidenceTab,
     OutcomeOut,
     StatementIn,
@@ -1110,8 +1110,10 @@ async def evidence_tabs(db: AsyncSession, d: Dispute) -> list[EvidenceTab]:
     return out
 
 
-def evidence_out(kind: str, row: DisputeEvidence | None, snapshot: dict[str, Any]) -> EvidenceOut:
-    return EvidenceOut(
+def evidence_out(
+    kind: str, row: DisputeEvidence | None, snapshot: dict[str, Any]
+) -> DisputeEvidenceOut:
+    return DisputeEvidenceOut(
         kind=kind,
         as_of=snapshot.get("as_of"), source=snapshot.get("source"),
         total=int(snapshot.get("total", 0)), truncated=bool(row.truncated) if row else False,
@@ -1195,7 +1197,7 @@ async def get_dispute(ctx: Ctx, dispute_id: uuid.UUID) -> DisputeView:
         return await _view(db, ctx, d)
 
 
-async def get_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> EvidenceOut:
+async def get_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> DisputeEvidenceOut:
     """`GET /disputes/{id}/evidence/{kind}` (D293): the party's reduced view."""
     authorize(ctx.principal, "dispute.read")
     async with _system() as db:

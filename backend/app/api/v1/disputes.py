@@ -14,10 +14,10 @@ from app.api.deps import acting, only_query, rate_limit
 from app.schemas.common import error_responses
 from app.schemas.disputes import (
     EX_STATEMENT_IN,
+    DisputeEvidenceOut,
     DisputeList,
     DisputeView,
     EvidenceKindName,
-    EvidenceOut,
     StatementIn,
     StatementOut,
 )
@@ -125,7 +125,7 @@ async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> DisputeView:
 @router.get(
     "/disputes/{dispute_id}/evidence/{kind}",
     summary="A dispute's evidence of one kind",
-    response_model=EvidenceOut,
+    response_model=DisputeEvidenceOut,
     responses=_ok(
         {
             "kind": "SPLIT",
@@ -145,7 +145,7 @@ async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> DisputeView:
 )
 async def get_evidence(
     dispute_id: uuid.UUID, kind: Annotated[EvidenceKindName, Path()], ctx: Reader
-) -> EvidenceOut:
+) -> DisputeEvidenceOut:
     """As captured when the dispute opened, reduced for the parties."""
     return await svc.get_evidence(ctx, dispute_id, kind)
 

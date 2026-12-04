@@ -16,8 +16,8 @@ from app.schemas.disputes import (
     AdminDisputeDetail,
     AdminDisputeList,
     DisputeCategoryName,
+    DisputeEvidenceOut,
     EvidenceKindName,
-    EvidenceOut,
     PreviewOut,
     ResolveIn,
 )
@@ -134,13 +134,13 @@ async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> AdminDisputeDetail:
 @router.get(
     "/disputes/{dispute_id}/evidence/{kind}",
     summary="A dispute's evidence (admin view)",
-    response_model=EvidenceOut,
+    response_model=DisputeEvidenceOut,
     responses=_ok(EX_EVIDENCE, 401, 403, 404, 422, 429),
     dependencies=[Depends(rate_limit("admin"))],
 )
 async def get_evidence(
     dispute_id: uuid.UUID, kind: Annotated[EvidenceKindName, Path()], ctx: Reader
-) -> EvidenceOut:
+) -> DisputeEvidenceOut:
     """Everything captured at opening, including deleted and edited discussion (D146, D267)."""
     return await svc.admin_evidence(ctx, dispute_id, kind)
 

@@ -5532,6 +5532,16 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** DecisionShareIn */
+        DecisionShareIn: {
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Share Bp */
+            share_bp: number;
+        };
         /** DeclineIn */
         DeclineIn: {
             /** Reason */
@@ -5846,6 +5856,31 @@ export interface components {
              * Format: uuid
              */
             skill_id: string;
+        };
+        /**
+         * DisputeEvidenceOut
+         * @description One evidence snapshot (D293): items as captured at opening, reduced for parties.
+         */
+        DisputeEvidenceOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Items */
+            items: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "REQUIREMENTS" | "SUBMISSIONS" | "REVISIONS" | "DISCUSSION" | "APPROVALS" | "TASK_BOARD" | "CHECKINS" | "SPLIT" | "REVIEW" | "GITHUB";
+            /** Note */
+            note: string | null;
+            /** Source */
+            source: ("OPENING" | "MIGRATION") | null;
+            /** Total */
+            total: number;
+            /** Truncated */
+            truncated: boolean;
         };
         /**
          * DisputeIn
@@ -6287,6 +6322,29 @@ export interface components {
          * @enum {string}
          */
         EvidenceKind: "FILE" | "LINK" | "PR" | "SCREENSHOT";
+        /** EvidenceOut */
+        EvidenceOut: {
+            added_by: components["schemas"]["PersonRef"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** File Id */
+            file_id: string | null;
+            /** File Name */
+            file_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["EvidenceKind"];
+            /** Note */
+            note: string | null;
+            /** Url */
+            url: string | null;
+        };
         /** EvidenceSummary */
         EvidenceSummary: {
             /** Members */
@@ -9072,7 +9130,7 @@ export interface components {
             /** Release Bp */
             release_bp?: number | null;
             /** Shares */
-            shares?: components["schemas"]["app__schemas__disputes__ShareIn"][] | null;
+            shares?: components["schemas"]["DecisionShareIn"][] | null;
         };
         /**
          * ReviewKind
@@ -9302,6 +9360,19 @@ export interface components {
             items: components["schemas"]["SessionInfo"][];
         };
         /**
+         * ShareIn
+         * @description One member's share in basis points (1 bp = 0.01 %).
+         */
+        ShareIn: {
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Share Bp */
+            share_bp: number;
+        };
+        /**
          * SkillCompetency
          * @description Per-skill competency C_{i,s} (§9.1.7), 0–1.
          */
@@ -9518,7 +9589,7 @@ export interface components {
          */
         SplitIn: {
             /** Shares */
-            shares: components["schemas"]["app__schemas__money__ShareIn"][];
+            shares: components["schemas"]["ShareIn"][];
         };
         /** SplitMember */
         SplitMember: {
@@ -9885,7 +9956,7 @@ export interface components {
             /** Estimate Hours */
             estimate_hours: string;
             /** Evidence */
-            evidence: components["schemas"]["app__schemas__tasks__EvidenceOut"][];
+            evidence: components["schemas"]["EvidenceOut"][];
             /** Evidence Count */
             evidence_count: number;
             /**
@@ -10537,41 +10608,6 @@ export interface components {
             /** Time */
             time: number;
         };
-        /**
-         * EvidenceOut
-         * @description One evidence snapshot (D293): items as captured at opening, reduced for parties.
-         */
-        app__schemas__disputes__EvidenceOut: {
-            /** As Of */
-            as_of: string | null;
-            /** Items */
-            items: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "REQUIREMENTS" | "SUBMISSIONS" | "REVISIONS" | "DISCUSSION" | "APPROVALS" | "TASK_BOARD" | "CHECKINS" | "SPLIT" | "REVIEW" | "GITHUB";
-            /** Note */
-            note: string | null;
-            /** Source */
-            source: ("OPENING" | "MIGRATION") | null;
-            /** Total */
-            total: number;
-            /** Truncated */
-            truncated: boolean;
-        };
-        /** ShareIn */
-        app__schemas__disputes__ShareIn: {
-            /**
-             * Member Id
-             * Format: uuid
-             */
-            member_id: string;
-            /** Share Bp */
-            share_bp: number;
-        };
         /** Contribution */
         app__schemas__formation__Contribution: {
             /** Comp */
@@ -10586,19 +10622,6 @@ export interface components {
             time: number;
             /** Total */
             total: number;
-        };
-        /**
-         * ShareIn
-         * @description One member's share in basis points (1 bp = 0.01 %).
-         */
-        app__schemas__money__ShareIn: {
-            /**
-             * Member Id
-             * Format: uuid
-             */
-            member_id: string;
-            /** Share Bp */
-            share_bp: number;
         };
         /**
          * StartIn
@@ -10732,29 +10755,6 @@ export interface components {
              * Format: uuid
              */
             question_id: string;
-        };
-        /** EvidenceOut */
-        app__schemas__tasks__EvidenceOut: {
-            added_by: components["schemas"]["PersonRef"];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** File Id */
-            file_id: string | null;
-            /** File Name */
-            file_name: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            kind: components["schemas"]["EvidenceKind"];
-            /** Note */
-            note: string | null;
-            /** Url */
-            url: string | null;
         };
     };
     responses: never;
@@ -11837,7 +11837,7 @@ export interface operations {
                      *       "truncated": false
                      *     }
                      */
-                    "application/json": components["schemas"]["app__schemas__disputes__EvidenceOut"];
+                    "application/json": components["schemas"]["DisputeEvidenceOut"];
                 };
             };
             /** @description Please sign in to continue. */
@@ -21421,7 +21421,7 @@ export interface operations {
                      *       "truncated": false
                      *     }
                      */
-                    "application/json": components["schemas"]["app__schemas__disputes__EvidenceOut"];
+                    "application/json": components["schemas"]["DisputeEvidenceOut"];
                 };
             };
             /** @description Please sign in to continue. */
@@ -45189,7 +45189,7 @@ export interface operations {
                      *       "url": "https://github.com/acme/inventory/pull/12"
                      *     }
                      */
-                    "application/json": components["schemas"]["app__schemas__tasks__EvidenceOut"];
+                    "application/json": components["schemas"]["EvidenceOut"];
                 };
             };
             /** @description The request could not be understood. */

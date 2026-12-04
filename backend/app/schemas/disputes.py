@@ -62,7 +62,7 @@ class EvidenceTab(BaseModel):
     truncated: bool
 
 
-class EvidenceOut(BaseModel):
+class DisputeEvidenceOut(BaseModel):
     """One evidence snapshot (D293): items as captured at opening, reduced for parties."""
 
     kind: EvidenceKindName
@@ -138,7 +138,7 @@ class DisputeList(BaseModel):
 # --------------------------------------------------------------------------- admins
 
 
-class ShareIn(StrictRequest):
+class DecisionShareIn(StrictRequest):
     member_id: uuid.UUID
     share_bp: StrictInt = Field(ge=0, le=10_000)
 
@@ -150,7 +150,7 @@ class ResolveIn(StrictRequest):
 
     outcome: OutcomeName
     release_bp: StrictInt | None = Field(default=None, ge=1, le=9_999)
-    shares: list[ShareIn] | None = Field(default=None, min_length=1, max_length=20)
+    shares: list[DecisionShareIn] | None = Field(default=None, min_length=1, max_length=20)
     reason: DecisionReason
     preview_hash: str | None = Field(default=None, min_length=64, max_length=64,
                                      pattern=r"^[0-9a-f]{64}$")  # fmt: skip

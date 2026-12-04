@@ -217,3 +217,22 @@ export type PostMortemForMember = Schemas["PostMortemForMember"];
 export type PostMortem = PostMortemForClient | PostMortemForMember;
 export type ClientReputationView = Schemas["ClientReputationOut"];
 export type ClientAnalyticsView = Schemas["ClientAnalytics"];
+
+// Phase 12: disputes (D266–D269, D292, D293).
+export type DisputeIn = Schemas["DisputeIn"];
+export type DisputeOpened = Schemas["DisputeOut"];
+export type DisputeView = Schemas["DisputeView"];
+export type DisputeList = Schemas["DisputeList"];
+export type DisputeListItem = Schemas["DisputeListItem"];
+export type DisputeStatement = Schemas["StatementOut"];
+export type DisputeEvidence = Schemas["DisputeEvidenceOut"];
+export type EvidenceTabInfo = Schemas["EvidenceTab"];
+export type AdminDisputeItem = Schemas["AdminDisputeItem"];
+export type AdminDisputeList = Schemas["AdminDisputeList"];
+export type AdminDisputeDetail = Schemas["AdminDisputeDetail"];
+export type DisputeResolveIn = Schemas["ResolveIn"];
+export type DisputePreview = Schemas["PreviewOut"];
+export type DisputeStatus = DisputeView["status"];
+export type DisputeCategory = DisputeView["category"];
+export type DisputeOutcomeKind = DisputeResolveIn["outcome"];
+export type EvidenceKind = DisputeEvidence["kind"];
