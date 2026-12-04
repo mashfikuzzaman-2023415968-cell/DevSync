@@ -622,21 +622,8 @@ async def resolve(
         fresh = _preview_out(body, plan).preview_hash
         if body.preview_hash is None or body.preview_hash != fresh:
             raise DomainError(code=ErrorCode.PREVIEW_STALE)
+        await record_resolution(db, ctx, case, body, plan)
         d = case.d
-        await write_audit(
-            db, action="dispute.resolve", entity_type="dispute", entity_id=d.id,
-            actor_id=ctx.uid, actor_role="ADMIN",
-            after={"outcome": body.outcome, "release_bp": body.release_bp,
-                   "released_paisa": plan.released, "refund_paisa": plan.refund,
-                   "changes": [f"{c.entity}:{c.before}>{c.after}" for c in plan.changes]},
-        )  # fmt: skip
-        activity.record_system(
-            db, project_id=d.project_id, type="dispute.resolved", entity_type="DISPUTE",
-            entity_id=d.id, actor_id=None, subject_id=None,
-            data={"dispute_id": d.id, "category": d.category.value,
-                  "milestone_id": d.milestone_id}, at=ctx.now,
-        )  # fmt: skip
-        await _tell_resolved(db, case, now=ctx.now)
         out = await _detail(db, ctx, await load_case(db, dispute_id, lock=False))
         await idempotency.complete(db, user_id=ctx.uid, key=key, status_code=200,
                                    body=out.model_dump(mode="json"))  # fmt: skip
@@ -647,6 +634,28 @@ async def resolve(
         reviews.after_completion(rerun)
     await monitoring.mark_dirty(project_id, ctx.now)
     return out
+
+
+async def record_resolution(
+    db: AsyncSession, ctx: Ctx, case: Case, body: ResolveIn, plan: Plan
+) -> None:
+    """The decision's audit entry, activity and notices (also used when a contest is decided from
+    the contest queue and its UNFAIR_REVIEW dispute is resolved with it, D269)."""
+    d = case.d
+    await write_audit(
+        db, action="dispute.resolve", entity_type="dispute", entity_id=d.id,
+        actor_id=ctx.uid, actor_role="ADMIN",
+        after={"outcome": body.outcome, "release_bp": body.release_bp,
+               "released_paisa": plan.released, "refund_paisa": plan.refund,
+               "changes": [f"{c.entity}:{c.before}>{c.after}" for c in plan.changes]},
+    )  # fmt: skip
+    activity.record_system(
+        db, project_id=d.project_id, type="dispute.resolved", entity_type="DISPUTE",
+        entity_id=d.id, actor_id=None, subject_id=None,
+        data={"dispute_id": d.id, "category": d.category.value,
+              "milestone_id": d.milestone_id}, at=ctx.now,
+    )  # fmt: skip
+    await _tell_resolved(db, case, now=ctx.now)
 
 
 async def _tell_resolved(db: AsyncSession, case: Case, *, now: datetime) -> None:

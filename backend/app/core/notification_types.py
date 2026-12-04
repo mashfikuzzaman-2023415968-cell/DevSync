@@ -149,6 +149,10 @@ class NotificationType(StrEnum):
     DISPUTE_RESOLVED = "DISPUTE_RESOLVED"
     PROJECT_ON_HOLD = "PROJECT_ON_HOLD"
     PROJECT_RESUMED = "PROJECT_RESUMED"
+    # Phase 12 (D275, §12 "Certificate verified/rejected"): admins' decisions about people.
+    MEMBER_SUSPENDED = "MEMBER_SUSPENDED"
+    CERTIFICATE_VERIFIED = "CERTIFICATE_VERIFIED"
+    CERTIFICATE_REJECTED = "CERTIFICATE_REJECTED"
     MILESTONE_WAITING_FUNDING = "MILESTONE_WAITING_FUNDING"
     # Phase 11: reviews, reputation and integrity
     REVIEW_WINDOW_OPENED = "REVIEW_WINDOW_OPENED"
@@ -210,6 +214,9 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.DISPUTE_RESOLVED: Category.DISPUTES,
     NotificationType.PROJECT_ON_HOLD: Category.DISPUTES,
     NotificationType.PROJECT_RESUMED: Category.DISPUTES,
+    NotificationType.MEMBER_SUSPENDED: Category.TEAM,
+    NotificationType.CERTIFICATE_VERIFIED: Category.VERIFICATION,
+    NotificationType.CERTIFICATE_REJECTED: Category.VERIFICATION,
     NotificationType.MILESTONE_WAITING_FUNDING: Category.FUNDING,
     NotificationType.REVIEW_WINDOW_OPENED: Category.REVIEWS,
     NotificationType.REVIEWS_REVEALED: Category.REVIEWS,
@@ -225,7 +232,7 @@ if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type h
 # Account and security emails (§12 row 1): always sent, never switchable (D163).
 ACCOUNT_TEMPLATES = frozenset(
     {"verify_email", "reset_password", "account_exists", "account_locked", "new_device",
-     "password_changed"}
+     "password_changed", "account_suspended", "account_restored", "admin_invite"}
 )  # fmt: skip
 # Every other email template names the type whose category switch governs it.
 TEMPLATE_TYPE: dict[str, NotificationType] = {

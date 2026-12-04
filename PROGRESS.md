@@ -22,6 +22,12 @@
     - item 4: the stage-2 seed's open split dispute (D285: every other figure unchanged, ledger
       clean); `e2e/phase12.spec.ts` and `e2e/demos/demo-2.spec.ts`; API tests for the new test
       routes.
+  - **Open (2026-12-04 evening):** `e2e/phase12.spec.ts` runs on Chromium here: the withdraw
+    / step-up-expiry test passes; the split-objection test fails at the workspace Disputes tab:
+    the objector's `GET /projects/{id}/disputes` starts ~28 s after the page loads (browser-side;
+    the API answers in ~0.3 s), so the link isn't there within 20 s. Not throttling (bringToFront
+    didn't help); next: log the query state in the tab. Item 5/6 backend in progress
+    (`admin_users.py`, `admin_flags.py`, schemas, policies; no routes or tests yet, lint not clean).
   - **Next:** items 5–11 (flags and contests, self-dealing; dashboard, users, projects and
     cancellation; alerts, settings, audit; reputation, payments, formation runs; export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at

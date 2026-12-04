@@ -164,6 +164,7 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   expect((await money(page, projectId)).milestones.find((m) => m.name === FIRST)?.payment_stage).toBe("FROZEN"); // prettier-ignore
 
   // 2. The objector opens the case from the workspace's Disputes tab and adds a statement.
+  await objector.page.bringToFront();
   await objector.page.goto(`/w/${projectId}/disputes`);
   await objector.page
     .getByRole("link", { name: /Payment split/ })

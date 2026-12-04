@@ -1,0 +1,373 @@
+"""Integrity flags and review contests for admins (spec §9.14–9.15, §13.5 screen 47; D229,
+D235, D269–D272).
+
+Phase 11's functions do the work (`integrity.confirm_flag`, `dismiss_flag`, `flag_effect`,
+`contests.decide_contest_in`); this module adds what an admin needs around them: the queue
+(open first, grouped by rule, oldest first), a flag's detail with the visible reviews it
+concerns and §9.15's before/after if confirmed (nothing written), step-up for confirming and for
+deciding a contest (both lower someone's reputation, D270), and "never a case about yourself".
+The optional sanction suspends every user the flag names through `admin_users`, after checking
+first that each suspension is allowed (not the deciding admin, not the last admin), so the whole
+request is refused rather than half done. A contest whose UNFAIR_REVIEW dispute is with an
+admin is decided together with it, through the dispute's decision (D269); one still collecting
+evidence waits.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import json
+import uuid
+from collections import Counter
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.authz import authorize
+from app.core.errors import (
+    DomainError,
+    ErrorCode,
+    ForbiddenError,
+    InvalidStateTransition,
+    NotFoundError,
+)
+from app.core.money_types import OPEN_DISPUTES, DisputeStatus
+from app.core.review_labels import FLAG_RULE_LABELS
+from app.core.review_types import ContestStatus, FlagStatus, ReviewVisibility
+from app.db.context import DbContext
+from app.db.session import open_session
+from app.models.identity import User, UserRole
+from app.models.money import Dispute
+from app.models.projects import Project
+from app.models.reviews import IntegrityFlag, Review, ReviewContest
+from app.schemas.admin_flags import (
+    ContestDetail,
+    ContestItem,
+    ContestList,
+    EffectRow,
+    FlagDecisionOut,
+    FlagDetail,
+    FlagItem,
+    FlagList,
+    Subject,
+    VisibleReview,
+)
+from app.schemas.disputes import ResolveIn
+from app.services import admin_users, contests, dispute_outcomes, integrity, reviews
+from app.services.context import Ctx, require_step_up
+from app.services.reviews import display_names
+
+PAGE = 25
+REVIEW_LIMIT = 50
+
+
+def _system() -> Any:
+    return open_session(DbContext.system(), job=True)
+
+
+def _cursor(at: datetime, rid: uuid.UUID) -> str:
+    return base64.urlsafe_b64encode(json.dumps([at.isoformat(), str(rid)]).encode()).decode()
+
+
+def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
+    try:
+        at, rid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+        return datetime.fromisoformat(at), uuid.UUID(str(rid))
+    except (ValueError, TypeError, binascii.Error) as exc:
+        raise DomainError("That page link is invalid.", code=ErrorCode.BAD_REQUEST,
+                          fields={"cursor": "Invalid"}) from exc  # fmt: skip
+
+
+async def _subjects(db: AsyncSession, flag: IntegrityFlag) -> list[Subject]:
+    ids = list(flag.subject_ids)
+    if flag.subject_type == "REVIEW":
+        rows = (await db.execute(
+            select(Review.id, Review.reviewer_id, Review.reviewee_id).where(Review.id.in_(ids))
+        )).all()  # fmt: skip
+        names = await display_names(db, [r[1] for r in rows] + [r[2] for r in rows])
+        return [Subject(id=r[0], kind="REVIEW",
+                        name=f"{names.get(r[1], 'Deleted user')} about "
+                             f"{names.get(r[2], 'Deleted user')}") for r in rows]  # fmt: skip
+    names = await display_names(db, ids)
+    return [Subject(id=i, kind="USER", name=names.get(i, "Deleted user")) for i in ids]
+
+
+async def _people(db: AsyncSession, flag: IntegrityFlag) -> set[uuid.UUID]:
+    """Everyone the flag is about: its users, or the reviewers and reviewees of its reviews."""
+    if flag.subject_type != "REVIEW":
+        return set(flag.subject_ids)
+    rows = (await db.execute(select(Review.reviewer_id, Review.reviewee_id)
+                             .where(Review.id.in_(list(flag.subject_ids))))).all()  # fmt: skip
+    return {u for r in rows for u in r}
+
+
+async def _item(db: AsyncSession, f: IntegrityFlag) -> FlagItem:
+    return FlagItem(
+        id=f.id, rule=f.rule.value,  # type: ignore[arg-type]
+        rule_label=FLAG_RULE_LABELS[f.rule],
+        status=f.status.value,  # type: ignore[arg-type]
+        subjects=await _subjects(db, f), created_at=f.created_at, last_seen_at=f.last_seen_at,
+    )  # fmt: skip
+
+
+async def list_flags(
+    ctx: Ctx, *, status: str | None = "OPEN", rule: str | None = None, cursor: str | None = None
+) -> FlagList:
+    """`GET /admin/flags`: grouped by rule, oldest first within a rule."""
+    authorize(ctx.principal, "admin.flag.read")
+    async with _system() as db:
+        cond: list[Any] = []
+        if status:
+            cond.append(IntegrityFlag.status == FlagStatus(status))
+        if rule:
+            cond.append(IntegrityFlag.rule == rule)
+        total = await db.scalar(select(func.count()).select_from(IntegrityFlag).where(*cond))
+        counts = Counter(
+            r.value
+            for r in await db.scalars(
+                select(IntegrityFlag.rule).where(IntegrityFlag.status == FlagStatus.OPEN)
+            )
+        )
+        q = select(IntegrityFlag).where(*cond)
+        if cursor:
+            at, fid = _decode(cursor)
+            q = q.where((IntegrityFlag.created_at > at)
+                        | ((IntegrityFlag.created_at == at) & (IntegrityFlag.id > fid)))  # fmt: skip
+        rows = list(await db.scalars(
+            q.order_by(IntegrityFlag.created_at, IntegrityFlag.id).limit(PAGE + 1)))  # fmt: skip
+        more = len(rows) > PAGE
+        rows = rows[:PAGE]
+        items = sorted([await _item(db, f) for f in rows], key=lambda i: (i.rule, i.created_at))
+        return FlagList(
+            items=items, open_by_rule=dict(counts), total=int(total or 0),
+            next_cursor=_cursor(rows[-1].created_at, rows[-1].id) if more and rows else None,
+        )  # fmt: skip
+
+
+async def _visible_reviews(
+    db: AsyncSession, flag: IntegrityFlag
+) -> tuple[list[VisibleReview], int]:
+    """The reviews a flag concerns: VISIBLE ones in full, hidden ones as a count only (D271)."""
+    if flag.subject_type == "REVIEW":
+        q = select(Review).where(Review.id.in_(list(flag.subject_ids)))
+    else:
+        people = list(flag.subject_ids)
+        q = select(Review).where(Review.reviewer_id.in_(people) | Review.reviewee_id.in_(people))
+    rows = list(await db.scalars(q.order_by(Review.created_at.desc()).limit(REVIEW_LIMIT)))
+    shown = [r for r in rows if r.visibility is ReviewVisibility.VISIBLE]
+    hidden = len(rows) - len(shown)
+    titles = dict((await db.execute(select(Project.id, Project.title).where(
+        Project.id.in_({r.project_id for r in shown})))).tuples().all())  # fmt: skip
+    names = await display_names(db, [r.reviewer_id for r in shown] + [r.reviewee_id for r in shown])
+    return [
+        VisibleReview(id=r.id, project_title=titles.get(r.project_id, ""),
+                      reviewer=names.get(r.reviewer_id, "Deleted user"),
+                      reviewee=names.get(r.reviewee_id, "Deleted user"), overall=r.overall,
+                      comment=r.comment, status=r.status.value, weight=str(r.weight))
+        for r in shown
+    ], hidden  # fmt: skip
+
+
+async def flag_detail(ctx: Ctx, flag_id: uuid.UUID) -> FlagDetail:
+    """`GET /admin/flags/{id}`: with §9.15's effect when it is still open (nothing written)."""
+    authorize(ctx.principal, "admin.flag.read")
+    async with _system() as db:
+        flag = await db.get(IntegrityFlag, flag_id)
+        if flag is None:
+            raise NotFoundError
+        item = await _item(db, flag)
+        shown, hidden = await _visible_reviews(db, flag)
+        people = await _people(db, flag)
+        decider = await db.scalar(select(User.display_name).where(User.id == flag.decided_by)) \
+            if flag.decided_by else None  # fmt: skip
+        details, reason, decided_at = dict(flag.details), flag.reason, flag.decided_at
+        status = flag.status
+    effect: list[EffectRow] = []
+    if status is FlagStatus.OPEN:
+        rows = await integrity.flag_effect(flag_id, ctx.now)
+        async with _system() as db:
+            names = await display_names(db, [e.developer_id for e in rows])
+        effect = [EffectRow(developer_id=e.developer_id, name=names.get(e.developer_id, ""),
+                            before=e.before, after=e.after) for e in rows]  # fmt: skip
+    why = None
+    if ctx.uid in people:
+        why = "This flag is about you, so another admin decides it."
+    elif status is not FlagStatus.OPEN:
+        why = "This flag was decided."
+    return FlagDetail(flag=item, details=details, reviews=shown, hidden_reviews=hidden,
+                      effect=effect, decided_by=decider, reason=reason, decided_at=decided_at,
+                      can_decide=why is None, cannot_reason=why)  # fmt: skip
+
+
+async def _check_flag(ctx: Ctx, flag_id: uuid.UUID) -> IntegrityFlag:
+    async with _system() as db:
+        flag = await db.get(IntegrityFlag, flag_id)
+        if flag is None:
+            raise NotFoundError
+        if ctx.uid in await _people(db, flag):
+            raise ForbiddenError("This flag is about you, so another admin decides it.")
+        if flag.status is not FlagStatus.OPEN:
+            raise InvalidStateTransition(flag.status.value, [], "This flag was already decided.")
+        return flag
+
+
+async def confirm(ctx: Ctx, flag_id: uuid.UUID, reason: str, *, sanction: bool) -> FlagDecisionOut:
+    """`POST /admin/flags/{id}/confirm` (step-up, D270, D272)."""
+    authorize(ctx.principal, "admin.flag.confirm")
+    require_step_up(ctx)
+    flag = await _check_flag(ctx, flag_id)
+    targets: list[uuid.UUID] = []
+    if sanction:
+        async with _system() as db:
+            people = sorted(await _people(db, flag), key=str)
+            active = list(await db.scalars(select(User.id).where(
+                User.id.in_(people), User.status == "ACTIVE")))  # fmt: skip
+            # Every suspension must be allowed before anything is decided (D272).
+            await admin_users.check_suspendable(db, ctx, active, lock=False)
+            targets = active
+    projects = await integrity.confirm_flag(flag_id, reason, ctx.uid, ctx.now, sanction=sanction)
+    suspended = 0
+    for uid in targets:
+        async with _system() as db:
+            (user,) = await admin_users.check_suspendable(db, ctx, [uid], lock=True)
+            if user.status.value == "ACTIVE":
+                await admin_users.suspend_in(
+                    db, ctx, user, f"Integrity flag confirmed: {reason}"[:500]
+                )
+                suspended += 1
+            await db.commit()
+    return FlagDecisionOut(flag_id=flag_id, status="CONFIRMED", projects_rerun=len(projects),
+                           suspended=suspended)  # fmt: skip
+
+
+async def dismiss(ctx: Ctx, flag_id: uuid.UUID, reason: str) -> FlagDecisionOut:
+    """`POST /admin/flags/{id}/dismiss` (no step-up: it restores weights, D272)."""
+    authorize(ctx.principal, "admin.flag.dismiss")
+    await _check_flag(ctx, flag_id)
+    projects = await integrity.dismiss_flag(flag_id, reason, ctx.uid, ctx.now)
+    return FlagDecisionOut(flag_id=flag_id, status="DISMISSED", projects_rerun=len(projects),
+                           suspended=0)  # fmt: skip
+
+
+# --------------------------------------------------------------------------- contests
+
+
+async def _contest_item(db: AsyncSession, c: ReviewContest) -> ContestItem:
+    review = await db.get(Review, c.review_id)
+    names = await display_names(db, [review.reviewer_id, review.reviewee_id] if review else [])
+    title = await db.scalar(select(Project.title).where(Project.id == c.project_id))
+    d = await db.scalar(select(Dispute).where(Dispute.review_id == c.review_id)
+                        .order_by(Dispute.created_at.desc()).limit(1))  # fmt: skip
+    return ContestItem(
+        id=c.id, review_id=c.review_id, project_title=title or "",
+        reviewer=names.get(review.reviewer_id, "") if review else "",
+        reviewee=names.get(review.reviewee_id, "") if review else "",
+        status=c.status.value,  # type: ignore[arg-type]
+        dispute_id=d.id if d else None, dispute_status=d.status.value if d else None,
+        created_at=c.created_at,
+    )  # fmt: skip
+
+
+async def list_contests(
+    ctx: Ctx, *, status: str | None = "OPEN", cursor: str | None = None
+) -> ContestList:
+    """`GET /admin/contests`: oldest first."""
+    authorize(ctx.principal, "admin.contest.read")
+    async with _system() as db:
+        cond = [ReviewContest.status == ContestStatus(status)] if status else []
+        total = await db.scalar(select(func.count()).select_from(ReviewContest).where(*cond))
+        q = select(ReviewContest).where(*cond)
+        if cursor:
+            at, cid = _decode(cursor)
+            q = q.where((ReviewContest.created_at > at)
+                        | ((ReviewContest.created_at == at) & (ReviewContest.id > cid)))  # fmt: skip
+        rows = list(await db.scalars(
+            q.order_by(ReviewContest.created_at, ReviewContest.id).limit(PAGE + 1)))  # fmt: skip
+        more = len(rows) > PAGE
+        rows = rows[:PAGE]
+        return ContestList(
+            items=[await _contest_item(db, c) for c in rows], total=int(total or 0),
+            next_cursor=_cursor(rows[-1].created_at, rows[-1].id) if more and rows else None,
+        )  # fmt: skip
+
+
+async def contest_detail(ctx: Ctx, contest_id: uuid.UUID) -> ContestDetail:
+    """`GET /admin/contests/{id}` (the link Phase 11 sends, D263)."""
+    authorize(ctx.principal, "admin.contest.read")
+    async with _system() as db:
+        c = await db.get(ReviewContest, contest_id)
+        if c is None:
+            raise NotFoundError
+        item = await _contest_item(db, c)
+        review = await db.get(Review, c.review_id)
+        visible = None
+        if review is not None and review.visibility is ReviewVisibility.VISIBLE:
+            names = await display_names(db, [review.reviewer_id, review.reviewee_id])
+            visible = VisibleReview(
+                id=review.id, project_title=item.project_title,
+                reviewer=names.get(review.reviewer_id, ""), reviewee=names.get(review.reviewee_id, ""),
+                overall=review.overall, comment=review.comment, status=review.status.value,
+                weight=str(review.weight),
+            )  # fmt: skip
+        closes = None
+        why = None
+        if item.dispute_id is not None and item.dispute_status == DisputeStatus.EVIDENCE.value:
+            closes = await db.scalar(select(Dispute.evidence_deadline)
+                                     .where(Dispute.id == item.dispute_id))  # fmt: skip
+            why = "Its dispute is collecting evidence; decide it when the window closes."
+        if review is not None and ctx.uid in (review.reviewer_id, review.reviewee_id):
+            why = "This review is yours, so another admin decides it."
+        if c.status is not ContestStatus.OPEN:
+            why = "This contest was decided."
+        return ContestDetail(contest=item, review=visible, reason=c.reason,
+                             evidence_ids=list(c.evidence_ids), evidence_closes_at=closes,
+                             decision_reason=c.decision_reason, decided_at=c.decided_at,
+                             can_decide=why is None, cannot_reason=why)  # fmt: skip
+
+
+async def decide_contest(
+    ctx: Ctx, contest_id: uuid.UUID, outcome: str, reason: str
+) -> ContestDetail:
+    """`POST /admin/contests/{id}/decide` (step-up). With an UNFAIR_REVIEW dispute with an
+    admin, both are decided in one transaction (D269)."""
+    authorize(ctx.principal, "admin.contest.decide")
+    require_step_up(ctx)
+    async with _system() as db:
+        c = await db.get(ReviewContest, contest_id)
+        if c is None:
+            raise NotFoundError
+        review = await db.get(Review, c.review_id)
+        if review is not None and ctx.uid in (review.reviewer_id, review.reviewee_id):
+            raise ForbiddenError("This review is yours, so another admin decides it.")
+        if ctx.principal.role != UserRole.ADMIN.value:
+            raise NotFoundError
+        dispute_id = await db.scalar(select(Dispute.id).where(
+            Dispute.review_id == c.review_id, Dispute.status.in_(list(OPEN_DISPUTES))))  # fmt: skip
+        review_id = c.review_id
+    rerun: uuid.UUID | None
+    if dispute_id is not None:
+        async with _system() as db:
+            case = await dispute_outcomes.load_case(db, dispute_id, lock=True)
+            if case.d.status is DisputeStatus.EVIDENCE:
+                raise InvalidStateTransition(
+                    case.d.status.value, [], "Its dispute is collecting evidence; decide it when "
+                    "the window closes.")  # fmt: skip
+            body = ResolveIn(outcome="REMOVE_REVIEW" if outcome == "UPHELD" else "KEEP_REVIEW",
+                             reason=reason)  # fmt: skip
+            plan = await dispute_outcomes.apply(db, case, body, admin_id=ctx.uid, now=ctx.now)
+            await dispute_outcomes.record_resolution(db, ctx, case, body, plan)
+            rerun = plan.rerun_project
+            await db.commit()
+    else:
+        async with _system() as db:
+            _to, rerun = await contests.decide_contest_in(
+                db, review_id, ContestStatus(outcome), reason, actor_id=ctx.uid,
+                actor_role="ADMIN", now=ctx.now,
+            )  # fmt: skip
+            await db.commit()
+    if rerun is not None:
+        reviews.after_completion(rerun)
+    return await contest_detail(ctx, contest_id)

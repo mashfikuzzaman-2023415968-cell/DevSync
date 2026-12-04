@@ -640,3 +640,14 @@ def _client_reputation_read(p: Principal, _r: Any) -> None:
 def _client_analytics_read(p: Principal, _r: Any) -> None:
     """A client's own analytics (screen 28)."""
     _require_role(p, "CLIENT")
+
+
+# --------------------------------------------------------------------------- Phase 12 admin areas
+# Every admin action is named `admin.<area>.<verb>` so an anonymous caller or any other role gets
+# 404 (§14.17, D270). Step-up and "not their own case" are checked in the services.
+for _action in (
+    "admin.user.read", "admin.user.suspend", "admin.user.restore", "admin.user.verify",
+    "admin.admin.create", "admin.flag.read", "admin.flag.confirm", "admin.flag.dismiss",
+    "admin.contest.read", "admin.contest.decide",
+):  # fmt: skip
+    policy(_action)(lambda p, _r: _require_admin(p))
