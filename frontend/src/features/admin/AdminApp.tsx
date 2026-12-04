@@ -6,6 +6,7 @@ import { NotFoundPage } from "@/app/ErrorPages";
 import { AppShell } from "@/components/shell/AppShell";
 import AdminHome from "./AdminHome";
 import { AssessmentDetailPage, AssessmentQueue } from "./assessments/AssessmentsAdmin";
+import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ADMIN_NAV } from "./nav";
 
 export default function AdminApp() {
@@ -15,6 +16,8 @@ export default function AdminApp() {
         <Route index element={<AdminHome />} />
         <Route path="assessments" element={<AssessmentQueue />} />
         <Route path="assessments/:attemptId" element={<AssessmentDetailPage />} />
+        <Route path="disputes" element={<DisputeQueue />} />
+        <Route path="disputes/:disputeId" element={<DisputeCasePage />} />
         {ADMIN_NAV.sidebar
           .filter((item) => item.phase !== undefined && item.to.startsWith("/admin/"))
           .map((item) => (

@@ -27,7 +27,7 @@ const sidebar: NavItem[] = [
   { label: "Role assessments", to: "/admin/assessments", icon: ClipboardCheck },
   { label: "Integrity flags", to: "/admin/flags", icon: Flag, phase: 12 },
   { label: "Platform alerts", to: "/admin/alerts", icon: Siren, phase: 12 },
-  { label: "Disputes", to: "/admin/disputes", icon: Gavel, phase: 12 },
+  { label: "Disputes", to: "/admin/disputes", icon: Gavel },
   // Recalculation moves to the Phase 12 admin console with the jobs API (DECISIONS D92).
   { label: "Reputation", to: "/admin/reputation", icon: Medal, phase: 12 },
   // The admin Payments page is Phase 12's (D180); until then `make ledger-report` traces money.
