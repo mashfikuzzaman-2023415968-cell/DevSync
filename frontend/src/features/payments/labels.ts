@@ -21,6 +21,8 @@ export type SubmissionDecision = "PENDING" | "APPROVED" | "CHANGES" | "AUTO_APPR
 export type SplitStatus =
   "PROPOSED" | "AGREED" | "DISPUTED" | "DEFAULT_APPLIED" | "WITHDRAWN" | "OVERRIDDEN";
 export type PayoutCase = "REWARD" | "BASE" | "PENALTY";
+/** An Earnings line: a payout's case, or a member's share of a dispute decision (D268). */
+export type EarningCase = PayoutCase | "DISPUTE";
 export type PaymentStage = "NOT_FUNDED" | "FUNDED" | "IN_REVIEW" | "PAID" | "FROZEN" | "REFUNDED";
 export type LedgerKind =
   | "DEPOSIT"
@@ -134,6 +136,11 @@ export function payoutCaseLabel(value: PayoutCase): string {
     default:
       return unreachable(value);
   }
+}
+
+/** An Earnings line's label; a dispute share reads exactly as in the wallet ("Dispute decision"). */
+export function earningCaseLabel(value: EarningCase): string {
+  return value === "DISPUTE" ? walletLineLabel("DISPUTE_PARTIAL") : payoutCaseLabel(value);
 }
 
 export function paymentStageLabel(stage: PaymentStage): string {

@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import payment_policy as policy
 from app.algorithms.cpm import MilestoneInput, compute_cpm
+from app.algorithms.decimal_money import BASIS_POINTS
 from app.core.audit import write_audit
 from app.core.errors import InvalidStateTransition
 from app.core.money_types import EscrowStatus, LedgerKind, PayoutCase
@@ -371,7 +372,13 @@ async def dispute_partial(
         note="Dispute decision",
         acting_for=actor,
     )
-    escrow.status = EscrowStatus.PARTIALLY_RELEASED
+    # D268: 100 % releases the escrow, 0 % refunds it; anything between is a partial release.
+    if release_bp >= BASIS_POINTS:
+        escrow.status = EscrowStatus.RELEASED
+    elif release_bp <= 0:
+        escrow.status = EscrowStatus.REFUNDED
+    else:
+        escrow.status = EscrowStatus.PARTIALLY_RELEASED
     escrow.released_at = now
     await db.flush()
     return paid, refund

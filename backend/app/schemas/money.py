@@ -276,6 +276,8 @@ ChangesReasonName = Literal[
 ]
 SubmissionDecisionName = Literal["PENDING", "APPROVED", "CHANGES", "DISPUTED", "AUTO_APPROVED"]
 PayoutCaseName = Literal["REWARD", "BASE", "PENALTY"]
+# An Earnings line is a payout (its case) or a member's share of a dispute decision (D268).
+EarningCaseName = Literal["REWARD", "BASE", "PENALTY", "DISPUTE"]
 
 
 class SubmitIn(StrictRequest):
@@ -580,7 +582,7 @@ class EarningLine(BaseModel):
     project_title: str
     milestone_id: uuid.UUID
     milestone_name: str
-    case: PayoutCaseName
+    case: EarningCaseName
     paid_paisa: Paisa = Field(ge=0)
     reward_paisa: Paisa = Field(ge=0)
     total_paisa: Paisa = Field(ge=0)

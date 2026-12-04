@@ -58,7 +58,7 @@ from app.schemas.post_mortem import (
     PostMortemForMember,
     TeamChange,
 )
-from app.services import escrow, reviews
+from app.services import earnings, escrow, reviews
 from app.services.context import Ctx
 from app.services.workspace import team_of
 
@@ -284,6 +284,10 @@ async def post_mortem(ctx: Ctx, project_id: uuid.UUID) -> PostMortemForClient | 
                 await db.scalars(select(Payout.paid_paisa).where(
                     Payout.project_id == project.id, Payout.developer_id == ctx.uid))
             )  # fmt: skip
+            paid += sum(
+                d.paid_paisa
+                for d in await earnings.dispute_payments(db, ctx.uid, project_id=project.id)
+            )  # D268: a member's share of a dispute decision is a payment too
             return PostMortemForMember(role="MEMBER", my_paid_paisa=int(paid), **common)
         money = await escrow.project_money(db, project)
         escrows = list(await db.scalars(select(Escrow).where(Escrow.project_id == project.id)))

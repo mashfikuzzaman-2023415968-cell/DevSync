@@ -12,6 +12,10 @@ D193).
 Your own payouts are read through your web session (RLS: `developer_id` is yours, so a former
 member keeps their history); project and milestone names and the estimate are read as SYSTEM
 after that.
+
+Members' shares of an admin's dispute decision (`DISPUTE_PARTIAL`, D268) write no `payouts` row,
+so they are read from the ledger as SYSTEM (your own entries only) and shown as "Dispute
+decision" lines beside your payouts.
 """
 
 from __future__ import annotations
@@ -33,11 +37,21 @@ from app.core.authz import authorize
 from app.core.clock import LATEST, utc_bound
 from app.core.csv_safe import rows_to_csv
 from app.core.errors import DomainError, ErrorCode
-from app.core.money_types import EscrowStatus, SplitStatus, SubmissionDecision
+from app.core.money_labels import WALLET_LINE_LABELS
+from app.core.money_types import EscrowStatus, LedgerKind, SplitStatus, SubmissionDecision
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.formation import MemberStatus, Team, TeamMember
-from app.models.money import ContributionSplit, Escrow, MilestoneSubmission, Payout
+from app.models.money import (
+    Account,
+    ContributionSplit,
+    Dispute,
+    Escrow,
+    LedgerEntry,
+    LedgerTransaction,
+    MilestoneSubmission,
+    Payout,
+)
 from app.models.projects import Milestone, MilestoneStatus, Project, ProjectStatus
 from app.schemas.money import AwaitingApproval, AwaitingItem, EarningLine, Earnings
 from app.services import ledger
@@ -92,6 +106,73 @@ def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
         ) from exc
 
 
+@dataclass(frozen=True)
+class DisputePayment:
+    """Your share of an admin's dispute decision (one ledger entry, D268)."""
+
+    id: uuid.UUID  # the ledger transaction
+    project_id: uuid.UUID
+    milestone_id: uuid.UUID
+    paid_paisa: int
+    at: datetime
+
+
+async def dispute_payments(
+    db: Any,
+    uid: uuid.UUID,
+    *,
+    project_id: uuid.UUID | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    before: tuple[datetime, uuid.UUID] | None = None,
+    limit: int | None = None,
+) -> list[DisputePayment]:
+    """Your `DISPUTE_PARTIAL` entries as a member (never the client's refund), newest first.
+    Runs in the caller's SYSTEM session; only `uid`'s own entries are read."""
+    q = (
+        select(
+            LedgerTransaction.id,
+            Dispute.project_id,
+            Dispute.milestone_id,
+            LedgerEntry.amount_paisa,
+            LedgerTransaction.at,
+        )
+        .select_from(LedgerEntry)
+        .join(LedgerTransaction, LedgerTransaction.id == LedgerEntry.transaction_id)
+        .join(Account, Account.id == LedgerEntry.account_id)
+        .join(Dispute, Dispute.id == LedgerTransaction.reference_id)
+        .join(Project, Project.id == Dispute.project_id)
+        .where(
+            LedgerTransaction.kind == LedgerKind.DISPUTE_PARTIAL,
+            LedgerTransaction.reference_type == "dispute",
+            Account.owner_type == "USER",
+            Account.owner_id == uid,
+            Project.client_id != uid,
+            Dispute.milestone_id.is_not(None),
+            LedgerEntry.amount_paisa > 0,
+        )
+    )
+    if project_id is not None:
+        q = q.where(Dispute.project_id == project_id)
+    if start is not None:
+        q = q.where(LedgerTransaction.at >= start)
+    if end is not None:
+        q = q.where(LedgerTransaction.at < end)
+    if before is not None:
+        at, tid = before
+        q = q.where(
+            (LedgerTransaction.at < at)
+            | ((LedgerTransaction.at == at) & (LedgerTransaction.id < tid))
+        )
+    q = q.order_by(LedgerTransaction.at.desc(), LedgerTransaction.id.desc())
+    if limit is not None:
+        q = q.limit(limit)
+    return [
+        DisputePayment(id=t, project_id=p, milestone_id=m, paid_paisa=int(a), at=at)
+        for t, p, m, a, at in (await db.execute(q)).all()
+    ]
+
+
 def _reward(p: Payout) -> int:
     return max(p.adjustment_paisa, 0)
 
@@ -108,7 +189,7 @@ def _mine(ctx: Ctx, f: Filters) -> Any:
 
 
 async def _names(
-    rows: list[Payout],
+    rows: list[Payout] | list[Payout | DisputePayment],
 ) -> tuple[dict[uuid.UUID, str], dict[uuid.UUID, str]]:
     """Project titles and milestone names for your own payouts (as SYSTEM: a former member keeps
     seeing what they were paid for)."""
@@ -131,8 +212,21 @@ async def _names(
 
 
 def _line(
-    p: Payout, projects: dict[uuid.UUID, str], milestones: dict[uuid.UUID, str]
+    p: Payout | DisputePayment, projects: dict[uuid.UUID, str], milestones: dict[uuid.UUID, str]
 ) -> EarningLine:
+    if isinstance(p, DisputePayment):
+        return EarningLine(
+            id=p.id,
+            project_id=p.project_id,
+            project_title=projects.get(p.project_id, "Project"),
+            milestone_id=p.milestone_id,
+            milestone_name=milestones.get(p.milestone_id, "Milestone"),
+            case="DISPUTE",
+            paid_paisa=p.paid_paisa,
+            reward_paisa=0,
+            total_paisa=p.paid_paisa,
+            at=p.at,
+        )
     return EarningLine(
         id=p.id,
         project_id=p.project_id,
@@ -196,28 +290,51 @@ async def earnings(ctx: Ctx, f: Filters, *, cursor: str | None = None, limit: in
     authorize(ctx.principal, "earnings.read")
     f.check()
     q = _mine(ctx, f)
-    if cursor is not None:
-        at, pid = _decode(cursor)
+    before = _decode(cursor) if cursor is not None else None
+    if before is not None:
+        at, pid = before
         q = q.where((Payout.created_at < at) | ((Payout.created_at == at) & (Payout.id < pid)))
-    rows = list(await ctx.db.scalars(q.limit(limit + 1)))
-    more = len(rows) > limit
-    rows = rows[:limit]
+    payouts = list(await ctx.db.scalars(q.limit(limit + 1)))
     month_start = _dhaka_start(weeks.dhaka_date(ctx.now).replace(day=1))
     month = list(
         await ctx.db.scalars(
             select(Payout).where(Payout.developer_id == ctx.uid, Payout.created_at >= month_start)
         )
     )
-    projects, milestones = await _names(rows)
     async with _system() as db:
         available = await ledger.balance(db, ledger.user(ctx.uid))
+        decided = await dispute_payments(
+            db, ctx.uid, project_id=f.project_id, start=_start(f), end=_end(f), before=before,
+            limit=limit + 1,
+        )  # fmt: skip
+        month_decided = await dispute_payments(db, ctx.uid, start=month_start)
+    # One history, newest first, paged on (time, id) across payouts and dispute decisions.
+    merged: list[Payout | DisputePayment] = sorted(
+        [*payouts, *decided], key=lambda r: (_at(r), r.id), reverse=True
+    )
+    more = len(merged) > limit
+    rows = merged[:limit]
+    projects, milestones = await _names(rows)
     return Earnings(
         available_paisa=available,
         pending_paisa=await _pending_estimate(ctx.uid),
-        month_paisa=sum(p.paid_paisa + _reward(p) for p in month),
+        month_paisa=sum(p.paid_paisa + _reward(p) for p in month)
+        + sum(d.paid_paisa for d in month_decided),
         history=[_line(p, projects, milestones) for p in rows],
-        next_cursor=_cursor(rows[-1].created_at, rows[-1].id) if more and rows else None,
+        next_cursor=_cursor(_at(rows[-1]), rows[-1].id) if more and rows else None,
     )
+
+
+def _at(r: Payout | DisputePayment) -> datetime:
+    return r.at if isinstance(r, DisputePayment) else r.created_at
+
+
+def _start(f: Filters) -> datetime | None:
+    return _dhaka_start(f.date_from) if f.date_from is not None else None
+
+
+def _end(f: Filters) -> datetime | None:
+    return _dhaka_end(f.date_to) if f.date_to is not None else None
 
 
 def _taka(paisa: int) -> str:
@@ -229,13 +346,24 @@ async def earnings_csv(ctx: Ctx, f: Filters) -> Iterator[str]:
     """Your payment history as CSV (D191): formula-safe text, at most 5,000 payouts."""
     authorize(ctx.principal, "earnings.read")
     f.check()
-    rows = list(await ctx.db.scalars(_mine(ctx, f).limit(CSV_MAX_ROWS)))
+    payouts = list(await ctx.db.scalars(_mine(ctx, f).limit(CSV_MAX_ROWS)))
+    async with _system() as db:
+        decided = await dispute_payments(
+            db, ctx.uid, project_id=f.project_id, start=_start(f), end=_end(f), limit=CSV_MAX_ROWS
+        )
+    rows: list[Payout | DisputePayment] = sorted(
+        [*payouts, *decided], key=lambda r: (_at(r), r.id), reverse=True
+    )[:CSV_MAX_ROWS]
     projects, milestones = await _names(rows)
     lines: list[tuple[str, ...]] = []
     for p in rows:
-        day = weeks.dhaka_date(p.created_at).isoformat()
+        day = weeks.dhaka_date(_at(p)).isoformat()
         project = projects.get(p.project_id, "Project")
         milestone = milestones.get(p.milestone_id, "Milestone")
+        if isinstance(p, DisputePayment):
+            label = WALLET_LINE_LABELS[LedgerKind.DISPUTE_PARTIAL]
+            lines.append((day, project, milestone, label, _taka(p.paid_paisa)))
+            continue
         lines.append((day, project, milestone, "Payment", _taka(p.paid_paisa)))
         if _reward(p):
             lines.append((day, project, milestone, "Reward", _taka(_reward(p))))

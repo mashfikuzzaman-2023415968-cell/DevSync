@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import weeks
@@ -35,7 +35,14 @@ from app.core.money import apply_basis_points
 from app.core.money_types import EscrowStatus, LedgerKind, PaymentStage
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.models.money import Account, Escrow, LedgerEntry, LedgerTransaction, MilestoneSubmission
+from app.models.money import (
+    Account,
+    Dispute,
+    Escrow,
+    LedgerEntry,
+    LedgerTransaction,
+    MilestoneSubmission,
+)
 from app.models.projects import (
     Milestone,
     MilestoneDependency,
@@ -508,7 +515,23 @@ async def project_money(db: AsyncSession, project: Project) -> ProjectMoney:
             .select_from(LedgerEntry)
             .join(LedgerTransaction, LedgerTransaction.id == LedgerEntry.transaction_id)
             .join(Account, Account.id == LedgerEntry.account_id)
-            .join(Milestone, Milestone.id == LedgerTransaction.reference_id)
+            # A RELEASE references its milestone; a DISPUTE_PARTIAL references the dispute, whose
+            # milestone is the one paid (D268: without this no dispute payment was ever counted).
+            .outerjoin(
+                Dispute,
+                and_(
+                    LedgerTransaction.reference_type == "dispute",
+                    Dispute.id == LedgerTransaction.reference_id,
+                ),
+            )
+            .join(
+                Milestone,
+                Milestone.id
+                == case(
+                    (LedgerTransaction.reference_type == "dispute", Dispute.milestone_id),
+                    else_=LedgerTransaction.reference_id,
+                ),
+            )
             .where(
                 Milestone.project_id == project.id,
                 LedgerTransaction.kind.in_([LedgerKind.RELEASE, LedgerKind.DISPUTE_PARTIAL]),

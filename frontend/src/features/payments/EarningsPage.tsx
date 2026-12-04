@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from "@/components/ui/Fe
 import { Field } from "@/components/ui/Field";
 import { formatDate, formatMoney } from "@/lib/format";
 import { earningsQuery, useEarnings, type EarningsFilters } from "./api";
-import { payoutCaseLabel } from "./labels";
+import { earningCaseLabel } from "./labels";
 
 export default function EarningsPage() {
   const [from, setFrom] = useState("");
@@ -134,7 +134,7 @@ export default function EarningsPage() {
                             : "neutral"
                       }
                     >
-                      {payoutCaseLabel(h.case)}
+                      {earningCaseLabel(h.case)}
                     </Badge>
                     <span className="text-right tabular">
                       <span className="font-semibold text-text">{formatMoney(h.total_paisa)}</span>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  earningCaseLabel,
   escrowLabel,
   milestoneLabel,
   paymentStageLabel,
@@ -85,6 +86,12 @@ describe("money labels (D199)", () => {
     for (const [value, text] of entries(SPLITS)) expect(splitLabel(value)).toBe(text);
     for (const [value, text] of entries(CASES)) expect(payoutCaseLabel(value)).toBe(text);
     for (const [value, text] of entries(STAGES)) expect(paymentStageLabel(value)).toBe(text);
+  });
+
+  it("labels an Earnings line, a dispute share exactly as the wallet does (D268)", () => {
+    for (const [value, text] of entries(CASES)) expect(earningCaseLabel(value)).toBe(text);
+    expect(earningCaseLabel("DISPUTE")).toBe("Dispute decision");
+    expect(earningCaseLabel("DISPUTE")).toBe(walletLineLabel("DISPUTE_PARTIAL"));
   });
 
   it("reads wallet lines by kind and side", () => {
