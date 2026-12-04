@@ -2,7 +2,6 @@
 
 Approved 2026-12-04.
 
-> the first commit of the build.
 
 ## Context
 Phase 12 is the last phase before Demo 2 (Mon 7 Dec 2026). It finishes what Phases 10 and 11 left:
