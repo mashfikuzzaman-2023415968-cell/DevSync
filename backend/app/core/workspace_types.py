@@ -64,4 +64,13 @@ ACTIVITY_TYPES: tuple[str, ...] = (
     "split.objected",
     "member.left",
     "member.replaced",
+    # Phase 12 (D283): disputes and the project's pauses; ids only, never statements or money.
+    "dispute.opened",
+    "dispute.statement",
+    "dispute.under_review",
+    "dispute.withdrawn",
+    "dispute.resolved",
+    "project.on_hold",
+    "project.resumed",
+    "project.cancelled",
 )

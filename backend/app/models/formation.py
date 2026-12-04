@@ -333,9 +333,12 @@ class MemberRemovalRequest(UUIDPrimaryKey, Timestamps, Base):
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     decision_reason: Mapped[str | None] = mapped_column(Text)
+    # "after a dispute" (§8, D268): the RESOLVED OTHER dispute about this member.
+    dispute_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("disputes.id"))
 
     __table_args__ = (
         CheckConstraint("char_length(reason) BETWEEN 20 AND 500", name="reason_length"),
+        CheckConstraint("(basis = 'DISPUTE') = (dispute_id IS NOT NULL)", name="dispute_basis"),
         CheckConstraint(
             "decision_reason IS NULL OR char_length(decision_reason) BETWEEN 20 AND 500",
             name="decision_reason_length",

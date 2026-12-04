@@ -42,8 +42,10 @@ from app.core.money_types import (  # re-exported: services import them from her
     AlertStatus,
     ChangesReason,
     DisputeCategory,
+    DisputeOrigin,
     DisputeStatus,
     EscrowStatus,
+    EvidenceKind,
     LedgerKind,
     PayoutCase,
     SplitStatus,
@@ -58,8 +60,10 @@ __all__ = [
     "AlertStatus",
     "ChangesReason",
     "DisputeCategory",
+    "DisputeOrigin",
     "DisputeStatus",
     "EscrowStatus",
+    "EvidenceKind",
     "LedgerKind",
     "PayoutCase",
     "SplitStatus",
@@ -403,7 +407,8 @@ class Payout(UUIDPrimaryKey, Timestamps, Base):
 
 
 class Dispute(UUIDPrimaryKey, Timestamps, Base):
-    """§7.8. Phase 10 opens the hold (status OPEN); Phase 12 adds the workflow (D189)."""
+    """§7.8 and §8 Dispute (D189, D266): opened by a party (or a cancellation), evidence frozen at
+    opening, statements for 72 h, then an admin's decision."""
 
     __tablename__ = "disputes"
 
@@ -413,11 +418,20 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
     milestone_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("milestones.id", ondelete="CASCADE")
     )
-    review_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    review_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("reviews.id"))
+    contest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("review_contests.id"))
     opened_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    # The other side, stored at opening and re-pointed when the lead changes (D266).
+    respondent_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    # Who the dispute is about: the member who left (MEMBER_LEFT), or a named member (OTHER).
+    subject_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     category: Mapped[DisputeCategory] = mapped_column(
         _pg_enum(DisputeCategory, "dispute_category"), nullable=False
     )
+    origin: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=DisputeOrigin.PARTY.value
+    )
+    blocking: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     claim: Mapped[str] = mapped_column(Text, nullable=False)
     requested_outcome: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[DisputeStatus] = mapped_column(
@@ -429,18 +443,111 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
     outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decision_reason: Mapped[str | None] = mapped_column(Text)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         CheckConstraint("char_length(claim) BETWEEN 1 AND 4000", name="claim_len"),
         CheckConstraint(
             "char_length(requested_outcome) BETWEEN 1 AND 1000", name="requested_outcome_len"
         ),
+        # D269: one reason is written to the dispute and its contest or flag (20–2000).
         CheckConstraint(
-            "decision_reason IS NULL OR char_length(decision_reason) BETWEEN 20 AND 4000",
+            "decision_reason IS NULL OR char_length(decision_reason) BETWEEN 20 AND 2000",
             name="decision_reason_len",
+        ),
+        CheckConstraint("origin IN ('PARTY', 'CANCELLATION')", name="origin_known"),
+        CheckConstraint(
+            "category <> 'MEMBER_LEFT' OR subject_user_id IS NOT NULL", name="member_left_subject"
+        ),
+        CheckConstraint("status = 'OPEN' OR evidence_deadline IS NOT NULL", name="has_deadline"),
+        CheckConstraint(
+            "(status = 'RESOLVED') = (resolved_at IS NOT NULL AND decided_by IS NOT NULL "
+            "AND decision_reason IS NOT NULL AND outcome IS NOT NULL)",
+            name="resolved_iff",
+        ),
+        CheckConstraint(
+            "(status = 'WITHDRAWN') = (withdrawn_at IS NOT NULL)", name="withdrawn_iff"
         ),
         Index("ix_disputes_project_status", "project_id", "status"),
         Index("ix_disputes_milestone", "milestone_id"),
+        Index("ix_disputes_status_deadline", "status", "evidence_deadline"),
+        Index("ix_disputes_opened_by", "opened_by"),
+        Index("ix_disputes_respondent", "respondent_id"),
+        Index("ix_disputes_subject", "subject_user_id"),
+        # One open case per milestone and per review, so two cases never move the same money or
+        # decide the same review (D266).
+        Index(
+            "uq_disputes_open_milestone",
+            "milestone_id",
+            unique=True,
+            postgresql_where=text(  # forbidden-ok: constant DDL predicate
+                "milestone_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW')"
+            ),
+        ),
+        Index(
+            "uq_disputes_open_review",
+            "review_id",
+            unique=True,
+            postgresql_where=text(  # forbidden-ok: constant DDL predicate
+                "review_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW')"
+            ),
+        ),
+    )
+
+
+class DisputeStatement(UUIDPrimaryKey, Base):
+    """§7.8: a party's statement during the evidence window; append-only (D266, D267)."""
+
+    __tablename__ = "dispute_statements"
+
+    dispute_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("disputes.id", ondelete="CASCADE"), nullable=False
+    )
+    author_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    file_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False, server_default="{}"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="body_len"),
+        CheckConstraint("cardinality(file_ids) <= 10", name="file_ids_max"),
+        Index("ix_dispute_statements_dispute_created", "dispute_id", "created_at"),
+        Index("ix_dispute_statements_file_ids", "file_ids", postgresql_using="gin"),
+    )
+
+
+_EVIDENCE_KINDS = ", ".join(f"'{k.value}'" for k in EvidenceKind)
+
+
+class DisputeEvidence(UUIDPrimaryKey, Base):
+    """§7.8: the evidence snapshot, written by SYSTEM at opening, append-only (D267)."""
+
+    __tablename__ = "dispute_evidence"
+
+    dispute_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("disputes.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # The stored files the snapshot references, so `file_access()` can admit them (D267).
+    file_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False, server_default="{}"
+    )
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint(f"kind IN ({_EVIDENCE_KINDS})", name="kind_known"),
+        CheckConstraint("octet_length(snapshot::text) <= 262144", name="snapshot_size"),
+        UniqueConstraint("dispute_id", "kind", name="uq_dispute_evidence_kind"),
+        Index("ix_dispute_evidence_file_ids", "file_ids", postgresql_using="gin"),
     )
 
 
@@ -463,9 +570,21 @@ class PlatformAlert(UUIDPrimaryKey, Timestamps, Base):
         server_default=AlertStatus.OPEN.value,
     )
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # An admin's resolution (D274).
+    resolved_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution_reason: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint("type ~ '^[a-z_.]{1,60}$'", name="type_format"),
+        CheckConstraint(
+            "resolution_reason IS NULL OR char_length(resolution_reason) BETWEEN 20 AND 2000",
+            name="resolution_reason_len",
+        ),
+        CheckConstraint(
+            "status <> 'RESOLVED' OR resolved_at IS NOT NULL", name="resolved_has_time"
+        ),
+        Index("ix_platform_alerts_status_severity", "status", "severity", "created_at"),
         CheckConstraint("char_length(entity_type) BETWEEN 1 AND 40", name="entity_type_len"),
         CheckConstraint("char_length(message) BETWEEN 1 AND 1000", name="message_len"),
         Index(

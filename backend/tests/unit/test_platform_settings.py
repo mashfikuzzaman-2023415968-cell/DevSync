@@ -21,7 +21,8 @@ SEED_V2 = SEED_DIR / "platform_settings_v2.json"
 SEED_V3 = SEED_DIR / "platform_settings_v3.json"
 SEED_V4 = SEED_DIR / "platform_settings_v4.json"
 SEED_V5 = SEED_DIR / "platform_settings_v5.json"
-SEED = SEED_DIR / "platform_settings_v6.json"
+SEED_V6 = SEED_DIR / "platform_settings_v6.json"
+SEED = SEED_DIR / "platform_settings_v7.json"
 
 
 def doc_with(path: str, value: Any) -> dict[str, Any]:
@@ -65,6 +66,30 @@ def test_seed_snapshot_equals_schema_defaults_and_validates() -> None:
     seed = json.loads(SEED.read_text(encoding="utf-8"))
     assert seed == default_settings_document()
     validate_settings(seed)
+
+
+def test_v6_snapshot_still_validates_with_the_spike_default_filled_in() -> None:
+    """D274: v7 adds `alerts.auto_approval_spike` (default 10, 1–1000)."""
+    v6 = json.loads(SEED_V6.read_text(encoding="utf-8"))
+    assert "auto_approval_spike" not in v6["alerts"]
+    assert validate_settings(v6).alerts.auto_approval_spike == 10
+
+
+@pytest.mark.parametrize(
+    ("value", "ok"),
+    [
+        (0, False), (1, True), (1000, True), (1001, False), ("ten", False), (10.5, False),
+        ([10], False), (None, False),
+    ],
+)
+def test_auto_approval_spike_bounds(value: object, ok: bool) -> None:
+    doc = doc_with("alerts.auto_approval_spike", value)
+    if ok:
+        assert validate_settings(doc).alerts.auto_approval_spike == value
+    else:
+        with pytest.raises(SettingsValidationError) as exc:
+            validate_settings(doc)
+        assert "alerts.auto_approval_spike" in exc.value.fields
 
 
 def test_v3_snapshot_still_validates_with_the_captcha_default_filled_in() -> None:

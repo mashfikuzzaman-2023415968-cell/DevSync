@@ -18,6 +18,7 @@ from app.models.bidding import (
     BidStatus,
     ReservationStatus,
 )
+from app.models.content import CodingChallenge, SimulationRun
 from app.models.formation import (
     BidExplanation,
     FormationRun,
@@ -58,6 +59,8 @@ from app.models.money import (
     AccountBalance,
     ContributionSplit,
     Dispute,
+    DisputeEvidence,
+    DisputeStatement,
     Escrow,
     LedgerEntry,
     LedgerTransaction,
@@ -160,6 +163,7 @@ __all__ = [
     "Checkin",
     "ClientProfile",
     "ClientReputation",
+    "CodingChallenge",
     "Comment",
     "CommentRevision",
     "CommentTarget",
@@ -173,6 +177,8 @@ __all__ = [
     "DiscussionPostRevision",
     "DiscussionThread",
     "Dispute",
+    "DisputeEvidence",
+    "DisputeStatement",
     "EmailOutbox",
     "EmailToken",
     "EmailTokenPurpose",
@@ -250,6 +256,7 @@ __all__ = [
     "RunStatus",
     "ScanStatus",
     "Session",
+    "SimulationRun",
     "Skill",
     "SkillDomain",
     "SkillEvidence",

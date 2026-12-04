@@ -98,10 +98,21 @@ async def open_hold(
         "Dispute about the work" if category is DisputeCategory.MILESTONE_QUALITY
         else "Objection to the split"
     )  # fmt: skip
+    lead = await db.scalar(
+        select(TeamMember.developer_id)
+        .join(Team, Team.id == TeamMember.team_id)
+        .where(
+            Team.project_id == project.id,
+            TeamMember.is_lead,
+            TeamMember.status == MemberStatus.ACTIVE,
+            TeamMember.developer_id != opened_by,
+        )
+    )
     dispute = Dispute(
         project_id=project.id,
         milestone_id=milestone.id,
         opened_by=opened_by,
+        respondent_id=lead or project.client_id,  # D266: the other side (the lead answers)
         category=category,
         claim=claim,
         requested_outcome=requested_outcome,

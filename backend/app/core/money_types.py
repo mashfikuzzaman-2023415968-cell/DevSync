@@ -98,7 +98,7 @@ class PayoutCase(enum.StrEnum):
 
 
 class DisputeCategory(enum.StrEnum):
-    """§7.8. Phase 10 opens only MILESTONE_QUALITY and PAYMENT_SPLIT (D189)."""
+    """§7.8. Phase 10 opened MILESTONE_QUALITY and PAYMENT_SPLIT (D189); Phase 12 all five."""
 
     MILESTONE_QUALITY = "MILESTONE_QUALITY"
     PAYMENT_SPLIT = "PAYMENT_SPLIT"
@@ -108,14 +108,54 @@ class DisputeCategory(enum.StrEnum):
 
 
 PHASE10_DISPUTES = frozenset({DisputeCategory.MILESTONE_QUALITY, DisputeCategory.PAYMENT_SPLIT})
+# Every §7.8 category opens from Phase 12 (D266); PHASE10_DISPUTES stays as the record of the two
+# Phase 10 opened, the ones whose hold freezes a SUBMITTED milestone or a split.
+OPENABLE_DISPUTES = frozenset(DisputeCategory)
 
 
 class DisputeStatus(enum.StrEnum):
-    """Phase 10 only ever writes OPEN; Phase 12 decides and withdraws."""
+    """§8 Dispute: OPEN → EVIDENCE (72 h) → UNDER_REVIEW → RESOLVED; OPEN|EVIDENCE → WITHDRAWN
+    (D266). OPEN is only ever seen inside the opening transaction."""
 
     OPEN = "OPEN"
-    DECIDED = "DECIDED"
+    EVIDENCE = "EVIDENCE"
+    UNDER_REVIEW = "UNDER_REVIEW"
+    RESOLVED = "RESOLVED"
     WITHDRAWN = "WITHDRAWN"
+
+
+# A dispute that may still change money or a review (the partial unique indexes of 0019).
+OPEN_DISPUTES = frozenset(
+    {DisputeStatus.OPEN, DisputeStatus.EVIDENCE, DisputeStatus.UNDER_REVIEW}
+)
+
+
+class DisputeOrigin(enum.StrEnum):
+    """Who started it (D266, D276): a party, or a cancellation during IN_PROGRESS."""
+
+    PARTY = "PARTY"
+    CANCELLATION = "CANCELLATION"
+
+
+class EvidenceKind(enum.StrEnum):
+    """The evidence snapshot's kinds, one row each (§13.5 screen 49's tabs, D267)."""
+
+    REQUIREMENTS = "REQUIREMENTS"
+    SUBMISSIONS = "SUBMISSIONS"
+    REVISIONS = "REVISIONS"
+    DISCUSSION = "DISCUSSION"
+    APPROVALS = "APPROVALS"
+    TASK_BOARD = "TASK_BOARD"
+    CHECKINS = "CHECKINS"
+    SPLIT = "SPLIT"
+    REVIEW = "REVIEW"
+    GITHUB = "GITHUB"
+
+
+DISPUTE_EVIDENCE_HOURS = 72  # §8 "EVIDENCE (72 h)"; no §6.2 key, so a named constant (D63)
+DISPUTE_STATEMENTS_PER_PARTY = 20  # D290
+DISPUTE_UNRESOLVED_DAYS = 7  # §13.5 screen 48 "unresolved disputes > 7 days" (D274)
+EVIDENCE_SNAPSHOT_MAX_BYTES = 262_144  # §14.7's JSON limit, per snapshot (D267)
 
 
 class AlertSeverity(enum.StrEnum):

@@ -70,6 +70,7 @@ class FileKind(enum.StrEnum):
     CERTIFICATE = "CERTIFICATE"
     EXTERNAL_REVIEW = "EXTERNAL_REVIEW"
     PROJECT_FILE = "PROJECT_FILE"  # a workspace file; has a project (D147)
+    DATA_EXPORT = "DATA_EXPORT"  # a user's own data export ZIP; written by the job only (D282)
 
 
 class ScanStatus(enum.StrEnum):

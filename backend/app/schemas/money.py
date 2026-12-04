@@ -518,7 +518,7 @@ class DisputeOut(BaseModel):
     project_id: uuid.UUID
     milestone_id: uuid.UUID | None
     category: DisputeCategoryName
-    status: Literal["OPEN", "DECIDED", "WITHDRAWN"]
+    status: Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
     claim: str
     requested_outcome: str
     opened_by_you: bool
