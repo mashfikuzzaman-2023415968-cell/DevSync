@@ -101,6 +101,31 @@ def test_step_up_window() -> None:
     assert not principal("ADMIN").has_step_up(NOW)
 
 
+@pytest.mark.parametrize(
+    ("until", "allowed"),
+    [
+        (NOW + timedelta(minutes=10), True),
+        (NOW + timedelta(seconds=1), True),
+        (NOW, False),
+        (NOW - timedelta(seconds=1), False),
+        (None, False),
+    ],
+)
+def test_require_step_up_fr_adm_step_up(until: datetime | None, allowed: bool) -> None:
+    """D270: one helper for every step-up service; an expired or missing step-up is 403."""
+    from app.core.errors import DomainError  # noqa: PLC0415
+    from app.services.context import Ctx, require_step_up  # noqa: PLC0415
+
+    p = Principal(uuid.uuid4(), "ADMIN", "ACTIVE", uuid.uuid4(), True, until)
+    ctx = Ctx(db=None, settings=make_settings(), principal=p, now=NOW)  # type: ignore[arg-type]
+    if allowed:
+        require_step_up(ctx)
+    else:
+        with pytest.raises(DomainError) as exc:
+            require_step_up(ctx)
+        assert exc.value.code is ErrorCode.STEP_UP_REQUIRED
+
+
 def data(**kw: object) -> SessionData:
     base: dict[str, object] = {
         "session_id": uuid.uuid4(),

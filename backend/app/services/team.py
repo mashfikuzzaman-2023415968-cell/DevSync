@@ -88,7 +88,7 @@ from app.schemas.team import (
 from app.services import activity, escrow, monitoring, outbox, reputation_read
 from app.services import repair as repair_svc
 from app.services import splits as splits_svc
-from app.services.context import Ctx
+from app.services.context import Ctx, require_step_up
 from app.services.notifications import notify
 
 log = get_logger(__name__)
@@ -1770,8 +1770,7 @@ async def decide_removal(
 ) -> ActionOut:
     """Admin (step-up): approve → member REMOVED with the same follow-ups as leaving; reject."""
     authorize(ctx.principal, "admin.access")
-    if not ctx.principal.has_step_up(ctx.now):
-        raise DomainError(code=ErrorCode.STEP_UP_REQUIRED)
+    require_step_up(ctx)
     settings = await active_settings(ctx.db)
     proposal = None
     async with _system() as db:

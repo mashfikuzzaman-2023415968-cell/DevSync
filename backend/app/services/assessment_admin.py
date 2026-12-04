@@ -52,15 +52,10 @@ from app.schemas.assessment_admin import (
     VoidOut,
 )
 from app.services import bids as bids_svc
-from app.services.context import Ctx
+from app.services.context import Ctx, require_step_up
 from app.services.notifications import notify_users
 
 MAX_LIST = 200
-
-
-def _require_step_up(ctx: Ctx) -> None:
-    if not ctx.principal.has_step_up(ctx.now):
-        raise DomainError(code=ErrorCode.STEP_UP_REQUIRED)
 
 
 async def _audit(
@@ -227,7 +222,7 @@ async def _reevaluate(evidence_ids: Sequence[uuid.UUID]) -> int:
 async def void_attempt(ctx: Ctx, attempt_id: uuid.UUID, body: VoidIn) -> VoidOut:
     """Void with step-up (§12.1, §16 case 43): the evidence stops counting, an immediate retake
     is allowed, bids relying on it are re-evaluated and their bidders told."""
-    _require_step_up(ctx)
+    require_step_up(ctx)
     await _role_attempt(ctx, attempt_id)
     try:
         rows = await repo.void(ctx.db, attempt_id, body.reason, ctx.now)
@@ -258,7 +253,7 @@ async def set_accommodation(
     ctx: Ctx, user_id: uuid.UUID, body: AccommodationIn
 ) -> AccommodationOut:
     """Extra time for attempts started from now on (§12.3); step-up and audited."""
-    _require_step_up(ctx)
+    require_step_up(ctx)
     user = await ctx.db.get(User, user_id)
     if user is None or user.role.value != "DEVELOPER":
         raise NotFoundError

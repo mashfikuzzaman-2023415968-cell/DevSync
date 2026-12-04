@@ -75,7 +75,7 @@ from app.schemas.platform_settings import PlatformSettingsValues
 from app.services import bids as bids_svc
 from app.services import platform_settings
 from app.services import team as team_svc
-from app.services.context import Ctx
+from app.services.context import Ctx, require_step_up
 from app.services.notifications import notify
 
 log = get_logger(__name__)
@@ -620,8 +620,7 @@ async def confirm(ctx: Ctx, run_id: uuid.UUID) -> ConfirmOut:
 async def verify(ctx: Ctx, run_id: uuid.UUID) -> FormationRunAccepted:
     """Admin: re-run a finished run from its frozen inputs to check it reproduces (D109)."""
     authorize(ctx.principal, "admin.access")
-    if not ctx.principal.has_step_up(ctx.now):
-        raise DomainError(code=ErrorCode.STEP_UP_REQUIRED)
+    require_step_up(ctx)
     run = await _visible_run(ctx, run_id)
     if run.status not in (*FINISHED, RunStatus.INFEASIBLE):
         raise DomainError("Only a finished run can be verified.", code=ErrorCode.INVALID_STATE)
