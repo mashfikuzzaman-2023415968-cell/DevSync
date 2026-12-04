@@ -78,8 +78,14 @@ def test_v6_snapshot_still_validates_with_the_spike_default_filled_in() -> None:
 @pytest.mark.parametrize(
     ("value", "ok"),
     [
-        (0, False), (1, True), (1000, True), (1001, False), ("ten", False), (10.5, False),
-        ([10], False), (None, False),
+        (0, False),
+        (1, True),
+        (1000, True),
+        (1001, False),
+        ("ten", False),
+        (10.5, False),
+        ([10], False),
+        (None, False),
     ],
 )
 def test_auto_approval_spike_bounds(value: object, ok: bool) -> None:

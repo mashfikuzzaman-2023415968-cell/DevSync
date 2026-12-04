@@ -125,9 +125,7 @@ class DisputeStatus(enum.StrEnum):
 
 
 # A dispute that may still change money or a review (the partial unique indexes of 0019).
-OPEN_DISPUTES = frozenset(
-    {DisputeStatus.OPEN, DisputeStatus.EVIDENCE, DisputeStatus.UNDER_REVIEW}
-)
+OPEN_DISPUTES = frozenset({DisputeStatus.OPEN, DisputeStatus.EVIDENCE, DisputeStatus.UNDER_REVIEW})
 
 
 class DisputeOrigin(enum.StrEnum):
