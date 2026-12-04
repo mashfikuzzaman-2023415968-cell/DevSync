@@ -299,30 +299,6 @@ async def split_objection(
     return set(users)
 
 
-async def dispute_opened(
-    db: AsyncSession,
-    project: Project,
-    team: Team,
-    milestone: Milestone,
-    *,
-    opened_by: uuid.UUID,
-    already_told: set[uuid.UUID],
-    now: datetime,
-) -> None:
-    """D214: the other parties (the client and the active members) in-app and by email, except
-    the opener and anyone a split objection already told; admins in-app."""
-    parties = [project.client_id, *await team_developers(db, team)]
-    users = [u for u in parties if u != opened_by and u not in already_told]
-    await _each(
-        db, users, "DISPUTE_OPENED", title=f"Dispute opened: “{milestone.name}”",
-        body="The money for this milestone is on hold until an admin decides.",
-        link=payments_link(project.id),
-        email=EmailSpec("dispute_opened", {"project": project.title,
-                                           "milestone": milestone.name}),
-        at=now,
-    )  # fmt: skip
-
-
 def admin_dispute_link(dispute_id: uuid.UUID) -> str:
     return f"/admin/disputes/{dispute_id}"
 

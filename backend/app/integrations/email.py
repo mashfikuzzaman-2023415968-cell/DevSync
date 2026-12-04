@@ -196,6 +196,21 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>The team was paid $paid for “$milestone” on “$project”. "
         '$detail</p><p><a href="$link">See the payments</a></p>',
     ),
+    "dispute_statement": EmailTemplate(
+        subject="A new statement in the dispute on “$project”",
+        text="Hi $name,\n\nThe other side added a statement to the dispute on “$project”. "
+        "Read it and answer before the evidence window closes: $link",
+        html="<p>Hi $name,</p><p>The other side added a statement to the dispute on “$project”. "
+        "Read it and answer before the evidence window closes.</p>"
+        '<p><a href="$link">Open the dispute</a></p>',
+    ),
+    "dispute_resolved": EmailTemplate(
+        subject="The dispute on “$project” was decided",
+        text="Hi $name,\n\nAn admin decided the dispute on “$project”. The decision and its "
+        "reason: $link",
+        html="<p>Hi $name,</p><p>An admin decided the dispute on “$project”.</p>"
+        '<p><a href="$link">Read the decision and its reason</a></p>',
+    ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",
         text="Hi $name,\n\nA dispute was opened about “$milestone” on “$project”. The money "

@@ -480,10 +480,8 @@ async def _object(
     told = await money_notify.split_objection(
         db, locked.project, locked.team, milestone, objector=ctx.uid, now=ctx.now
     )
-    await money_notify.dispute_opened(
-        db, locked.project, locked.team, milestone, opened_by=ctx.uid, already_told=told,
-        now=ctx.now,
-    )  # fmt: skip
+    await disputes.tell_parties_opened(db, locked.project, dispute, now=ctx.now,
+                                       already_told=told)  # fmt: skip
     return dispute
 
 
@@ -589,6 +587,11 @@ async def agree_by_silence(now: datetime) -> int:
             if row is None or row.status is not SplitStatus.PROPOSED or row.deadline_at is None:
                 continue
             if row.deadline_at > now:
+                continue
+            # D266: every clock stops while the project is paused; the window moves later when
+            # it resumes. Only the work of an IN_PROGRESS project is agreed by silence.
+            status = await db.scalar(select(Project.status).where(Project.id == row.project_id))
+            if status != ProjectStatus.IN_PROGRESS:
                 continue
             row.status = SplitStatus.AGREED
             row.deadline_at = None

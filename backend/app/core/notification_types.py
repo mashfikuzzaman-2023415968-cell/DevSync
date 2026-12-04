@@ -78,7 +78,10 @@ CATEGORIES: dict[Category, CategoryInfo] = {
     ),
     Category.PAYMENTS: CategoryInfo("Payments released, rewards and reductions", True, True, True),
     Category.SPLITS: CategoryInfo("Split proposed or objected to", True, False, False),
-    Category.DISPUTES: CategoryInfo("A dispute was opened", True, True, True),
+    # §12 "Dispute opened / statement added / resolved" (D283).
+    Category.DISPUTES: CategoryInfo(
+        "A dispute was opened, answered, paused the project or decided", True, True, True
+    ),
     Category.FUNDING: CategoryInfo("A milestone is waiting for funding", True, False, False),
     # Phase 11: reviews and reputation (§12 rows "Review window opened / reviews revealed /
     # review contested" and "Reputation updated": in-app only, D236).
@@ -139,6 +142,13 @@ class NotificationType(StrEnum):
     SPLIT_PROPOSED = "SPLIT_PROPOSED"
     SPLIT_OBJECTION = "SPLIT_OBJECTION"
     DISPUTE_OPENED = "DISPUTE_OPENED"
+    # Phase 12 (D283): statements, the window closing, withdrawal, decisions and the pause.
+    DISPUTE_STATEMENT = "DISPUTE_STATEMENT"
+    DISPUTE_UNDER_REVIEW = "DISPUTE_UNDER_REVIEW"
+    DISPUTE_WITHDRAWN = "DISPUTE_WITHDRAWN"
+    DISPUTE_RESOLVED = "DISPUTE_RESOLVED"
+    PROJECT_ON_HOLD = "PROJECT_ON_HOLD"
+    PROJECT_RESUMED = "PROJECT_RESUMED"
     MILESTONE_WAITING_FUNDING = "MILESTONE_WAITING_FUNDING"
     # Phase 11: reviews, reputation and integrity
     REVIEW_WINDOW_OPENED = "REVIEW_WINDOW_OPENED"
@@ -194,6 +204,12 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.SPLIT_PROPOSED: Category.SPLITS,
     NotificationType.SPLIT_OBJECTION: Category.SPLITS,
     NotificationType.DISPUTE_OPENED: Category.DISPUTES,
+    NotificationType.DISPUTE_STATEMENT: Category.DISPUTES,
+    NotificationType.DISPUTE_UNDER_REVIEW: Category.DISPUTES,
+    NotificationType.DISPUTE_WITHDRAWN: Category.DISPUTES,
+    NotificationType.DISPUTE_RESOLVED: Category.DISPUTES,
+    NotificationType.PROJECT_ON_HOLD: Category.DISPUTES,
+    NotificationType.PROJECT_RESUMED: Category.DISPUTES,
     NotificationType.MILESTONE_WAITING_FUNDING: Category.FUNDING,
     NotificationType.REVIEW_WINDOW_OPENED: Category.REVIEWS,
     NotificationType.REVIEWS_REVEALED: Category.REVIEWS,
@@ -230,6 +246,8 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "payment_member": NotificationType.PAYMENT_RELEASED,
     "payments_client": NotificationType.PAYMENTS_RELEASED_CLIENT,
     "dispute_opened": NotificationType.DISPUTE_OPENED,
+    "dispute_statement": NotificationType.DISPUTE_STATEMENT,
+    "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
 }
 
 

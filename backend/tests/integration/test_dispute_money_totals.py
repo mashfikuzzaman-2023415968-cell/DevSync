@@ -55,6 +55,7 @@ async def _decide(w: dict[str, Any], release_bp: int) -> Any:
         )  # fmt: skip
         dispute = Dispute(
             project_id=w["pid"], milestone_id=w["m2"], opened_by=w["client"],
+            respondent_id=w["dev_a"],
             category=DisputeCategory.MILESTONE_QUALITY, claim="The work is unfinished.",
             requested_outcome="A partial refund",
         )  # fmt: skip

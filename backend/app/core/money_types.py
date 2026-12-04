@@ -152,6 +152,21 @@ class EvidenceKind(enum.StrEnum):
     GITHUB = "GITHUB"
 
 
+class DisputeOutcome(enum.StrEnum):
+    """§13.5 screen 49's decision form (D268), plus the two closing outcomes that keep every
+    category decidable in every state it can reach."""
+
+    RELEASE_FULL = "RELEASE_FULL"
+    PARTIAL = "PARTIAL"
+    REFUND = "REFUND"
+    REQUEST_REVISION = "REQUEST_REVISION"
+    NEW_SPLIT = "NEW_SPLIT"
+    REMOVE_REVIEW = "REMOVE_REVIEW"
+    KEEP_REVIEW = "KEEP_REVIEW"
+    CLAIM_REJECTED = "CLAIM_REJECTED"
+    NO_ACTION = "NO_ACTION"
+
+
 DISPUTE_EVIDENCE_HOURS = 72  # §8 "EVIDENCE (72 h)"; no §6.2 key, so a named constant (D63)
 DISPUTE_STATEMENTS_PER_PARTY = 20  # D290
 DISPUTE_UNRESOLVED_DAYS = 7  # §13.5 screen 48 "unresolved disputes > 7 days" (D274)

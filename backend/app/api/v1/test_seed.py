@@ -85,9 +85,37 @@ async def last_email_link(
 
 
 @router.get("/totp")
-async def totp_now(secret: Annotated[str, Query(max_length=64)]) -> dict[str, str]:
-    """Current TOTP code for a seeded admin secret."""
-    return {"code": pyotp.TOTP(secret).now()}
+async def totp_now(
+    secret: Annotated[str, Query(max_length=64)],
+    offset: Annotated[int, Query(ge=-1, le=1)] = 0,
+) -> dict[str, str]:
+    """A TOTP code for a seeded admin secret: now, or the step before or after (`offset`).
+    A code is single use (§14.4), so after a sign-in at step s one step-up takes step s+1's code
+    (D288); the server accepts the steps before, at and after now."""
+    totp = pyotp.TOTP(secret)
+    return {"code": totp.at(get_clock().now(), counter_offset=offset)}
+
+
+class StepUpExpireIn(StrictRequest):
+    user_id: uuid.UUID
+
+
+@router.post("/step-up/expire", status_code=204)
+async def expire_step_up(
+    body: StepUpExpireIn,
+    redis: Annotated[Redis, Depends(redis_client)],
+    settings: Annotated[Settings, Depends(app_settings)],
+) -> Response:
+    """End a user's step-up window now (E2E: the step-up dialog appears again, D288), without
+    waiting 10 minutes."""
+    from app.core.sessions import SessionPolicy, SessionStore  # noqa: PLC0415
+    from app.db.context import DbContext  # noqa: PLC0415
+    from app.db.session import open_session  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        await SessionStore(redis, SessionPolicy(settings)).end_step_up(db, body.user_id)
+        await db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/ratelimits/reset", status_code=204)

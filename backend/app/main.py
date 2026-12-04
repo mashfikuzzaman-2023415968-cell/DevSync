@@ -26,6 +26,7 @@ from starlette.routing import Route
 from app.api.v1 import (
     admin,
     admin_assessments,
+    admin_disputes,
     auth,
     bids,
     captcha,
@@ -240,6 +241,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         submissions,
         splits,
         disputes,
+        admin_disputes,
         reviews,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

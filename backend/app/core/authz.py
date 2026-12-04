@@ -85,6 +85,16 @@ def authorize(principal: Principal | None, action: str, resource: Any = None) ->
     fn(principal, resource)
 
 
+def allowed(principal: Principal | None, action: str, resource: Any = None) -> bool:
+    """`authorize` as a yes/no: the `can_*` flags a screen reads come from the same policy that
+    guards the route, so the screen never decides on its own (D284)."""
+    try:
+        authorize(principal, action, resource)
+    except (AuthError, ForbiddenError, NotFoundError):
+        return False
+    return True
+
+
 # --------------------------------------------------------------------------- helpers
 
 
@@ -531,8 +541,52 @@ def _dispute_open(p: Principal, _r: Any) -> None:
 
 @policy("dispute.read")
 def _dispute_read(p: Principal, _r: Any) -> None:
-    """A dispute: its parties and admins (decided per dispute)."""
+    """A dispute: its parties, the project's participants (observer view) and admins (decided
+    per dispute, D266)."""
     _require_active(p)
+
+
+@dataclass(frozen=True)
+class DisputeSide:
+    """The caller's place in one dispute, from the dispute row (D266): OPENER, RESPONDENT,
+    SUBJECT, or None for anyone else."""
+
+    side: str | None
+
+
+@policy("dispute.statement")
+def _dispute_statement(p: Principal, r: Any) -> None:
+    """A statement: a party of the dispute, never an admin (the state is the service's)."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+    if isinstance(r, DisputeSide) and r.side is None:
+        raise ForbiddenError("Only the parties to this dispute add statements.")
+
+
+@policy("dispute.withdraw")
+def _dispute_withdraw(p: Principal, r: Any) -> None:
+    """Withdrawing: only the person who opened it (§8, D266)."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+    if isinstance(r, DisputeSide) and r.side != "OPENER":
+        raise ForbiddenError("Only the person who opened this dispute can withdraw it.")
+
+
+@policy("admin.dispute.read")
+def _admin_dispute_read(p: Principal, _r: Any) -> None:
+    """The dispute queue and a case (§13.5 screen 49)."""
+    _require_admin(p)
+
+
+@policy("admin.dispute.resolve")
+def _admin_dispute_resolve(p: Principal, r: Any) -> None:
+    """Deciding a dispute: an admin who is not a party to it (§2.2 "not involving themselves");
+    step-up is the service's (D270)."""
+    _require_admin(p)
+    if isinstance(r, DisputeSide) and r.side is not None:
+        raise ForbiddenError("You can't decide a dispute you are part of.")
 
 
 # --------------------------------------------------------------------------- Phase 11 (D223–D241)

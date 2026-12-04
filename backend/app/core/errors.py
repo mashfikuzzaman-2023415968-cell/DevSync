@@ -50,6 +50,7 @@ class ErrorCode(StrEnum):
     VERIFICATION_REQUIRED = "VERIFICATION_REQUIRED"
     TOTP_REQUIRED = "TOTP_REQUIRED"
     STEP_UP_REQUIRED = "STEP_UP_REQUIRED"
+    PREVIEW_STALE = "PREVIEW_STALE"  # a dispute decision's preview changed (D291)
     TOKEN_INVALID = "TOKEN_INVALID"
     ALREADY_VERIFIED = "ALREADY_VERIFIED"
     PASSWORD_REJECTED = "PASSWORD_REJECTED"
@@ -117,6 +118,7 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.VERIFICATION_REQUIRED: 403,
     ErrorCode.TOTP_REQUIRED: 401,
     ErrorCode.STEP_UP_REQUIRED: 403,
+    ErrorCode.PREVIEW_STALE: 409,
     ErrorCode.TOKEN_INVALID: 400,
     ErrorCode.ALREADY_VERIFIED: 409,
     ErrorCode.PASSWORD_REJECTED: 422,
@@ -183,6 +185,7 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.VERIFICATION_REQUIRED: "Verify your phone and email to continue.",
     ErrorCode.TOTP_REQUIRED: "Enter the code from your authenticator app.",
     ErrorCode.STEP_UP_REQUIRED: "Confirm with your authenticator code to continue.",
+    ErrorCode.PREVIEW_STALE: "The case changed since the preview. Check the new preview.",
     ErrorCode.TOKEN_INVALID: "This link or code is invalid or has expired.",
     ErrorCode.ALREADY_VERIFIED: "This is already verified.",
     ErrorCode.NOT_REQUIRED: "You don't need a role assessment for this role.",

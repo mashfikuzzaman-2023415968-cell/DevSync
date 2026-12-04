@@ -3864,3 +3864,13 @@ match).
 `created_by`: a foreign key to `users` would make the demo reset's `TRUNCATE users … CASCADE`
 empty the content catalogue. Who created or changed a challenge is in the audit log. *Rejected:*
 listing it in `USER_SCOPED` (content would vanish on every reset).
+
+**D299 · Who hears that a dispute opened (adjusts D214 for D266's parties, own decision).** D266
+narrows the *parties* (who write statements and read the evidence) to the opener, the other side
+and the subject, but a dispute that freezes a milestone holds everyone's money on it. So the
+opening notice goes to the other parties ("add your statement within 72 hours") and, when a
+milestone is named, to the client and every active member ("the money is on hold"), each once,
+never the opener, all linking to the case at `/disputes/{id}` (observers open its observer view).
+A split objection's own notice doesn't stop the parties' prompt. Phase 10's test of who is told
+keeps its audience; its link assertion now matches the case. *Rejected:* parties only (members
+would learn of frozen money from the Payments tab); Phase 10's payments link (no way to the case).

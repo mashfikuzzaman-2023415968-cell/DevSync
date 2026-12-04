@@ -348,6 +348,26 @@ class SessionStore:
             updated += 1
         return updated
 
+    async def end_step_up(self, db: AsyncSession, user_id: uuid.UUID) -> int:
+        """End every step-up window of a user now, in the database and the cache (a suspended
+        admin; the E2E "step-up expired" path, D275, D288). Returns cached sessions updated."""
+        await db.execute(
+            update(SessionRow)
+            .where(SessionRow.user_id == user_id, SessionRow.step_up_until.is_not(None))
+            .values(step_up_until=None)
+        )
+        updated = 0
+        for raw_hash in await self.redis.smembers(USER_INDEX_PREFIX + str(user_id)):
+            key = REDIS_PREFIX + (raw_hash.decode() if isinstance(raw_hash, bytes) else raw_hash)
+            raw = await self.redis.get(key)
+            if raw is None:
+                continue
+            ttl = await self.redis.ttl(key)
+            data = replace(SessionData.from_json(raw), step_up_until=None)
+            await self.redis.set(key, data.to_json(), ex=max(1, ttl))
+            updated += 1
+        return updated
+
     async def revoke_all(
         self,
         db: AsyncSession,

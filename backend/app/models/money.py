@@ -432,6 +432,8 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
         Text, nullable=False, server_default=DisputeOrigin.PARTY.value
     )
     blocking: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # The UNFAIR_REVIEW case filed its contest (D269): withdrawing it rejects that contest.
+    contest_filed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     claim: Mapped[str] = mapped_column(Text, nullable=False)
     requested_outcome: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[DisputeStatus] = mapped_column(

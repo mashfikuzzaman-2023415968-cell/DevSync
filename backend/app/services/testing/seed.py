@@ -294,6 +294,7 @@ async def execute_repair(proposal_id: uuid.UUID) -> str:
 async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
     """The invitation, reopened-slot, auto-approval and split-deadline parts of `lifecycle.expire`,
     now or on `as_of` (E2E: no scheduler; "7 days later" without rewriting stored times, D195)."""
+    from app.services import disputes as disputes_svc  # noqa: PLC0415
     from app.services import repair as repair_svc  # noqa: PLC0415
     from app.services import reviews as reviews_svc  # noqa: PLC0415
     from app.services import splits as splits_svc  # noqa: PLC0415
@@ -306,6 +307,7 @@ async def run_lifecycle_expire(as_of: datetime | None = None) -> dict[str, int]:
     counts["auto_approved"] = await submissions_svc.auto_approve_due(now)
     counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     counts["projects_completed"] = await reviews_svc.expire_windows(now)  # D224
+    counts["disputes_under_review"] = await disputes_svc.expire_windows(now)  # D266
     return counts
 
 
@@ -397,6 +399,14 @@ async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | Non
             gross = mm.quote.gross
             # Read inside the session: the rows expire when it commits.
             unfunded = mm.escrow is None or mm.escrow.status.value == "UNFUNDED"
+        # Phase 12 (D286): a milestone a dispute decision settled is skipped; one still in
+        # dispute stops the walk (409), since only an admin's decision may move it.
+        if status in (MilestoneStatus.PAID, MilestoneStatus.REFUNDED):
+            continue
+        if status == MilestoneStatus.DISPUTED:
+            from app.core.errors import InvalidStateTransition  # noqa: PLC0415
+
+            raise InvalidStateTransition(status.value, [], "A milestone is still in dispute.")
         if status in (MilestoneStatus.PLANNED, MilestoneStatus.FUNDED) and gross > 0 and unfunded:
             await act(client, "CLIENT", lambda ctx, g=gross: wallet_svc.deposit(
                 ctx, g, str(uuid.uuid4())))  # fmt: skip

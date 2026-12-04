@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictInt, model_validator
 
 from app.core.money_types import DEPOSIT_MAX_PAISA, DEPOSIT_MIN_PAISA
 from app.schemas.common import StrictRequest
@@ -500,15 +500,44 @@ class SplitOut(BaseModel):
     server_time: datetime
 
 
+REVIEW_CLAIM_MAX = 2000
+
+
 class DisputeIn(StrictRequest):
-    """Open a dispute (D189). Phase 10 takes MILESTONE_QUALITY (the client, on a submitted
-    milestone) and PAYMENT_SPLIT (a member of the milestone's split); the rest arrive in
-    Phase 12."""
+    """Open a dispute (D266): MILESTONE_QUALITY (the client, a submitted milestone), PAYMENT_SPLIT
+    (a member objects to the milestone's split), UNFAIR_REVIEW (the reviewee, a revealed review),
+    MEMBER_LEFT (the client or lead, about a member who left) and OTHER (the client or a member,
+    with or without a milestone). The project comes from the milestone or the review when one is
+    named, else `project_id` is required."""
 
     category: DisputeCategoryName
-    milestone_id: uuid.UUID
+    milestone_id: uuid.UUID | None = None
+    review_id: uuid.UUID | None = None
+    project_id: uuid.UUID | None = None
+    subject_user_id: uuid.UUID | None = None
     claim: str = Field(min_length=20, max_length=4000)
     requested_outcome: str = Field(min_length=1, max_length=1000)
+
+    @model_validator(mode="after")
+    def _target(self) -> DisputeIn:
+        if self.category in ("MILESTONE_QUALITY", "PAYMENT_SPLIT") and self.milestone_id is None:
+            raise ValueError("Name the milestone.")
+        if self.category == "UNFAIR_REVIEW":
+            if self.review_id is None:
+                raise ValueError("Name the review.")
+            if len(self.claim) > REVIEW_CLAIM_MAX:  # D269: the claim is the contest's reason
+                raise ValueError("A review dispute's claim is at most 2000 characters.")
+        elif self.review_id is not None:
+            raise ValueError("Only a review dispute names a review.")
+        if self.category == "MEMBER_LEFT" and self.subject_user_id is None:
+            raise ValueError("Name the member who left.")
+        if self.category in ("MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW") and (
+            self.subject_user_id is not None
+        ):
+            raise ValueError("This kind of dispute isn't about a named member.")
+        if self.milestone_id is None and self.review_id is None and self.project_id is None:
+            raise ValueError("Name the project.")
+        return self
 
 
 class DisputeOut(BaseModel):
@@ -522,6 +551,7 @@ class DisputeOut(BaseModel):
     claim: str
     requested_outcome: str
     opened_by_you: bool
+    evidence_deadline: datetime | None = None
     created_at: datetime
 
 
@@ -563,10 +593,11 @@ EX_DISPUTE = {
     "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
     "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
     "category": "MILESTONE_QUALITY",
-    "status": "OPEN",
+    "status": "EVIDENCE",
     "claim": "The delivered screens don't match the agreed designs at all.",
     "requested_outcome": "Rework or a partial refund",
     "opened_by_you": True,
+    "evidence_deadline": "2026-12-02T06:00:00Z",
     "created_at": "2026-11-29T06:00:00Z",
 }
 

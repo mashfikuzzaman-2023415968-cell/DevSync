@@ -1,0 +1,75 @@
+"""One vocabulary for disputes, from the database to the screen (spec §13.10; the D199 rule,
+D284). `frontend/src/features/disputes/labels.ts` repeats these tables word for word; a test
+checks both against every enum value. A dispute payment is "Dispute decision" everywhere, and
+that label belongs to `money_labels.WALLET_LINE_LABELS` (one owner, D268)."""
+
+from __future__ import annotations
+
+from app.core.money_types import (
+    DisputeCategory,
+    DisputeOrigin,
+    DisputeOutcome,
+    DisputeStatus,
+    EvidenceKind,
+)
+
+STATUS_LABELS: dict[DisputeStatus, str] = {
+    DisputeStatus.OPEN: "Opening",
+    DisputeStatus.EVIDENCE: "Collecting evidence",
+    DisputeStatus.UNDER_REVIEW: "With an admin",
+    DisputeStatus.RESOLVED: "Decided",
+    DisputeStatus.WITHDRAWN: "Withdrawn",
+}
+
+CATEGORY_LABELS: dict[DisputeCategory, str] = {
+    DisputeCategory.MILESTONE_QUALITY: "Quality of the work",
+    DisputeCategory.PAYMENT_SPLIT: "Payment split",
+    DisputeCategory.UNFAIR_REVIEW: "Unfair review",
+    DisputeCategory.MEMBER_LEFT: "A member left",
+    DisputeCategory.OTHER: "Something else",
+}
+
+OUTCOME_LABELS: dict[DisputeOutcome, str] = {
+    DisputeOutcome.RELEASE_FULL: "Release the full payment",
+    DisputeOutcome.PARTIAL: "Release part, refund the rest",
+    DisputeOutcome.REFUND: "Refund the client",
+    DisputeOutcome.REQUEST_REVISION: "Revision requested by an admin",
+    DisputeOutcome.NEW_SPLIT: "Set a new split",
+    DisputeOutcome.REMOVE_REVIEW: "Remove the review",
+    DisputeOutcome.KEEP_REVIEW: "Keep the review",
+    DisputeOutcome.CLAIM_REJECTED: "Claim rejected",
+    DisputeOutcome.NO_ACTION: "No action",
+}
+
+EVIDENCE_LABELS: dict[EvidenceKind, str] = {
+    EvidenceKind.REQUIREMENTS: "Requirements",
+    EvidenceKind.SUBMISSIONS: "Submissions and files",
+    EvidenceKind.REVISIONS: "Revisions",
+    EvidenceKind.DISCUSSION: "Comments and discussion",
+    EvidenceKind.APPROVALS: "Approval history",
+    EvidenceKind.TASK_BOARD: "Task board",
+    EvidenceKind.CHECKINS: "Check-ins",
+    EvidenceKind.SPLIT: "Split",
+    EvidenceKind.REVIEW: "Review",
+    EvidenceKind.GITHUB: "GitHub",
+}
+
+ORIGIN_LABELS: dict[DisputeOrigin, str] = {
+    DisputeOrigin.PARTY: "Opened by a party",
+    DisputeOrigin.CANCELLATION: "Opened when the project was cancelled",
+}
+
+SIDE_LABELS: dict[str, str] = {
+    "OPENER": "Opened the dispute",
+    "RESPONDENT": "Other side",
+    "SUBJECT": "The dispute is about them",
+}
+
+if (
+    set(STATUS_LABELS) != set(DisputeStatus)
+    or set(CATEGORY_LABELS) != set(DisputeCategory)
+    or set(OUTCOME_LABELS) != set(DisputeOutcome)
+    or set(EVIDENCE_LABELS) != set(EvidenceKind)
+    or set(ORIGIN_LABELS) != set(DisputeOrigin)
+):  # import-time guard: every value has its words
+    raise RuntimeError("a dispute value has no label")

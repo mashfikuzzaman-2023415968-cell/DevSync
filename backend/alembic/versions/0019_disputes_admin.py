@@ -442,6 +442,10 @@ def _disputes() -> None:
     op.add_column(
         "disputes", sa.Column("blocking", sa.Boolean(), server_default="false", nullable=False)
     )
+    op.add_column(
+        "disputes",
+        sa.Column("contest_filed", sa.Boolean(), server_default="false", nullable=False),
+    )
     op.add_column("disputes", sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True))
     op.add_column("disputes", sa.Column("withdrawn_at", sa.DateTime(timezone=True), nullable=True))
     op.create_foreign_key(
@@ -768,7 +772,10 @@ def _down_functions() -> None:
     op.execute("ALTER TABLE platform_settings ENABLE TRIGGER platform_settings_immutable")
 
     # Activity: the Phase 12 events go with the catalogue that names them.
+    # The migrator owns the append-only table; its guard is switched off for this one delete.
+    op.execute("ALTER TABLE activity_events DISABLE TRIGGER USER")
     op.execute("DELETE FROM activity_events WHERE type LIKE 'dispute.%' OR type LIKE 'project.%'")
+    op.execute("ALTER TABLE activity_events ENABLE TRIGGER USER")
     op.drop_constraint(
         op.f("ck_activity_events_type_in_catalogue"), "activity_events", type_="check"
     )
@@ -851,7 +858,8 @@ def _down_disputes() -> None:
     for fk in ("subject_user_id_users", "respondent_id_users", "contest_id_review_contests",
                "review_id_reviews"):  # fmt: skip
         op.drop_constraint(op.f(f"fk_disputes_{fk}"), "disputes", type_="foreignkey")
-    for column in ("withdrawn_at", "resolved_at", "blocking", "origin", "subject_user_id",
+    for column in ("withdrawn_at", "resolved_at", "contest_filed", "blocking", "origin",
+                   "subject_user_id",
                    "respondent_id", "contest_id"):  # fmt: skip
         op.drop_column("disputes", column)
 
