@@ -3882,3 +3882,13 @@ decision).** The tab shows when the project has any dispute, and also while it i
 the number of open cases. A quality dispute still opens from the milestone in review and a split
 objection from Payments. *Rejected:* a second "Open a dispute" button on the Overview (two entry
 points for one action); hiding the tab until the first dispute (no entry point).
+
+**D301 · The review-window test route moves at most `milestones` per call (adjusts D239/D286,
+own decision).** `POST /__test__/projects/{id}/review-window` takes an optional `milestones`
+(strict integer 1–20). Each milestone runs a deposit, funding, a submission and an approval
+through the real services (about 2–3 s each on a long-used test database), so finishing a
+six-milestone project in one call outlasted the 10 s route timeout (504). The E2E helper
+`finishProject` calls it one milestone at a time until `REVIEW_WINDOW`; without the field the
+route behaves as before (Phase 11's E2E is unchanged). An API test covers the cap and its
+boundaries. *Rejected:* a longer timeout for test routes (weakens a security default); a
+background job (the walkthrough would have to poll a job instead of a status).

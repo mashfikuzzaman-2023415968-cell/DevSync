@@ -106,9 +106,9 @@ async def _people(db: AsyncSession, flag: IntegrityFlag) -> set[uuid.UUID]:
 
 async def _item(db: AsyncSession, f: IntegrityFlag) -> FlagItem:
     return FlagItem(
-        id=f.id, rule=f.rule.value,  # type: ignore[arg-type]
+        id=f.id, rule=f.rule.value,
         rule_label=FLAG_RULE_LABELS[f.rule],
-        status=f.status.value,  # type: ignore[arg-type]
+        status=f.status.value,
         subjects=await _subjects(db, f), created_at=f.created_at, last_seen_at=f.last_seen_at,
     )  # fmt: skip
 
@@ -134,8 +134,10 @@ async def list_flags(
         q = select(IntegrityFlag).where(*cond)
         if cursor:
             at, fid = _decode(cursor)
-            q = q.where((IntegrityFlag.created_at > at)
-                        | ((IntegrityFlag.created_at == at) & (IntegrityFlag.id > fid)))  # fmt: skip
+            q = q.where(
+                (IntegrityFlag.created_at > at)
+                | ((IntegrityFlag.created_at == at) & (IntegrityFlag.id > fid))
+            )
         rows = list(await db.scalars(
             q.order_by(IntegrityFlag.created_at, IntegrityFlag.id).limit(PAGE + 1)))  # fmt: skip
         more = len(rows) > PAGE
@@ -204,7 +206,7 @@ async def flag_detail(ctx: Ctx, flag_id: uuid.UUID) -> FlagDetail:
 
 async def _check_flag(ctx: Ctx, flag_id: uuid.UUID) -> IntegrityFlag:
     async with _system() as db:
-        flag = await db.get(IntegrityFlag, flag_id)
+        flag: IntegrityFlag | None = await db.get(IntegrityFlag, flag_id)
         if flag is None:
             raise NotFoundError
         if ctx.uid in await _people(db, flag):
@@ -265,7 +267,7 @@ async def _contest_item(db: AsyncSession, c: ReviewContest) -> ContestItem:
         id=c.id, review_id=c.review_id, project_title=title or "",
         reviewer=names.get(review.reviewer_id, "") if review else "",
         reviewee=names.get(review.reviewee_id, "") if review else "",
-        status=c.status.value,  # type: ignore[arg-type]
+        status=c.status.value,
         dispute_id=d.id if d else None, dispute_status=d.status.value if d else None,
         created_at=c.created_at,
     )  # fmt: skip
@@ -282,10 +284,13 @@ async def list_contests(
         q = select(ReviewContest).where(*cond)
         if cursor:
             at, cid = _decode(cursor)
-            q = q.where((ReviewContest.created_at > at)
-                        | ((ReviewContest.created_at == at) & (ReviewContest.id > cid)))  # fmt: skip
+            q = q.where(
+                (ReviewContest.created_at > at)
+                | ((ReviewContest.created_at == at) & (ReviewContest.id > cid))
+            )
         rows = list(await db.scalars(
-            q.order_by(ReviewContest.created_at, ReviewContest.id).limit(PAGE + 1)))  # fmt: skip
+            q.order_by(ReviewContest.created_at, ReviewContest.id).limit(PAGE + 1)
+        ))  # fmt: skip
         more = len(rows) > PAGE
         rows = rows[:PAGE]
         return ContestList(
@@ -308,7 +313,8 @@ async def contest_detail(ctx: Ctx, contest_id: uuid.UUID) -> ContestDetail:
             names = await display_names(db, [review.reviewer_id, review.reviewee_id])
             visible = VisibleReview(
                 id=review.id, project_title=item.project_title,
-                reviewer=names.get(review.reviewer_id, ""), reviewee=names.get(review.reviewee_id, ""),
+                reviewer=names.get(review.reviewer_id, ""),
+                reviewee=names.get(review.reviewee_id, ""),
                 overall=review.overall, comment=review.comment, status=review.status.value,
                 weight=str(review.weight),
             )  # fmt: skip

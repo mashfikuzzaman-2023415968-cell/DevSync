@@ -467,7 +467,7 @@ export function DisputeCasePage() {
               <dd className="text-text">
                 <Link
                   to={`/admin/projects/${c.project_id}`}
-                  className="text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center text-primary hover:underline lg:min-h-0"
                 >
                   {c.project_title}
                 </Link>

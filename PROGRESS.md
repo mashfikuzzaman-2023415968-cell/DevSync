@@ -22,12 +22,20 @@
     - item 4: the stage-2 seed's open split dispute (D285: every other figure unchanged, ledger
       clean); `e2e/phase12.spec.ts` and `e2e/demos/demo-2.spec.ts`; API tests for the new test
       routes.
-  - **Open (2026-12-04 evening):** `e2e/phase12.spec.ts` runs on Chromium here: the withdraw
-    / step-up-expiry test passes; the split-objection test fails at the workspace Disputes tab:
-    the objector's `GET /projects/{id}/disputes` starts ~28 s after the page loads (browser-side;
-    the API answers in ~0.3 s), so the link isn't there within 20 s. Not throttling (bringToFront
-    didn't help); next: log the query state in the tab. Item 5/6 backend in progress
-    (`admin_users.py`, `admin_flags.py`, schemas, policies; no routes or tests yet, lint not clean).
+  - **E2E fixed (2026-12-05):** `e2e/phase12.spec.ts` (2/2) and `e2e/demos/demo-2.spec.ts`
+    pass on Chromium here, each twice in a row. Causes found: (1) app bug: a split objection
+    didn't refresh the cached disputes list, so the Disputes tab and its count stayed empty for
+    up to 30 s (`staleTime`); the money refresh now invalidates `disputeKeys.all` (Vitest
+    regression in `app/cache.test.tsx`); (2) migration bug: the backfill wrote SPLIT evidence
+    in another shape (`shares` as an object, ids for names), which crashed the admin's Split
+    tab; it now writes the builder's shape (DB test) and the tab ignores a malformed list;
+    (3) the E2E opened an older case with the same title on the shared test database; it now
+    opens this run's case; (4) the review-window test route timed out (504) finishing six
+    milestones in one call; it takes `milestones` per call (D301, API test). The specs reach
+    the Disputes tab through the tab bar, as a person would. Also: split editor inputs
+    labelled (axe), the admin case's project link is a 44 px target, the admin page asserts
+    exactly the one expected step-up 403 in its console. Item 5 lint/types clean
+    (`admin_flags.py`, `admin_users.py`); no routes or tests for them yet.
   - **Next:** items 5–11 (flags and contests, self-dealing; dashboard, users, projects and
     cancellation; alerts, settings, audit; reputation, payments, formation runs; export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
@@ -343,6 +351,15 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-05 — Sara (with Claude Code), Phase 12 demo-path E2E (WSL 2 laptop)
+- Phase 12 and Demo 2 E2E green on Chromium (each twice): the disputes list refresh after an
+  objection (app bug), the migration's SPLIT backfill shape (crashed the admin's Split tab),
+  this run's case opened by id, the review-window test route one milestone per call (D301).
+- Gate `--only lint,types,static-security` PASS (generated API types run through Prettier as
+  Phase 11 did; the 0019 guard and downgrade count use `exec_driver_sql`; two files ruff-formatted).
+  Vitest 797/797; `npm audit` 0.
+- Item 5: `admin_flags.py` lint and types clean.
+
 ### 2026-12-04 — Sara (with Claude Code), Phase 12 start and build (WSL 2 laptop)
 - Steps 0–3 checked: WSL 2 (no usable GPU, gate step 16 on Taeen's laptop), Docker 29.1, Node 22,
   Python 3.12; `phase-12` from `origin/phase-11` (`608f187`); unit 1,474 and Vitest 775 green on

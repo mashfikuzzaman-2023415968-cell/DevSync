@@ -147,7 +147,7 @@ function EvidenceItem({ kind, item }: { kind: EvidenceKind; item: Item }) {
     case "SPLIT":
       return (
         <Row title={`Split: ${str(item.status).toLowerCase().replaceAll("_", " ")}`}>
-          {((item.shares as Item[] | undefined) ?? [])
+          {(Array.isArray(item.shares) ? (item.shares as Item[]) : [])
             .map((s) => `${str(s.member)} ${String(Number(s.share_bp) / 100)} %`)
             .join(", ")}
         </Row>

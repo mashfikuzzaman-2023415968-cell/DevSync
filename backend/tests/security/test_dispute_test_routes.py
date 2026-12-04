@@ -2,7 +2,7 @@
 test route has an API test that calls it the way the E2E does):
 
 - `POST /__test__/projects/{id}/review-window` skips milestones a dispute decision settled and
-  refuses (409) while one is still in dispute;
+  refuses (409) while one is still in dispute; `milestones` caps how many one call moves (1–20);
 - `GET /__test__/totp?offset=` gives the step before or after now (a code is single use, so a
   step-up right after a sign-in takes the next step's code), and refuses offsets outside ±1;
 - `POST /__test__/step-up/expire` ends a step-up window at once: the next sensitive action is
@@ -62,6 +62,28 @@ def test_the_review_window_route_skips_settled_and_refuses_disputed_milestones(
     rows = _sql(migration_url, "SELECT status::text FROM milestones WHERE project_id = :p",
                 p=live["pid"])  # fmt: skip
     assert sorted(r[0] for r in rows) == ["PAID", "REFUNDED"]
+
+
+def test_the_review_window_route_moves_at_most_the_milestones_asked(
+    api: Api,
+    live: dict[str, Any],  # noqa: F811 - the shared fixture
+    migration_url: str,
+) -> None:
+    """The demo walkthrough finishes a long project one milestone per call (each call stays
+    inside the route timeout); 0 and 21 are refused."""
+    url = f"{BASE}/__test__/projects/{live['pid']}/review-window"
+    for bad in (0, 21, "1", 1.5):
+        r = api.post(url, json={"rating": 5, "milestones": bad})
+        assert r.status_code == 422, (bad, r.text)
+    first = api.post(url, json={"rating": 5, "milestones": 1})
+    assert first.status_code == 200, first.text
+    assert first.json() == {"status": "IN_PROGRESS"}
+    rows = _sql(migration_url, "SELECT status::text FROM milestones WHERE project_id = :p",
+                p=live["pid"])  # fmt: skip
+    assert sorted(r[0] for r in rows).count("PAID") == 1
+    rest = api.post(url, json={"rating": 5, "milestones": 20})
+    assert rest.status_code == 200, rest.text
+    assert rest.json() == {"status": "REVIEW_WINDOW"}
 
 
 def test_the_totp_helper_gives_the_step_before_or_after(api: Api) -> None:

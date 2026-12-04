@@ -427,6 +427,43 @@ async def test_fr_dis_2_the_backfill_opens_the_evidence_window(migrated: str) ->
     assert sources == {"MIGRATION"}
 
 
+async def test_the_backfilled_split_has_the_live_snapshot_shape(migrated: str) -> None:
+    """The backfill's SPLIT items match `dispute_evidence._Builder.split`: names, not ids, and
+    shares as a list (the evidence tab renders both alike)."""
+    w = await _workspace()
+    did = await _dispute(w, status=DisputeStatus.OPEN, category=DisputeCategory.PAYMENT_SPLIT)
+    m = _migration()
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        tx = conn.begin()
+        conn.execute(text("UPDATE disputes SET status = 'EVIDENCE', "
+                          "evidence_deadline = now() WHERE status = 'OPEN' AND id <> :d"),
+                     {"d": did})  # fmt: skip
+        member = conn.execute(text(
+            "SELECT tm.id, u.display_name FROM team_members tm JOIN teams t ON t.id = tm.team_id "
+            "JOIN users u ON u.id = tm.developer_id WHERE t.project_id = :p "
+            "AND tm.developer_id = :a"), {"p": w["pid"], "a": w["dev_a"]}).one()  # fmt: skip
+        conn.execute(text(
+            "INSERT INTO contribution_splits (project_id, milestone_id, proposed_by, members, "
+            "shares, agreements, status) VALUES (:p, :m, :a, ARRAY[CAST(:tm AS uuid)], "
+            "jsonb_build_object(CAST(:tm AS text), 10000), "
+            "jsonb_build_object(CAST(:tm AS text), 'AGREED'), 'DISPUTED')"),
+            {"p": w["pid"], "m": w["m1"], "a": w["dev_a"], "tm": member.id})  # fmt: skip
+        conn.execute(text(m.BACKFILL_EVIDENCE))
+        snap = conn.execute(text(
+            "SELECT snapshot FROM dispute_evidence WHERE dispute_id = :d AND kind = 'SPLIT'"),
+            {"d": did}).scalar_one()  # fmt: skip
+        tx.rollback()
+    engine.dispose()
+    (item,) = snap["items"]
+    assert set(item) == {"id", "status", "deadline_at", "proposed_by", "shares", "agreed"}
+    assert item["proposed_by"] == member.display_name
+    assert item["shares"] == [
+        {"member": member.display_name, "member_id": str(member.id), "share_bp": 10000}
+    ]
+    assert item["agreed"] == [str(member.id)]
+
+
 async def test_the_downgrade_maps_every_state_back_and_the_upgrade_restores(
     migrated: str,
 ) -> None:

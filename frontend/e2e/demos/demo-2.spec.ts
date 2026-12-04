@@ -25,8 +25,10 @@ import {
   LOAD,
   decisionCard,
   decideWithStepUp,
+  finishProject,
   money,
   objectToSplit,
+  openSplitCaseFromWorkspace,
   post,
   projectTitle,
   proposeSplit,
@@ -231,11 +233,7 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   const objector = await objectorCtx.newPage();
   await signInAsBidder(objector, base, bidders, objectorName);
   await objectToSplit(objector, projectId, SECOND);
-  await objector.goto(`/w/${projectId}/disputes`);
-  await objector
-    .getByRole("link", { name: /Payment split/ })
-    .first()
-    .click(LOAD);
+  await openSplitCaseFromWorkspace(objector);
   await expect(objector.getByText(/Evidence closes in/)).toBeVisible(LOAD);
   await shots.take(
     objector,
@@ -295,7 +293,7 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   expect(paid?.status).toBe("PAID");
 
   // The project completes: the rest is approved (the test route skips settled milestones).
-  await post(page, base, `/api/v1/__test__/projects/${projectId}/review-window`, { rating: 5 });
+  await finishProject(page, base, projectId);
   await page.goto(`/w/${projectId}/reviews`);
   await expect(page.getByText("Reviews are hidden for now").first()).toBeVisible(LOAD);
   await shots.take(page, "review-window", "The project completes: blind reviews open");

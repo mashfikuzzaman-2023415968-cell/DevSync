@@ -39,10 +39,8 @@ export default function WorkspaceLayout() {
   const { projectId = "" } = useParams();
   const q = useTeam(projectId);
   // §13.4 "+ Disputes when any" (D300): the count also badges the tab while one is open.
-  const disputes = useProjectDisputes(
-    projectId,
-    q.isSuccess && q.data.project_status !== "TEAM_PENDING",
-  );
+  // One plain query shared with the tab (no `enabled` flip): a TEAM_PENDING project has none.
+  const disputes = useProjectDisputes(projectId);
   if (q.isPending) {
     return (
       <>

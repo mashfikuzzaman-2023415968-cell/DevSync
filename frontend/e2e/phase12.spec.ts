@@ -15,6 +15,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { openSplitCaseFromWorkspace } from "./disputeFlow";
 import { apiSignIn, csrfHeaders, watchPage } from "./fixtures";
 import { layoutProblems } from "./layout-checks";
 import { type Bidder, signInAsBidder, startedProject } from "./stateful-screens";
@@ -165,11 +166,7 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
 
   // 2. The objector opens the case from the workspace's Disputes tab and adds a statement.
   await objector.page.bringToFront();
-  await objector.page.goto(`/w/${projectId}/disputes`);
-  await objector.page
-    .getByRole("link", { name: /Payment split/ })
-    .first()
-    .click(LOAD);
+  await openSplitCaseFromWorkspace(objector.page);
   await expect(objector.page.getByRole("heading", { name: `Payment split: ${FIRST}` })).toBeVisible(LOAD); // prettier-ignore
   await expect(objector.page.getByText(/Evidence closes in/)).toBeVisible();
   expect(await problems(objector.page)).toEqual([]);
@@ -189,6 +186,7 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
     body: "The split follows the hours on the board.",
     file_ids: [],
   });
+  await objector.page.bringToFront();
   await objector.page.reload();
   await expect(objector.page.getByText("With an admin").first()).toBeVisible(LOAD);
 
@@ -197,16 +195,21 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   const admin = await ctx.newPage();
   const adminUser = await apiSignIn(admin, base, "ADMIN", "Tahmid Admin");
   const adminWatch = await watchPage(admin, origin);
+  await admin.bringToFront();
   await admin.goto(`/admin/disputes?q=${encodeURIComponent(title)}`);
-  await admin
-    .getByRole("link", { name: `Open the payment split dispute on ${title}` })
-    .first()
-    .click(LOAD);
+  await expect(
+    admin.getByRole("link", { name: `Open the payment split dispute on ${title}` }).first(),
+  ).toBeVisible(LOAD);
+  // The shared test database holds earlier runs' cases with this title (oldest first, 25 a
+  // page): open this run's one by its link, as the admins' notification does.
+  await admin.goto(`/admin/disputes/${disputeId}`);
   await expect(admin.getByRole("heading", { name: `Payment split: ${title}` })).toBeVisible(LOAD);
   expect(await problems(admin)).toEqual([]);
   await admin.getByRole("tab", { name: "Evidence" }).click();
   await expect(admin.getByRole("tab", { name: /^Split/ })).toBeVisible(LOAD);
+  const splitEvidence = admin.waitForResponse((r) => r.url().endsWith("/evidence/SPLIT"));
   await admin.getByRole("tab", { name: /^Split/ }).click();
+  expect((await splitEvidence).status()).toBe(200);
   await expect(admin.getByText(/Captured .*, when the dispute opened/)).toBeVisible(LOAD);
 
   const decision = admin.locator("section, div").filter({ has: admin.getByRole("heading", { name: "Decision" }) }).last(); // prettier-ignore
@@ -240,12 +243,17 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   // 4. The payment is released on the new split; the parties read the decision.
   const paid = (await money(page, projectId)).milestones.find((m) => m.name === FIRST);
   expect([paid?.status, paid?.payment_stage]).toEqual(["PAID", "PAID"]);
+  await objector.page.bringToFront();
   await objector.page.reload();
   await expect(objector.page.getByText("Decided: Set a new split")).toBeVisible(LOAD);
   expect(await problems(objector.page)).toEqual([]);
 
+  // The admin's page logs exactly one failed request: the step-up challenge asked for above.
+  expect(adminWatch.consoleErrors).toEqual([
+    "Failed to load resource: the server responded with a status of 403 ()",
+  ]);
+  expect(watch.consoleErrors).toEqual([]);
   for (const w of [watch, adminWatch]) {
-    expect(w.consoleErrors).toEqual([]);
     expect(w.foreign).toEqual([]);
     expect(await w.violations()).toEqual([]);
   }
@@ -302,6 +310,7 @@ test("Phase 12: a client withdraws a quality dispute; an ended step-up asks agai
   const firstCode = await freshCode(admin, user.totpSecret ?? "", null);
   await api(admin, base, "/api/v1/auth/step-up", { code: firstCode });
   await api(admin, base, "/api/v1/__test__/step-up/expire", { user_id: user.userId });
+  await admin.bringToFront();
   await admin.goto(`/admin/disputes/${second}`);
   const decision = admin.locator("section, div").filter({ has: admin.getByRole("heading", { name: "Decision" }) }).last(); // prettier-ignore
   await decision.getByText("Revision requested by an admin").click(LOAD);

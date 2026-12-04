@@ -41,6 +41,7 @@ export function DisputeRows({
           <li key={d.id}>
             <Link
               to={`/disputes/${d.id}`}
+              aria-label={`Open the ${disputeCategoryLabel(d.category).toLowerCase()} dispute${d.milestone_name ? ` about ${d.milestone_name}` : ""}${showProject ? ` on ${d.project_title}` : ""}`}
               className="flex min-h-11 items-center gap-3 px-5 py-3 hover:bg-surface-2"
             >
               <span className="min-w-0 flex-1">

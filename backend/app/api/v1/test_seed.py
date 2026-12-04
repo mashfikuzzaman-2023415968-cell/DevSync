@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StrictInt
 from redis.asyncio import Redis
 
 from app.api.deps import app_settings, loop_redis, redis_client
@@ -336,13 +336,17 @@ async def run_integrity_scan(body: AsOfRequest) -> dict[str, int]:
 
 class FinishIn(StrictRequest):
     rating: int = Field(5, ge=1, le=5)
+    # At most this many milestones per call (Phase 12): each takes a few real service calls, so
+    # a long project is finished over several requests within the route timeout.
+    milestones: StrictInt | None = Field(None, ge=1, le=20)
 
 
 @router.post("/projects/{project_id}/review-window")
 async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str]:
     """Fund, submit and approve every milestone through the real services, so the project moves
-    to REVIEW_WINDOW as Phase 10 does it (D239); 404 without a started project."""
-    status = await seed.finish_milestones(project_id, body.rating)
+    to REVIEW_WINDOW as Phase 10 does it (D239); 404 without a started project. With
+    `milestones`, stops after that many and answers the status so far (call again to go on)."""
+    status = await seed.finish_milestones(project_id, body.rating, limit=body.milestones)
     if status is None:
         raise HTTPException(status_code=404)
     return {"status": status}

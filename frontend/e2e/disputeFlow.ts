@@ -87,11 +87,18 @@ export async function objectToSplit(
   await dialog
     .getByRole("textbox")
     .fill("I wrote most of the requirements; this split gives me too little.");
+  // The page refetches the split after the objection; let it settle before anyone navigates
+  // (a `goto` that cancels those requests left Playwright's locators on the old document).
+  const refetched = page.waitForResponse(
+    (r) => r.request().method() === "GET" && /\/milestones\/[^/]+\/split$/.test(r.url()),
+  );
   expect(
     await act(page, /\/object$/, () =>
       dialog.getByRole("button", { name: "Object to split" }).click(),
     ),
   ).toBe(200);
+  await expect(dialog).toBeHidden(LOAD);
+  await refetched;
 }
 
 /** The case page's decision card. */
@@ -130,4 +137,40 @@ export async function decideWithStepUp(
     ),
   ).toBe(200);
   await expect(page.getByText("Dispute decided").first()).toBeVisible(LOAD);
+}
+
+/** From the workspace the person is in, opens the Disputes tab as they would (the tab bar,
+ * no reload), then the payment split case. A full `goto` right after the objection sometimes
+ * left Playwright's locators on the previous document for 20 s or more in the E2E container,
+ * while the page itself had rendered the case (PROGRESS, 5 Dec). */
+export async function openSplitCaseFromWorkspace(page: Page): Promise<void> {
+  await page
+    .getByRole("navigation", { name: "Workspace" })
+    .getByRole("link", { name: /^Disputes/ })
+    .click(LOAD);
+  await expect(page).toHaveURL(/\/disputes$/);
+  await openSplitCase(page);
+}
+
+/** Opens the payment split case from a Disputes list (the workspace tab or client Disputes). */
+export async function openSplitCase(page: Page): Promise<void> {
+  await page
+    .getByRole("link", { name: /^Open the payment split dispute/ })
+    .first()
+    .click(LOAD);
+}
+
+/** Takes the project to its review window through the test route one milestone per call: each
+ * milestone is funded, submitted and approved through the real services, and one call for a
+ * whole long project can outlast the 10 s route timeout on a busy test database. */
+export async function finishProject(page: Page, base: string, projectId: string): Promise<void> {
+  for (let i = 0; i < 20; i += 1) {
+    const r = await post(page, base, `/api/v1/__test__/projects/${projectId}/review-window`, {
+      rating: 5,
+      milestones: 1,
+    });
+    if (r?.status === "REVIEW_WINDOW") return;
+    expect(r?.status).toBe("IN_PROGRESS");
+  }
+  throw new Error("The project did not reach its review window in 20 milestones.");
 }

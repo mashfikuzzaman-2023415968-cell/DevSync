@@ -342,11 +342,33 @@ async def set_invitation_expiry(invitation_id: uuid.UUID, expires_at: datetime) 
     return True
 
 
-async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | None:
+async def _milestone_state(project_id: uuid.UUID, mid: uuid.UUID) -> tuple[Any, int, bool] | None:
+    """A milestone's status, gross and whether its escrow is unfunded (read in one session: the
+    rows expire when it commits); None without the milestone or project."""
+    from app.db.context import DbContext  # noqa: PLC0415
+    from app.db.session import open_session  # noqa: PLC0415
+    from app.models.projects import Milestone, Project  # noqa: PLC0415
+    from app.services import escrow as escrow_svc  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        milestone = await db.get(Milestone, mid)
+        row = await db.get(Project, project_id)
+        if milestone is None or row is None:
+            return None
+        money = await escrow_svc.project_money(db, row)
+        mm = next(x for x in money.milestones if x.milestone.id == mid)
+        unfunded = mm.escrow is None or mm.escrow.status.value == "UNFUNDED"
+        return milestone.status, mm.quote.gross, unfunded
+
+
+async def finish_milestones(
+    project_id: uuid.UUID, rating: int = 5, *, limit: int | None = None
+) -> str | None:
     """Phase 11 E2E (D239): take an IN_PROGRESS project to REVIEW_WINDOW through the real Phase
     10 services, as its people would: the client tops up the wallet and funds each milestone,
     the lead submits it, the client approves it with `rating` stars. Nothing writes a state
-    directly. Returns the project's status, or None without a project or team."""
+    directly. Returns the project's status, or None without a project or team. `limit` stops
+    after that many milestones were moved (the status is then still IN_PROGRESS)."""
     from sqlalchemy import select  # noqa: PLC0415
 
     from app.core.authz import Principal  # noqa: PLC0415
@@ -387,18 +409,14 @@ async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | Non
         client = project.client_id
     if lead is None:
         return None
+    moved = 0
     for mid in order:
-        async with open_session(DbContext.system(), job=True) as db:
-            milestone = await db.get(Milestone, mid)
-            row = await db.get(Project, project_id)
-            if milestone is None or row is None:
-                return None
-            money = await escrow_svc.project_money(db, row)
-            mm = next(x for x in money.milestones if x.milestone.id == mid)
-            status = milestone.status
-            gross = mm.quote.gross
-            # Read inside the session: the rows expire when it commits.
-            unfunded = mm.escrow is None or mm.escrow.status.value == "UNFUNDED"
+        if limit is not None and moved >= limit:
+            break
+        state = await _milestone_state(project_id, mid)
+        if state is None:
+            return None
+        status, gross, unfunded = state
         # Phase 12 (D286): a milestone a dispute decision settled is skipped; one still in
         # dispute stops the walk (409), since only an admin's decision may move it.
         if status in (MilestoneStatus.PAID, MilestoneStatus.REFUNDED):
@@ -416,6 +434,7 @@ async def finish_milestones(project_id: uuid.UUID, rating: int = 5) -> str | Non
             ctx, m, SubmitIn(description="Delivered as agreed.")))  # fmt: skip
         await act(client, "CLIENT", lambda ctx, s=sub.id: submissions_svc.approve(
             ctx, s, ApproveIn(rating=rating), str(uuid.uuid4())))  # fmt: skip
+        moved += 1
     async with open_session(DbContext.system(), job=True) as db:
         final = await db.get(Project, project_id)
         return final.status.value if final is not None else None

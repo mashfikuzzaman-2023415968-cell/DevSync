@@ -375,10 +375,22 @@ SELECT d.id, 'SPLIT',
        jsonb_build_object(
          'as_of', now(), 'source', 'MIGRATION',
          'total', (SELECT count(*) FROM contribution_splits c WHERE c.milestone_id = d.milestone_id),
+         -- The same item shape as `dispute_evidence._Builder.split` (names, a list of shares).
          'items', coalesce((SELECT jsonb_agg(jsonb_build_object(
-             'id', c.id, 'status', c.status, 'members', to_jsonb(c.members),
-             'shares', c.shares, 'proposed_by', c.proposed_by, 'deadline_at', c.deadline_at))
-           FROM contribution_splits c WHERE c.milestone_id = d.milestone_id), '[]'::jsonb)),
+             'id', c.id, 'status', c.status, 'deadline_at', c.deadline_at,
+             'proposed_by', CASE WHEN c.proposed_by IS NULL THEN NULL
+                                 ELSE coalesce(pu.display_name, 'Deleted user') END,
+             'shares', coalesce((SELECT jsonb_agg(jsonb_build_object(
+                 'member', CASE WHEN tm.developer_id IS NULL THEN NULL
+                                ELSE coalesce(mu.display_name, 'Deleted user') END,
+                 'member_id', sh.key, 'share_bp', (sh.value)::int) ORDER BY sh.key)
+               FROM jsonb_each(c.shares) sh
+               LEFT JOIN team_members tm ON tm.id = sh.key::uuid
+               LEFT JOIN users mu ON mu.id = tm.developer_id), '[]'::jsonb),
+             'agreed', coalesce((SELECT jsonb_agg(a ORDER BY a)
+               FROM jsonb_object_keys(c.agreements) a), '[]'::jsonb)))
+           FROM contribution_splits c LEFT JOIN users pu ON pu.id = c.proposed_by
+          WHERE c.milestone_id = d.milestone_id), '[]'::jsonb)),
        '{}'::uuid[]
   FROM disputes d WHERE d.status = 'OPEN';
 
@@ -408,7 +420,8 @@ def _rls() -> str:
 
 
 def _check_duplicates() -> None:
-    found = op.get_bind().execute(sa.text(DUPLICATES)).scalar_one_or_none()
+    # A constant statement (no input reaches it); exec_driver_sql runs it as written.
+    found = op.get_bind().exec_driver_sql(DUPLICATES).scalar_one_or_none()
     if found:
         raise RuntimeError(
             "Two open disputes share a milestone (only a Phase 10 test or development database "
@@ -880,9 +893,9 @@ def _down_disputes() -> None:
 
 def _down_file_kind() -> None:
     # file_kind without DATA_EXPORT: exports are temporary copies of a user's own data.
-    exports = (
+    exports: int = (
         op.get_bind()
-        .execute(sa.text("SELECT count(*) FROM files WHERE kind::text = 'DATA_EXPORT'"))
+        .exec_driver_sql("SELECT count(*) FROM files WHERE kind::text = 'DATA_EXPORT'")
         .scalar_one()
     )
     if exports:
