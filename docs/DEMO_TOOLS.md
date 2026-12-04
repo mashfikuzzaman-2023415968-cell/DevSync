@@ -41,3 +41,12 @@ Mailpit, the local mail catcher, shows every email (verification and reset links
   `docs/security-reviews/role-assessment.md` for what it exposes.
 - Administrators' sign-in codes come from an authenticator app (TOTP), not SMS, so they never
   appear here.
+
+## Stage 2's open split dispute (Phase 12, D285)
+
+`make demo-reset STAGE=2` opens a split dispute on Inventory dashboard's "Inventory API": Imran
+objects to Arif's 70/30 proposal at seeding time, so the case is in **Collecting evidence** with
+a deadline 72 hours later. When the window ends, `lifecycle.expire` moves it to **With an admin**.
+**Reset the stage right before every rehearsal and before presenting**, so the admin queue shows
+the case collecting evidence with its countdown. The walkthrough's own objection and decision are
+made live on a project the walkthrough creates.

@@ -1,7 +1,36 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
+- **Current owner:** Sara Binte Shafayet, Phase 12, from 2026-12-04 (start prompt
+  `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
+- **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
+  (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D300).
+  - **Done (D287 items 1–4, the demo path):**
+    - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
+      Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
+      the team released); REFUNDED counts as done; Phase 11's contest functions split into
+      session-taking inner functions;
+    - item 1: migration `0019_disputes_admin` with DB tests (downgrade with disputes in every
+      state included);
+    - item 2: the dispute workflow backend (every category, the snapshot, statements, the 72 h
+      window, withdraw with the exact undo, ON_HOLD, the admin queue, preview and resolve with
+      every outcome, notices, labels), API, integration and unit tests, authz matrix rows, OpenAPI;
+    - item 3: shared admin pieces (DataTable, FilterBar, Pagination, useStepUp, ReasonDialog with
+      step-up and type-to-confirm); party dispute page `/disputes/:id`, client Disputes (27), the
+      workspace Disputes tab (42), admin Disputes (49) with the decision card; Vitest;
+    - item 4: the stage-2 seed's open split dispute (D285: every other figure unchanged, ledger
+      clean); `e2e/phase12.spec.ts` and `e2e/demos/demo-2.spec.ts`; API tests for the new test
+      routes.
+  - **Next:** items 5–11 (flags and contests, self-dealing; dashboard, users, projects and
+    cancellation; alerts, settings, audit; reputation, payments, formation runs; export and
+    deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
+    risk for Sunday noon; reported to Taeen (decision 23's cut line).
+  - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
+    `e2e/demos/demo-2.spec.ts` on Chromium, Firefox and WebKit; `make demo-reset STAGE=2` timing
+    (here: reset + seed 54 s, the Phase 12 part a few seconds).
+  - **Phase 11** stays as recorded below until Taeen's gate passes and it is merged.
+- **Previous owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
 - **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **built** on
   `phase-11` (Raisa with Claude Code; plan `docs/plans/phase-11.md`, approved 2026-12-01; decisions
   D223–D263, own decisions from D244). It branches from `phase-10` and merges `origin/phase-10` at
@@ -308,6 +337,17 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-04 — Sara (with Claude Code), Phase 12 start and build (WSL 2 laptop)
+- Steps 0–3 checked: WSL 2 (no usable GPU, gate step 16 on Taeen's laptop), Docker 29.1, Node 22,
+  Python 3.12; `phase-12` from `origin/phase-11` (`608f187`); unit 1,474 and Vitest 775 green on
+  a clean start; `npm audit` 0; the stage-2 seed passed (no dispute yet); `demo-reset STAGE=2`
+  75 s here with the migrate step (about half the gate laptop's speed).
+- D265–D288 recorded from the prompt; own decisions D289–D300.
+- Real faults found and fixed: dispute payments were never counted in project totals (the join
+  went through a milestone id); Phase 10's `finish_if_all_paid` would have left a refunded
+  milestone's project in progress forever; two OpenAPI schemas shared a name and the generated
+  types resolved to nothing.
+- Built D287 items 0–4 (see "Current state"); committed after each piece.
 ### 2026-12-01/02 — Raisa (with Claude Code), Phase 11 build (WSL 2 laptop)
 - Plan approved; D242 items 1–12 built and committed in order; Step 8's security review and docs;
   decisions D244–D263.
