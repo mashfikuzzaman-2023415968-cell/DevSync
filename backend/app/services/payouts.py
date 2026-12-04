@@ -35,7 +35,7 @@ from app.algorithms.decimal_money import BASIS_POINTS
 from app.core.audit import write_audit
 from app.core.errors import InvalidStateTransition
 from app.core.money_types import EscrowStatus, LedgerKind, PayoutCase
-from app.models.formation import FormationRun, Team, TeamMember
+from app.models.formation import FormationRun, Team, TeamMember, TeamStatus
 from app.models.money import Account, Escrow, MilestoneSubmission, Payout
 from app.models.projects import (
     Milestone,
@@ -55,6 +55,11 @@ class ReleaseResult:
     rewards_paisa: int
     scaled: bool
     review_window: bool  # the project moved to REVIEW_WINDOW
+
+
+# D268: a refunded milestone is a finished one (§8 DISPUTED → REFUNDED).
+FINISHED_MILESTONES = frozenset({MilestoneStatus.PAID, MilestoneStatus.REFUNDED})
+ALL_REFUNDED_REASON = "Every milestone was refunded, so nothing was delivered."
 
 
 def median_paisa(prices: list[int]) -> int | Decimal | None:
@@ -253,7 +258,9 @@ async def release(
             "settings_version": version,
         },
     )
-    moved = await finish_if_all_paid(db, project, now=now, actor=actor)
+    moved = (
+        await finish_if_all_paid(db, project, now=now, actor=actor) == ProjectStatus.REVIEW_WINDOW
+    )
     return ReleaseResult(
         True, payouts, result.refund_paisa, result.rewards_paisa, result.scaled, moved
     )
@@ -261,17 +268,44 @@ async def release(
 
 async def finish_if_all_paid(
     db: AsyncSession, project: Project, *, now: datetime, actor: uuid.UUID | None
-) -> bool:
-    """§8: IN_PROGRESS → REVIEW_WINDOW when every milestone is PAID, returning the bonus pool
-    left (D185). Members and reservations stay as they are until Phase 11's completion."""
+) -> ProjectStatus | None:
+    """§8 and D268: once every milestone is finished, the project moves on. Every milestone PAID
+    or REFUNDED with at least one PAID → REVIEW_WINDOW (its review window opens, D224); every
+    milestone REFUNDED → nothing was delivered, so CANCELLED with no review window, no reputation
+    record and the team released (D276). The bonus pool left goes back either way (D185).
+    Returns the new status, or None when the project stays as it is."""
     statuses = set(
         await db.scalars(select(Milestone.status).where(Milestone.project_id == project.id))
     )
-    if project.status != ProjectStatus.IN_PROGRESS or statuses != {MilestoneStatus.PAID}:
-        return False
+    if (
+        project.status != ProjectStatus.IN_PROGRESS
+        or not statuses
+        or not statuses <= FINISHED_MILESTONES
+    ):
+        return None
     await bonus_return(db, project, now=now, actor=actor)
-    project.status = ProjectStatus.REVIEW_WINDOW
     project.version += 1
+    if MilestoneStatus.PAID not in statuses:
+        project.status = ProjectStatus.CANCELLED
+        project.cancelled_at = now
+        project.cancel_reason = ALL_REFUNDED_REASON
+        members, released = await reviews.release_team(db, project, TeamStatus.CANCELLED)
+        await write_audit(
+            db,
+            action="project.cancel",
+            entity_type="project",
+            entity_id=project.id,
+            actor_id=actor,
+            actor_role="ADMIN" if actor else "SYSTEM",
+            after={
+                "status": "CANCELLED",
+                "cause": "ALL_REFUNDED",
+                "members_completed": len(members),
+                "reservations_released": released,
+            },
+        )
+        return ProjectStatus.CANCELLED
+    project.status = ProjectStatus.REVIEW_WINDOW
     await write_audit(
         db,
         action="project.review_window",
@@ -283,7 +317,7 @@ async def finish_if_all_paid(
     )
     # Phase 11 (D224): the review window opens in the same transaction.
     await reviews.open_window(db, project, now=now, actor=actor)
-    return True
+    return ProjectStatus.REVIEW_WINDOW
 
 
 async def bonus_return(

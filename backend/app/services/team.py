@@ -99,7 +99,13 @@ MAX_LEAD_CHANGE_REQUESTS_PER_WEEK = 3
 CURRENT = (MemberStatus.INVITED, MemberStatus.ACTIVE, MemberStatus.COMPLETED)
 LIVE_PROJECT = (ProjectStatus.TEAM_PENDING, ProjectStatus.IN_PROGRESS)
 OPEN_REPAIR = (RepairStatus.COMPUTING, RepairStatus.READY, RepairStatus.NO_CANDIDATES)
-DONE_MILESTONE = (MilestoneStatus.APPROVED, MilestoneStatus.AUTO_APPROVED, MilestoneStatus.PAID)
+# Finished milestones; REFUNDED (a dispute decision) is finished too (D268).
+DONE_MILESTONE = (
+    MilestoneStatus.APPROVED,
+    MilestoneStatus.AUTO_APPROVED,
+    MilestoneStatus.PAID,
+    MilestoneStatus.REFUNDED,
+)
 RECENT_ANSWERS = timedelta(days=30)
 
 

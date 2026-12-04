@@ -73,7 +73,13 @@ MAX_PENDING_INVITATIONS = 10
 BUDGET_CAP_PAISA = 10_000_000_000
 OPEN = (RepairStatus.COMPUTING, RepairStatus.READY, RepairStatus.NO_CANDIDATES)
 LIVE = (ProjectStatus.TEAM_PENDING, ProjectStatus.IN_PROGRESS)
-DONE = (MilestoneStatus.APPROVED, MilestoneStatus.AUTO_APPROVED, MilestoneStatus.PAID)
+# Finished milestones; REFUNDED (a dispute decision) is finished too (D268).
+DONE = (
+    MilestoneStatus.APPROVED,
+    MilestoneStatus.AUTO_APPROVED,
+    MilestoneStatus.PAID,
+    MilestoneStatus.REFUNDED,
+)
 REMAINING = (MemberStatus.INVITED, MemberStatus.ACTIVE)
 
 

@@ -54,9 +54,15 @@ from app.schemas.money import EscrowOut
 from app.services import ledger, monitoring, platform_settings
 from app.services.context import Ctx
 
-# §8 "FUNDED → ACTIVE when all predecessors are PAID (or APPROVED)".
+# §8 "FUNDED → ACTIVE when all predecessors are PAID (or APPROVED)"; a milestone REFUNDED by a
+# dispute decision is finished too, or its successors would wait forever (D268).
 PREDECESSOR_DONE = frozenset(
-    {MilestoneStatus.APPROVED, MilestoneStatus.AUTO_APPROVED, MilestoneStatus.PAID}
+    {
+        MilestoneStatus.APPROVED,
+        MilestoneStatus.AUTO_APPROVED,
+        MilestoneStatus.PAID,
+        MilestoneStatus.REFUNDED,
+    }
 )
 FUNDABLE = frozenset({MilestoneStatus.PLANNED, MilestoneStatus.ACTIVE})  # ACTIVE: legacy (D184)
 SETTLED = frozenset({EscrowStatus.RELEASED, EscrowStatus.PARTIALLY_RELEASED})
