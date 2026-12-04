@@ -12,9 +12,8 @@ import { ApiError, api } from "@/api/client";
 import type { AssessmentDetail, FlaggedAssessment } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
-import { Alert, EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
-import { Field, FormField, Textarea } from "@/components/ui/Field";
-import { Dialog } from "@/components/ui/Overlay";
+import { EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
+import { ReasonDialog } from "@/components/ReasonDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { toast } from "@/components/ui/toast-store";
 import { formatDateTime } from "@/lib/format";
@@ -110,94 +109,34 @@ export function AssessmentQueue() {
   );
 }
 
+/** Void (step-up, D270): the shared reason dialog sends the action first and asks for an
+ * authenticator code only if the server wants one. */
 function VoidDialog({ attemptId, onDone }: { attemptId: string; onDone: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-  const [code, setCode] = useState("");
-  const voidIt = useMutation({
-    meta: { inlineErrors: true },
-    mutationFn: async () => {
-      await api<unknown>("/auth/step-up", { method: "POST", body: { code } });
-      return api<{ bids_affected: number }>(`/admin/assessments/${attemptId}/void`, {
-        method: "POST",
-        body: { reason: reason.trim() },
-      });
-    },
-    onSuccess: (r) => {
-      setOpen(false);
-      toast({
-        tone: "success",
-        title: "Assessment voided",
-        description:
-          r.bids_affected > 0
-            ? `${String(r.bids_affected)} bid${r.bids_affected === 1 ? "" : "s"} re-evaluated; the developer was told.`
-            : "The developer can take it again now.",
-      });
-      onDone();
-    },
-  });
-  const ready = reason.trim().length >= 20 && /^\d{6}$/.test(code);
   return (
-    <Dialog
-      open={open}
-      onOpenChange={setOpen}
+    <ReasonDialog
       trigger={<Button variant="destructive">Void result</Button>}
       title="Void this result"
       description="The result stops counting, bids relying on it are re-evaluated, and the developer can retake at once."
-      footer={
-        <>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={!ready}
-            loading={voidIt.isPending}
-            onClick={() => {
-              voidIt.mutate();
-            }}
-          >
-            Void result
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-4">
-        <FormField label="Reason" hint="At least 20 characters; kept in the audit log.">
-          {(a11y) => (
-            <Textarea
-              {...a11y}
-              value={reason}
-              maxLength={500}
-              rows={3}
-              onChange={(e) => {
-                setReason(e.target.value);
-              }}
-            />
-          )}
-        </FormField>
-        <Field
-          label="Authenticator code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.replace(/\D/g, ""));
-          }}
-        />
-        {voidIt.error ? (
-          <Alert tone="danger" title="Not voided">
-            {voidIt.error instanceof ApiError ? voidIt.error.message : "Please try again."}
-          </Alert>
-        ) : null}
-      </div>
-    </Dialog>
+      label="Reason"
+      actionLabel="Void result"
+      destructive
+      stepUp
+      onSubmit={async (reason) => {
+        const r = await api<{ bids_affected: number }>(`/admin/assessments/${attemptId}/void`, {
+          method: "POST",
+          body: { reason },
+        });
+        toast({
+          tone: "success",
+          title: "Assessment voided",
+          description:
+            r.bids_affected > 0
+              ? `${String(r.bids_affected)} bid${r.bids_affected === 1 ? "" : "s"} re-evaluated; the developer was told.`
+              : "The developer can take it again now.",
+        });
+        onDone();
+      }}
+    />
   );
 }
 
