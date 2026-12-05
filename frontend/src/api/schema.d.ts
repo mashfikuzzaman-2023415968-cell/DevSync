@@ -208,6 +208,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The admin dashboard
+     * @description Counts, newcomers vs experienced developers, the last 90 days' fairness (newcomer share
+     *     of team places, Gini of selection counts) and the newest open alerts.
+     */
+    get: operations["get_dashboard_api_v1_admin_dashboard_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/disputes": {
     parameters: {
       query?: never;
@@ -6334,6 +6355,67 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** Dashboard */
+    Dashboard: {
+      /** Alerts */
+      alerts: components["schemas"]["DashboardAlert"][];
+      /**
+       * As Of
+       * Format: date-time
+       */
+      as_of: string;
+      counts: components["schemas"]["DashboardCounts"];
+      fairness: components["schemas"]["FairnessSnapshot"];
+      workers: components["schemas"]["WorkerDistribution"];
+    };
+    /** DashboardAlert */
+    DashboardAlert: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Message */
+      message: string;
+      /** Severity */
+      severity: string;
+      /** Type */
+      type: string;
+    };
+    /** DashboardCounts */
+    DashboardCounts: {
+      /** Admins */
+      admins: number;
+      /** Clients */
+      clients: number;
+      /** Developers */
+      developers: number;
+      /** Open Alerts */
+      open_alerts: number;
+      /** Open Disputes */
+      open_disputes: number;
+      /** Open Flags */
+      open_flags: number;
+      /**
+       * Projects Active
+       * @description IN_PROGRESS, ON_HOLD, REVIEW_WINDOW
+       */
+      projects_active: number;
+      /** Projects Completed */
+      projects_completed: number;
+      /**
+       * Projects Open For Bids
+       * @description BIDDING, FORMING, TEAM_PENDING
+       */
+      projects_open_for_bids: number;
+      /** Suspended */
+      suspended: number;
+    };
     /** DashboardForClient */
     DashboardForClient: {
       budget: components["schemas"]["app__schemas__monitoring__Budget"];
@@ -7422,6 +7504,32 @@ export interface components {
       reason: string | null;
       /** Requested K */
       requested_k: number;
+    };
+    /**
+     * FairnessSnapshot
+     * @description Teams formed in the last `days` days: who got the places (spec §19 E3's measures).
+     */
+    FairnessSnapshot: {
+      /** Candidates */
+      candidates: number;
+      /** Days */
+      days: number;
+      /**
+       * Gini
+       * @description Of selection counts over every candidate; None without
+       */
+      gini?: number | null;
+      /** Newcomer Places */
+      newcomer_places: number;
+      /**
+       * Newcomer Share
+       * @description None without places
+       */
+      newcomer_share?: number | null;
+      /** Places */
+      places: number;
+      /** Teams */
+      teams: number;
     };
     /**
      * FallbackOut
@@ -11818,6 +11926,18 @@ export interface components {
       time: number;
     };
     /**
+     * WorkerDistribution
+     * @description Active developers by the newcomer rule (`newcomer.threshold` completed projects).
+     */
+    WorkerDistribution: {
+      /** Experienced */
+      experienced: number;
+      /** Newcomers */
+      newcomers: number;
+      /** Threshold */
+      threshold: number;
+    };
+    /**
      * ReputationSummary
      * @description From the latest snapshot (0–1 scores; the screen shows them ×100).
      */
@@ -13791,6 +13911,148 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_dashboard_api_v1_admin_dashboard_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "alerts": [],
+           *       "as_of": "2026-12-05T06:00:00Z",
+           *       "counts": {
+           *         "admins": 2,
+           *         "clients": 12,
+           *         "developers": 48,
+           *         "open_alerts": 0,
+           *         "open_disputes": 1,
+           *         "open_flags": 2,
+           *         "projects_active": 6,
+           *         "projects_completed": 9,
+           *         "projects_open_for_bids": 4,
+           *         "suspended": 1
+           *       },
+           *       "fairness": {
+           *         "candidates": 40,
+           *         "days": 90,
+           *         "gini": 0.6125,
+           *         "newcomer_places": 7,
+           *         "newcomer_share": 0.3333,
+           *         "places": 21,
+           *         "teams": 8
+           *       },
+           *       "workers": {
+           *         "experienced": 17,
+           *         "newcomers": 31,
+           *         "threshold": 3
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["Dashboard"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Too many requests. Please wait and try again. */

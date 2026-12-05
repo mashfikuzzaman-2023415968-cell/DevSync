@@ -59,6 +59,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
+  --color-chart-newcomer: var(--chart-newcomer);
 }
 
 @theme {

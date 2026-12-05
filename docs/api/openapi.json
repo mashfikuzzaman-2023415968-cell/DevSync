@@ -5519,6 +5519,145 @@
         "title": "CreateAdminOut",
         "type": "object"
       },
+      "Dashboard": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardAlert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DashboardCounts"
+          },
+          "fairness": {
+            "$ref": "#/components/schemas/FairnessSnapshot"
+          },
+          "workers": {
+            "$ref": "#/components/schemas/WorkerDistribution"
+          }
+        },
+        "required": [
+          "counts",
+          "workers",
+          "fairness",
+          "alerts",
+          "as_of"
+        ],
+        "title": "Dashboard",
+        "type": "object"
+      },
+      "DashboardAlert": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "severity",
+          "message",
+          "created_at"
+        ],
+        "title": "DashboardAlert",
+        "type": "object"
+      },
+      "DashboardCounts": {
+        "properties": {
+          "admins": {
+            "minimum": 0.0,
+            "title": "Admins",
+            "type": "integer"
+          },
+          "clients": {
+            "minimum": 0.0,
+            "title": "Clients",
+            "type": "integer"
+          },
+          "developers": {
+            "minimum": 0.0,
+            "title": "Developers",
+            "type": "integer"
+          },
+          "open_alerts": {
+            "minimum": 0.0,
+            "title": "Open Alerts",
+            "type": "integer"
+          },
+          "open_disputes": {
+            "minimum": 0.0,
+            "title": "Open Disputes",
+            "type": "integer"
+          },
+          "open_flags": {
+            "minimum": 0.0,
+            "title": "Open Flags",
+            "type": "integer"
+          },
+          "projects_active": {
+            "description": "IN_PROGRESS, ON_HOLD, REVIEW_WINDOW",
+            "minimum": 0.0,
+            "title": "Projects Active",
+            "type": "integer"
+          },
+          "projects_completed": {
+            "minimum": 0.0,
+            "title": "Projects Completed",
+            "type": "integer"
+          },
+          "projects_open_for_bids": {
+            "description": "BIDDING, FORMING, TEAM_PENDING",
+            "minimum": 0.0,
+            "title": "Projects Open For Bids",
+            "type": "integer"
+          },
+          "suspended": {
+            "minimum": 0.0,
+            "title": "Suspended",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "developers",
+          "admins",
+          "suspended",
+          "projects_open_for_bids",
+          "projects_active",
+          "projects_completed",
+          "open_disputes",
+          "open_flags",
+          "open_alerts"
+        ],
+        "title": "DashboardCounts",
+        "type": "object"
+      },
       "DashboardForClient": {
         "properties": {
           "budget": {
@@ -8153,6 +8292,73 @@
           "reason"
         ],
         "title": "Fairness",
+        "type": "object"
+      },
+      "FairnessSnapshot": {
+        "description": "Teams formed in the last `days` days: who got the places (spec §19 E3's measures).",
+        "properties": {
+          "candidates": {
+            "minimum": 0.0,
+            "title": "Candidates",
+            "type": "integer"
+          },
+          "days": {
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "gini": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of selection counts over every candidate; None without",
+            "title": "Gini"
+          },
+          "newcomer_places": {
+            "minimum": 0.0,
+            "title": "Newcomer Places",
+            "type": "integer"
+          },
+          "newcomer_share": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None without places",
+            "title": "Newcomer Share"
+          },
+          "places": {
+            "minimum": 0.0,
+            "title": "Places",
+            "type": "integer"
+          },
+          "teams": {
+            "minimum": 0.0,
+            "title": "Teams",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "teams",
+          "places",
+          "newcomer_places",
+          "candidates"
+        ],
+        "title": "FairnessSnapshot",
         "type": "object"
       },
       "FallbackOut": {
@@ -19119,6 +19325,33 @@
         "title": "WeightsOut",
         "type": "object"
       },
+      "WorkerDistribution": {
+        "description": "Active developers by the newcomer rule (`newcomer.threshold` completed projects).",
+        "properties": {
+          "experienced": {
+            "minimum": 0.0,
+            "title": "Experienced",
+            "type": "integer"
+          },
+          "newcomers": {
+            "minimum": 0.0,
+            "title": "Newcomers",
+            "type": "integer"
+          },
+          "threshold": {
+            "minimum": 1.0,
+            "title": "Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "newcomers",
+          "experienced",
+          "threshold"
+        ],
+        "title": "WorkerDistribution",
+        "type": "object"
+      },
       "app__schemas__admin_users__ReputationSummary": {
         "description": "From the latest snapshot (0–1 scores; the screen shows them ×100).",
         "properties": {
@@ -21426,6 +21659,143 @@
           }
         },
         "summary": "Decide a review contest",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/dashboard": {
+      "get": {
+        "description": "Counts, newcomers vs experienced developers, the last 90 days' fairness (newcomer share\nof team places, Gini of selection counts) and the newest open alerts.",
+        "operationId": "get_dashboard_api_v1_admin_dashboard_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "alerts": [],
+                  "as_of": "2026-12-05T06:00:00Z",
+                  "counts": {
+                    "admins": 2,
+                    "clients": 12,
+                    "developers": 48,
+                    "open_alerts": 0,
+                    "open_disputes": 1,
+                    "open_flags": 2,
+                    "projects_active": 6,
+                    "projects_completed": 9,
+                    "projects_open_for_bids": 4,
+                    "suspended": 1
+                  },
+                  "fairness": {
+                    "candidates": 40,
+                    "days": 90,
+                    "gini": 0.6125,
+                    "newcomer_places": 7,
+                    "newcomer_share": 0.3333,
+                    "places": 21,
+                    "teams": 8
+                  },
+                  "workers": {
+                    "experienced": 17,
+                    "newcomers": 31,
+                    "threshold": 3
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The admin dashboard",
         "tags": [
           "admin"
         ]
