@@ -9,6 +9,7 @@ import type { CpmNode, Skill } from "@/api/types";
 import { CpmTable } from "@/components/CpmTable";
 import { DependencyGraph, nameLines } from "@/components/DependencyGraph";
 import { Gantt } from "@/components/Gantt";
+import { Toaster } from "@/components/ui/Toaster";
 import { server } from "@/test/server";
 import { Probe, renderRoutes } from "@/test/render";
 import * as hooks from "./api";
@@ -452,6 +453,61 @@ describe("MyProjectsPage", () => {
     await waitFor(() => {
       expect(cancelled).toEqual({ reason: "Re-scoping the work." });
     });
+  });
+
+  it("cancels while the work is on with a longer reason and shows what to finish first (D276)", async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(`${API}/projects`, () =>
+        HttpResponse.json(
+          page([
+            {
+              id: "p3",
+              title: "Inventory",
+              status: "IN_PROGRESS",
+              budget_paisa: 12_000_000,
+              team_size: 2,
+              deadline_days: 30,
+              bidding_deadline: null,
+              updated_at: "2026-11-20T00:00:00Z",
+            },
+          ]),
+        ),
+      ),
+      http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
+      http.post(`${API}/projects/p3/cancel`, () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "INVALID_STATE",
+              message: "Finish these first: “Inventory API” is in review. Then cancel.",
+              request_id: "r",
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderRoutes(
+      routes(
+        "/client/projects",
+        <>
+          <MyProjectsPage />
+          <Toaster />
+        </>,
+      ),
+      "/client/projects",
+    );
+    await user.click(await screen.findByRole("button", { name: "Cancel" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText(/haven’t started are refunded/)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Type “Inventory” to confirm/), "Inventory");
+    await user.type(within(dialog).getByLabelText("Reason"), "Budget cut.");
+    const confirm = within(dialog).getByRole("button", { name: "Cancel project" });
+    expect(confirm).toBeDisabled(); // 20 characters while the work is on
+    await user.type(within(dialog).getByLabelText("Reason"), " The board stopped the project.");
+    await user.click(confirm);
+    expect(await screen.findByText(/Finish these first/)).toBeInTheDocument();
   });
 });
 

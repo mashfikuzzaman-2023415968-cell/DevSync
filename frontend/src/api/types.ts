@@ -261,3 +261,9 @@ export type AccountAction = Schemas["AccountActionOut"];
 export type CreateAdminResult = Schemas["CreateAdminOut"];
 export type VerificationList = Schemas["VerificationList"];
 export type VerificationItem = Schemas["VerificationItem"];
+
+// Projects for admins (§13.5 screen 45; D276, D303)
+export type AdminProjectList = Schemas["AdminProjectList"];
+export type AdminProjectItem = Schemas["AdminProjectItem"];
+export type AdminProjectDetail = Schemas["AdminProjectDetail"];
+export type ProjectCancelResult = Schemas["CancelOut"];

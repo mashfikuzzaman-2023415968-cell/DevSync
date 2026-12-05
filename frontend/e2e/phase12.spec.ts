@@ -11,8 +11,8 @@
  * A second test withdraws a quality dispute and sees the milestone back in review, and the
  * step-up dialog appears again after the step-up window is ended (the test route, no sleep).
  * A third has an admin read an R3 circle flag (the picture and its table) and confirm it with a
- * step-up (D272). A fourth opens every other new admin screen (users, a user, verifications)
- * and checks layout at three widths and axe on each.
+ * step-up (D272). A fourth opens every other new admin screen (users, a user, verifications,
+ * contests, projects, a project) and checks layout at three widths and axe on each.
  * Each request is awaited (D178); queue rows are found by this run's project title (the gate
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
@@ -413,6 +413,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     [`/admin/users/${person.userId}`, "Arif Hossain"],
     ["/admin/users/verifications", "Users"],
     ["/admin/contests", "Integrity flags"],
+    ["/admin/projects", "Projects"],
   ];
   for (const [path, heading] of screens) {
     await page.goto(path);
@@ -420,4 +421,8 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     await expect(page.locator(".skeleton")).toHaveCount(0, LOAD);
     expect(await problems(page), path).toEqual([]);
   }
+  // A project, read-only, with its cancel card: the newest one in the table.
+  await page.locator('a[href^="/admin/projects/"]').filter({ visible: true }).first().click();
+  await expect(page.getByRole("heading", { level: 2, name: "Milestones" })).toBeVisible(LOAD);
+  expect(await problems(page), "a project").toEqual([]);
 });

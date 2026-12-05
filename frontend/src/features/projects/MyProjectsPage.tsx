@@ -20,7 +20,7 @@ import { useCancelProject, useMyProjects } from "./api";
 import { ClientProjectPulse } from "./ProjectPulse";
 import { PROJECT_STATUS_TONE, projectStatusLabel } from "./status";
 
-const CANCELLABLE = new Set(["DRAFT", "BIDDING", "FORMING", "TEAM_PENDING"]);
+const CANCELLABLE = new Set(["DRAFT", "BIDDING", "FORMING", "TEAM_PENDING", "IN_PROGRESS"]);
 
 export default function MyProjectsPage() {
   const projects = useMyProjects();
@@ -129,19 +129,24 @@ function ProjectRow({ project: p }: { project: ProjectListItem }) {
             <Link to={`/client/projects/${p.id}/plan`}>View plan</Link>
           </Button>
         )}
-        {CANCELLABLE.has(p.status) && <CancelDialog id={p.id} title={p.title} />}
+        {CANCELLABLE.has(p.status) && (
+          <CancelDialog id={p.id} title={p.title} working={p.status === "IN_PROGRESS"} />
+        )}
       </div>
     </li>
   );
 }
 
-function CancelDialog({ id, title }: { id: string; title: string }) {
+/** Cancel before the work starts (free, §8), or while it is on (D276): un-started funded
+ * milestones are refunded, each active one goes to an admin, and the reason (20+ characters,
+ * like the server) is what the team and the admin read. A refusal says what to finish first. */
+function CancelDialog({ id, title, working }: { id: string; title: string; working: boolean }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [typed, setTyped] = useState("");
   const cancel = useCancelProject(id);
   // Spec §17 Phase 4: confirm by typing the project title (a serious, visible action).
-  const ready = reason.trim().length >= 3 && typed.trim() === title.trim();
+  const ready = reason.trim().length >= (working ? 20 : 3) && typed.trim() === title.trim();
 
   return (
     <Dialog
@@ -159,7 +164,11 @@ function CancelDialog({ id, title }: { id: string; title: string }) {
         </Button>
       }
       title="Cancel this project?"
-      description={`“${title}” will be withdrawn. Tell bidders why.`}
+      description={
+        working
+          ? `The work on “${title}” stops. Milestones you funded that haven’t started are refunded (the fee isn’t). Work in progress goes to an admin, who decides what it’s worth; that money is on hold until then.`
+          : `“${title}” will be withdrawn. Tell bidders why.`
+      }
       footer={
         <>
           <Button
@@ -198,7 +207,14 @@ function CancelDialog({ id, title }: { id: string; title: string }) {
         </>
       }
     >
-      <FormField label="Reason" hint="Shared with anyone who bid.">
+      <FormField
+        label="Reason"
+        hint={
+          working
+            ? "At least 20 characters. Your team and the admin read it."
+            : "Shared with anyone who bid."
+        }
+      >
         {(a11y) => (
           <Textarea
             {...a11y}
