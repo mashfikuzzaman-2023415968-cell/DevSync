@@ -220,10 +220,13 @@ async def confirm(ctx: Ctx, flag_id: uuid.UUID, reason: str, *, sanction: bool) 
     """`POST /admin/flags/{id}/confirm` (step-up, D270, D272)."""
     authorize(ctx.principal, "admin.flag.confirm")
     require_step_up(ctx)
-    flag = await _check_flag(ctx, flag_id)
+    await _check_flag(ctx, flag_id)
     targets: list[uuid.UUID] = []
     if sanction:
         async with _system() as db:
+            flag = await db.get(IntegrityFlag, flag_id)
+            if flag is None:
+                raise NotFoundError
             people = sorted(await _people(db, flag), key=str)
             active = list(await db.scalars(select(User.id).where(
                 User.id.in_(people), User.status == "ACTIVE")))  # fmt: skip

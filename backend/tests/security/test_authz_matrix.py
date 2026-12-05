@@ -243,6 +243,14 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/resolve"): ({ADMIN}, HIDDEN, True),
+    # Flags and contests (D270, D272): confirm and decide need a step-up.
+    ("GET", "/api/v1/admin/flags"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/flags/{flag_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/flags/{flag_id}/confirm"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/flags/{flag_id}/dismiss"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/contests"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/contests/{contest_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/contests/{contest_id}/decide"): ({ADMIN}, HIDDEN, True),
     # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
@@ -323,6 +331,16 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "outcome": "NO_ACTION",
         "reason": "A reason of more than twenty characters.",
         "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/admin/flags/{flag_id}/confirm"): {
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/flags/{flag_id}/dismiss"): {
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/contests/{contest_id}/decide"): {
+        "outcome": "REJECTED",
+        "reason": "A reason of more than twenty characters.",
     },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
