@@ -95,7 +95,7 @@ EX_EXPORT = {
                 "application/json": {"example": {**EX_EXPORT, "status": "QUEUED", "url": None}}
             }
         },
-        **error_responses(401, 403, 429),
+        **error_responses(401, 403, 404, 429),
     },
     dependencies=[Depends(rate_limit("data_export"))],
 )
@@ -110,7 +110,7 @@ async def start_export(ctx: Owner) -> ExportStatus:
     response_model=ExportStatus,
     responses={
         200: {"content": {"application/json": {"example": EX_EXPORT}}},
-        **error_responses(401, 403, 429),
+        **error_responses(401, 403, 404, 429),
     },
 )
 async def get_export(ctx: Owner) -> ExportStatus:
@@ -123,7 +123,7 @@ async def get_export(ctx: Owner) -> ExportStatus:
     "/me/delete",
     summary="Delete your account",
     status_code=204,
-    responses=error_responses(401, 403, 409, 422, 429),
+    responses=error_responses(401, 403, 404, 409, 422, 429),
     openapi_extra={
         "requestBody": {
             "content": {
