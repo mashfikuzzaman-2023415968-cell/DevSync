@@ -94,12 +94,12 @@ def _body(example: object) -> dict[str, object]:
 )
 async def list_flags(
     ctx: FlagReader,
-    status: Annotated[FlagStatusName | None, Query()] = "OPEN",
+    status: Annotated[FlagStatusName | None, Query()] = None,
     rule: Annotated[FlagRuleName | None, Query()] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> FlagList:
-    """Open flags by default, grouped by rule, oldest first; `open_by_rule` counts every open
-    flag for the filter chips."""
+    """Grouped by rule, oldest first; no `status` lists every status (the screen asks for OPEN
+    first, D302). `open_by_rule` counts every open flag for the rule chips."""
     return await svc.list_flags(ctx, status=status, rule=rule, cursor=cursor)
 
 
@@ -155,10 +155,10 @@ async def dismiss_flag(flag_id: uuid.UUID, body: DismissIn, ctx: FlagDismisser) 
 )
 async def list_contests(
     ctx: ContestReader,
-    status: Annotated[ContestStatusName | None, Query()] = "OPEN",
+    status: Annotated[ContestStatusName | None, Query()] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> ContestList:
-    """Open contests by default, oldest first, with the dispute that filed each one."""
+    """Oldest first, with the dispute that filed each one; no `status` lists every status."""
     return await svc.list_contests(ctx, status=status, cursor=cursor)
 
 

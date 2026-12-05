@@ -1,0 +1,65 @@
+/**
+ * Admin-only words (D284). Integrity rule names live in the admin chunk so participants never
+ * download them (D229). These repeat `backend/app/core/review_labels.py`'s FLAG_RULE_LABELS
+ * and FLAG_STATUS_LABELS word for word; the contest words come from the reviews vocabulary.
+ */
+import type { ContestStatus, FlagRule, FlagStatus } from "@/api/types";
+import { CONTEST_LABELS } from "@/features/reviews/labels";
+
+export const FLAG_RULE_LABELS: Record<FlagRule, string> = {
+  R1: "The same client and developer keep working together with top ratings",
+  R2: "A team rated each other perfectly although the work was late or reduced",
+  R3: "A circle of accounts rating each other highly",
+  R4: "A new account giving or receiving many reviews",
+  CONSISTENCY: "A rating far from the measured evidence",
+  OUTLIER: "A teammate's rating far from the rest of the team's",
+  B1: "Several accounts from one device or network bidding together",
+  B2: "Bids withdrawn and placed again many times",
+  B3: "Accounts that bid only on one client's projects",
+  SELF_DEALING: "The client and a developer may be the same person",
+};
+
+export const FLAG_STATUS_LABELS: Record<FlagStatus, string> = {
+  OPEN: "Open",
+  CONFIRMED: "Confirmed",
+  DISMISSED: "Dismissed",
+};
+
+export const FLAG_STATUS_TONE: Record<FlagStatus, "warning" | "danger" | "neutral"> = {
+  OPEN: "warning",
+  CONFIRMED: "danger",
+  DISMISSED: "neutral",
+};
+
+export const CONTEST_STATUS_LABELS: Record<ContestStatus, string> = CONTEST_LABELS;
+
+export const CONTEST_STATUS_TONE: Record<ContestStatus, "warning" | "success" | "neutral"> = {
+  OPEN: "warning",
+  UPHELD: "success",
+  REJECTED: "neutral",
+};
+
+/** What each detail a rule records means, in words (the admin reads them, D272). */
+export const FLAG_DETAIL_LABELS: Record<string, string> = {
+  projects: "Projects",
+  window_days: "Looked back (days)",
+  lowest_rating: "Lowest rating between them",
+  other_clients: "Other clients the developer worked for",
+  project_id: "Project",
+  peer_reviews: "Peer reviews",
+  pi_hat: "Measured performance",
+  late_milestones: "Late milestones",
+  size: "Accounts in the circle",
+  mean_rating: "Average rating inside the circle",
+  lowest_inside_share: "Smallest share of ratings given inside",
+  age_days: "Account age (days)",
+  reviews: "Reviews",
+  shared: "Shared",
+  window_minutes: "Within (minutes)",
+  bids: "Bids",
+  withdrawn: "Withdrawn and placed again",
+  client: "Client",
+  shared_device: "Same device",
+  phone_pattern: "Similar phone numbers",
+  payment_method: "Payment method",
+};

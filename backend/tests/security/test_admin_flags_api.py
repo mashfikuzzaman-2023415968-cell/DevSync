@@ -112,6 +112,8 @@ def test_confirming_a_flag_needs_a_step_up_and_a_reason_and_happens_once(
     assert (after["flag"]["status"], after["can_decide"], after["effect"]) == (
         "CONFIRMED", False, [])  # fmt: skip
     assert after["reason"] == EXACT_20
+    # No status lists every status (D302).
+    assert fid in _flag_ids(api3, {"rule": "R1"})
     audit = _sql(migration_url, "SELECT count(*) FROM audit_log WHERE entity_id = :f AND "
                                 "action = 'integrity.confirm'", f=fid)[0][0]  # fmt: skip
     assert audit == 1

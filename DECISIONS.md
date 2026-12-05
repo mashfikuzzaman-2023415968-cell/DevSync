@@ -3892,3 +3892,13 @@ six-milestone project in one call outlasted the 10 s route timeout (504). The E2
 route behaves as before (Phase 11's E2E is unchanged). An API test covers the cap and its
 boundaries. *Rejected:* a longer timeout for test routes (weakens a security default); a
 background job (the walkthrough would have to poll a job instead of a status).
+
+**D302 · Flag and contest queues: no `status` means every status (adjusts D272, own decision).**
+`GET /admin/flags` and `GET /admin/contests` list every status when `status` is left out. The
+screen keeps open ones first: a status control (Open, Confirmed, Dismissed, All; Waiting, Upheld,
+Not upheld, All for contests) in the URL, absent meaning Open, sends `status=OPEN`, and "All"
+sends nothing. The shared `FilterBar` treats its first option as "All" by removing the
+parameter, so an API that read a missing `status` as OPEN could never show everything. Integrity
+rule names stay in the admin chunk (`features/admin/labels.ts`, D229). *Rejected:* a fake `ALL`
+status value in the API; a default of OPEN in the API (the "All" choice would silently show
+Open only).

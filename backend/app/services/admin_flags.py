@@ -114,7 +114,7 @@ async def _item(db: AsyncSession, f: IntegrityFlag) -> FlagItem:
 
 
 async def list_flags(
-    ctx: Ctx, *, status: str | None = "OPEN", rule: str | None = None, cursor: str | None = None
+    ctx: Ctx, *, status: str | None = None, rule: str | None = None, cursor: str | None = None
 ) -> FlagList:
     """`GET /admin/flags`: grouped by rule, oldest first within a rule."""
     authorize(ctx.principal, "admin.flag.read")
@@ -277,7 +277,7 @@ async def _contest_item(db: AsyncSession, c: ReviewContest) -> ContestItem:
 
 
 async def list_contests(
-    ctx: Ctx, *, status: str | None = "OPEN", cursor: str | None = None
+    ctx: Ctx, *, status: str | None = None, cursor: str | None = None
 ) -> ContestList:
     """`GET /admin/contests`: oldest first."""
     authorize(ctx.principal, "admin.contest.read")

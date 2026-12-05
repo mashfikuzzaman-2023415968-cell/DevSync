@@ -236,3 +236,17 @@ export type DisputeStatus = DisputeView["status"];
 export type DisputeCategory = DisputeView["category"];
 export type DisputeOutcomeKind = DisputeResolveIn["outcome"];
 export type EvidenceKind = DisputeEvidence["kind"];
+
+// Integrity flags and review contests for admins (§13.5 screen 47; D229, D235, D269–D272)
+export type FlagList = Schemas["FlagList"];
+export type FlagItem = Schemas["FlagItem"];
+export type FlagDetail = Schemas["FlagDetail"];
+export type FlagRule = FlagItem["rule"];
+export type FlagStatus = FlagItem["status"];
+export type FlagDecision = Schemas["FlagDecisionOut"];
+export type FlagEffectRow = Schemas["EffectRow"];
+export type FlagReview = Schemas["VisibleReview"];
+export type ContestList = Schemas["ContestList"];
+export type ContestItem = Schemas["ContestItem"];
+export type ContestDetail = Schemas["ContestDetail"];
+export type ContestStatus = ContestItem["status"];
