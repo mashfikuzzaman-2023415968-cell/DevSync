@@ -16381,6 +16381,12 @@
             ],
             "title": "Changed By"
           },
+          "fields_schema": {
+            "additionalProperties": true,
+            "description": "JSON Schema of the values (types, limits, descriptions): the editor builds its form from the same rules the server validates with",
+            "title": "Fields Schema",
+            "type": "object"
+          },
           "reason": {
             "title": "Reason",
             "type": "string"
@@ -16401,7 +16407,8 @@
           "values",
           "changed_at",
           "changed_by",
-          "reason"
+          "reason",
+          "fields_schema"
         ],
         "title": "SettingsOut",
         "type": "object"
@@ -27500,6 +27507,10 @@
                 "example": {
                   "changed_at": "2026-12-04T06:00:00Z",
                   "changed_by": "Tahmid Rahman",
+                  "fields_schema": {
+                    "properties": {},
+                    "type": "object"
+                  },
                   "reason": "Phase 12: the auto-approval spike alert.",
                   "values": {
                     "alerts": {
@@ -27659,6 +27670,10 @@
                 "example": {
                   "changed_at": "2026-12-04T06:00:00Z",
                   "changed_by": "Tahmid Rahman",
+                  "fields_schema": {
+                    "properties": {},
+                    "type": "object"
+                  },
                   "reason": "Phase 12: the auto-approval spike alert.",
                   "values": {
                     "alerts": {

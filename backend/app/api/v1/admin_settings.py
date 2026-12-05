@@ -22,6 +22,7 @@ EX_SETTINGS = {
     "version": 7, "values": {"alerts": {"auto_approval_spike": 10}, "newcomer": {"threshold": 3}},
     "changed_at": "2026-12-04T06:00:00Z", "changed_by": "Tahmid Rahman",
     "reason": "Phase 12: the auto-approval spike alert.",
+    "fields_schema": {"type": "object", "properties": {}},
 }  # fmt: skip
 
 

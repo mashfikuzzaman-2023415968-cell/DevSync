@@ -10814,6 +10814,13 @@ export interface components {
       changed_at: string;
       /** Changed By */
       changed_by: string | null;
+      /**
+       * Fields Schema
+       * @description JSON Schema of the values (types, limits, descriptions): the editor builds its form from the same rules the server validates with
+       */
+      fields_schema: {
+        [key: string]: unknown;
+      };
       /** Reason */
       reason: string;
       /** Values */
@@ -19187,6 +19194,10 @@ export interface operations {
            * @example {
            *       "changed_at": "2026-12-04T06:00:00Z",
            *       "changed_by": "Tahmid Rahman",
+           *       "fields_schema": {
+           *         "properties": {},
+           *         "type": "object"
+           *       },
            *       "reason": "Phase 12: the auto-approval spike alert.",
            *       "values": {
            *         "alerts": {
@@ -19332,6 +19343,10 @@ export interface operations {
            * @example {
            *       "changed_at": "2026-12-04T06:00:00Z",
            *       "changed_by": "Tahmid Rahman",
+           *       "fields_schema": {
+           *         "properties": {},
+           *         "type": "object"
+           *       },
            *       "reason": "Phase 12: the auto-approval spike alert.",
            *       "values": {
            *         "alerts": {

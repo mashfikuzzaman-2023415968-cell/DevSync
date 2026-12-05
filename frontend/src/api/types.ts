@@ -276,3 +276,8 @@ export type AlertList = Schemas["AlertList"];
 export type AlertItem = Schemas["AlertItem"];
 export type AlertDetail = Schemas["AlertDetail"];
 export type AlertSeverity = AlertItem["severity"];
+
+// Platform settings for admins (§13.5 screen 54; D277)
+export type SettingsView = Schemas["SettingsOut"];
+export type SettingsHistory = Schemas["SettingsHistory"];
+export type SettingsDiff = Schemas["SettingsDiff"];

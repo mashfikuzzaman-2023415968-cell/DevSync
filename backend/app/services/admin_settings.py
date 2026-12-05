@@ -27,6 +27,7 @@ from app.schemas.admin_settings import (
     SettingsOut,
     SettingsVersion,
 )
+from app.schemas.platform_settings import PlatformSettingsValues
 from app.services import platform_settings
 from app.services.context import Ctx, require_step_up
 
@@ -67,7 +68,8 @@ async def current(ctx: Ctx) -> SettingsOut:
             raise NotFoundError
         names = await _names(db, [row.changed_by])
         return SettingsOut(version=row.version, values=dict(row.values), changed_at=row.created_at,
-                           changed_by=names.get(row.changed_by), reason=row.reason)  # fmt: skip
+                           changed_by=names.get(row.changed_by), reason=row.reason,
+                           fields_schema=PlatformSettingsValues.model_json_schema())  # fmt: skip
 
 
 async def save(ctx: Ctx, values: dict[str, Any], reason: str, if_match: str | None) -> SettingsOut:

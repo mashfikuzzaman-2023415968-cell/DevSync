@@ -10,6 +10,7 @@ import { AssessmentDetailPage, AssessmentQueue } from "./assessments/Assessments
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
 import { ProjectList, ProjectPage } from "./projects/AdminProjects";
+import AdminSettings from "./settings/AdminSettings";
 import { UserList, UserPage, Verifications } from "./users/AdminUsers";
 import { ADMIN_NAV } from "./nav";
 
@@ -25,6 +26,7 @@ export default function AdminApp() {
         <Route path="users" element={<UserList />} />
         <Route path="users/verifications" element={<Verifications />} />
         <Route path="users/:userId" element={<UserPage />} />
+        <Route path="settings" element={<AdminSettings />} />
         <Route path="alerts" element={<AlertQueue />} />
         <Route path="alerts/:alertId" element={<AlertPage />} />
         <Route path="projects" element={<ProjectList />} />

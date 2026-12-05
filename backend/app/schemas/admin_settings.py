@@ -17,6 +17,10 @@ class SettingsOut(BaseModel):
     changed_at: datetime
     changed_by: str | None
     reason: str
+    fields_schema: dict[str, Any] = Field(
+        description="JSON Schema of the values (types, limits, descriptions): the editor builds "
+        "its form from the same rules the server validates with"
+    )
 
 
 class SettingsIn(StrictRequest):
