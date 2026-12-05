@@ -15,6 +15,7 @@ from rq import Retry
 
 from app.core.config import get_settings, validate_production
 from app.core.logging import configure_logging, get_logger
+from app.core.task_queue import ON_FAILURE
 from app.jobs import (
     bid_notice_jobs,
     bidding_jobs,
@@ -45,78 +46,122 @@ LEDGER_VERIFY_HOUR, LEDGER_VERIFY_MINUTE = 3, 30  # daily, Asia/Dhaka (D190)
 def enqueue_checkin_reminders() -> None:
     """Weekly check-in reminders and missed weeks (§11: 5 min, 1 retry; D145)."""
     get_queue("default").enqueue(
-        workspace_jobs.checkin_reminders, job_timeout=300, result_ttl=86400, retry=Retry(max=1)
+        workspace_jobs.checkin_reminders,
+        job_timeout=300,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
     )
 
 
 def enqueue_ping() -> None:
     """Enqueue the heartbeat job on the low-priority queue."""
-    get_queue("low").enqueue(tasks.ping, job_timeout=30, result_ttl=86400)
+    get_queue("low").enqueue(tasks.ping, job_timeout=30, result_ttl=86400, on_failure=ON_FAILURE)
 
 
 def enqueue_email_send() -> None:
     """Outbox delivery on the high queue (auth emails are urgent, §15.2)."""
-    get_queue("high").enqueue(email_jobs.email_send, job_timeout=30, result_ttl=3600)
+    get_queue("high").enqueue(
+        email_jobs.email_send, job_timeout=30, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_lifecycle_expire() -> None:
     """Cleanup of expired sessions, tokens, OTPs and idempotency keys."""
-    get_queue("low").enqueue(email_jobs.lifecycle_expire, job_timeout=60, result_ttl=3600)
+    get_queue("low").enqueue(
+        email_jobs.lifecycle_expire, job_timeout=60, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_uploads_cleanup() -> None:
     """Orphan and deleted uploads (§14.9)."""
-    get_queue("low").enqueue(profile_jobs.uploads_cleanup, job_timeout=300, result_ttl=3600)
+    get_queue("low").enqueue(
+        profile_jobs.uploads_cleanup, job_timeout=300, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_attempts_expire() -> None:
     """Score skill-test attempts whose deadline passed without a submit."""
-    get_queue("default").enqueue(profile_jobs.attempts_expire, job_timeout=60, result_ttl=3600)
+    get_queue("default").enqueue(
+        profile_jobs.attempts_expire, job_timeout=60, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_bidding_deadline() -> None:
     """Close projects whose bidding deadline passed (→ FORMING, or notify too-few-bids)."""
-    get_queue("default").enqueue(bidding_jobs.bidding_deadline, job_timeout=120, result_ttl=3600)
+    get_queue("default").enqueue(
+        bidding_jobs.bidding_deadline, job_timeout=120, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_new_bid_notices() -> None:
     """Hourly in-app "new bids on your project" notices (§12, batched hourly)."""
-    get_queue("default").enqueue(bid_notice_jobs.new_bid_notices, job_timeout=120, result_ttl=3600)
+    get_queue("default").enqueue(
+        bid_notice_jobs.new_bid_notices, job_timeout=120, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_bid_digests() -> None:
     """Daily email digest of yesterday's new bids (§12)."""
-    get_queue("low").enqueue(bid_notice_jobs.bid_digests, job_timeout=300, result_ttl=86400)
+    get_queue("low").enqueue(
+        bid_notice_jobs.bid_digests, job_timeout=300, result_ttl=86400, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_monitoring_sweep() -> None:
     """Evaluate every IN_PROGRESS project (§11, every 15 min)."""
-    get_queue("default").enqueue(workspace_jobs.monitoring_sweep, job_timeout=60, result_ttl=3600)
+    get_queue("default").enqueue(
+        workspace_jobs.monitoring_sweep, job_timeout=60, result_ttl=3600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_monitoring_flush() -> None:
     """Evaluate projects changed at least 30 s ago (D165)."""
-    get_queue("default").enqueue(workspace_jobs.monitoring_flush, job_timeout=30, result_ttl=600)
+    get_queue("default").enqueue(
+        workspace_jobs.monitoring_flush, job_timeout=30, result_ttl=600, on_failure=ON_FAILURE
+    )
 
 
 def enqueue_ledger_verify() -> None:
     """The six ledger invariants, nightly (D190: 10 min, 1 retry)."""
     get_queue("low").enqueue(
-        money_jobs.ledger_verify_job, job_timeout=600, result_ttl=86400, retry=Retry(max=1)
+        money_jobs.ledger_verify_job,
+        job_timeout=600,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
     )
 
 
 def enqueue_integrity_scan() -> None:
     """Every integrity rule, nightly at 02:00 Asia/Dhaka (§11: 10 min, 1 retry; D230)."""
     get_queue("low").enqueue(
-        reputation_jobs.integrity_scan_job, job_timeout=600, result_ttl=86400, retry=Retry(max=1)
+        reputation_jobs.integrity_scan_job,
+        job_timeout=600,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
     )
 
 
 def enqueue_integrity_dispatch() -> None:
     """Queue a scan two minutes after a burst of reviews (D165's debounce, D230)."""
     get_queue("default").enqueue(
-        reputation_jobs.integrity_dispatch_job, job_timeout=30, result_ttl=600
+        reputation_jobs.integrity_dispatch_job,
+        job_timeout=30,
+        result_ttl=600,
+        on_failure=ON_FAILURE,
+    )
+
+
+def enqueue_housekeeping() -> None:
+    """`admin.housekeeping` hourly (D274): long-open disputes, approval spikes (< 120 s)."""
+    get_queue("low").enqueue(
+        money_jobs.housekeeping_job,
+        job_timeout=120,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
     )
 
 
@@ -128,6 +173,10 @@ def build_scheduler() -> BlockingScheduler:
     )
     scheduler.add_job(
         enqueue_integrity_scan, "cron", hour=2, minute=0, id="integrity.scan", coalesce=True,
+        max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_housekeeping, "cron", minute=17, id="admin.housekeeping", coalesce=True,
         max_instances=1,
     )  # fmt: skip
     scheduler.add_job(

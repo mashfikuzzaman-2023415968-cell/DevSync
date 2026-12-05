@@ -23,9 +23,10 @@ from datetime import datetime
 
 import pyotp
 
-from app.core import captcha
+from app.core import captcha, task_queue
 from app.core.audit import write_audit
 from app.core.errors import AuthError, DomainError, ErrorCode
+from app.core.logging import get_logger
 from app.core.ratelimit import RateLimited, RateLimiter, Rule, hash_key
 from app.core.redirects import safe_redirect
 from app.core.security import (
@@ -55,6 +56,8 @@ FAIL_KEY = "auth:fail:"
 DELAY_KEY = "auth:delay:"
 PRE_AUTH_KEY = "auth:preauth:"
 MAX_PROGRESSIVE_DELAY = 60
+
+log = get_logger(__name__)
 
 
 @dataclass(frozen=True)
@@ -281,6 +284,17 @@ async def _handle_failure(
             deps.db, action="auth.account_locked", entity_type="user", entity_id=record.id
         )
     await deps.db.commit()
+    if newly_locked:
+        _queue_lock_alert(record.id)
+
+
+def _queue_lock_alert(user_id: uuid.UUID) -> None:
+    """D274: the `auth.failed_logins` alert is raised by a job after this answer; failing to
+    queue it never changes the sign-in's answer."""
+    try:
+        task_queue.enqueue("auth.failed_logins", str(user_id))
+    except Exception:
+        log.warning("failed_logins_alert_not_queued")
 
 
 async def _start_session(

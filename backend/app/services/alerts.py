@@ -1,8 +1,7 @@
 """Platform alerts for admins (spec §7.7, §12 "Integrity flag / platform alert"; D190).
 
 `ledger.verify` writes the alerts; this tells every active admin in-app that new ones opened.
-The admin viewer of `platform_alerts` is Phase 12's (screen 51); the link points at the admin
-dashboard until then.
+Phase 12 (D274): every alert source tells admins through here, linking to the alert queue.
 """
 
 from __future__ import annotations
@@ -31,9 +30,9 @@ async def tell_admins(new_alerts: int, now: datetime) -> int:
                 db,
                 admin,
                 "PLATFORM_ALERT",
-                title=f"{new_alerts} new critical platform {word}",
-                body="The nightly ledger check found a problem. Open the admin dashboard.",
-                link="/admin",
+                title=f"{new_alerts} new platform {word}",
+                body="Something on the platform needs a look. Open the alerts to see what.",
+                link="/admin/alerts",
                 at=now,
             )
             # Write each row now: `notify` checks the admin's preferences on another connection,

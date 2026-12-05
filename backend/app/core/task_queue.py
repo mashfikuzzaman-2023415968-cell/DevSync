@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from redis import Redis
-from rq import Queue, Retry
+from rq import Callback, Queue, Retry
 
 from app.core.config import get_settings
 
@@ -38,6 +38,8 @@ TASKS: dict[str, TaskSpec] = {
     # D190: the nightly reconciliation, 10 minutes, one retry.
     "ledger.verify": TaskSpec("app.jobs.money_jobs.ledger_verify_job", "low", 600, 1),
     # D214: tell the admins of a new dispute after it committed; 2 minutes, one retry.
+    # D274: a sign-in lockout raises `auth.failed_logins` after the login answered.
+    "auth.failed_logins": TaskSpec("app.jobs.money_jobs.failed_logins_job", "default", 30, 1),
     "dispute.notify_admins": TaskSpec("app.jobs.money_jobs.dispute_admins_job", "default", 120, 1),
     # Phase 11 (§11): idempotent per project (D232, D234); nightly and on review submit (D230).
     "reputation.update_project": TaskSpec(
@@ -57,6 +59,10 @@ def sync_redis() -> Redis:
     return Redis.from_url(get_settings().REDIS_URL, socket_connect_timeout=1, socket_timeout=5)
 
 
+# D274: a job that fails after its retries raises a `job.failed` platform alert.
+ON_FAILURE = Callback("app.jobs.failures.alert_on_final_failure")
+
+
 def enqueue(name: str, *args: str) -> str:
     """Queue task `name` with string arguments; returns the RQ job id."""
     spec = TASKS[name]
@@ -66,5 +72,6 @@ def enqueue(name: str, *args: str) -> str:
         job_timeout=spec.timeout,
         result_ttl=3600,
         retry=Retry(max=spec.retries) if spec.retries else None,
+        on_failure=ON_FAILURE,
     )
     return str(job.id)

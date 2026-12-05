@@ -25,6 +25,7 @@ from starlette.routing import Route
 
 from app.api.v1 import (
     admin,
+    admin_alerts,
     admin_assessments,
     admin_dashboard,
     admin_disputes,
@@ -247,6 +248,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         disputes,
         admin_disputes,
         admin_dashboard,
+        admin_alerts,
         admin_flags,
         admin_users,
         admin_projects,

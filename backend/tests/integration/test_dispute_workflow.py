@@ -47,7 +47,27 @@ def system() -> Any:
     return open_session(DbContext.system(), job=True)
 
 
+STARTED: list[uuid.UUID] = []
+
+
+@pytest.fixture(autouse=True)
+async def _end_started_projects() -> Any:
+    """Each project a test starts ends CANCELLED afterwards: its hand-made submissions have no
+    escrow, and a later `lifecycle.expire` on the same database must not try to approve them."""
+    yield
+    if STARTED:
+        async with system() as db:
+            await db.execute(
+                update(Project).where(Project.id.in_(list(STARTED))).values(
+                    status=ProjectStatus.CANCELLED, cancelled_at=datetime.now(UTC),
+                    cancel_reason="Test clean-up.")
+            )  # fmt: skip
+            await db.commit()
+        STARTED.clear()
+
+
 async def _in_progress(w: dict[str, Any]) -> None:
+    STARTED.append(w["pid"])
     async with system() as db:
         await db.execute(
             update(Project).where(Project.id == w["pid"]).values(status=ProjectStatus.IN_PROGRESS)

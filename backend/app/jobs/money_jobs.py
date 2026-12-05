@@ -30,3 +30,27 @@ def dispute_admins_job(dispute_id: str) -> dict[str, Any]:
 def ledger_verify_job() -> dict[str, Any]:
     """RQ entry point (sync wrapper); the run is recorded in `jobs` (§11)."""
     return asyncio.run(run_recorded("ledger.verify", verify_ledger))
+
+
+async def housekeeping() -> dict[str, Any]:
+    """`admin.housekeeping` (D274): long-open disputes and a spike of automatic approvals."""
+    from app.services import admin_alerts  # noqa: PLC0415
+
+    return await admin_alerts.housekeeping(get_clock().now())
+
+
+def housekeeping_job() -> dict[str, Any]:
+    """RQ entry point for `admin.housekeeping` (2 min, 1 retry)."""
+    return asyncio.run(run_recorded("admin.housekeeping", housekeeping))
+
+
+async def failed_logins(user_id: str) -> dict[str, Any]:
+    """`auth.failed_logins` (D274): an account was just locked after repeated failed sign-ins."""
+    from app.services import admin_alerts  # noqa: PLC0415
+
+    return {"new": await admin_alerts.failed_logins(uuid.UUID(user_id), get_clock().now())}
+
+
+def failed_logins_job(user_id: str) -> dict[str, Any]:
+    """RQ entry point for `auth.failed_logins`."""
+    return asyncio.run(run_recorded("auth.failed_logins", lambda: failed_logins(user_id)))
