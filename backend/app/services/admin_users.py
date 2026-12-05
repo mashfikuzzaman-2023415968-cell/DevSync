@@ -208,7 +208,7 @@ async def user_detail(ctx: Ctx, user_id: uuid.UUID) -> AdminUserDetail:
         audit = list(await db.scalars(
             select(AuditLog).where(or_(AuditLog.actor_id == user.id,
                                        (AuditLog.entity_type == "user")
-                                       & (AuditLog.entity_id == user.id)))
+                                       & (AuditLog.entity_id == str(user.id))))
             .order_by(AuditLog.seq.desc()).limit(50)))  # fmt: skip
         admins = await _active_admins(db, lock=False)
         why = _why_not(ctx, user, admins)

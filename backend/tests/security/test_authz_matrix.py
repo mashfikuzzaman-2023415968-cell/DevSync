@@ -251,6 +251,17 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/admin/contests"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/contests/{contest_id}"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/contests/{contest_id}/decide"): ({ADMIN}, HIDDEN, True),
+    # Users (D275, D294): suspend, restore and inviting an admin need a step-up.
+    ("GET", "/api/v1/admin/users"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/users/{user_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/restore"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/admins"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/verifications"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/certificates/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
     # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
@@ -341,6 +352,21 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/admin/contests/{contest_id}/decide"): {
         "outcome": "REJECTED",
         "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/users/{user_id}/restore"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/admins"): {"email": "matrix@example.com", "display_name": "Matrix"},
+    ("POST", "/api/v1/admin/certificates/{item_id}/verify"): {},
+    ("POST", "/api/v1/admin/certificates/{item_id}/reject"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): {},
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): {
+        "reason": "A reason of more than twenty characters."
     },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
