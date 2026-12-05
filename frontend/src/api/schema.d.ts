@@ -94,7 +94,7 @@ export interface paths {
     };
     /**
      * The review contest queue
-     * @description Open contests by default, oldest first, with the dispute that filed each one.
+     * @description Oldest first, with the dispute that filed each one; no `status` lists every status.
      */
     get: operations["list_contests_api_v1_admin_contests_get"];
     put?: never;
@@ -259,8 +259,8 @@ export interface paths {
     };
     /**
      * The integrity flag queue
-     * @description Open flags by default, grouped by rule, oldest first; `open_by_rule` counts every open
-     *     flag for the filter chips.
+     * @description Grouped by rule, oldest first; no `status` lists every status (the screen asks for OPEN
+     *     first, D302). `open_by_rule` counts every open flag for the rule chips.
      */
     get: operations["list_flags_api_v1_admin_flags_get"];
     put?: never;

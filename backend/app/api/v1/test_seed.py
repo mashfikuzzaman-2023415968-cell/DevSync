@@ -21,6 +21,10 @@ from redis.asyncio import Redis
 from app.api.deps import app_settings, loop_redis, redis_client
 from app.core.clock import get_clock
 from app.core.config import Settings
+from app.core.errors import DomainError, ErrorCode
+from app.core.review_types import FlagRule
+from app.db.context import DbContext
+from app.db.session import open_session
 from app.schemas.common import StrictRequest
 from app.services import checkins, integrity, monitoring, reputation_update
 from app.services.testing import role_attempts, seed
@@ -332,6 +336,42 @@ async def run_reputation_update(project_id: uuid.UUID, body: AsOfRequest) -> dic
 async def run_integrity_scan(body: AsOfRequest) -> dict[str, int]:
     """Run `integrity.scan` now (or on `as_of`), as the job would (D239)."""
     return await integrity.scan(body.as_of or get_clock().now())
+
+
+R1_USERS = 2
+
+
+class FlagIn(StrictRequest):
+    rule: Literal["R1", "R3"]
+    user_ids: list[uuid.UUID] = Field(min_length=2, max_length=5)
+
+
+@router.post("/integrity/flags", status_code=201)
+async def raise_flag(body: FlagIn) -> dict[str, object]:
+    """Raise an open flag on these users as the scan would (Phase 12's E2E, D272): R1 on a
+    client and a developer, or R3 on a circle (each rates the next). Admins aren't told here (the
+    scan's notice is tested with the scan); a second call returns the same open flag."""
+    ids = list(dict.fromkeys(body.user_ids))
+    if len(ids) != len(body.user_ids) or (body.rule == "R1" and len(ids) != R1_USERS):
+        raise DomainError(
+            "R1 names two different users; R3 two to five.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"user_ids": "Invalid"},
+        )
+    if body.rule == "R1":
+        details: dict[str, object] = {"projects": [], "window_days": 365,
+                                      "lowest_rating": "5", "other_clients": 0}  # fmt: skip
+    else:
+        edges = [[str(a), str(b)] for a, b in zip(ids, ids[1:] + ids[:1], strict=True)]
+        details = {"size": len(ids), "edges": edges, "mean_rating": "4.9",
+                   "lowest_inside_share": "0.9"}  # fmt: skip
+    async with open_session(DbContext.system(), job=True) as db:
+        fid, created = await integrity.upsert_flag(
+            db, FlagRule(body.rule), "USER", ids, details, now=get_clock().now(),
+            tell_admins=False,
+        )  # fmt: skip
+        await db.commit()
+    return {"id": str(fid), "created": created}
 
 
 class FinishIn(StrictRequest):

@@ -66,7 +66,7 @@ export function DataTable<T>({
                       active ? (sort.dir === "asc" ? "ascending" : "descending") : undefined
                     }
                     className={cn(
-                      "px-3 py-2 font-medium first:pl-5 last:pr-5",
+                      "px-3 py-3 font-medium first:pl-5 last:pr-5",
                       c.numeric && "text-right",
                     )}
                   >
@@ -96,7 +96,7 @@ export function DataTable<T>({
                   </th>
                 );
               })}
-              <th scope="col" className="py-2 pr-5">
+              <th scope="col" className="py-3 pr-5">
                 <span className="sr-only">Open</span>
               </th>
             </tr>
@@ -124,7 +124,7 @@ export function DataTable<T>({
                   <Link
                     to={rowHref(row)}
                     aria-label={rowLabel(row)}
-                    className="inline-flex size-9 items-center justify-center rounded-md text-text-muted after:absolute after:inset-0 hover:text-text"
+                    className="inline-flex size-11 items-center justify-center rounded-md text-text-muted after:absolute after:inset-0 hover:text-text lg:size-9"
                   >
                     <ChevronRight className="size-4" aria-hidden="true" />
                   </Link>

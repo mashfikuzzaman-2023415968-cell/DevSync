@@ -28,9 +28,9 @@ import { Checkbox } from "@/components/ui/Choice";
 import { DataTable } from "@/components/ui/DataTable";
 import { Badge, Breadcrumbs, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { Alert, EmptyState, ErrorState, PageHeader } from "@/components/ui/Feedback";
-import { FilterBar } from "@/components/ui/FilterBar";
 import { Pagination, usePager } from "@/components/ui/Pagination";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Select } from "@/components/ui/Select";
 import { toast } from "@/components/ui/toast-store";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime, formatRelative, formatScore } from "@/lib/format";
@@ -55,6 +55,7 @@ import {
 import { RingView } from "./RingView";
 
 const RULES = Object.keys(FLAG_RULE_LABELS) as FlagRule[];
+const ALL_RULES = "__all";
 
 /** "Flags" and "Review contests": two pages of one area, as tabs. */
 function IntegrityTabs() {
@@ -121,7 +122,7 @@ function names(f: FlagItem): string {
 // --------------------------------------------------------------------------- flag queue
 
 export function FlagQueue() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [status, setStatus] = useStatusParam<FlagStatus>("OPEN");
   const rule = params.get("rule");
   const query = apiQuery(status, { rule });
@@ -135,7 +136,7 @@ export function FlagQueue() {
         description="Patterns in reviews and bids worth a look. A flagged review counts at reduced weight until you decide; nothing else changes."
       />
       <IntegrityTabs />
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mb-4 flex flex-col gap-3">
         <SegmentedControl<FlagStatus | "ALL">
           label="Status"
           size="sm"
@@ -148,20 +149,28 @@ export function FlagQueue() {
             { value: "ALL", label: "All" },
           ]}
         />
-        <FilterBar
-          filters={[
-            {
-              param: "rule",
-              label: "Rule",
-              options: RULES.map((r) => ({
+        {/* Rule names are long: a wide select of its own rather than the 12 rem FilterBar one. */}
+        <div className="w-full max-w-2xl">
+          <Select
+            aria-label="Rule"
+            value={rule ?? ALL_RULES}
+            onChange={(v) => {
+              const next = new URLSearchParams(params);
+              if (v === ALL_RULES) next.delete("rule");
+              else next.set("rule", v);
+              setParams(next);
+            }}
+            options={[
+              { value: ALL_RULES, label: "All rules" },
+              ...RULES.map((r) => ({
                 value: r,
                 label: counts[r]
                   ? `${FLAG_RULE_LABELS[r]} (${String(counts[r])} open)`
                   : FLAG_RULE_LABELS[r],
               })),
-            },
-          ]}
-        />
+            ]}
+          />
+        </div>
       </div>
       <Card>
         {q.isPending ? (
@@ -451,10 +460,11 @@ function FlagDecision({ f }: { f: FlagDetail }) {
             toast({
               tone: "success",
               title: "Flag confirmed",
-              description:
-                out.suspended > 0
-                  ? `${String(out.suspended)} account${out.suspended === 1 ? "" : "s"} suspended.`
-                  : undefined,
+              ...(out.suspended > 0
+                ? {
+                    description: `${String(out.suspended)} account${out.suspended === 1 ? "" : "s"} suspended.`,
+                  }
+                : {}),
             });
           }}
         >

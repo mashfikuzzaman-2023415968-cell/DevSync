@@ -19266,7 +19266,7 @@
     },
     "/api/v1/admin/contests": {
       "get": {
-        "description": "Open contests by default, oldest first, with the dispute that filed each one.",
+        "description": "Oldest first, with the dispute that filed each one; no `status` lists every status.",
         "operationId": "list_contests_api_v1_admin_contests_get",
         "parameters": [
           {
@@ -19287,7 +19287,6 @@
                   "type": "null"
                 }
               ],
-              "default": "OPEN",
               "title": "Status"
             }
           },
@@ -20914,7 +20913,7 @@
     },
     "/api/v1/admin/flags": {
       "get": {
-        "description": "Open flags by default, grouped by rule, oldest first; `open_by_rule` counts every open\nflag for the filter chips.",
+        "description": "Grouped by rule, oldest first; no `status` lists every status (the screen asks for OPEN\nfirst, D302). `open_by_rule` counts every open flag for the rule chips.",
         "operationId": "list_flags_api_v1_admin_flags_get",
         "parameters": [
           {
@@ -20935,7 +20934,6 @@
                   "type": "null"
                 }
               ],
-              "default": "OPEN",
               "title": "Status"
             }
           },

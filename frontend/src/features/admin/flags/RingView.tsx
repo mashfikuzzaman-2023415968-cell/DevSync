@@ -34,6 +34,7 @@ export function RingView({ nodes, edges }: { nodes: RingNode[]; edges: [string, 
         <Button
           variant="ghost"
           size="sm"
+          className="min-h-11 lg:min-h-9"
           onClick={() => {
             setTable((t) => !t);
           }}

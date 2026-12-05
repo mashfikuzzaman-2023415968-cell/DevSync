@@ -10,13 +10,15 @@
  * 4. the payment is released (the payments overview shows the milestone paid).
  * A second test withdraws a quality dispute and sees the milestone back in review, and the
  * step-up dialog appears again after the step-up window is ended (the test route, no sleep).
+ * A third has an admin read an R3 circle flag (the picture and its table) and confirm it with a
+ * step-up (D272).
  * Each request is awaited (D178); queue rows are found by this run's project title (the gate
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
 import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { openSplitCaseFromWorkspace } from "./disputeFlow";
-import { apiSignIn, csrfHeaders, watchPage } from "./fixtures";
+import { apiSignIn, csrfHeaders, seedUser, watchPage } from "./fixtures";
 import { layoutProblems } from "./layout-checks";
 import { type Bidder, signInAsBidder, startedProject } from "./stateful-screens";
 import { expect, test } from "./test";
@@ -339,4 +341,60 @@ test("Phase 12: a client withdraws a quality dispute; an ended step-up asks agai
   expect(revised?.status).toBe("ACTIVE");
   await ctx.close();
   await leader.ctx.close();
+});
+
+test("Phase 12: an admin reads a rating circle and confirms the flag with step-up @e2e", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const base = baseURL ?? "";
+  const origin = new URL(base).origin;
+  const circle = ["Arif Hossain", "Imran Kabir", "Nadia Rahman"];
+  const ids: string[] = [];
+  for (const name of circle)
+    ids.push((await seedUser(page.request, base, "DEVELOPER", name)).userId);
+  const admin = await apiSignIn(page, base, "ADMIN", "Tahmid Admin");
+  const flag = await api(page, base, "/api/v1/__test__/integrity/flags", { rule: "R3", user_ids: ids }); // prettier-ignore
+  const watch = await watchPage(page, origin);
+
+  await page.goto(`/admin/flags/${String(flag?.id)}`);
+  await expect(page.getByRole("heading", { name: "A circle of accounts rating each other highly" })).toBeVisible(LOAD); // prettier-ignore
+  await expect(page.getByText("Accounts in the circle")).toBeVisible();
+  expect(await problems(page)).toEqual([]);
+  await page.getByRole("button", { name: "View as a table" }).click();
+  const ring = page.getByRole("table", { name: "Who rated whom highly" });
+  await expect(ring.getByRole("row")).toHaveCount(1 + circle.length);
+
+  await page.getByRole("button", { name: "Confirm flag" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .getByRole("textbox", { name: /Reason/ })
+    .fill("Three accounts of one agency rating each other on every project.");
+  expect(await act(page, /\/confirm$/, () => dialog.getByRole("button", { name: "Confirm flag" }).click())).toBe(403); // prettier-ignore
+  await expect(dialog.getByText(/Confirm with the six-digit code/)).toBeVisible(LOAD);
+  const code = await freshCode(page, admin.totpSecret ?? "", null);
+  await dialog
+    .getByRole("textbox", { name: /Digit 1|Authenticator code/ })
+    .first()
+    .click();
+  await page.keyboard.type(code);
+  expect(await act(page, /\/confirm$/, () => dialog.getByRole("button", { name: "Confirm and continue" }).click())).toBe(200); // prettier-ignore
+  await expect(page.getByText("Confirmed by Tahmid Admin")).toBeVisible(LOAD);
+
+  // Back to the queue in the app: confirmed circles.
+  await page.getByRole("link", { name: "Integrity flags" }).last().click();
+  await page.getByRole("radio", { name: "Confirmed" }).click(LOAD);
+  await page.getByRole("combobox", { name: "Rule" }).click();
+  await page
+    .getByRole("option", { name: /^A circle of accounts rating each other highly/ })
+    .click();
+  await expect(page).toHaveURL(/status=CONFIRMED.*rule=R3|rule=R3.*status=CONFIRMED/);
+  // This run's flag by its link (names come in id order; earlier runs left look-alikes).
+  await expect(page.locator(`a[href="/admin/flags/${String(flag?.id)}"]`).filter({ visible: true })).toBeVisible(LOAD); // prettier-ignore
+  expect(await problems(page)).toEqual([]);
+  // The step-up challenge is the only console message (the browser logs the 403 it answered).
+  expect(watch.consoleErrors).toEqual(["Failed to load resource: the server responded with a status of 403 ()"]); // prettier-ignore
+  expect(await watch.violations()).toEqual([]);
+  expect(watch.foreign).toEqual([]);
 });

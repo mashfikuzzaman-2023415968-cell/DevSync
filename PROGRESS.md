@@ -5,7 +5,7 @@
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
   (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
-  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D300).
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D302).
   - **Done (D287 items 1–4, the demo path):**
     - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
       Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
@@ -34,9 +34,22 @@
     milestones in one call; it takes `milestones` per call (D301, API test). The specs reach
     the Disputes tab through the tab bar, as a person would. Also: split editor inputs
     labelled (axe), the admin case's project link is a 44 px target, the admin page asserts
-    exactly the one expected step-up 403 in its console. Item 5 lint/types clean
-    (`admin_flags.py`, `admin_users.py`); no routes or tests for them yet.
-  - **Next:** items 5–11 (flags and contests, self-dealing; dashboard, users, projects and
+    exactly the one expected step-up 403 in its console.
+  - **Item 5 done (2026-12-05):** admin flags and contests routes (queue, detail with the effect
+    of confirming, confirm with step-up and optional sanction, dismiss, contest decide with
+    step-up; no `status` lists every status, D302), authz matrix rows, API tests
+    (`test_admin_flags_api.py`); a confirmed SELF_DEALING flag excludes the bid (D273,
+    `test_self_dealing.py`); screen 47 with the contests tab, the R3 ring view (picture and
+    table) and Vitest; test route `POST /__test__/integrity/flags` (R1 or R3, API test
+    `test_flag_test_route.py`); a third E2E in `phase12.spec.ts` (an admin reads a circle and
+    confirms it with step-up; layout and axe clean), passing twice. Shared DataTable: 44 px row
+    link below `lg`, 12 px header inset (found by the layout check). Open: (a) a full page load
+    of an admin page right after a decision sometimes stays on "Loading" for > 20 s in
+    headless Chromium here (the lazy admin chunk); the E2E navigates in the app instead; worth
+    a look on Taeen's machine; (b) `marketplace.test.tsx` "says when the open-bid limit is
+    reached" failed once under heavy load (passes alone, 3/3); never run Vitest or other heavy
+    work during an E2E run (it also caused two 504s).
+  - **Next:** items 6–11 (dashboard, users, projects and
     cancellation; alerts, settings, audit; reputation, payments, formation runs; export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
