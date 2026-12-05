@@ -128,9 +128,7 @@ def test_inviting_an_admin_answers_the_same_for_a_known_address(
     assert invites == 1
 
 
-def test_a_certificate_is_verified_once_and_a_rejection_needs_a_reason(
-    api: Api, api2: Api
-) -> None:
+def test_a_certificate_is_verified_once_and_a_rejection_needs_a_reason(api: Api, api2: Api) -> None:
     api.sign_in_as("DEVELOPER")
     r = api.post(
         f"{BASE}/me/certificates",
