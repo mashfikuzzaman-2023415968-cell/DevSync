@@ -650,5 +650,6 @@ for _action in (
     "admin.admin.create", "admin.flag.read", "admin.flag.confirm", "admin.flag.dismiss",
     "admin.contest.read", "admin.contest.decide", "admin.project.read", "admin.project.cancel",
     "admin.dashboard.read", "admin.alert.read", "admin.alert.resolve",
+    "admin.settings.read", "admin.settings.update",
 ):  # fmt: skip
     policy(_action)(lambda p, _r: _require_admin(p))

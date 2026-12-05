@@ -14,7 +14,7 @@ from sqlalchemy import column, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import write_audit
-from app.core.errors import SettingsValidationError
+from app.core.errors import DomainError, ErrorCode, SettingsValidationError
 from app.models.foundation import PlatformSettings
 from app.schemas.platform_settings import PlatformSettingsValues
 
@@ -50,8 +50,12 @@ async def create_version(
     reason: str,
     changed_by: uuid.UUID | None,
     actor_role: str | None = None,
+    expected_version: int | None = None,
 ) -> int:
-    """Validate and store a new settings version (caller commits). Returns the new version."""
+    """Validate and store a new settings version (caller commits). Returns the new version.
+    With `expected_version` (the admin editor's If-Match, D277) the change is refused with
+    VERSION_CONFLICT unless that is still the latest version, checked under the lock, so of two
+    concurrent saves from the same version exactly one wins."""
     if len(reason.strip()) < MIN_REASON_LENGTH:
         raise SettingsValidationError(
             "Please explain the change.", fields={"reason": "At least 10 characters"}
@@ -60,6 +64,12 @@ async def create_version(
     # Serialize concurrent saves so two admins can't race for the same version number.
     await session.execute(select(func.pg_advisory_xact_lock(SETTINGS_LOCK_KEY)))
     current = (await session.execute(select(func.max(PlatformSettings.version)))).scalar_one()
+    if expected_version is not None and current != expected_version:
+        raise DomainError(
+            "The settings changed since you opened them. Reload to see the new version.",
+            code=ErrorCode.VERSION_CONFLICT,
+            extra={"current_version": current},
+        )
     previous: dict[str, Any] | None = None
     if current is not None:
         previous = (

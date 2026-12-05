@@ -265,6 +265,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     # Projects (D276): cancelling needs a step-up and an Idempotency-Key.
     ("GET", "/api/v1/admin/dashboard"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/alerts"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings"): ({ADMIN}, HIDDEN, False),
+    ("PUT", "/api/v1/admin/settings"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings/history"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings/diff"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/alerts/{alert_id}"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/alerts/{alert_id}/resolve"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/projects"): ({ADMIN}, HIDDEN, False),
@@ -381,6 +385,10 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("POST", "/api/v1/admin/alerts/{alert_id}/resolve"): {
         "reason": "A reason of more than twenty characters."
+    },
+    ("PUT", "/api/v1/admin/settings"): {
+        "values": {},
+        "reason": "A reason of more than twenty characters.",
     },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",

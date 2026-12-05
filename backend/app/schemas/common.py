@@ -187,6 +187,7 @@ def error_responses(*statuses: int) -> dict[int | str, dict[str, object]]:
         409: (ErrorCode.INVALID_STATE, "This can't be done in the current state."),
         413: (ErrorCode.PAYLOAD_TOO_LARGE, "The request is too large."),
         422: (ErrorCode.VALIDATION_ERROR, "Some fields need attention."),
+        428: (ErrorCode.PRECONDITION_REQUIRED, "Send the version you edited in If-Match."),
         429: (ErrorCode.RATE_LIMITED, "Too many requests. Please wait and try again."),
         503: (ErrorCode.DEPENDENCY_UNAVAILABLE, "A service we depend on is unavailable."),
     }

@@ -52,6 +52,7 @@ class ErrorCode(StrEnum):
     STEP_UP_REQUIRED = "STEP_UP_REQUIRED"
     LAST_ADMIN = "LAST_ADMIN"  # the last active admin can't be suspended or deleted (§2.2)
     PREVIEW_STALE = "PREVIEW_STALE"  # a dispute decision's preview changed (D291)
+    PRECONDITION_REQUIRED = "PRECONDITION_REQUIRED"  # a versioned write without If-Match (D277)
     TOKEN_INVALID = "TOKEN_INVALID"
     ALREADY_VERIFIED = "ALREADY_VERIFIED"
     PASSWORD_REJECTED = "PASSWORD_REJECTED"
@@ -120,6 +121,7 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.TOTP_REQUIRED: 401,
     ErrorCode.STEP_UP_REQUIRED: 403,
     ErrorCode.PREVIEW_STALE: 409,
+    ErrorCode.PRECONDITION_REQUIRED: 428,
     ErrorCode.LAST_ADMIN: 403,
     ErrorCode.TOKEN_INVALID: 400,
     ErrorCode.ALREADY_VERIFIED: 409,
@@ -188,6 +190,7 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.TOTP_REQUIRED: "Enter the code from your authenticator app.",
     ErrorCode.STEP_UP_REQUIRED: "Confirm with your authenticator code to continue.",
     ErrorCode.PREVIEW_STALE: "The case changed since the preview. Check the new preview.",
+    ErrorCode.PRECONDITION_REQUIRED: "Send the version you edited (If-Match) so no change is lost.",
     ErrorCode.LAST_ADMIN: "The last active admin can't be suspended or deleted.",
     ErrorCode.TOKEN_INVALID: "This link or code is invalid or has expired.",
     ErrorCode.ALREADY_VERIFIED: "This is already verified.",

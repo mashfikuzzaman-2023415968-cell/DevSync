@@ -31,6 +31,7 @@ from app.api.v1 import (
     admin_disputes,
     admin_flags,
     admin_projects,
+    admin_settings,
     admin_users,
     auth,
     bids,
@@ -252,6 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_flags,
         admin_users,
         admin_projects,
+        admin_settings,
         reviews,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
