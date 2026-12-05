@@ -270,3 +270,9 @@ export type ProjectCancelResult = Schemas["CancelOut"];
 
 // The admin dashboard (§13.5 screen 43; D280)
 export type AdminDashboard = Schemas["Dashboard"];
+
+// Platform alerts (§13.5 screen 48; D274)
+export type AlertList = Schemas["AlertList"];
+export type AlertItem = Schemas["AlertItem"];
+export type AlertDetail = Schemas["AlertDetail"];
+export type AlertSeverity = AlertItem["severity"];

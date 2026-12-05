@@ -4,7 +4,7 @@ TOTP-verified admin gets 404 (§14.17). Resolving needs a reason, not a step-up.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
@@ -69,12 +69,12 @@ async def list_alerts(
     status: Annotated[AlertStatusName | None, Query()] = None,
     severity: Annotated[AlertSeverityName | None, Query()] = None,
     type_: Annotated[str | None, Query(alias="type", pattern=r"^[a-z_.]{1,60}$")] = None,
-    date_from: Annotated[datetime | None, Query(alias="from")] = None,
-    date_to: Annotated[datetime | None, Query(alias="to")] = None,
+    date_from: Annotated[date | None, Query(alias="from")] = None,
+    date_to: Annotated[date | None, Query(alias="to")] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AlertList:
     """Open ones first by severity (critical first), newest first within a severity; no
-    `status` lists both. Dates are bounds on when the alert opened."""
+    `status` lists both. `from` and `to` are whole days in Asia/Dhaka (both included)."""
     return await svc.list_alerts(ctx, status=status, severity=severity, type_=type_,
                                  date_from=date_from, date_to=date_to, cursor=cursor)  # fmt: skip
 

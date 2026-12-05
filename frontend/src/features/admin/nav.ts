@@ -26,7 +26,7 @@ const sidebar: NavItem[] = [
   { label: "Team formation runs", to: "/admin/formation-runs", icon: Workflow, phase: 12 },
   { label: "Role assessments", to: "/admin/assessments", icon: ClipboardCheck },
   { label: "Integrity flags", to: "/admin/flags", icon: Flag },
-  { label: "Platform alerts", to: "/admin/alerts", icon: Siren, phase: 12 },
+  { label: "Platform alerts", to: "/admin/alerts", icon: Siren },
   { label: "Disputes", to: "/admin/disputes", icon: Gavel },
   // Recalculation moves to the Phase 12 admin console with the jobs API (DECISIONS D92).
   { label: "Reputation", to: "/admin/reputation", icon: Medal, phase: 12 },

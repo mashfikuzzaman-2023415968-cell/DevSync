@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import func, select
 
+from app.core.clock import DISPLAY_TZ
 from app.core.money_types import OPEN_DISPUTES, AlertSeverity
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -79,8 +80,12 @@ def test_alerts_are_listed_open_first_by_severity_and_resolved_once(
                 {"from": "yesterday"}):  # fmt: skip
         assert api2.get(f"{BASE}/admin/alerts", params=bad).status_code == 422, bad
     assert api2.get(f"{BASE}/admin/alerts", params={"cursor": "%%%"}).status_code == 400
-    future = (datetime.now(UTC) + timedelta(days=1)).isoformat()
-    assert medium not in _ids(api2, {"from": future})
+    today_in_dhaka = datetime.now(DISPLAY_TZ).date()
+    tomorrow = (today_in_dhaka + timedelta(days=1)).isoformat()
+    assert medium not in _ids(api2, {"from": tomorrow})
+    today = today_in_dhaka.isoformat()
+    assert medium in _ids(api2, {"from": today, "to": today, "type": "test.medium"})
+    assert api2.get(f"{BASE}/admin/alerts", params={"from": "2026-13-01"}).status_code == 422
 
     detail = api2.get(f"{BASE}/admin/alerts/{medium}").json()
     assert detail["link"] == f"/admin/disputes/{entity}"

@@ -17,14 +17,14 @@ import base64
 import binascii
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import case, func, select
 
 from app.core.audit import write_audit
 from app.core.authz import authorize
-from app.core.clock import utc_bound
+from app.core.clock import dhaka_day_start
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.money_types import OPEN_DISPUTES, AlertSeverity, AlertStatus, SubmissionDecision
 from app.core.settings_cache import active_settings
@@ -100,8 +100,8 @@ def _decode(cursor: str) -> tuple[int, datetime, uuid.UUID]:
 
 async def list_alerts(
     ctx: Ctx, *, status: str | None = None, severity: str | None = None,
-    type_: str | None = None, date_from: datetime | None = None,
-    date_to: datetime | None = None, cursor: str | None = None,
+    type_: str | None = None, date_from: date | None = None,
+    date_to: date | None = None, cursor: str | None = None,
 ) -> AlertList:  # fmt: skip
     """`GET /admin/alerts`: open first by severity, newest first within a severity."""
     authorize(ctx.principal, "admin.alert.read")
@@ -114,9 +114,9 @@ async def list_alerts(
         if type_:
             cond.append(PlatformAlert.type == type_)
         if date_from:
-            cond.append(PlatformAlert.created_at >= utc_bound(date_from))
+            cond.append(PlatformAlert.created_at >= dhaka_day_start(date_from))
         if date_to:
-            cond.append(PlatformAlert.created_at < utc_bound(date_to))
+            cond.append(PlatformAlert.created_at < dhaka_day_start(date_to + timedelta(days=1)))
         total = await db.scalar(select(func.count()).select_from(PlatformAlert).where(*cond))
         counts = dict((await db.execute(
             select(PlatformAlert.severity, func.count())

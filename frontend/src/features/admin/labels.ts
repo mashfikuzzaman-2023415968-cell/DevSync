@@ -5,6 +5,7 @@
  */
 import type {
   AdminUserRole,
+  AlertSeverity,
   AdminUserStatus,
   ContestStatus,
   FlagRule,
@@ -98,4 +99,36 @@ export const VERIFICATION_STATUS_LABELS: Record<VerificationItem["status"], stri
   PENDING: "Waiting",
   VERIFIED: "Verified",
   REJECTED: "Not accepted",
+};
+
+/** Platform alert types in words (D274); an unknown type shows as it is. */
+export const ALERT_TYPE_LABELS: Record<string, string> = {
+  "ledger.unbalanced": "A ledger entry doesn’t balance",
+  "ledger.balance": "An account balance differs from its entries",
+  "ledger.escrow": "An escrow differs from the ledger",
+  "ledger.bonus_pool": "A bonus pool differs from the ledger",
+  "ledger.platform_sum": "Platform totals don’t add up",
+  "ledger.negative": "A balance went below zero",
+  "dispute.unresolved": "A dispute has been open more than 7 days",
+  "approvals.spike": "Many automatic approvals in 24 hours",
+  "auth.failed_logins": "An account was locked after failed sign-ins",
+  "job.failed": "A background job failed",
+};
+
+export function alertTypeLabel(type: string): string {
+  return ALERT_TYPE_LABELS[type] ?? type;
+}
+
+export const ALERT_SEVERITY_LABELS: Record<AlertSeverity, string> = {
+  CRITICAL: "Critical",
+  HIGH: "High",
+  MEDIUM: "Medium",
+  LOW: "Low",
+};
+
+export const ALERT_SEVERITY_TONE: Record<AlertSeverity, "danger" | "warning" | "info"> = {
+  CRITICAL: "danger",
+  HIGH: "danger",
+  MEDIUM: "warning",
+  LOW: "info",
 };

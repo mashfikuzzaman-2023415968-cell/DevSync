@@ -415,6 +415,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     ["/admin/users/verifications", "Users"],
     ["/admin/contests", "Integrity flags"],
     ["/admin/projects", "Projects"],
+    ["/admin/alerts", "Platform alerts"],
   ];
   for (const [path, heading] of screens) {
     await page.goto(path);
