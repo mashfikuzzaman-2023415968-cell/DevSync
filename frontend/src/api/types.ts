@@ -267,3 +267,6 @@ export type AdminProjectList = Schemas["AdminProjectList"];
 export type AdminProjectItem = Schemas["AdminProjectItem"];
 export type AdminProjectDetail = Schemas["AdminProjectDetail"];
 export type ProjectCancelResult = Schemas["CancelOut"];
+
+// The admin dashboard (§13.5 screen 43; D280)
+export type AdminDashboard = Schemas["Dashboard"];

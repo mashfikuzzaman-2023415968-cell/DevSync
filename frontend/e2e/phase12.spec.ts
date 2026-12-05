@@ -11,8 +11,8 @@
  * A second test withdraws a quality dispute and sees the milestone back in review, and the
  * step-up dialog appears again after the step-up window is ended (the test route, no sleep).
  * A third has an admin read an R3 circle flag (the picture and its table) and confirm it with a
- * step-up (D272). A fourth opens every other new admin screen (users, a user, verifications,
- * contests, projects, a project) and checks layout at three widths and axe on each.
+ * step-up (D272). A fourth opens every other new admin screen (dashboard, users, a user,
+ * verifications, contests, projects, a project) and checks layout at three widths and axe on each.
  * Each request is awaited (D178); queue rows are found by this run's project title (the gate
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
@@ -409,6 +409,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
   const person = await seedUser(page.request, base, "DEVELOPER", "Arif Hossain");
   await apiSignIn(page, base, "ADMIN", "Tahmid Admin");
   const screens: [string, string][] = [
+    ["/admin", "Dashboard"],
     ["/admin/users", "Users"],
     [`/admin/users/${person.userId}`, "Arif Hossain"],
     ["/admin/users/verifications", "Users"],

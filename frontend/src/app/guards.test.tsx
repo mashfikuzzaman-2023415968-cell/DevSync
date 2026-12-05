@@ -119,11 +119,20 @@ describe("route guards", () => {
         HttpResponse.json({ user_id: "u1", totp_verified: true, step_up_active: false }),
       ),
     );
+    server.use(
+      http.get("*/api/v1/admin/dashboard", () =>
+        HttpResponse.json(
+          { error: { code: "INTERNAL_ERROR", message: "x", request_id: "r" } },
+          { status: 500 },
+        ),
+      ),
+    );
     renderRoutes(routes, "/admin");
-    // The admin area is a separate lazy chunk (§14.17); loading it under coverage
+    // Phase 12: the area opens on the dashboard (screen 43), whose heading shows even before
+    // (or without) its numbers. The admin area is a separate lazy chunk (§14.17); loading it under coverage
     // instrumentation can exceed findBy's 1 s default, so wait within the test budget.
     expect(
-      await screen.findByRole("heading", { name: "Administration" }, { timeout: 10_000 }),
+      await screen.findByRole("heading", { level: 1, name: "Dashboard" }, { timeout: 10_000 }),
     ).toBeInTheDocument();
   });
 });

@@ -211,7 +211,7 @@ test("Demo 1 — accounts, planning, profiles, sealed bidding and filtering @dem
   await shots.take("admin-totp", "The admin confirms sign-in with an authenticator code");
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await shots.take("admin-home", "Admin area (TOTP required)");
 
   // 4. The client plans the §18.2 project in the wizard.
