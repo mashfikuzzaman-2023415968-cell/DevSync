@@ -298,3 +298,11 @@ export type AdminWallet = Schemas["AdminWallet"];
 export type LedgerVerifyRun = Schemas["VerifyRun"];
 export type AdminRun = Schemas["AdminRunOut"];
 export type AdminRunPage = Schemas["Page_AdminRunOut_"];
+
+// Fairness analytics and content for admins (§13.5 screens 52, 53; D280, D281)
+export type FairnessAnalytics = Schemas["FairnessAnalytics"];
+export type SimulationList = Schemas["SimulationList"];
+export type Simulation = Schemas["SimulationOut"];
+export type AdminSkill = Schemas["AdminSkill"];
+export type ImportReport = Schemas["ImportReport"];
+export type CodingChallenge = Schemas["ChallengeOut"];

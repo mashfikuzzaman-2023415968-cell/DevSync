@@ -7,6 +7,8 @@ import { AppShell } from "@/components/shell/AppShell";
 import AdminHome from "./AdminHome";
 import { AlertPage, AlertQueue } from "./alerts/AdminAlerts";
 import AdminAudit from "./audit/AdminAudit";
+import AdminContent from "./content/AdminContent";
+import AdminFairness from "./fairness/AdminFairness";
 import { AssessmentDetailPage, AssessmentQueue } from "./assessments/AssessmentsAdmin";
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
@@ -39,6 +41,8 @@ export default function AdminApp() {
         <Route path="formation-runs" element={<RunList />} />
         <Route path="formation-runs/:runId" element={<RunPage />} />
         <Route path="audit" element={<AdminAudit />} />
+        <Route path="fairness" element={<AdminFairness />} />
+        <Route path="content" element={<AdminContent />} />
         <Route path="alerts" element={<AlertQueue />} />
         <Route path="alerts/:alertId" element={<AlertPage />} />
         <Route path="projects" element={<ProjectList />} />

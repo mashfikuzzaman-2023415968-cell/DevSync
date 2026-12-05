@@ -32,8 +32,8 @@ const sidebar: NavItem[] = [
   { label: "Reputation", to: "/admin/reputation", icon: Medal },
   // The admin Payments page is Phase 12's (D180); until then `make ledger-report` traces money.
   { label: "Payments", to: "/admin/payments", icon: CreditCard },
-  { label: "Fairness analytics", to: "/admin/fairness", icon: ChartPie, phase: 12 },
-  { label: "Content", to: "/admin/content", icon: Library, phase: 3 },
+  { label: "Fairness analytics", to: "/admin/fairness", icon: ChartPie },
+  { label: "Content", to: "/admin/content", icon: Library },
   { label: "Platform settings", to: "/admin/settings", icon: Settings },
   { label: "Audit log", to: "/admin/audit", icon: FileClock },
   { label: "My account", to: "/settings", icon: BadgeCheck },

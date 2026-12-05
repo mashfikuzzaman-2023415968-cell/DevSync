@@ -5,7 +5,7 @@
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
   (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
-  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D305).
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D306).
   - **Done (D287 items 1–4, the demo path):**
     - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
       Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
@@ -74,7 +74,12 @@
     with the refusals, the typed forfeit, anonymisation; ledger and audit chain verified after),
     the settings page's "Your data" and danger-zone cards, Vitest; settings visual baselines
     updated (only those six changed, reviewed).
-  - **Next:** items 10–11 (fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
+  - **Item 10 done (2026-12-06):** fairness analytics (E3 as a pure seeded function, real-data
+    fairness for a Dhaka date range, `analytics.simulate` into `simulation_runs`, screen 52) and
+    content (skills through the definers, question CSV preview/import with the shared
+    `question_rules`, export, coding-challenge metadata with no delete, D306, screen 53). No
+    admin nav item is a placeholder any more; sixteen admin screens in the E2E layout + axe test.
+  - **Next:** item 11 (`phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
     `e2e/demos/demo-2.spec.ts` on Chromium, Firefox and WebKit; `make demo-reset STAGE=2` timing
