@@ -9,6 +9,7 @@ row, and a second "everyone" while one is queued is 409; the totals by account t
 the wallet; the wallet view matches the client's own; the latest check and "Run now".
 
 Modules driven: `app/services/admin_reputation.py`, `app/services/admin_payments.py`,
+`app/schemas/admin_reputation.py`, `app/schemas/admin_payments.py`,
 `app/api/v1/admin_money.py`, `app/jobs/reputation_jobs.py`, `app/jobs/runs.py`.
 """
 

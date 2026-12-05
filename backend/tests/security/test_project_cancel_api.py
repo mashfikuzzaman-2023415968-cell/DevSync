@@ -13,6 +13,7 @@ Covered on a started project (api is the client, api2 the lead, api3 an admin):
   returns the same answer.
 
 Modules driven: `app/services/project_cancel.py`, `app/services/admin_projects.py`,
+`app/schemas/admin_projects.py`,
 `app/api/v1/admin_projects.py`, `app/services/projects.py`.
 """
 

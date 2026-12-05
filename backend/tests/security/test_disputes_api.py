@@ -10,6 +10,9 @@ the client, api2 the lead (or another member), api3 an admin.
 - a dispute about the project with no milestone: no action is the only outcome;
 - non-admins get 404 on every admin dispute route; an admin can't open, read a party's view or
   decide without step-up.
+
+Modules driven: `app/api/v1/disputes.py`, `app/api/v1/admin_disputes.py`,
+`app/services/disputes.py`, `app/services/dispute_outcomes.py`.
 """
 
 from __future__ import annotations

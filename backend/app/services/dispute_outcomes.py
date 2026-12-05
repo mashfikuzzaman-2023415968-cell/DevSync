@@ -28,6 +28,7 @@ reputation update re-runs after the commit.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import uuid
 from dataclasses import dataclass, field
@@ -620,7 +621,7 @@ async def resolve(
         _check_admin(ctx, case.d, "admin.dispute.resolve")
         plan = await apply(db, case, body, admin_id=ctx.uid, now=ctx.now)
         fresh = _preview_out(body, plan).preview_hash
-        if body.preview_hash is None or body.preview_hash != fresh:
+        if body.preview_hash is None or not hmac.compare_digest(body.preview_hash, fresh):
             raise DomainError(code=ErrorCode.PREVIEW_STALE)
         await record_resolution(db, ctx, case, body, plan)
         d = case.d
