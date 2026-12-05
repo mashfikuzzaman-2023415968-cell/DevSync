@@ -3937,3 +3937,12 @@ the worker resumes that row (`run_recorded(..., job_id)`). "Everyone" again is 4
 from the last hour is queued or running; an older one belongs to a dead worker and doesn't
 block. *Rejected:* raising the TASKS cap (weakens a limit); a 10-minute everyone-recalculation
 (too short for a full platform, §11).
+
+**D306 · Content details (adjusts D281, own decision).** The question-bank CSV (≤ 1 MB, ≤ 500
+rows) is a multipart upload, so `admin/question-bank/import(/preview)` join `UPLOAD_PATHS` and
+the Nginx upload location (a JSON body is capped at 256 KB); the service still caps the file at
+1 MB. The content rules a question meets now live in `app/core/question_rules.py`, used by both
+the bank build (its `--check` passes with the seed unchanged) and the import. Coding challenges
+have no delete route: 0019 grants no DELETE on the table, and widening a grant to add one isn't
+worth it before Phase 13 runs challenges; a challenge is edited and stays inactive. *Rejected:* a
+JSON import (too small for 1 MB); a DELETE grant.
