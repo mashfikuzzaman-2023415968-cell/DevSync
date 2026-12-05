@@ -11,7 +11,8 @@
  * A second test withdraws a quality dispute and sees the milestone back in review, and the
  * step-up dialog appears again after the step-up window is ended (the test route, no sleep).
  * A third has an admin read an R3 circle flag (the picture and its table) and confirm it with a
- * step-up (D272).
+ * step-up (D272). A fourth opens every other new admin screen (users, a user, verifications)
+ * and checks layout at three widths and axe on each.
  * Each request is awaited (D178); queue rows are found by this run's project title (the gate
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
@@ -397,4 +398,26 @@ test("Phase 12: an admin reads a rating circle and confirms the flag with step-u
   expect(watch.consoleErrors).toEqual(["Failed to load resource: the server responded with a status of 403 ()"]); // prettier-ignore
   expect(await watch.violations()).toEqual([]);
   expect(watch.foreign).toEqual([]);
+});
+
+test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(240_000);
+  const base = baseURL ?? "";
+  const person = await seedUser(page.request, base, "DEVELOPER", "Arif Hossain");
+  await apiSignIn(page, base, "ADMIN", "Tahmid Admin");
+  const screens: [string, string][] = [
+    ["/admin/users", "Users"],
+    [`/admin/users/${person.userId}`, "Arif Hossain"],
+    ["/admin/users/verifications", "Users"],
+    ["/admin/contests", "Integrity flags"],
+  ];
+  for (const [path, heading] of screens) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible(LOAD);
+    await expect(page.locator(".skeleton")).toHaveCount(0, LOAD);
+    expect(await problems(page), path).toEqual([]);
+  }
 });

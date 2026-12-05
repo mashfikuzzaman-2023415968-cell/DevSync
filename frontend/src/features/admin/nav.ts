@@ -21,7 +21,7 @@ import type { ShellNav } from "@/components/shell/AppShell";
 
 const sidebar: NavItem[] = [
   { label: "Dashboard", to: "/admin", icon: House },
-  { label: "Users", to: "/admin/users", icon: Users, phase: 12 },
+  { label: "Users", to: "/admin/users", icon: Users },
   { label: "Projects", to: "/admin/projects", icon: FolderKanban, phase: 12 },
   { label: "Team formation runs", to: "/admin/formation-runs", icon: Workflow, phase: 12 },
   { label: "Role assessments", to: "/admin/assessments", icon: ClipboardCheck },

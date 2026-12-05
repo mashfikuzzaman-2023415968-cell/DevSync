@@ -3,7 +3,14 @@
  * download them (D229). These repeat `backend/app/core/review_labels.py`'s FLAG_RULE_LABELS
  * and FLAG_STATUS_LABELS word for word; the contest words come from the reviews vocabulary.
  */
-import type { ContestStatus, FlagRule, FlagStatus } from "@/api/types";
+import type {
+  AdminUserRole,
+  AdminUserStatus,
+  ContestStatus,
+  FlagRule,
+  FlagStatus,
+  VerificationItem,
+} from "@/api/types";
 import { CONTEST_LABELS } from "@/features/reviews/labels";
 
 export const FLAG_RULE_LABELS: Record<FlagRule, string> = {
@@ -62,4 +69,33 @@ export const FLAG_DETAIL_LABELS: Record<string, string> = {
   shared_device: "Same device",
   phone_pattern: "Similar phone numbers",
   payment_method: "Payment method",
+};
+
+export const USER_ROLE_LABELS: Record<AdminUserRole, string> = {
+  CLIENT: "Client",
+  DEVELOPER: "Developer",
+  ADMIN: "Admin",
+};
+
+export const USER_STATUS_LABELS: Record<AdminUserStatus, string> = {
+  PENDING: "Not verified yet",
+  ACTIVE: "Active",
+  SUSPENDED: "Suspended",
+  DELETED: "Deleted",
+};
+
+export const USER_STATUS_TONE: Record<
+  AdminUserStatus,
+  "neutral" | "success" | "danger" | "warning"
+> = {
+  PENDING: "warning",
+  ACTIVE: "success",
+  SUSPENDED: "danger",
+  DELETED: "neutral",
+};
+
+export const VERIFICATION_STATUS_LABELS: Record<VerificationItem["status"], string> = {
+  PENDING: "Waiting",
+  VERIFIED: "Verified",
+  REJECTED: "Not accepted",
 };

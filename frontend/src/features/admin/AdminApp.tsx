@@ -8,6 +8,7 @@ import AdminHome from "./AdminHome";
 import { AssessmentDetailPage, AssessmentQueue } from "./assessments/AssessmentsAdmin";
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
+import { UserList, UserPage, Verifications } from "./users/AdminUsers";
 import { ADMIN_NAV } from "./nav";
 
 export default function AdminApp() {
@@ -19,6 +20,9 @@ export default function AdminApp() {
         <Route path="assessments/:attemptId" element={<AssessmentDetailPage />} />
         <Route path="disputes" element={<DisputeQueue />} />
         <Route path="disputes/:disputeId" element={<DisputeCasePage />} />
+        <Route path="users" element={<UserList />} />
+        <Route path="users/verifications" element={<Verifications />} />
+        <Route path="users/:userId" element={<UserPage />} />
         <Route path="flags" element={<FlagQueue />} />
         <Route path="flags/:flagId" element={<FlagPage />} />
         <Route path="contests" element={<ContestQueue />} />

@@ -250,3 +250,14 @@ export type ContestList = Schemas["ContestList"];
 export type ContestItem = Schemas["ContestItem"];
 export type ContestDetail = Schemas["ContestDetail"];
 export type ContestStatus = ContestItem["status"];
+
+// Users for admins (§13.5 screen 44; D275, D294)
+export type AdminUserList = Schemas["AdminUserList"];
+export type AdminUserItem = Schemas["AdminUserItem"];
+export type AdminUserDetail = Schemas["AdminUserDetail"];
+export type AdminUserRole = AdminUserItem["role"];
+export type AdminUserStatus = AdminUserItem["status"];
+export type AccountAction = Schemas["AccountActionOut"];
+export type CreateAdminResult = Schemas["CreateAdminOut"];
+export type VerificationList = Schemas["VerificationList"];
+export type VerificationItem = Schemas["VerificationItem"];
