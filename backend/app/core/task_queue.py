@@ -51,6 +51,8 @@ TASKS: dict[str, TaskSpec] = {
     ),
     # D282: a user's data export (5 minutes, one retry).
     "export.user_data": TaskSpec("app.jobs.data_jobs.export_job", "low", 300, 1),
+    # D280: §19 E3 on simulated jobs (10 minutes, no retry; an admin re-runs).
+    "analytics.simulate": TaskSpec("app.jobs.data_jobs.simulate_job", "low", 600, 0),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

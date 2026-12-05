@@ -10,7 +10,7 @@ developer who was a candidate in those runs (0 for the never-selected), as §19 
 from __future__ import annotations
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -81,18 +81,29 @@ async def _workers(db: Any, threshold: int) -> WorkerDistribution:
                               threshold=threshold)  # fmt: skip
 
 
-async def _fairness(db: Any, ctx: Ctx) -> FairnessSnapshot:
-    since = ctx.now - timedelta(days=WINDOW_DAYS)
+async def fairness_between(
+    db: Any, since: datetime, until: datetime, days: int
+) -> tuple[FairnessSnapshot, Counter[str], list[float], float | None]:
+    """Teams formed in [since, until): the snapshot, places per candidate (0 for the never
+    picked), each run's cost of fairness (§9.5) and the newcomers' share of the candidates (what
+    picking at random would give them), for the dashboard and Fairness analytics."""
     teams = (await db.execute(
-        select(Team.id, FormationRun.candidate_snapshot)
+        select(Team.id, FormationRun.candidate_snapshot, FormationRun.result)
         .join(FormationRun, FormationRun.id == Team.run_id)
-        .where(Team.created_at >= since))).all()  # fmt: skip
+        .where(Team.created_at >= since, Team.created_at < until))).all()  # fmt: skip
     newcomer_bid: dict[str, bool] = {}
     candidates: set[str] = set()
-    for _team, snapshot in teams:
+    costs: list[float] = []
+    newcomer_devs: set[str] = set()
+    for _team, snapshot, result in teams:
+        cost = ((result or {}).get("fairness") or {}).get("cost")
+        if isinstance(cost, int | float):
+            costs.append(float(cost))
         for c in (snapshot or {}).get("candidates", []):
             newcomer_bid[str(c.get("bid_id"))] = bool(c.get("newcomer"))
             candidates.add(str(c.get("developer_id")))
+            if c.get("newcomer"):
+                newcomer_devs.add(str(c.get("developer_id")))
     members = (await db.execute(
         select(TeamMember.developer_id, TeamMember.bid_id)
         .where(TeamMember.team_id.in_([t[0] for t in teams]),
@@ -100,13 +111,16 @@ async def _fairness(db: Any, ctx: Ctx) -> FairnessSnapshot:
     picked = Counter(str(dev) for dev, _bid in members)
     newcomer_places = sum(1 for _dev, bid in members if newcomer_bid.get(str(bid)))
     pool = candidates | set(picked)
-    return FairnessSnapshot(
-        days=WINDOW_DAYS, teams=len(teams), places=len(members),
+    counts = Counter({d: picked.get(d, 0) for d in pool})
+    snap = FairnessSnapshot(
+        days=days, teams=len(teams), places=len(members),
         newcomer_places=newcomer_places,
         newcomer_share=round(newcomer_places / len(members), 4) if members else None,
         candidates=len(pool),
         gini=round(gini([picked.get(d, 0) for d in pool]), 4) if pool else None,
     )  # fmt: skip
+    baseline = round(len(newcomer_devs) / len(candidates), 4) if candidates else None
+    return snap, counts, costs, baseline
 
 
 async def dashboard(ctx: Ctx) -> Dashboard:
@@ -120,7 +134,8 @@ async def dashboard(ctx: Ctx) -> Dashboard:
         return Dashboard(
             counts=await _counts(db),
             workers=await _workers(db, settings.newcomer.threshold),
-            fairness=await _fairness(db, ctx),
+            fairness=(await fairness_between(
+                db, ctx.now - timedelta(days=WINDOW_DAYS), ctx.now, WINDOW_DAYS))[0],
             alerts=[DashboardAlert(id=a.id, type=a.type, severity=a.severity.value,
                                    message=a.message, created_at=a.created_at) for a in alerts],
             as_of=ctx.now,
