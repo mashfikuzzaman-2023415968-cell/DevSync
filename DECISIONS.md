@@ -3914,3 +3914,16 @@ limit (1–500) stays. The admin route (`POST /admin/projects/{id}/cancel`) need
 `Idempotency-Key`; a repeat returns the first answer whichever path it took (before or during the
 work). *Rejected:* a required key on the client route (breaks the existing client and its tests
 for no extra safety); refusing ON_HOLD silently (it says to decide the dispute first).
+
+**D304 · The settings editor is built from the server's schema; admin date filters are Dhaka
+days (adjusts D277/D278, own decision).** `GET /admin/settings` also returns `fields_schema`, the
+JSON Schema of `PlatformSettingsValues`, so screen 54 renders all 124 keys from the same types,
+limits and descriptions the server validates with (no second copy of 124 limits in the
+frontend to drift). Decimals stay text (the stored document keeps them as strings), lists are
+edited as JSON. A missing `If-Match` is a new `PRECONDITION_REQUIRED` (428) as the plan's table
+says. Admin `from`/`to` filters (alerts, audit) are calendar days in Asia/Dhaka, `to` included
+(`dhaka_day_start`); `utc_bound` stays for instants. Alert sources: `job.failed` is an RQ
+`on_failure` callback on every queued task (scheduler and `task_queue`) that alerts only with no
+retries left; `auth.failed_logins` is queued after the sign-in's own commit, so the answer and its
+timing never change. *Rejected:* hand-written forms per group (124 fields, double maintenance);
+an in-request alert write at lockout (changes the timing of a failed sign-in).

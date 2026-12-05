@@ -172,7 +172,7 @@ function Facts({ p }: { p: AdminProjectDetail }) {
         <dd>
           <Link
             to={`/admin/users/${p.client_id}`}
-            className="inline-flex min-h-11 items-center text-primary hover:underline lg:min-h-0"
+            className="inline-flex min-h-11 min-w-11 items-center text-primary hover:underline lg:min-h-0 lg:min-w-0"
           >
             {p.project.client}
           </Link>
@@ -229,7 +229,7 @@ function Team({ p }: { p: AdminProjectDetail }) {
             <li key={m.user_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <Link
                 to={`/admin/users/${m.user_id}`}
-                className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0"
+                className="inline-flex min-h-11 min-w-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0 lg:min-w-0"
               >
                 {m.name}
               </Link>
@@ -288,7 +288,7 @@ function Disputes({ p }: { p: AdminProjectDetail }) {
           <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <Link
               to={`/admin/disputes/${d.id}`}
-              className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0"
+              className="inline-flex min-h-11 min-w-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0 lg:min-w-0"
             >
               {disputeCategoryLabel(d.category as DisputeCategory)}
               {d.origin === "CANCELLATION" ? " (from the cancellation)" : ""}

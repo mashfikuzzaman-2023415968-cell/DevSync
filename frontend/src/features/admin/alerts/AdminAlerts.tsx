@@ -121,8 +121,13 @@ export function AlertQueue() {
                   key: "what",
                   header: "What",
                   cell: (a) => (
-                    <span className="flex max-w-md flex-col">
-                      <span className="font-medium text-text">{alertTypeLabel(a.type)}</span>
+                    <span className="flex max-w-52 flex-col lg:max-w-md">
+                      <span
+                        className="truncate font-medium text-text"
+                        title={alertTypeLabel(a.type)}
+                      >
+                        {alertTypeLabel(a.type)}
+                      </span>
                       <span className="truncate text-caption text-text-muted">{a.message}</span>
                     </span>
                   ),

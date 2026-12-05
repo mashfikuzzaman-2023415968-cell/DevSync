@@ -6,6 +6,7 @@ import { NotFoundPage } from "@/app/ErrorPages";
 import { AppShell } from "@/components/shell/AppShell";
 import AdminHome from "./AdminHome";
 import { AlertPage, AlertQueue } from "./alerts/AdminAlerts";
+import AdminAudit from "./audit/AdminAudit";
 import { AssessmentDetailPage, AssessmentQueue } from "./assessments/AssessmentsAdmin";
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
@@ -27,6 +28,7 @@ export default function AdminApp() {
         <Route path="users/verifications" element={<Verifications />} />
         <Route path="users/:userId" element={<UserPage />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="audit" element={<AdminAudit />} />
         <Route path="alerts" element={<AlertQueue />} />
         <Route path="alerts/:alertId" element={<AlertPage />} />
         <Route path="projects" element={<ProjectList />} />

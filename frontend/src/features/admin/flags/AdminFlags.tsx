@@ -61,7 +61,7 @@ const ALL_RULES = "__all";
 function IntegrityTabs() {
   const tab = ({ isActive }: { isActive: boolean }) =>
     cn(
-      "inline-flex min-h-11 items-center border-b-2 px-3 text-body-sm",
+      "inline-flex min-h-11 min-w-11 items-center border-b-2 px-3 text-body-sm",
       isActive
         ? "border-primary font-medium text-text"
         : "border-transparent text-text-muted hover:text-text",
@@ -289,7 +289,7 @@ function Detected({ f }: { f: FlagDetail }) {
             {s.kind === "USER" ? (
               <Link
                 to={`/admin/users/${s.id}`}
-                className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-body-sm text-text hover:bg-surface-2 lg:min-h-9"
+                className="inline-flex min-h-11 min-w-11 items-center rounded-md border border-border px-3 text-body-sm text-text hover:bg-surface-2 lg:min-h-9"
               >
                 {s.name}
               </Link>
@@ -779,7 +779,7 @@ export function ContestPage() {
               <p className="mt-3 text-body-sm">
                 <Link
                   to={`/admin/disputes/${c.contest.dispute_id}`}
-                  className="inline-flex min-h-11 items-center text-primary hover:underline lg:min-h-0"
+                  className="inline-flex min-h-11 min-w-11 items-center text-primary hover:underline lg:min-h-0 lg:min-w-0"
                 >
                   Open the dispute it filed
                 </Link>

@@ -281,3 +281,8 @@ export type AlertSeverity = AlertItem["severity"];
 export type SettingsView = Schemas["SettingsOut"];
 export type SettingsHistory = Schemas["SettingsHistory"];
 export type SettingsDiff = Schemas["SettingsDiff"];
+
+// The audit log for admins (§13.5 screen 55; D278)
+export type AuditPage = Schemas["AuditPage"];
+export type AuditEntry = Schemas["AuditEntry"];
+export type ChainCheck = Schemas["ChainCheck"];

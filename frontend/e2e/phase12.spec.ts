@@ -404,7 +404,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
   page,
   baseURL,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000); // eleven screens, each at three widths with axe
   const base = baseURL ?? "";
   const person = await seedUser(page.request, base, "DEVELOPER", "Arif Hossain");
   await apiSignIn(page, base, "ADMIN", "Tahmid Admin");
@@ -417,6 +417,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     ["/admin/projects", "Projects"],
     ["/admin/alerts", "Platform alerts"],
     ["/admin/settings", "Platform settings"],
+    ["/admin/audit", "Audit log"],
   ];
   for (const [path, heading] of screens) {
     await page.goto(path);
@@ -425,6 +426,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     expect(await problems(page), path).toEqual([]);
   }
   // A project, read-only, with its cancel card: the newest one in the table.
+  await page.goto("/admin/projects");
   await page.locator('a[href^="/admin/projects/"]').filter({ visible: true }).first().click();
   await expect(page.getByRole("heading", { level: 2, name: "Milestones" })).toBeVisible(LOAD);
   expect(await problems(page), "a project").toEqual([]);

@@ -56,7 +56,7 @@ const STATUS_OPTIONS = (["ACTIVE", "PENDING", "SUSPENDED", "DELETED"] as const).
 function UsersTabs({ pending }: { pending?: number | undefined }) {
   const tab = ({ isActive }: { isActive: boolean }) =>
     cn(
-      "inline-flex min-h-11 items-center border-b-2 px-3 text-body-sm",
+      "inline-flex min-h-11 min-w-11 items-center border-b-2 px-3 text-body-sm",
       isActive
         ? "border-primary font-medium text-text"
         : "border-transparent text-text-muted hover:text-text",
@@ -346,7 +346,7 @@ function ProjectsCard({ u }: { u: AdminUserDetail }) {
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <Link
                 to={`/admin/projects/${p.id}`}
-                className="inline-flex min-h-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0"
+                className="inline-flex min-h-11 min-w-11 items-center text-body-sm font-medium text-primary hover:underline lg:min-h-0 lg:min-w-0"
               >
                 {p.title}
               </Link>
@@ -552,7 +552,7 @@ function VerificationRow({ v }: { v: VerificationItem }) {
         </p>
         <a
           href={fileUrl(v.file_id)}
-          className="mt-1 inline-flex min-h-11 items-center text-body-sm text-primary hover:underline lg:min-h-0"
+          className="mt-1 inline-flex min-h-11 min-w-11 items-center text-body-sm text-primary hover:underline lg:min-h-0 lg:min-w-0"
         >
           Open the {what} file
         </a>

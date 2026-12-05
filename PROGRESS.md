@@ -5,7 +5,7 @@
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
   (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
-  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D303).
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D304).
   - **Done (D287 items 1–4, the demo path):**
     - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
       Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
@@ -55,7 +55,15 @@
     API tests with the ledger checked; screen 45); dashboard (pure `gini()` with property tests,
     real fairness from formation runs, screen 43, `chart-newcomer` token validated in both themes,
     stills re-rendered). Every new admin screen is in an E2E layout + axe test.
-  - **Next:** items 7–11 (alerts, settings, audit; reputation, payments, formation runs; export and
+  - **Item 7 done (2026-12-06):** platform alerts (routes, one de-duplicating `raise_alert`,
+    hourly `admin.housekeeping`, `job.failed` via an RQ `on_failure` callback, `auth.failed_logins`
+    queued after a lockout, screen 48); settings (ETag/If-Match with 428/409, concurrent-save
+    test, history and diff, screen 54 generated from the schema, D304); audit (filters, cursor,
+    CSV, chain check, screen 55). Every new screen is in the E2E layout + axe test. Also fixed:
+    `test_dispute_workflow.py` left escrow-less submissions that crashed later lifecycle runs on
+    the same database (it now cancels its projects; 29 leftovers on this test DB were cancelled),
+    and the lifecycle key test lists `disputes_under_review`.
+  - **Next:** items 8–11 (reputation, payments, formation runs; export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and

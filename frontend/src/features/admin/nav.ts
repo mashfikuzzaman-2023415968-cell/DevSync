@@ -35,7 +35,7 @@ const sidebar: NavItem[] = [
   { label: "Fairness analytics", to: "/admin/fairness", icon: ChartPie, phase: 12 },
   { label: "Content", to: "/admin/content", icon: Library, phase: 3 },
   { label: "Platform settings", to: "/admin/settings", icon: Settings },
-  { label: "Audit log", to: "/admin/audit", icon: FileClock, phase: 12 },
+  { label: "Audit log", to: "/admin/audit", icon: FileClock },
   { label: "My account", to: "/settings", icon: BadgeCheck },
 ];
 
