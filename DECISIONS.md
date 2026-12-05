@@ -3902,3 +3902,15 @@ parameter, so an API that read a missing `status` as OPEN could never show every
 rule names stay in the admin chunk (`features/admin/labels.ts`, D229). *Rejected:* a fake `ALL`
 status value in the API; a default of OPEN in the API (the "All" choice would silently show
 Open only).
+
+**D303 · The client's own cancel during IN_PROGRESS takes no Idempotency-Key (adjusts D276/D295,
+own decision).** `POST /projects/{id}/cancel` keeps its Phase 4 contract (no key header), and a
+project whose work is on now goes through D276's service (`project_cancel.cancel_in_progress`)
+after the client's session lets go of its lock. A repeat can't move money twice: the service
+refuses anything but IN_PROGRESS (409), and every posting has its own unique ledger key
+(`refund:{milestone}`, `bonus-return:{project}`, the dispute's). Cancelling while the work is on
+needs a reason of 20–500 characters (the case's claim quotes it); before it starts the Phase 4
+limit (1–500) stays. The admin route (`POST /admin/projects/{id}/cancel`) needs a step-up and an
+`Idempotency-Key`; a repeat returns the first answer whichever path it took (before or during the
+work). *Rejected:* a required key on the client route (breaks the existing client and its tests
+for no extra safety); refusing ON_HOLD silently (it says to decide the dispute first).

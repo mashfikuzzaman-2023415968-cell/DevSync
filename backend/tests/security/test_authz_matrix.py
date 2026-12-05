@@ -262,6 +262,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
+    # Projects (D276): cancelling needs a step-up and an Idempotency-Key.
+    ("GET", "/api/v1/admin/projects"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/projects/{project_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/projects/{project_id}/cancel"): ({ADMIN}, HIDDEN, True),
     # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
@@ -366,6 +370,9 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): {},
     ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/projects/{project_id}/cancel"): {
         "reason": "A reason of more than twenty characters."
     },
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {

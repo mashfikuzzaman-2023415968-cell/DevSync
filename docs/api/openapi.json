@@ -207,6 +207,22 @@
         "title": "ActivityItem",
         "type": "object"
       },
+      "AdminCancelIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AdminCancelIn",
+        "type": "object"
+      },
       "AdminDisputeDetail": {
         "description": "`GET /admin/disputes/{id}`: the whole case for the decision (screen 49).",
         "properties": {
@@ -625,6 +641,371 @@
           "next_cursor"
         ],
         "title": "AdminDisputeList",
+        "type": "object"
+      },
+      "AdminProjectDetail": {
+        "properties": {
+          "bonus_remaining_paisa": {
+            "minimum": 0.0,
+            "title": "Bonus Remaining Paisa",
+            "type": "integer"
+          },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "cannot_cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cannot Cancel Reason"
+          },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "committed_paisa": {
+            "minimum": 0.0,
+            "title": "Committed Paisa",
+            "type": "integer"
+          },
+          "deadline_days": {
+            "title": "Deadline Days",
+            "type": "integer"
+          },
+          "disputes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProjectDispute"
+            },
+            "title": "Disputes",
+            "type": "array"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProjectMilestone"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "on_hold_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Hold Since"
+          },
+          "project": {
+            "$ref": "#/components/schemas/AdminProjectItem"
+          },
+          "released_paisa": {
+            "minimum": 0.0,
+            "title": "Released Paisa",
+            "type": "integer"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "team": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProjectMember"
+            },
+            "title": "Team",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project",
+          "client_id",
+          "start_date",
+          "deadline_days",
+          "cancel_reason",
+          "cancelled_at",
+          "on_hold_since",
+          "team",
+          "milestones",
+          "disputes",
+          "released_paisa",
+          "committed_paisa",
+          "bonus_remaining_paisa",
+          "can_cancel",
+          "cannot_cancel_reason"
+        ],
+        "title": "AdminProjectDetail",
+        "type": "object"
+      },
+      "AdminProjectDispute": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "PARTY",
+              "CANCELLATION"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "status",
+          "origin",
+          "created_at"
+        ],
+        "title": "AdminProjectDispute",
+        "type": "object"
+      },
+      "AdminProjectItem": {
+        "properties": {
+          "budget_paisa": {
+            "minimum": 0.0,
+            "title": "Budget Paisa",
+            "type": "integer"
+          },
+          "client": {
+            "title": "Client",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "open_disputes": {
+            "minimum": 0.0,
+            "title": "Open Disputes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "BIDDING",
+              "FORMING",
+              "TEAM_PENDING",
+              "IN_PROGRESS",
+              "ON_HOLD",
+              "REVIEW_WINDOW",
+              "COMPLETED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "team_size": {
+            "minimum": 0.0,
+            "title": "Team Size",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "client",
+          "status",
+          "budget_paisa",
+          "team_size",
+          "open_disputes",
+          "created_at"
+        ],
+        "title": "AdminProjectItem",
+        "type": "object"
+      },
+      "AdminProjectList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminProjectItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "minimum": 0.0,
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "title": "AdminProjectList",
+        "type": "object"
+      },
+      "AdminProjectMember": {
+        "properties": {
+          "is_lead": {
+            "title": "Is Lead",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "skill",
+          "status",
+          "is_lead"
+        ],
+        "title": "AdminProjectMember",
+        "type": "object"
+      },
+      "AdminProjectMilestone": {
+        "properties": {
+          "amount_paisa": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A: what members share (net of fee)",
+            "title": "Amount Paisa"
+          },
+          "escrow_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escrow Status"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "payment_stage": {
+            "title": "Payment Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "payment_stage",
+          "escrow_status"
+        ],
+        "title": "AdminProjectMilestone",
         "type": "object"
       },
       "AdminRunOut": {
@@ -3226,6 +3607,58 @@
           "reason"
         ],
         "title": "CancelIn",
+        "type": "object"
+      },
+      "CancelOut": {
+        "properties": {
+          "bonus_returned_paisa": {
+            "minimum": 0.0,
+            "title": "Bonus Returned Paisa",
+            "type": "integer"
+          },
+          "disputes": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Disputes",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "refunded_milestones": {
+            "minimum": 0.0,
+            "title": "Refunded Milestones",
+            "type": "integer"
+          },
+          "refunded_paisa": {
+            "minimum": 0.0,
+            "title": "Refunded Paisa",
+            "type": "integer"
+          },
+          "status": {
+            "const": "CANCELLED",
+            "title": "Status",
+            "type": "string"
+          },
+          "team_released": {
+            "title": "Team Released",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project_id",
+          "status",
+          "refunded_milestones",
+          "refunded_paisa",
+          "disputes",
+          "bonus_returned_paisa",
+          "team_released"
+        ],
+        "title": "CancelOut",
         "type": "object"
       },
       "CaptchaChallenge": {
@@ -23493,6 +23926,625 @@
         "summary": "Every formation run (admin)",
         "tags": [
           "formation"
+        ]
+      }
+    },
+    "/api/v1/admin/projects": {
+      "get": {
+        "description": "Newest first, 25 a page, with each project's open disputes.",
+        "operationId": "list_projects_api_v1_admin_projects_get",
+        "parameters": [
+          {
+            "description": "Title",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Title",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "DRAFT",
+                    "BIDDING",
+                    "FORMING",
+                    "TEAM_PENDING",
+                    "IN_PROGRESS",
+                    "ON_HOLD",
+                    "REVIEW_WINDOW",
+                    "COMPLETED",
+                    "CANCELLED"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "budget_paisa": 12000000,
+                      "client": "Rahim Uddin",
+                      "created_at": "2026-11-20T06:00:00Z",
+                      "id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                      "open_disputes": 0,
+                      "status": "IN_PROGRESS",
+                      "team_size": 3,
+                      "title": "Inventory dashboard"
+                    }
+                  ],
+                  "total": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProjectList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Search projects",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{project_id}": {
+      "get": {
+        "description": "Read-only: client, team, milestones with their escrow, disputes, money totals, and\nwhether it can be cancelled now.",
+        "operationId": "get_project_api_v1_admin_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "bonus_remaining_paisa": 0,
+                  "can_cancel": true,
+                  "client_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b",
+                  "committed_paisa": 2280000,
+                  "deadline_days": 30,
+                  "disputes": [],
+                  "milestones": [
+                    {
+                      "amount_paisa": 2280000,
+                      "escrow_status": "FUNDED",
+                      "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "name": "Inventory API",
+                      "payment_stage": "IN_ESCROW",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "project": {
+                    "budget_paisa": 12000000,
+                    "client": "Rahim Uddin",
+                    "created_at": "2026-11-20T06:00:00Z",
+                    "id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                    "open_disputes": 0,
+                    "status": "IN_PROGRESS",
+                    "team_size": 3,
+                    "title": "Inventory dashboard"
+                  },
+                  "released_paisa": 0,
+                  "start_date": "2026-11-25",
+                  "team": [
+                    {
+                      "is_lead": true,
+                      "name": "Arif Hossain",
+                      "skill": "React",
+                      "status": "ACTIVE",
+                      "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminProjectDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A project",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{project_id}/cancel": {
+      "post": {
+        "description": "Step-up required; reason 20–500. Before the work starts it is free (§8). While it is on:\nun-started funded milestones are refunded, each active one is frozen and goes to an admin\nas a dispute, the bonus pool goes back, and the team is released once the last such case is\ndecided (D276).",
+        "operationId": "cancel_project_api_v1_admin_projects__project_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per cancellation; a repeat returns it.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per cancellation; a repeat returns it.",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "The client's company closed; nothing more can be delivered."
+              },
+              "schema": {
+                "$ref": "#/components/schemas/AdminCancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "bonus_returned_paisa": 0,
+                  "disputes": [
+                    "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b"
+                  ],
+                  "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                  "refunded_milestones": 2,
+                  "refunded_paisa": 4560000,
+                  "status": "CANCELLED",
+                  "team_released": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CancelOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Cancel a project",
+        "tags": [
+          "admin"
         ]
       }
     },

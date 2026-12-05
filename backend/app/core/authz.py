@@ -648,6 +648,6 @@ def _client_analytics_read(p: Principal, _r: Any) -> None:
 for _action in (
     "admin.user.read", "admin.user.suspend", "admin.user.restore", "admin.user.verify",
     "admin.admin.create", "admin.flag.read", "admin.flag.confirm", "admin.flag.dismiss",
-    "admin.contest.read", "admin.contest.decide",
+    "admin.contest.read", "admin.contest.decide", "admin.project.read", "admin.project.cancel",
 ):  # fmt: skip
     policy(_action)(lambda p, _r: _require_admin(p))

@@ -455,6 +455,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/projects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search projects
+     * @description Newest first, 25 a page, with each project's open disputes.
+     */
+    get: operations["list_projects_api_v1_admin_projects_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/projects/{project_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A project
+     * @description Read-only: client, team, milestones with their escrow, disputes, money totals, and
+     *     whether it can be cancelled now.
+     */
+    get: operations["get_project_api_v1_admin_projects__project_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/projects/{project_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a project
+     * @description Step-up required; reason 20–500. Before the work starts it is free (§8). While it is on:
+     *     un-started funded milestones are refunded, each active one is frozen and goes to an admin
+     *     as a dispute, the bonus pool goes back, and the team is released once the last such case is
+     *     decided (D276).
+     */
+    post: operations["cancel_project_api_v1_admin_projects__project_id__cancel_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/question-bank": {
     parameters: {
       query?: never;
@@ -4098,6 +4162,11 @@ export interface components {
       /** Type */
       type: string;
     };
+    /** AdminCancelIn */
+    AdminCancelIn: {
+      /** Reason */
+      reason: string;
+    };
     /**
      * AdminDisputeDetail
      * @description `GET /admin/disputes/{id}`: the whole case for the decision (screen 49).
@@ -4243,6 +4312,146 @@ export interface components {
       next_cursor: string | null;
       /** Total */
       total: number;
+    };
+    /** AdminProjectDetail */
+    AdminProjectDetail: {
+      /** Bonus Remaining Paisa */
+      bonus_remaining_paisa: number;
+      /** Can Cancel */
+      can_cancel: boolean;
+      /** Cancel Reason */
+      cancel_reason: string | null;
+      /** Cancelled At */
+      cancelled_at: string | null;
+      /** Cannot Cancel Reason */
+      cannot_cancel_reason: string | null;
+      /**
+       * Client Id
+       * Format: uuid
+       */
+      client_id: string;
+      /** Committed Paisa */
+      committed_paisa: number;
+      /** Deadline Days */
+      deadline_days: number;
+      /** Disputes */
+      disputes: components["schemas"]["AdminProjectDispute"][];
+      /** Milestones */
+      milestones: components["schemas"]["AdminProjectMilestone"][];
+      /** On Hold Since */
+      on_hold_since: string | null;
+      project: components["schemas"]["AdminProjectItem"];
+      /** Released Paisa */
+      released_paisa: number;
+      /** Start Date */
+      start_date: string | null;
+      /** Team */
+      team: components["schemas"]["AdminProjectMember"][];
+    };
+    /** AdminProjectDispute */
+    AdminProjectDispute: {
+      /** Category */
+      category: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Origin
+       * @enum {string}
+       */
+      origin: "PARTY" | "CANCELLATION";
+      /** Status */
+      status: string;
+    };
+    /** AdminProjectItem */
+    AdminProjectItem: {
+      /** Budget Paisa */
+      budget_paisa: number;
+      /** Client */
+      client: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Open Disputes */
+      open_disputes: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "DRAFT"
+        | "BIDDING"
+        | "FORMING"
+        | "TEAM_PENDING"
+        | "IN_PROGRESS"
+        | "ON_HOLD"
+        | "REVIEW_WINDOW"
+        | "COMPLETED"
+        | "CANCELLED";
+      /** Team Size */
+      team_size: number;
+      /** Title */
+      title: string;
+    };
+    /** AdminProjectList */
+    AdminProjectList: {
+      /** Items */
+      items: components["schemas"]["AdminProjectItem"][];
+      /** Next Cursor */
+      next_cursor: string | null;
+      /** Total */
+      total: number;
+    };
+    /** AdminProjectMember */
+    AdminProjectMember: {
+      /** Is Lead */
+      is_lead: boolean;
+      /** Name */
+      name: string;
+      /** Skill */
+      skill: string | null;
+      /** Status */
+      status: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** AdminProjectMilestone */
+    AdminProjectMilestone: {
+      /**
+       * Amount Paisa
+       * @description A: what members share (net of fee)
+       */
+      amount_paisa?: number | null;
+      /** Escrow Status */
+      escrow_status: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Payment Stage */
+      payment_stage: string;
+      /** Status */
+      status: string;
     };
     /** AdminRunOut */
     AdminRunOut: {
@@ -5333,6 +5542,29 @@ export interface components {
     CancelIn: {
       /** Reason */
       reason: string;
+    };
+    /** CancelOut */
+    CancelOut: {
+      /** Bonus Returned Paisa */
+      bonus_returned_paisa: number;
+      /** Disputes */
+      disputes: string[];
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Refunded Milestones */
+      refunded_milestones: number;
+      /** Refunded Paisa */
+      refunded_paisa: number;
+      /**
+       * Status
+       * @constant
+       */
+      status: "CANCELLED";
+      /** Team Released */
+      team_released: boolean;
     };
     /**
      * CaptchaChallenge
@@ -15835,6 +16067,566 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_projects_api_v1_admin_projects_get: {
+    parameters: {
+      query?: {
+        /** @description Title */
+        q?: string | null;
+        status?:
+          | (
+              | "DRAFT"
+              | "BIDDING"
+              | "FORMING"
+              | "TEAM_PENDING"
+              | "IN_PROGRESS"
+              | "ON_HOLD"
+              | "REVIEW_WINDOW"
+              | "COMPLETED"
+              | "CANCELLED"
+            )
+          | null;
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "budget_paisa": 12000000,
+           *           "client": "Rahim Uddin",
+           *           "created_at": "2026-11-20T06:00:00Z",
+           *           "id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *           "open_disputes": 0,
+           *           "status": "IN_PROGRESS",
+           *           "team_size": 3,
+           *           "title": "Inventory dashboard"
+           *         }
+           *       ],
+           *       "total": 1
+           *     }
+           */
+          "application/json": components["schemas"]["AdminProjectList"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_project_api_v1_admin_projects__project_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "bonus_remaining_paisa": 0,
+           *       "can_cancel": true,
+           *       "client_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b",
+           *       "committed_paisa": 2280000,
+           *       "deadline_days": 30,
+           *       "disputes": [],
+           *       "milestones": [
+           *         {
+           *           "amount_paisa": 2280000,
+           *           "escrow_status": "FUNDED",
+           *           "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *           "name": "Inventory API",
+           *           "payment_stage": "IN_ESCROW",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "project": {
+           *         "budget_paisa": 12000000,
+           *         "client": "Rahim Uddin",
+           *         "created_at": "2026-11-20T06:00:00Z",
+           *         "id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *         "open_disputes": 0,
+           *         "status": "IN_PROGRESS",
+           *         "team_size": 3,
+           *         "title": "Inventory dashboard"
+           *       },
+           *       "released_paisa": 0,
+           *       "start_date": "2026-11-25",
+           *       "team": [
+           *         {
+           *           "is_lead": true,
+           *           "name": "Arif Hossain",
+           *           "skill": "React",
+           *           "status": "ACTIVE",
+           *           "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["AdminProjectDetail"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  cancel_project_api_v1_admin_projects__project_id__cancel_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per cancellation; a repeat returns it. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "The client's company closed; nothing more can be delivered."
+         *     }
+         */
+        "application/json": components["schemas"]["AdminCancelIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "bonus_returned_paisa": 0,
+           *       "disputes": [
+           *         "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b"
+           *       ],
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "refunded_milestones": 2,
+           *       "refunded_paisa": 4560000,
+           *       "status": "CANCELLED",
+           *       "team_released": false
+           *     }
+           */
+          "application/json": components["schemas"]["CancelOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
