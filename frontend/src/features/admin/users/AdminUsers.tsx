@@ -510,6 +510,18 @@ export function UserPage() {
         }
         title={u.user.display_name}
         description={`${USER_ROLE_LABELS[u.user.role]} account.`}
+        action={
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button asChild variant="outline">
+              <Link to={`/admin/users/${u.user.id}/wallet`}>Wallet</Link>
+            </Button>
+            {u.user.role === "DEVELOPER" ? (
+              <Button asChild variant="outline">
+                <Link to={`/admin/reputation/${u.user.id}`}>Reputation</Link>
+              </Button>
+            ) : null}
+          </div>
+        }
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div className="flex min-w-0 flex-col gap-6">

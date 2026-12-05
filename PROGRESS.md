@@ -5,7 +5,7 @@
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
   (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
-  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D304).
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D305).
   - **Done (D287 items 1–4, the demo path):**
     - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
       Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
@@ -63,7 +63,13 @@
     `test_dispute_workflow.py` left escrow-less submissions that crashed later lifecycle runs on
     the same database (it now cancels its projects; 29 leftovers on this test DB were cancelled),
     and the lifecycle key test lists `disputes_under_review`.
-  - **Next:** items 8–11 (reputation, payments, formation runs; export and
+  - **Item 8 done (2026-12-06):** reputation tools (breakdown with the paper's terms, change log,
+    recalculate one or everyone with step-up; the route creates the jobs row and the worker
+    resumes it; `LONG_TASKS` for §11's 30-minute job, D305), payments (totals that sum to zero,
+    by-kind totals, ledger search, a transaction's entries, a user's wallet, the latest check and
+    Run now), formation runs (list with "verified", run detail, Verify with step-up); screens 50,
+    51, 46 with Vitest and the E2E layout + axe test (fourteen admin screens now).
+  - **Next:** items 9–11 (export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and

@@ -404,7 +404,7 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
   page,
   baseURL,
 }) => {
-  test.setTimeout(480_000); // eleven screens, each at three widths with axe
+  test.setTimeout(600_000); // fourteen screens, each at three widths with axe
   const base = baseURL ?? "";
   const person = await seedUser(page.request, base, "DEVELOPER", "Arif Hossain");
   await apiSignIn(page, base, "ADMIN", "Tahmid Admin");
@@ -418,6 +418,9 @@ test("Phase 12: the admin console's screens lay out and pass axe @e2e", async ({
     ["/admin/alerts", "Platform alerts"],
     ["/admin/settings", "Platform settings"],
     ["/admin/audit", "Audit log"],
+    ["/admin/reputation", "Reputation"],
+    ["/admin/payments", "Payments"],
+    ["/admin/formation-runs", "Team formation runs"],
   ];
   for (const [path, heading] of screens) {
     await page.goto(path);

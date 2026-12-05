@@ -132,3 +132,23 @@ export const ALERT_SEVERITY_TONE: Record<AlertSeverity, "danger" | "warning" | "
   MEDIUM: "warning",
   LOW: "info",
 };
+
+/** Ledger transaction kinds as the admin's Payments page names them (D199's words). */
+export const LEDGER_KIND_LABELS: Record<string, string> = {
+  DEPOSIT: "Money added",
+  ESCROW_FUND: "Escrow funded",
+  RELEASE: "Milestone payment",
+  REWARD: "Reward",
+  REFUND: "Refund",
+  DISPUTE_PARTIAL: "Dispute decision",
+  BONUS_FUND: "Bonus pool reserved",
+  BONUS_RETURN: "Bonus pool returned",
+};
+
+export const ACCOUNT_TYPE_LABELS: Record<string, string> = {
+  USER: "Wallets",
+  ESCROW: "In escrow",
+  BONUS: "Bonus pools",
+  PLATFORM: "Platform fees",
+  EXTERNAL: "Money in from outside",
+};

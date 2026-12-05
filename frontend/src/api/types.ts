@@ -286,3 +286,15 @@ export type SettingsDiff = Schemas["SettingsDiff"];
 export type AuditPage = Schemas["AuditPage"];
 export type AuditEntry = Schemas["AuditEntry"];
 export type ChainCheck = Schemas["ChainCheck"];
+
+// Reputation tools, payments and formation runs for admins (§13.5 screens 50, 51, 46; D279)
+export type AdminReputation = Schemas["AdminReputation"];
+export type AdminJobQueued = Schemas["JobQueued"];
+export type PaymentsSummary = Schemas["PaymentsSummary"];
+export type LedgerPage = Schemas["LedgerPage"];
+export type LedgerTxn = Schemas["LedgerTxn"];
+export type LedgerTxnDetail = Schemas["LedgerTxnDetail"];
+export type AdminWallet = Schemas["AdminWallet"];
+export type LedgerVerifyRun = Schemas["VerifyRun"];
+export type AdminRun = Schemas["AdminRunOut"];
+export type AdminRunPage = Schemas["Page_AdminRunOut_"];
