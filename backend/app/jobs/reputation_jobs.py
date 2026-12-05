@@ -106,3 +106,27 @@ async def contest_admins(contest_id: str) -> dict[str, Any]:
 def contest_admins_job(contest_id: str) -> dict[str, Any]:
     """RQ entry point for `review.contest_admins` (2 minutes, one retry, like D214)."""
     return asyncio.run(run_recorded("review.contest_admins", lambda: contest_admins(contest_id)))
+
+
+async def recalculate_developer(developer_id: str) -> dict[str, Any]:
+    """One developer, from the active settings (D279)."""
+    from app.services import reputation_engine  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        version, settings = await platform_settings.get_active(db)
+        outcome = await reputation_engine.recalculate(db, uuid.UUID(developer_id), settings,
+                                                      version)  # fmt: skip
+        await db.commit()
+    return {"developer_id": developer_id, "recalculated": outcome is not None,
+            "log_rows_added": outcome.log_rows_added if outcome else 0}  # fmt: skip
+
+
+def recalculate_all_job(job_id: str) -> dict[str, Any]:
+    """RQ entry point for the admin's "Recalculate everyone" (`reputation.recalculate_all`)."""
+    return asyncio.run(run_recorded(JOB_TYPE, recalculate_everyone, job_id))
+
+
+def recalculate_one_job(job_id: str, developer_id: str) -> dict[str, Any]:
+    """RQ entry point for the admin's "Recalculate" on one developer."""
+    work = lambda: recalculate_developer(developer_id)  # noqa: E731
+    return asyncio.run(run_recorded("reputation.recalculate_one", work, job_id))

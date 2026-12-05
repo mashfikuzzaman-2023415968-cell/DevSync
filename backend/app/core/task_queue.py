@@ -45,6 +45,10 @@ TASKS: dict[str, TaskSpec] = {
     "reputation.update_project": TaskSpec(
         "app.jobs.reputation_jobs.update_project_job", "default", 60, 3
     ),
+    # D279: the admin's recalculation of one developer (no automatic retry; an admin re-runs).
+    "reputation.recalculate_one": TaskSpec(
+        "app.jobs.reputation_jobs.recalculate_one_job", "default", 120, 0
+    ),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(
@@ -59,13 +63,22 @@ def sync_redis() -> Redis:
     return Redis.from_url(get_settings().REDIS_URL, socket_connect_timeout=1, socket_timeout=5)
 
 
+# §11's long jobs (D305): longer than any request-triggered task may take (TASKS caps those at
+# 10 minutes), so they have their own list. Low priority, no automatic retry.
+LONG_TASKS: dict[str, TaskSpec] = {
+    "reputation.recalculate_all": TaskSpec(
+        "app.jobs.reputation_jobs.recalculate_all_job", "low", 1800, 0
+    ),
+}
+LONG_TASK_LIMIT_SECONDS = 1800
+
 # D274: a job that fails after its retries raises a `job.failed` platform alert.
 ON_FAILURE = Callback("app.jobs.failures.alert_on_final_failure")
 
 
 def enqueue(name: str, *args: str) -> str:
-    """Queue task `name` with string arguments; returns the RQ job id."""
-    spec = TASKS[name]
+    """Queue task `name` (from TASKS, or LONG_TASKS) with string arguments; returns the RQ id."""
+    spec = TASKS[name] if name in TASKS else LONG_TASKS[name]
     job = Queue(spec.queue, connection=sync_redis()).enqueue(
         spec.path,
         *args,

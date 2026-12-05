@@ -3927,3 +3927,13 @@ says. Admin `from`/`to` filters (alerts, audit) are calendar days in Asia/Dhaka,
 retries left; `auth.failed_logins` is queued after the sign-in's own commit, so the answer and its
 timing never change. *Rejected:* hand-written forms per group (124 fields, double maintenance);
 an in-request alert write at lockout (changes the timing of a failed sign-in).
+
+**D305 · §11's long jobs have their own registry (adjusts D279, own decision).** D279 asked for
+`reputation.recalculate_all` in `task_queue.TASKS`, but every task there is capped at 10
+minutes by an existing test, and §11 gives this job 30. The cap stays; `LONG_TASKS` holds §11's
+long jobs (low queue, no automatic retry, at most 30 minutes, its own test), `enqueue` takes a
+name from either list. The admin route creates the `jobs` row first (QUEUED, `requested_by`) and
+the worker resumes that row (`run_recorded(..., job_id)`). "Everyone" again is 409 while one
+from the last hour is queued or running; an older one belongs to a dead worker and doesn't
+block. *Rejected:* raising the TASKS cap (weakens a limit); a 10-minute everyone-recalculation
+(too short for a full platform, §11).
