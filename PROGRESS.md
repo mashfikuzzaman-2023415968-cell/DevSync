@@ -69,8 +69,12 @@
     by-kind totals, ledger search, a transaction's entries, a user's wallet, the latest check and
     Run now), formation runs (list with "verified", run detail, Verify with step-up); screens 50,
     51, 46 with Vitest and the E2E layout + axe test (fourteen admin screens now).
-  - **Next:** items 9–11 (export and
-    deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
+  - **Item 9 done (2026-12-06):** data export (`POST`/`GET /me/export`, the job writes an owner-only
+    ZIP of your rows and files, 2 a day, purged after 24 h) and account deletion (`POST /me/delete`
+    with the refusals, the typed forfeit, anonymisation; ledger and audit chain verified after),
+    the settings page's "Your data" and danger-zone cards, Vitest; settings visual baselines
+    updated (only those six changed, reviewed).
+  - **Next:** items 10–11 (fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
     `e2e/demos/demo-2.spec.ts` on Chromium, Firefox and WebKit; `make demo-reset STAGE=2` timing
