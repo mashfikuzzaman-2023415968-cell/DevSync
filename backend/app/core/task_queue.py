@@ -49,6 +49,8 @@ TASKS: dict[str, TaskSpec] = {
     "reputation.recalculate_one": TaskSpec(
         "app.jobs.reputation_jobs.recalculate_one_job", "default", 120, 0
     ),
+    # D282: a user's data export (5 minutes, one retry).
+    "export.user_data": TaskSpec("app.jobs.data_jobs.export_job", "low", 300, 1),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

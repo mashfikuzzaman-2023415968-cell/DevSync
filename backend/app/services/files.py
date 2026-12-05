@@ -26,8 +26,10 @@ from app.uploads.pipeline import accept_upload
 from app.uploads.storage import Readable, Storage, sanitize_name
 
 INTERNAL_PREFIX = "/_protected_files/"
+# `application/zip` only for DATA_EXPORT files the export job writes (D282); uploads never
+# accept a ZIP (the pipeline's own allow-list).
 SERVABLE_TYPES = frozenset(
-    {"image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain"}
+    {"image/png", "image/jpeg", "image/webp", "application/pdf", "text/plain", "application/zip"}
 )
 
 

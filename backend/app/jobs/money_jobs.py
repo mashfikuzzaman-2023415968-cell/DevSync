@@ -34,9 +34,12 @@ def ledger_verify_job() -> dict[str, Any]:
 
 async def housekeeping() -> dict[str, Any]:
     """`admin.housekeeping` (D274): long-open disputes and a spike of automatic approvals."""
-    from app.services import admin_alerts  # noqa: PLC0415
+    from app.services import admin_alerts, data_export  # noqa: PLC0415
 
-    return await admin_alerts.housekeeping(get_clock().now())
+    now = get_clock().now()
+    out = await admin_alerts.housekeeping(now)
+    out["exports_deleted"] = await data_export.purge(now)
+    return out
 
 
 def housekeeping_job() -> dict[str, Any]:

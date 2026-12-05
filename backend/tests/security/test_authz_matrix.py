@@ -59,6 +59,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/auth/step-up"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/me"): (SIGNED_IN, "auth", False),
     ("PATCH", "/api/v1/me"): (ACTIVE, "auth", False),
+    # Your data (D282): export and deletion, for active accounts.
+    ("POST", "/api/v1/me/export"): (ACTIVE, "auth", False),
+    ("GET", "/api/v1/me/export"): (ACTIVE, "auth", False),
+    ("POST", "/api/v1/me/delete"): (ACTIVE, "auth", False),
     ("GET", "/api/v1/admin/session"): ({ADMIN}, HIDDEN, False),
     # Phase 3: profiles, evidence, files, skill tests
     ("GET", "/api/v1/skills"): (ACTIVE, "auth", False),
@@ -402,6 +406,7 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "reason": "A reason of more than twenty characters.",
     },
     ("POST", "/api/v1/admin/reputation/recalculate"): {"user_id": str(uuid.uuid4())},
+    ("POST", "/api/v1/me/delete"): {"password": "wrong", "confirm": "NOPE"},
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",
