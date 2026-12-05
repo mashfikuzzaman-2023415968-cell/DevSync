@@ -5,7 +5,7 @@
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
   (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
-  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D302).
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D303).
   - **Done (D287 items 1–4, the demo path):**
     - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
       Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
@@ -49,8 +49,13 @@
     a look on Taeen's machine; (b) `marketplace.test.tsx` "says when the open-bid limit is
     reached" failed once under heavy load (passes alone, 3/3); never run Vitest or other heavy
     work during an E2E run (it also caused two 504s).
-  - **Next:** items 6–11 (dashboard, users, projects and
-    cancellation; alerts, settings, audit; reputation, payments, formation runs; export and
+  - **Item 6 done (2026-12-05):** users (routes, API tests, the last-admin lock test with two
+    admins suspending each other, screen 44 with verifications and "Invite an admin"); projects
+    (routes, D276's cancellation while the work is on, also from the client's own cancel, D303;
+    API tests with the ledger checked; screen 45); dashboard (pure `gini()` with property tests,
+    real fairness from formation runs, screen 43, `chart-newcomer` token validated in both themes,
+    stills re-rendered). Every new admin screen is in an E2E layout + axe test.
+  - **Next:** items 7–11 (alerts, settings, audit; reputation, payments, formation runs; export and
     deletion; fairness and content; `phase12_checks`, docs, security review). Items 9–10 are at
     risk for Sunday noon; reported to Taeen (decision 23's cut line).
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
