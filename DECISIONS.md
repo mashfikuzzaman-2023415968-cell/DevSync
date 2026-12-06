@@ -3525,3 +3525,15 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    (`jsdom` for Vitest, `lighthouse` and its `puppeteer-core`). **Updated, not ignored:**
    `npx npm@10 audit fix` moved it to 7.5.14 and 8.23.1 (lockfile only, no direct dependency
    changed). `npm audit` reports 0 at every level; pip-audit and Trivy stay clean.
+9. **Gate attempt p11e, step 7 (dependency audit):** advisories published after 2026-12-02 made
+   `pip-audit` report 30 known vulnerabilities in `filelock` 4.2.1 (fixed in 4.3.0), a
+   development-only package that `cachecontrol` pulls in for the audit tooling; it is not in
+   `requirements.lock`. **Updated, not ignored:** `uv pip compile … --upgrade-package filelock`
+   moved it to 4.3.3 in `requirements-dev.lock` only (no other pin changed); the tests image
+   was rebuilt and `pip-audit` reports no known vulnerabilities.
+10. **Gate attempts p11c and p11d, step 10 (security suite): a time limit, not a failure.** Both
+   stopped at exactly 1,800 s with every test passing. A timed run of the same command at full
+   CPU speed (Brave closed, charger connected) took 1,809 s for 834 passed, 0 failed. The time is
+   in per-test setup (7–9 s each for the review, contest and post-mortem tests, which build a
+   whole project), not in the checks. Phase 10 took 1,499 s for 791 tests. The limit is not
+   raised; the setup cost is a decision for the owner (shared setup, or the gate's step-10 scope).
