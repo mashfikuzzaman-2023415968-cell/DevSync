@@ -98,8 +98,10 @@
       hand-over to Phase 13 at the end of `docs/plans/phase-12.md` (GitHub evidence, Judge0
       challenges, export allow-lists).
   - **Next:**
-    - Re-run the gate here: `--only lint,types,static-security` (last passed after item 6),
-      then `--only migrations` last, then restore the test stack.
+    - Gate here, 2026-12-06, after item 11:
+      - `--only lint,types,static-security` PASS;
+      - `--only forbidden` PASS (0 unresolved high).
+      Still to run: `--only migrations` (last, then restore the test stack).
     - Push `phase-12` (Sara runs the push with the token).
     - Taeen: the full `make gate PHASE=12` once `phase-11` is merged.
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
