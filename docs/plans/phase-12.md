@@ -288,8 +288,36 @@ E2E/visual/zap on Taeen's laptop if Chromium is too slow here (listed in PROGRES
 - Visual diffs under 0.1 % → `--update-snapshots=all` for changed screens, eyes on each.
 
 ## Hand-over to Phase 13
-Written at the end: the GitHub evidence tab (empty `GITHUB` snapshot), running coding challenges
-(Judge0, hidden tests), anything else left.
+Written at the end of the build (2026-12-06).
+
+**The GitHub evidence tab.** `dispute_evidence.build` writes the `GITHUB` kind for every dispute
+that has a milestone, as an empty list with `note` "GitHub evidence arrives in Phase 13"
+(`GITHUB_NOTE`). To fill it, add a `github()` method to `_Builder` that returns the milestone's
+commits and pull requests from the Phase 13 sync tables. Remove the special case in `build`
+(the loop already calls `getattr(b, kind.lower())`). The 256 KB limit and truncation through
+`bounded()` apply unchanged. Snapshots are append-only, so cases opened before Phase 13 keep
+the note. The party and admin views both render any kind from `features/disputes/labels.ts`, so
+the tab needs no new screen.
+
+**Running coding challenges.** Migration 0019 created `coding_challenges` as metadata only:
+title, statement, Judge0 `language_id`, starter code and limits, inactive by default. The admin
+Content page creates and edits rows. There is no delete grant (D306); deactivate a challenge
+instead. Phase 13 adds:
+- hidden tests, in their own admin-only table;
+- submission and runs through Judge0;
+- scoring into skill evidence;
+- turning `active` on.
+
+Hidden test data must never reach a participant schema.
+
+**Also left open:**
+- **Data export.** It dumps whole rows minus secret columns. Move it to per-table column
+  allow-lists, so a user's own integrity flags and proctoring fields aren't exported (security
+  review, below the bar).
+- **Admin page reloads.** A full page load of an admin page right after a decision can stay on
+  "Loading" in headless Chromium on the WSL laptop. Check it on a native machine.
+- **The 128 drafted questions** still need a human review (D34). The Content page can now
+  approve or retire each one.
 
 ## Verification
 `alembic upgrade → downgrade → upgrade` + `alembic check`; outcome integration tests with exact

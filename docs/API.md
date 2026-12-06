@@ -362,3 +362,55 @@ Error envelope: `{"error": {"code", "message", "fields"?, "request_id"}}`.
 `ProjectDetail.client` gains `reputation` (no ids). Test-only (`DEVSYNC_ENV=test`, D239): POST
 `/__test__/projects/{id}/review-window`, `/__test__/projects/{id}/reputation-update`,
 `/__test__/integrity/scan`; `/__test__/lifecycle/expire` now also closes review windows.
+
+## Phase 12 endpoints — disputes and the admin console (spec §10.2 Disputes, Admin; D265–D306)
+
+Every `/admin/*` route answers 404 to anyone who isn't an ACTIVE admin with a TOTP-verified
+session (D270). "S" = step-up: 403 `STEP_UP_REQUIRED` until `POST /auth/step-up` within
+`security.step_up_minutes`. Reasons are 20–2000 characters unless noted.
+
+**Disputes (parties)**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| POST `/disputes` | client or team member per category (D266) | `category`, `milestone_id?`, `review_id?`, `project_id?`, `subject_user_id?`, `claim`, `requested_outcome`. Opens straight into EVIDENCE with the snapshot (D267); freezes the escrow / holds the submission; MEMBER_LEFT puts the project ON_HOLD. 409 if one is already open on that milestone or review, or while ON_HOLD (D289); 429. |
+| GET `/disputes/{id}` | parties (party view), participants (observer view), admins | 404 otherwise. |
+| GET `/me/disputes` · GET `/projects/{id}/disputes` | your own cases · participants | Cursor lists (D292). |
+| GET `/disputes/{id}/evidence/{kind}` | parties | One snapshot kind, party view (D293); hidden reviews never included (D271). |
+| POST `/disputes/{id}/statements` | parties, EVIDENCE only | Body 1–4000, ≤ 10 live file ids of the project; ≤ 20 per party (D290). The last party's statement moves the case to UNDER_REVIEW. |
+| POST `/disputes/{id}/withdraw` | the opener, OPEN/EVIDENCE, not a cancellation case | `Idempotency-Key` (D295). Undoes the hold exactly (clock resumed, fresh split window). |
+
+**Admin**
+
+| Method and path | S | Notes |
+|---|---|---|
+| GET `/admin/disputes` · `/{id}` · `/{id}/evidence/{kind}` | – | Queue (status, category, age, amount); admin view. |
+| POST `/admin/disputes/{id}/preview` | – | Outcome → postings in paisa, state changes, `preview_hash` (SHA-256 of canonical JSON, D291). 422 lists the outcomes allowed for the case. |
+| POST `/admin/disputes/{id}/resolve` | ✓ | Outcome + reason + `preview_hash`, `Idempotency-Key`. 403 for a party; 409 `PREVIEW_STALE` / `INVALID_STATE`. One `DISPUTE_PARTIAL` transaction (D268). |
+| GET `/admin/flags` · `/{id}`; POST `/{id}/confirm` (S, optional sanction) · `/{id}/dismiss` | confirm ✓ | Not for a subject of the flag (403). |
+| GET `/admin/contests` · `/{id}`; POST `/{id}/decide` | ✓ | UPHELD invalidates the review; resolves its dispute too. 409 while the dispute is collecting evidence. |
+| GET `/admin/alerts` · `/{id}`; POST `/{id}/resolve` | – | Job failures, lockouts, unresolved disputes, approval spikes (D274). |
+| GET `/admin/users` · `/{id}`; POST `/{id}/suspend` · `/{id}/restore` | ✓ | Reason 20–500; not yourself, never the last admin (403). |
+| POST `/admin/admins` | ✓ | Email + name → 202, same answer whether or not the email exists. |
+| GET `/admin/verifications`; POST `/admin/certificates/{id}/verify\|reject`, `/admin/external-reviews/{id}/verify\|reject` | – | D294. |
+| GET `/admin/projects` · `/{id}`; POST `/{id}/cancel` | ✓ | `Idempotency-Key`; refunds unspent escrow; 409 names what must happen first (D276). |
+| GET `/admin/dashboard` | – | Counts, queues, fairness of the last 30 days. |
+| GET `/admin/analytics/fairness?from&to`; POST `/admin/analytics/simulate`; GET `/admin/analytics/simulations` | – | Dhaka dates; E3 simulation as a job (D280). |
+| GET `/admin/settings` (ETag) · PUT (`If-Match`, reason) · `/history` · `/diff?a&b` | PUT ✓ | 428 without `If-Match`, 409 when stale (D277). |
+| GET `/admin/audit` · `/admin/audit.csv` · `/admin/audit/verify` | – | Filters by Dhaka day; CSV is spreadsheet-safe. |
+| GET `/admin/reputation/{user_id}`; POST `/admin/reputation/recalculate` | ✓ | One developer or everyone, as a job; 409 while one runs (D279, D305). |
+| GET `/admin/payments/summary` · `/admin/ledger/transactions[/{id}]` · `/admin/users/{id}/wallet`; GET/POST `/admin/ledger/verify` | – | Read-only money views. |
+| `/admin/skills` (GET, POST, PATCH) · `/admin/question-bank` (GET, `.csv`, PATCH, approve, retire, `import/preview`, `import`) · `/admin/coding-challenges` (GET, POST, PATCH) | – | CSV ≤ 1 MB, all-or-nothing; skills are never deleted, challenges have no delete (D281, D306). |
+
+**Your data (D282)**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| POST `/me/export` · GET `/me/export` | self | 202 queues a ZIP (two a day, 429 after); status with a fresh download link; deleted after 24 h. |
+| POST `/me/delete` | self | Password, `confirm: "DELETE"`, `forfeit_paisa` equal to the wallet balance; S for admins; 409 with the reason while work, escrow or a dispute is open, or for the last admin. 204 and signed out everywhere. |
+
+`RemovalRequestIn` gains `dispute_id`. Test-only (`DEVSYNC_ENV=test`): POST
+`/__test__/step-up/expire`, POST `/__test__/integrity/flags` (R1/R3 on your own project), GET
+`/__test__/totp` gains `offset` (−1…1, D288), POST `/__test__/projects/{id}/review-window` gains
+`milestones` (≤ 20 per call); `/__test__/lifecycle/expire` also moves expired evidence periods to
+UNDER_REVIEW. Each has an API test.

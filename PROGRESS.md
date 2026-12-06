@@ -79,8 +79,29 @@
     content (skills through the definers, question CSV preview/import with the shared
     `question_rules`, export, coding-challenge metadata with no delete, D306, screen 53). No
     admin nav item is a placeholder any more; sixteen admin screens in the E2E layout + axe test.
-  - **Next:** item 11 (`phase12_checks`, docs, security review). Items 9–10 are at
-    risk for Sunday noon; reported to Taeen (decision 23's cut line).
+  - **Item 11 done (2026-12-06):**
+    - **Gate step `phase12_checks`** (`scripts/phase12_check.py`, registered for phase 12). It
+      checks, in order:
+      - the audit chain after real dispute decisions;
+      - the ledger and reputation after the E2E;
+      - Phase 11's checks;
+      - that the seed's split dispute is in EVIDENCE;
+      - that the named Phase 12 tests and documents exist.
+      The `forbidden` gate step passes.
+    - **`/security-review`:** no findings at confidence 8 or above
+      (`docs/security-reviews/phase-12.md`). Two notes below the bar are recorded:
+      - the export carries the user's own integrity markers (BACKLOG P12-1);
+      - a member who left can open a project file if they know its id.
+      One real fix came from the forbidden-pattern scanner: the preview hash is now compared in
+      constant time.
+    - **Docs:** API.md Phase 12 section (the test-only routes included), BACKLOG rows, and the
+      hand-over to Phase 13 at the end of `docs/plans/phase-12.md` (GitHub evidence, Judge0
+      challenges, export allow-lists).
+  - **Next:**
+    - Re-run the gate here: `--only lint,types,static-security` (last passed after item 6),
+      then `--only migrations` last, then restore the test stack.
+    - Push `phase-12` (Sara runs the push with the token).
+    - Taeen: the full `make gate PHASE=12` once `phase-11` is merged.
   - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
     `e2e/demos/demo-2.spec.ts` on Chromium, Firefox and WebKit; `make demo-reset STAGE=2` timing
     (here: reset + seed 54 s, the Phase 12 part a few seconds).
@@ -392,6 +413,28 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-06 — Sara (with Claude Code), Phase 12 items 5–11 (WSL 2 laptop)
+- **Items 5–10 built and committed**, each with:
+  - API tests and authz matrix rows;
+  - OpenAPI examples and regenerated types;
+  - Vitest;
+  - the admin E2E layout and axe test (sixteen screens, passing).
+- **Item 11:**
+  - `phase12_checks`;
+  - the security review (0 high);
+  - API docs, BACKLOG, and the hand-over to Phase 13.
+- **Fixes along the way:**
+  - three DetachedInstanceErrors (a value was read after its session closed);
+  - E3 stored `-Infinity` (infeasible baseline teams are now counted separately);
+  - `test_dispute_workflow` polluting the shared test DB;
+  - 768 px table overflow and touch targets that the layout check found.
+- **Decisions D302–D306.**
+- **Open items:**
+  - **Admin page reload.** A full page load of an admin page right after a decision can stay on
+    "Loading" in headless Chromium here.
+  - **The 5 s test budget.** Some API tests come close to it on this shared, large test DB
+    (thousands of admins). Raising a flag skips the admin notices in tests for that reason.
+
 ### 2026-12-05 — Sara (with Claude Code), Phase 12 demo-path E2E (WSL 2 laptop)
 - Phase 12 and Demo 2 E2E green on Chromium (each twice): the disputes list refresh after an
   objection (app bug), the migration's SPLIT backfill shape (crashed the admin's Split tab),

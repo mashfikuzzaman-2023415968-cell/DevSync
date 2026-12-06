@@ -52,7 +52,10 @@ authority; proposal IDs are mapped in `FR_MAPPING.md`.
 | P8-5 | Screens: client Team (#25), Teams list, dashboard invitations, workspace Team tab (#33), notifications (#18) + bell | 8 | Core | done | Raisa |
 | P8-6 | Stage-2 repair demo seed, `repair_check.py`, Phase 8 E2E | 8 | Core | done | Raisa |
 | P8-7 | Removal for inactivity needs Phase 9's activity signal (D121) | 9 | Expected | done | Sara (`member_inactive_days` from evidence events, D150) |
-| P8-8 | Self-deletion / suspension during a team (D136) | 12 | Expected | todo | — |
+| P8-8 | Self-deletion / suspension during a team (D136) | 12 | Expected | built (gate pending) | Deletion refused while on a team in progress; suspension through the admin Users page (D275, D282) |
+| P12-1 | Data export from per-table column allow-lists (own integrity flags and proctoring fields left out; Phase 12 security review) | 13 | Expected | todo | — |
+| P12-2 | GitHub evidence in dispute snapshots (empty `GITHUB` kind until then) | 13 | Expected | todo | — |
+| P12-3 | Running coding challenges (Judge0, hidden tests); Phase 12 stores the metadata only (D281) | 13 | Expected | todo | — |
 
 ## Functional requirements (proposal FR-IDs, see `FR_MAPPING.md`)
 
@@ -61,18 +64,18 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 
 | FR | Requirement (short) | Phase | Priority | Status | Notes |
 |---|---|---|---|---|---|
-| FR-AUTH-1 | Register as client or developer; admins created by admins | 1 | Core | done | `make create-admin`; admin-creates-admin screen in Phase 12 |
+| FR-AUTH-1 | Register as client or developer; admins created by admins | 1, 12 | Core | done | `make create-admin`; "Invite admin" on the Users page (D275) |
 | FR-AUTH-2 | Phone OTP, one account per phone | 1 | Core | done | SMS simulated (console/noop) until Phase 15 |
 | FR-AUTH-3 | Email verification link | 1 | Expected | done | |
 | FR-AUTH-4 | Password reset by email | 1 | Expected | done | Reset revokes all sessions |
 | FR-AUTH-5 | Admin two-factor login | 1 | Core | done | TOTP, recovery codes, step-up |
 | FR-AUTH-6 | Settings: password, notification preferences, profile visibility | 1, 3, 9 | Expected | done | Notification switches per §12 row on Settings (Phase 9, D162) |
 | FR-PROF-1 | Developer profile: bio, skills, availability, GitHub, portfolio | 3 | Core | done | Autosave, drag reorder, screenshots |
-| FR-PROF-2 | Certificates with admin verification and badge | 3, 12 | Expected | partial | Upload and badge done; admin verification screen in Phase 12 (DB rule D35 already in place) |
+| FR-PROF-2 | Certificates with admin verification and badge | 3, 12 | Expected | built (gate pending) | Verifications tab on the Users page (D294) |
 | FR-PROF-3 | Profile shows reputation, scores, history, portfolio, newcomer badge | 3, 6, 11 | Core | partial | Skill evidence, portfolio, certificates, newcomer badge done; reputation (C, P, newcomer, seeded note; D58) on profiles and in the bids view; full reputation model and project history in Phases 6/11 |
 | FR-PROF-4 | Client profile with organisation and project history | 3, 11 | Core | partial | Organisation done; project history once projects complete |
-| FR-PROF-5 | Skills from a fixed, admin-managed list | 3, 12 | Core | partial | Fixed, read-only taxonomy; admin editing in Phase 12 |
-| FR-CHAL-1 | Timed MCQ tests from a randomised, admin-managed bank | 3, 12 | Core | partial | Tests done (128 seeded questions, human review pending, D34); admin bank editor ("Content" page) not built yet |
+| FR-PROF-5 | Skills from a fixed, admin-managed list | 3, 12 | Core | built (gate pending) | Content page: create, rename, deactivate (D281) |
+| FR-CHAL-1 | Timed MCQ tests from a randomised, admin-managed bank | 3, 12 | Core | built (gate pending) | Content page: CSV check and import, approve, retire (D281); human review of the 128 drafts still pending (D34) |
 | FR-CHAL-2 | Score becomes verified skill evidence | 3 | Core | done | |
 | FR-CHAL-3 | Scores set a newcomer's expertise and let newcomers pass filtering | 3, 5 | Core | done | Newcomer rule in Algorithm 1 |
 | FR-CHAL-4 | Admin portfolio review when the sandbox is unavailable | 13 | Expected | planned | |
@@ -115,7 +118,7 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-DEL-1 | Task evidence | 9 | Expected | done | Moved from Phase 10 by D141 |
 | FR-DEL-2 | Milestone submission by the lead | 10 | Core | done | Funded milestones only; rounds kept (D185) |
 | FR-DEL-3 | Approve with rating / request changes | 10 | Core | done | Auto-approval at 4 stars after 7 days (D186) |
-| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | partial | The hold (escrow frozen) in Phase 10 (D189); the workflow and decision in Phase 12 |
+| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | built (gate pending) | Hold (D189) and the full workflow (D266) |
 | FR-PAY-1 | Simulated wallet and history | 10 | Core | done | Deposits, entries, earnings and CSV (D183, D191) |
 | FR-PAY-2 | Payment dashboard with milestone states | 10 | Core | done | Payments tab, client Payments, dashboards (D197) |
 | FR-PAY-3 | Escrow funding with platform fee | 10 | Core | done | At the start and per milestone (D184, D206) |
@@ -125,22 +128,22 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-REV-2 | Review weights and integrity flags | 11 | Core | built (gate pending) | §9.14 rules, R1–R4, B1–B3, self-dealing, contests (D226–D230) |
 | FR-REP-1 | [PCS] reputation model | 6 | Core | built (gate pending) | Eq. 1–12, engine, log (D84–D89) |
 | FR-REP-2 | Parameters from evidence after integrity checks | 6, 11 | Core | built (gate pending) | PLATFORM history from real evidence (D228) |
-| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | partial | `reputation.update_project`, post-mortem (Phase 11); dispute outcomes in Phase 12 |
+| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | built (gate pending) | Re-run after a decision on a completed project (D268) |
 | FR-REP-4 | Reputation dashboard | 6 | Core | built (gate pending) | Screen 16 |
 | FR-REP-5 | Weights as settings; switchable calculation | 6 | Core | built (gate pending) | `rep.*`, `algorithm.mode` (D89) |
 | FR-REP-6 | Newcomer starting values | 5, 6 | Core | built (gate pending) | Certificate counted (D94); platform-mean β (D98) |
-| FR-REP-7 | Admin recalculation | 6, 12 | Expected | partial | Job + CLI in Phase 6; admin endpoint and page in Phase 12 (D92) |
-| FR-DIS-1 | Open a dispute | 12 | Core | planned | |
-| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | planned | |
-| FR-DIS-3 | Admin decisions with reasons | 12 | Core | planned | |
-| FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | planned | |
+| FR-REP-7 | Admin recalculation | 6, 12 | Expected | built (gate pending) | Reputation page, one or everyone (D279, D305) |
+| FR-DIS-1 | Open a dispute | 12 | Core | built (gate pending) | D266 |
+| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | built (gate pending) | Snapshot by kind (D267, D293); GitHub evidence empty until Phase 13 |
+| FR-DIS-3 | Admin decisions with reasons | 12 | Core | built (gate pending) | Preview hash + step-up (D268, D291) |
+| FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | built (gate pending) | Escrow frozen, ON_HOLD (D266) |
 | FR-POST-1 | Post-mortem: planned vs actual | 11 | Expected | planned | |
 | FR-POST-2 | Causes of delays from forecast history | 11 | Expected | planned | |
-| FR-ADM-1 | Admin dashboard | 12 | Core | planned | Admin home and 2FA setup exist; other admin pages show "coming in Phase N" |
-| FR-ADM-2 | Users: search, history, verify certificates, suspend/restore | 12 | Core | planned | |
-| FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | planned | |
-| FR-ADM-4 | Formation runs with exact check | 7, 12 | Expected | planned | |
-| FR-ADM-5 | Fairness analytics | 12 | Expected | planned | |
+| FR-ADM-1 | Admin dashboard | 12 | Core | built (gate pending) | D280 |
+| FR-ADM-2 | Users: search, history, verify certificates, suspend/restore | 12 | Core | built (gate pending) | D275 |
+| FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | built (gate pending) | D272, D274 |
+| FR-ADM-4 | Formation runs with exact check | 7, 12 | Expected | built (gate pending) | D279 |
+| FR-ADM-5 | Fairness analytics | 12 | Expected | built (gate pending) | Real data + E3 simulation (D280) |
 
 Spec-only items not in the proposal (spec §1.4): data export and account deletion (Phase 12),
 notification inbox and preferences (Phase 9; notifications are already written since Phase 5),
