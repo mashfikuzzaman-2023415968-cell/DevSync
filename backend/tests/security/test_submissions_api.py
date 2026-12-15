@@ -285,11 +285,19 @@ def test_FR_PAY_4_the_last_milestone_ends_the_project_and_returns_the_pool(  # n
         assert_reconciles(migration_url, m["milestone_id"])
 
 
-@pytest.mark.parametrize("rating", [0, 6, 4.0, "5", True, None])
-def test_ratings_are_strict(api: Api, api2: Api, live: dict[str, Any], rating: Any) -> None:
+def test_ratings_are_strict(api: Api, api2: Api, live: dict[str, Any]) -> None:
+    # One submission for every rating: a refused approval leaves it SUBMITTED (checked below).
     sub = submit(api2, live["design"]["milestone_id"]).json()
-    r = api.post(f"{BASE}/submissions/{sub['id']}/approve", json={"rating": rating}, headers=key())
-    assert r.status_code == 422, r.text
+    wrong = []
+    for rating in (0, 6, 4.0, "5", True, None):
+        r = api.post(
+            f"{BASE}/submissions/{sub['id']}/approve", json={"rating": rating}, headers=key()
+        )
+        if r.status_code != 422:
+            wrong.append((rating, r.status_code, r.text))
+    assert not wrong, wrong
+    ok = api.post(f"{BASE}/submissions/{sub['id']}/approve", json={"rating": 5}, headers=key())
+    assert ok.status_code == 200, ok.text
 
 
 def test_review_refusals(api: Api, api2: Api, live: dict[str, Any]) -> None:

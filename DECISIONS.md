@@ -3537,3 +3537,15 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    in per-test setup (7–9 s each for the review, contest and post-mortem tests, which build a
    whole project), not in the checks. Phase 10 took 1,499 s for 791 tests. The limit is not
    raised; the setup cost is a decision for the owner (shared setup, or the gate's step-10 scope).
+11. **Gate attempt p11h, step 7:** two new HIGH OpenSSL advisories in the Debian base; the images
+   were rebuilt with `--pull --no-cache` (D18) and trivy is clean; no file changed. **Attempt p11i,
+   step 10:** the time limit again (step 9 passed in 3,594 s of 3,600). Fix, without raising a
+   limit or dropping a case: three parametrized tests that rebuilt a whole project for every
+   refused input now build it once and send every input in a loop, reporting each input that is
+   not refused: `test_strict_review_bodies_and_mass_assignment` (18 bodies),
+   `test_ratings_are_strict` (6 ratings) and
+   `test_the_review_window_route_refuses_a_rating_outside_1_to_5` (4 ratings). A 422 changes
+   nothing, and two of them now also prove it (the pair can still be reviewed, the submission can
+   still be approved). This saves 25 project setups, about 180 s in step 9 and in step 10.
+   `test_a_changed_total_applies_nothing` stays parametrized: each case deposits money and checks
+   the wallet, so sharing its setup would change what it proves.

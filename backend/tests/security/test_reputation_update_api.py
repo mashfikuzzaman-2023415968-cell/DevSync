@@ -190,11 +190,13 @@ def test_the_review_window_route_refuses_an_unknown_project(api: Api) -> None:
     assert r.status_code == 404
 
 
-@pytest.mark.parametrize("rating", [0, 6, -1, None])
 def test_the_review_window_route_refuses_a_rating_outside_1_to_5(
     api: Api,
     live: dict[str, Any],  # noqa: F811
-    rating: Any,
 ) -> None:
-    r = api.post(f"{BASE}/__test__/projects/{live['pid']}/review-window", json={"rating": rating})
-    assert r.status_code == 422
+    # One project for every rating: a 422 changes nothing, so a fresh one per case only cost time.
+    url = f"{BASE}/__test__/projects/{live['pid']}/review-window"
+    codes = {
+        rating: api.post(url, json={"rating": rating}).status_code for rating in (0, 6, -1, None)
+    }
+    assert codes == {0: 422, 6: 422, -1: 422, None: 422}, codes
