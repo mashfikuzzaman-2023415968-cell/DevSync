@@ -1,7 +1,7 @@
 /** Post-mortem tab (screen 41; D151, D233): the +2-day delay and its cause, the duration in
  * words, reputation changes with reasons, the client's budget with a table view, and a member
  * who sees only their own payments. */
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
@@ -95,6 +95,56 @@ describe("PostMortemTab", () => {
     expect(await screen.findByText("Your payments")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Budget" })).not.toBeInTheDocument();
     expect(screen.queryByText("Paid to the team")).not.toBeInTheDocument();
+  });
+
+  it("says when nothing slipped, reputations are still updating, and who left the team", async () => {
+    const base = pm("CLIENT");
+    const onTime = {
+      ...base.milestones[0], id: "m2", name: "Requirements", days_late: 0, rating: null,
+      planned_start: null, planned_finish: null, actual_start: null, actual_finish: null,
+    }; // prettier-ignore
+    show("COMPLETED", "post-mortem", [
+      http.get(`${API}/projects/${PID}/post-mortem`, () =>
+        HttpResponse.json({
+          ...base,
+          milestones: [{ ...base.milestones[0], days_late: 1 }, onTime],
+          delays: [],
+          reputation: [{ ...base.reputation[0], changes: [] }],
+          team_changes: [
+            { name: "Imran", kind: "REPLACED", slot_label: "Tester", at: "2026-11-10T06:00:00Z" },
+            { name: "Sadia", kind: "REMOVED", slot_label: "", at: "2026-11-11T06:00:00Z" },
+            { name: "Rafi", kind: "LEFT", slot_label: "Backend", at: "2026-11-12T06:00:00Z" },
+          ],
+        }),
+      ),
+    ]);
+    expect(await screen.findByText(/The forecast never slipped/)).toBeInTheDocument();
+    expect(screen.getByText(/Reputations are being updated/)).toBeInTheDocument();
+    expect(screen.getByText("1 day late")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Requirements: planned day 0 to 0" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Imran was replaced \(Tester\)/)).toBeInTheDocument();
+    expect(screen.getByText("Sadia was removed")).toBeInTheDocument();
+    expect(screen.getByText(/Rafi left \(Backend\)/)).toBeInTheDocument();
+    expect(screen.queryByText("The team stayed together")).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("radio", { name: "View as table" }));
+    const row = screen.getByRole("row", { name: /Requirements/ });
+    // No dates and no rating show as dashes: planned, actual, revisions, rating.
+    const cells = within(row)
+      .getAllByRole("cell")
+      .map((c) => c.textContent);
+    expect(cells).toEqual(["— to —", "— to —", "1", "—"]);
+  });
+
+  it("shows an error with Try again when the post-mortem fails", async () => {
+    show("COMPLETED", "post-mortem", [
+      http.get(`${API}/projects/${PID}/post-mortem`, () =>
+        HttpResponse.json({ error: { code: "INTERNAL", message: "x" } }, { status: 500 }),
+      ),
+    ]);
+    expect(await screen.findByText("The post-mortem didn’t load")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try again/ })).toBeInTheDocument();
   });
 
   it("words durations and delays", () => {

@@ -167,6 +167,8 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-15T17:44:20+00:00 | phase 11 | FAIL (step 12) | backend 2912 / frontend - tests |
+| 2026-12-15T15:45:51+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-06T18:59:09+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
 | 2026-12-06T17:01:34+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-06T02:06:59+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |

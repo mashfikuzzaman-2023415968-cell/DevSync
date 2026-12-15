@@ -3549,3 +3549,10 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    still be approved). This saves 25 project setups, about 180 s in step 9 and in step 10.
    `test_a_changed_total_applies_nothing` stays parametrized: each case deposits money and checks
    the wallet, so sharing its setup would change what it proves.
+12. **Gate attempt p11j, step 7:** a new HIGH glibc advisory; images rebuilt with `--pull
+   --no-cache` (D18), trivy clean. **Attempt p11k:** steps 1–11 PASS (step 9 3,347 s, step 10
+   1,675 s, step 11 1,602 s), then step 12 FAIL: every Vitest test passed but branch coverage was
+   74.98% (4,992 of 6,657) against 75%. The threshold is not lowered. Two tests were added for the
+   Phase 11 post-mortem tab's untested paths (no delays, reputations still updating, the three
+   kinds of team change, a milestone with no dates or rating, a one-day-late badge, the error
+   state with Try again): branches 75.4% (5,020 of 6,657).
