@@ -3556,3 +3556,10 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    Phase 11 post-mortem tab's untested paths (no delays, reputations still updating, the three
    kinds of team change, a milestone with no dates or rating, a one-day-late badge, the error
    state with Try again): branches 75.4% (5,020 of 6,657).
+13. **Attempt p11l:** steps 1–12 PASS (step 9 3,216 s, step 10 1,677 s, step 11 1,620 s), then step 13
+   FAIL on one check of 116: `client-payments` at 375×667 (light and dark) scrolled sideways,
+   377 > 375. A real layout bug: the page's two grid columns lacked `min-w-0`, so on a phone the
+   column grew to the min-content width of a wallet line meant to truncate (project name and
+   time). Both columns now carry `min-w-0`, the pattern the other two-column screens use; the
+   page is 375 px wide at 375, the viewport check passes, and its six visual baselines still match
+   unchanged.
