@@ -37,6 +37,7 @@ from app.algorithms.filtering import Mode
 from app.algorithms.reputation import ProjectRecord
 from app.algorithms.trust import weighted_mean
 from app.core.audit import write_audit
+from app.core.logging import get_logger
 from app.core.notification_types import NotificationType
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -65,6 +66,8 @@ from app.services import (
     reputation_inputs,
 )
 from app.services.workspace import team_of
+
+log = get_logger(__name__)
 
 Q4 = Decimal("0.0001")
 ZERO = Decimal(0)
@@ -277,7 +280,9 @@ async def _internal_slots(
             .order_by(MilestoneRating.at, MilestoneRating.id)
         )  # fmt: skip
         slots.extend(rr.normalize(r) for r in ratings.all())
-    as_of = project.completed_at or datetime.min
+    as_of = project.completed_at
+    if as_of is None:  # run() already refuses a COMPLETED project without its date
+        raise ValueError(f"project {project.id} has no completion date")
     earlier = (
         await db.execute(
             select(Review.overall, Review.weight, Project.completed_at)
@@ -486,6 +491,10 @@ async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunR
     await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
     project = await db.get(Project, project_id)
     if project is None or project.status != ProjectStatus.COMPLETED:
+        return None
+    if project.completed_at is None:
+        # Fail closed: without a completion date the 12-month one-voice window has no end.
+        log.warning("reputation_update_skipped_no_completion_date", project_id=str(project_id))
         return None
     version, settings = await platform_settings.get_active(db)
     team = await team_of(db, project.id)

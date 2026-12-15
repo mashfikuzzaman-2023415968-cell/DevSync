@@ -48,8 +48,9 @@ def _other_project(url: str, client_id: str, skill_id: str, status: str = "BIDDI
     _sql(
         url,
         "INSERT INTO projects (id, client_id, title, budget_paisa, deadline_days, team_size, "
-        "status, bidding_deadline) VALUES (:id, :client, 'Filler project', 10000000, 30, 2, "
-        "CAST(:status AS project_status), now() + interval '3 days')",
+        "status, bidding_deadline, completed_at) VALUES (:id, :client, 'Filler project', "
+        "10000000, 30, 2, CAST(:status AS project_status), now() + interval '3 days', "
+        "CASE WHEN :status = 'COMPLETED' THEN now() END)",
         id=pid,
         client=client_id,
         status=status,

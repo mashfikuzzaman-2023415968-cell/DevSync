@@ -3563,3 +3563,12 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    time). Both columns now carry `min-w-0`, the pattern the other two-column screens use; the
    page is 375 px wide at 375, the viewport check passes, and its six visual baselines still match
    unchanged.
+14. **Late-step preflight p11-late, step 18 (phase checks):** steps 13–17 PASS; the reputation
+   check crashed with `OverflowError` because 8 COMPLETED projects in the shared test database had
+   no `completed_at` (test helpers set the status directly; the real completion always sets the
+   date), and `_internal_slots` fell back to `datetime.min`. Fail closed: the reputation update now
+   skips a COMPLETED project without its date (logged, no rows written) and `_internal_slots`
+   raises instead of inventing a date; a regression test proves the old code crashed. The two test
+   helpers now set `completed_at` with the status. `reputation_check.py --rerun` runs the update
+   twice and requires the second pass to add no log row: the first pass brings up to date any
+   project completed without an update, so only a real double count fails.
