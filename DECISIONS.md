@@ -3589,3 +3589,11 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    the worker provably never read, or to recycle workers by memory instead of by count.
    Attempts p11p and p11q failed at step 7 because pypi.org timed out (15 s) for pip-audit while
    other hosts answered quickly; the run started once pypi.org answered three times in under 5 s.
+17. **Attempt p11s, step 13:** steps 1–12 PASS; 112 of 113 E2E passed. The Phase 9 flow uploaded
+   `board.png` (the "Uploaded" toast showed) but its row never appeared. A real race: the Files
+   page's first list load was still in flight when the upload finished, and TanStack Query's
+   `invalidateQueries` joins an in-flight fetch of a query that has no data yet rather than
+   starting a new one, so the list kept the answer read before the upload was saved (API log: the
+   GET began 53 ms before the POST and ended 13 ms after it). The upload now cancels the in-flight
+   list load before invalidating; a component test that holds the first load until just after
+   the upload fails without the fix and passes with it.
