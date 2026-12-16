@@ -60,6 +60,13 @@ def test_emails_are_partially_masked() -> None:
 
 def test_phone_numbers_in_text_are_masked() -> None:
     assert "1712345678" not in redact({"msg": "call +8801712345678 now"})["msg"]
+    assert "1712345678" not in redact({"msg": "phone=01712345678,"})["msg"]
+    assert "1712345678" not in redact({"msg": "017-1234-5678"})["msg"]
+
+
+def test_digits_inside_a_hash_are_not_taken_for_a_phone() -> None:
+    # A 16-hex user hash can hold 11 digits in a row; masking part of it broke the access log.
+    assert redact({"user_hash": "b01712345678ea42"}) == {"user_hash": "b01712345678ea42"}
 
 
 def test_non_string_values_pass_through() -> None:

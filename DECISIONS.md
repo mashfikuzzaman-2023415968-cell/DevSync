@@ -3572,3 +3572,11 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    helpers now set `completed_at` with the status. `reputation_check.py --rerun` runs the update
    twice and requires the second pass to add no log row: the first pass brings up to date any
    project completed without an update, so only a real double count fails.
+15. **Attempt p11o, step 10:** 809 of 810 passed; `test_access_log_hashes_the_user_id` failed
+   because the log redactor's phone pattern (any run of 10+ digits) masked 11 digits inside the
+   16-hex `user_hash` of a random user id (`b[REDACTED]ea42`). A real redaction bug that hit only
+   some ids. The phone pattern now must not sit inside a word (no letter or digit on either side),
+   so phones in text (`+880…`, `phone=017…`, `017-1234-5678`) are still masked and hashes and
+   ids are left whole; a unit test proves the old pattern broke such a hash. Attempts p11m (step 13,
+   CPU held at 400 MHz by a charger fault, fixed by a reboot) and p11n (step 7, shadow-utils
+   advisory, fixed by rebuilding with `--pull`, D18) needed no code change.

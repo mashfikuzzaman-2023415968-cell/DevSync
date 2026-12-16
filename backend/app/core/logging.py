@@ -27,7 +27,8 @@ SENSITIVE_KEY = re.compile(
 BEARER_VALUE = re.compile(r"\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+", re.IGNORECASE)
 LONG_TOKEN_VALUE = re.compile(r"\b[A-Za-z0-9_-]{32,}\b")
 EMAIL_VALUE = re.compile(r"\b([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b")
-PHONE_VALUE = re.compile(r"\+?\d[\d\s-]{8,}\d")
+# Not inside a word: a hex hash or id can hold a run of digits that is not a phone (D264).
+PHONE_VALUE = re.compile(r"(?<![A-Za-z0-9])\+?\d[\d\s-]{8,}\d(?![A-Za-z0-9])")
 
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
 
