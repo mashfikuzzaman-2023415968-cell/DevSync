@@ -3580,3 +3580,12 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    ids are left whole; a unit test proves the old pattern broke such a hash. Attempts p11m (step 13,
    CPU held at 400 MHz by a charger fault, fixed by a reboot) and p11n (step 7, shadow-utils
    advisory, fixed by rebuilding with `--pull`, D18) needed no code change.
+16. **Attempt p11r, step 15:** steps 1–14 PASS (step 10 1,706 s, step 11 1,601 s, step 13 1,274 s);
+   244 of 245 visual checks passed. The other got a 502 on login: at that moment a Gunicorn worker
+   reached `max_requests` (spec §15.3), accepted the connection and closed it while shutting down,
+   and nginx correctly does not retry a POST (D54). A rare race in worker recycling (once in over
+   10,000 requests this run), not a regression; nothing was changed and the gate was run again.
+   Known limitation, to revisit before Phase 14 load testing: options are to retry only requests
+   the worker provably never read, or to recycle workers by memory instead of by count.
+   Attempts p11p and p11q failed at step 7 because pypi.org timed out (15 s) for pip-audit while
+   other hosts answered quickly; the run started once pypi.org answered three times in under 5 s.
