@@ -4065,3 +4065,27 @@ the bank build (its `--check` passes with the seed unchanged) and the import. Co
 have no delete route: 0019 grants no DELETE on the table, and widening a grant to add one isn't
 worth it before Phase 13 runs challenges; a challenge is edited and stays inactive. *Rejected:* a
 JSON import (too small for 1 MB); a DELETE grant.
+
+**D307 · Phase 12 gate fixes (own decisions).** Attempt **p12a** passed steps 1–8, then step 9
+ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit) with 7 failures.
+1. *Time.* Profiling showed about a quarter of a security test's time in asyncpg's
+   SCRAM-SHA-256 login (4,096 PBKDF2 rounds in pure Python): the test environment used NullPool,
+   so every session logged in again. Now an app's lifespan registers its event loop
+   (`pool_this_loop`) and, in the test environment only, that loop gets its own pooled engines,
+   disposed at shutdown; code outside an app keeps the shared NullPool engine. Production is
+   unchanged (one shared pooled engine). The RLS context is transaction-local, as in production.
+   The three heaviest files went from 581 s to 243 s. `test_money_reads_perf` now counts
+   statements on every engine and asserts it saw some (it would otherwise compare 0 with 0).
+   *Rejected:* raising the limit; fewer SCRAM iterations or another auth method for the test
+   database (weakens a security setting); dropping tests.
+2. *Stale tests from earlier phases.* Phase 12 changed rules that older tests still asserted:
+   admins read a case only through `/admin/disputes` (the party route is 404 for them, as
+   `test_disputes_api` already checks), so `test_splits_api` now asserts that; in-progress
+   projects are cancellable under §8 with a 20+ character reason (D276), so `test_team_api`
+   expects the short reason's 422 instead of D135's 409; `respondent_id` is required (D266), so
+   `test_ledger_db` sets it; the wired `data_export` limit moves from pending to tested, pointing
+   at the existing 429 check in `test_me_data_api`.
+3. *Order.* `test_disputes_db` stores project files, and 0016's downgrade (rightly) refuses while
+   any exist, so the migration round-trip failed and left earlier tests' data for later ones
+   (the taxonomy count 9 ≠ 8). The round-trip test now empties `files` before going to base,
+   which drops every table anyway; the guard is unchanged.

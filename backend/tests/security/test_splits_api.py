@@ -295,7 +295,8 @@ def test_the_clients_dispute_freezes_the_milestone(
     assert api2.get(f"{BASE}/disputes/{dispute['id']}").status_code == 404
     api2.client.cookies.clear()
     api2.sign_in_as("ADMIN")
-    assert api2.get(f"{BASE}/disputes/{dispute['id']}").status_code == 200
+    assert api2.get(f"{BASE}/disputes/{dispute['id']}").status_code == 404  # admins use /admin
+    assert api2.get(f"{BASE}/admin/disputes/{dispute['id']}").status_code == 200
     assert api2.post(f"{BASE}/disputes", json=body).status_code == 403  # admins never write
 
 

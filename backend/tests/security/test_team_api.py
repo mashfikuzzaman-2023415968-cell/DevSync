@@ -377,7 +377,9 @@ def test_FR_INV_5_lead_choice_decline_and_start(  # noqa: N802
     assert [r[0] for r in res] == ["CONFIRMED"]
     assert start_early(api, world["pid"]).status_code == 409
     cancel = api.post(f"{BASE}/projects/{world['pid']}/cancel", json={"reason": "No longer needed"})
-    assert cancel.status_code == 409  # IN_PROGRESS isn't cancellable yet (D135)
+    # Phase 12 (D276) cancels in-progress work under §8 with a 20+ character reason; the full
+    # flow is in test_project_cancel_api. A short reason leaves the project running.
+    assert cancel.status_code == 422
     # After start the lead can change, with a reason.
     plain = api.post(f"{BASE}/projects/{world['pid']}/team/lead", json={"member_id": other["id"]})
     assert plain.status_code in (409, 422)

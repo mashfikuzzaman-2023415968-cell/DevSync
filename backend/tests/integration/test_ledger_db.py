@@ -362,6 +362,7 @@ async def test_row_5_dispute_partial_refers_to_the_dispute() -> None:
     async with system() as db:
         dispute = Dispute(
             project_id=w["pid"], milestone_id=w["m2"], opened_by=w["client"],
+            respondent_id=w["dev_a"],
             category=DisputeCategory.MILESTONE_QUALITY, claim="The screens don't match the brief.",
             requested_outcome="Partial refund",
         )  # fmt: skip

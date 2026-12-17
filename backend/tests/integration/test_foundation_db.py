@@ -24,6 +24,12 @@ def test_migration_downgrade_and_upgrade_round_trip(migrated: str) -> None:
     from alembic.config import Config  # noqa: PLC0415
 
     cfg = Config("alembic.ini")
+    # 0016's downgrade refuses while project files exist (earlier tests may have stored some);
+    # going to base drops every table anyway, so clear them first.
+    engine = create_engine(migrated)
+    with engine.begin() as conn:
+        conn.execute(text("TRUNCATE files CASCADE"))
+    engine.dispose()
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
     engine = create_engine(migrated)
