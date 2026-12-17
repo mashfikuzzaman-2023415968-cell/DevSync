@@ -37,6 +37,14 @@ async def _write(entity: str, after: dict[str, object]) -> None:
         await db.commit()
 
 
+async def _write_many(count: int) -> None:
+    async with open_session(DbContext.system(), job=True) as db:
+        for n in range(count):
+            await write_audit(db, action="test.audit", entity_type="test", entity_id=f"page-{n}",
+                              after={"n": n})  # fmt: skip
+        await db.commit()
+
+
 def test_phase_12_entries_read_back_intact_and_filter(api: Api, api2: Api) -> None:
     target = api.sign_in_as("DEVELOPER")
     assert api.get(f"{BASE}/admin/audit").status_code == 404
@@ -67,7 +75,9 @@ def test_phase_12_entries_read_back_intact_and_filter(api: Api, api2: Api) -> No
         assert api2.get(f"{BASE}/admin/audit", params=bad).status_code == 422, bad
     assert api2.get(f"{BASE}/admin/audit", params={"page": "2"}).status_code == 400
 
-    # Newest first; the cursor continues strictly older.
+    # Newest first; the cursor continues strictly older (51 own rows: a second page whatever
+    # ran before).
+    _job(_write_many(51))
     first = api2.get(f"{BASE}/admin/audit").json()
     seqs = [e["seq"] for e in first["items"]]
     assert seqs == sorted(seqs, reverse=True)

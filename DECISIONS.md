@@ -4089,3 +4089,9 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    any exist, so the migration round-trip failed and left earlier tests' data for later ones
    (the taxonomy count 9 ≠ 8). The round-trip test now empties `files` before going to base,
    which drops every table anyway; the guard is unchanged.
+4. **Attempt p12b:** steps 1–8 PASS; step 9 now finishes in 3,106 s (was 3,860 s), coverage
+   93.6%, with 2 failures. `test_admin_audit_api` needed at least 50 audit rows in the whole
+   database to test the cursor, which leaked data from other tests used to supply; it now writes
+   51 rows of its own first. `test_wallet_api` hit a single Redis read timeout (1 s, one retry)
+   while a session was touched; the first in any gate run, the host wasn't throttled, and the
+   file passes on rerun, so the timeout stays as it is.
