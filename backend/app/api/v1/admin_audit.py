@@ -23,7 +23,8 @@ Action = Annotated[str | None, Query(max_length=60, pattern=r"^[a-z_.]+$",
                                      description="A prefix, e.g. `dispute.`")]  # fmt: skip
 ActorId = Annotated[uuid.UUID | None, Query()]
 EntityType = Annotated[str | None, Query(max_length=40, pattern=r"^[a-z_:]+$")]
-EntityId = Annotated[str | None, Query(max_length=64)]
+# No control characters: a NUL can never match and Postgres rejects it (500 → 422).
+EntityId = Annotated[str | None, Query(max_length=64, pattern=r"^[^\x00-\x1f\x7f]+$")]
 From = Annotated[date | None, Query(alias="from", description="A day in Asia/Dhaka")]
 To = Annotated[date | None, Query(alias="to", description="A day in Asia/Dhaka (included)")]
 EX_ENTRY = {

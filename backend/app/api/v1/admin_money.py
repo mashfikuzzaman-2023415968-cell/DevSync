@@ -129,7 +129,7 @@ EX_WALLET = {
 }
 
 
-@router.get("/reputation/{user_id}", summary="A developer's reputation breakdown",
+@router.get("/reputation/{user_id:uuid}", summary="A developer's reputation breakdown",
             response_model=AdminReputation, responses=_r(EX_REP, 401, 403, 404, 422, 429),
             dependencies=ADMIN_RATE)  # fmt: skip
 async def get_reputation(user_id: uuid.UUID, ctx: RepReader) -> AdminReputation:

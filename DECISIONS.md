@@ -4095,3 +4095,12 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    51 rows of its own first. `test_wallet_api` hit a single Redis read timeout (1 s, one retry)
    while a session was touched; the first in any gate run, the host wasn't throttled, and the
    file passes on rerun, so the timeout stays as it is.
+5. **Attempt p12c:** steps 1–10 PASS (step 9 3,069 s, step 10 1,403 s), then step 11 (now
+   900 s, was about 1,600 s) found 11 cases on three Phase 12 admin routes. (a) The audit
+   `entity_id` filter let a NUL through to Postgres (500); it now rejects control characters
+   (422) on the page and the CSV. (b) `PATCH /admin/question-bank/{question_id}` (Phase 7) took
+   `import` for an id, so a PATCH there met the CSRF check (403) instead of 405; (c)
+   `GET /admin/reputation/{user_id}` did the same to `recalculate`, so `Allow` advertised GET.
+   Both id routes now match UUIDs only (`{…:uuid}`, as the project routes already do); a
+   non-UUID there is 404 rather than 422, and the OpenAPI document only gains the two patterns.
+   `test_admin_route_edges` covers all three.
