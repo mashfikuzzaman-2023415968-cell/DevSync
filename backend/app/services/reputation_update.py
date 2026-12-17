@@ -37,6 +37,7 @@ from app.algorithms.filtering import Mode
 from app.algorithms.reputation import ProjectRecord
 from app.algorithms.trust import weighted_mean
 from app.core.audit import write_audit
+from app.core.logging import get_logger
 from app.core.notification_types import NotificationType
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -62,9 +63,10 @@ from app.services import (
     notifications,
     platform_settings,
     reputation_engine,
-    reputation_inputs,
 )
 from app.services.workspace import team_of
+
+log = get_logger(__name__)
 
 Q4 = Decimal("0.0001")
 ZERO = Decimal(0)
@@ -265,6 +267,8 @@ async def _internal_slots(
     developer_id: uuid.UUID,
     client_weight: Decimal,
     reviews: list[Review],
+    *,
+    state: integrity.FlagState,
 ) -> tuple[Decimal, ...]:
     """D227, D245, D256: milestone ratings in approval order (dropped while the client weighs
     0), then the client's one-voice project-end overall over 12 months."""
@@ -277,10 +281,12 @@ async def _internal_slots(
             .order_by(MilestoneRating.at, MilestoneRating.id)
         )  # fmt: skip
         slots.extend(rr.normalize(r) for r in ratings.all())
-    as_of = project.completed_at or datetime.min
+    as_of = project.completed_at
+    if as_of is None:  # run() already refuses a COMPLETED project without its date
+        raise ValueError(f"project {project.id} has no completion date")
     earlier = (
         await db.execute(
-            select(Review.overall, Review.weight, Project.completed_at)
+            select(Review.id, Review.overall, Review.weight, Project.completed_at)
             .join(Project, Project.id == Review.project_id)
             .where(
                 Review.reviewer_id == project.client_id,
@@ -292,7 +298,11 @@ async def _internal_slots(
             )
         )
     ).all()
-    dated = [rr.DatedRating(at, rr.normalize(o), w) for o, w, at in earlier if at is not None]
+    # An earlier project's stored weight dates from its own last update: a flag raised since
+    # weighs it 0 now, as weigh_reviews does here, so the result doesn't depend on update order.
+    dated = [rr.DatedRating(at, rr.normalize(o), ZERO if client_weight == 0
+                            or rid in state.open_reviews else w)
+             for rid, o, w, at in earlier if at is not None]  # fmt: skip
     dated += [rr.DatedRating(as_of, rr.normalize(r.overall), r.weight) for r in reviews
               if r.kind is ReviewKind.CLIENT_TO_DEV and r.reviewee_id == developer_id]  # fmt: skip
     final = rr.one_voice(dated, as_of)
@@ -357,7 +367,7 @@ async def project_record(
         deadline_days=project.deadline_days,
         gamma_comm=q4(comm.gamma_comm(e_comm, r_comm)),
         gamma_team=q4(gamma_team),
-        internal_slots=await _internal_slots(db, project, dev, client_weight, reviews),
+        internal_slots=await _internal_slots(db, project, dev, client_weight, reviews, state=state),
         external_slots=await _external_slots(db, dev, first_start, end),
     )
 
@@ -487,6 +497,10 @@ async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunR
     project = await db.get(Project, project_id)
     if project is None or project.status != ProjectStatus.COMPLETED:
         return None
+    if project.completed_at is None:
+        # Fail closed: without a completion date the 12-month one-voice window has no end.
+        log.warning("reputation_update_skipped_no_completion_date", project_id=str(project_id))
+        return None
     version, settings = await platform_settings.get_active(db)
     team = await team_of(db, project.id)
     members = list(
@@ -527,7 +541,15 @@ async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunR
         await upsert_history(db, project, m.developer_id, record)
     added = 0
     changed: list[uuid.UUID] = []
-    beta0 = await reputation_inputs.newcomer_review(db, settings)
+    # β for developers without internal reviews comes from every history (D98), so this project's
+    # new records can move it for everyone: recalculate all developers, members first (D264).
+    everyone = await reputation_engine.developers_with_history(db)
+    beta0 = await reputation_engine.resolve_newcomer_review(db, everyone, settings)
+    member_ids = {m.developer_id for m in members}
+    for dev in everyone:
+        if dev not in member_ids:
+            outcome = await reputation_engine.recalculate(db, dev, settings, version, beta0)
+            added += outcome.log_rows_added if outcome is not None else 0
     for m in members:
         outcome = await reputation_engine.recalculate(db, m.developer_id, settings, version, beta0)
         if outcome is not None:

@@ -4,7 +4,7 @@
  * evidence rules of the task drawer's form and the size formatter. */
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { ProjectFile } from "@/api/types";
 import { Toaster } from "@/components/ui/Toaster";
@@ -111,6 +111,40 @@ describe("FilesTab", () => {
     await user.upload(await screen.findByLabelText(/Choose a file to upload/), png());
     expect(await screen.findByText("Uploaded board.png")).toBeInTheDocument();
     expect(calls).toBe(1);
+  });
+
+  it("lists the new file even when the upload finishes before the first load", async () => {
+    let saved = false;
+    let release: () => void = () => {};
+    const uploaded = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    show([]);
+    server.use(
+      http.get(`${API}/projects/${PID}/files`, async () => {
+        // The first load was sent before the upload was saved, so it answers with the old list.
+        const before = saved;
+        if (!before) {
+          await uploaded;
+          await delay(50); // and arrives just after the upload's answer, as in gate run p11s
+        }
+        return HttpResponse.json({
+          items: before ? [file("board", { name: "board.png", mime: "image/png" })] : [],
+          next_cursor: null,
+        });
+      }),
+      http.post(`${API}/projects/${PID}/files`, () => {
+        saved = true;
+        release();
+        return HttpResponse.json(file("board", { name: "board.png", mime: "image/png" }), {
+          status: 201,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    await user.upload(await screen.findByLabelText(/Choose a file to upload/), png());
+    expect(await screen.findByText("Uploaded board.png")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Download board.png" })).toBeInTheDocument();
   });
 
   it("refuses wrong types and sizes before sending, and shows the server's refusal", async () => {

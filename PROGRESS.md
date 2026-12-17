@@ -152,6 +152,16 @@
     closed" (it passed in the clean run, so it depends on how many admins earlier tests left).
     A `db.flush()` after each `notify` would remove the risk (D263).
   - **Open for Raisa:** the tester's human check in `docs/security-reviews/phase-11.md`.
+- **Phase 11 (reviews, integrity, reputation updates, post-mortem): PHASE 11 GATE: PASS** on
+  2026-12-17 17:13 Dhaka (`runs/gate-p11w.log`, commit `84d2faf`, run by Taeen with Claude Code):
+  backend 2,914 tests at 94.8 % coverage, security 810, contract 992, frontend 778 at 82.9 %,
+  E2E 113 (+25 edge), a11y 53, visual 245 (334 baselines), Lighthouse desktop 100/100/96/100 and
+  mobile 94/100/96/100, DAST 0 high/medium, phase checks (E2E and stage-2 reputation checks,
+  E4 smoke) PASS. Gate fixes: D264 items 1–20 (among them: reputation update fails closed
+  without a completion date and is order-independent (newcomer β from histories, one-voice
+  weights under flags), log redaction of hashes, Files upload race, payments page at 375 px,
+  nginx retries a dropped API connection once). **Next:** tag `phase-11`, merge to `main`, then
+  Phase 12 (Sara) merges these fixes and runs its gate.
 - **Phase 10 (deliverables, escrow, payments): PHASE 10 GATE: PASS** on 2026-12-02 00:23 Dhaka
   (`runs/gate-p10m.log`, commit `48e414a`): backend 2,707 tests at 94.9 % coverage, security 791,
   contract 957, frontend 757 at 82.65 %, E2E 109, a11y 50, visual 227 (316 baselines), DAST 0
@@ -274,6 +284,25 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-17T11:18:05+00:00 | phase 11 | PASS | backend 2914 / frontend 778 tests |
+| 2026-12-17T07:40:05+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 778 tests |
+| 2026-12-17T04:34:53+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
+| 2026-12-17T01:02:19+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
+| 2026-12-16T21:40:17+00:00 | phase 11 | FAIL (step 13) | backend 2914 / frontend 777 tests |
+| 2026-12-16T19:24:50+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 777 tests |
+| 2026-12-16T16:25:15+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T16:20:54+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T16:14:07+00:00 | phase 11 | FAIL (step 10) | backend 2913 / frontend - tests |
+| 2026-12-16T14:43:38+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T00:09:26+00:00 | phase 11 | FAIL (step 13) | backend 2913 / frontend 777 tests |
+| 2026-12-15T19:59:56+00:00 | phase 11 | FAIL (step 13) | backend 2912 / frontend 777 tests |
+| 2026-12-15T17:44:20+00:00 | phase 11 | FAIL (step 12) | backend 2912 / frontend - tests |
+| 2026-12-15T15:45:51+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-06T18:59:09+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
+| 2026-12-06T17:01:34+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-06T02:06:59+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-02T19:36:18+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
+| 2026-12-02T17:41:40+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
 | 2026-12-02T03:01:06+00:00 | phase 11 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-02T01:53:44+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-01T18:23:03+00:00 | phase 10 | PASS | backend 2707 / frontend 757 tests |

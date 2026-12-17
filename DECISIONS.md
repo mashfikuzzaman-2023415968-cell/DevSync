@@ -3525,6 +3525,125 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    (`jsdom` for Vitest, `lighthouse` and its `puppeteer-core`). **Updated, not ignored:**
    `npx npm@10 audit fix` moved it to 7.5.14 and 8.23.1 (lockfile only, no direct dependency
    changed). `npm audit` reports 0 at every level; pip-audit and Trivy stay clean.
+9. **Gate attempt p11e, step 7 (dependency audit):** advisories published after 2026-12-02 made
+   `pip-audit` report 30 known vulnerabilities in `filelock` 4.2.1 (fixed in 4.3.0), a
+   development-only package that `cachecontrol` pulls in for the audit tooling; it is not in
+   `requirements.lock`. **Updated, not ignored:** `uv pip compile … --upgrade-package filelock`
+   moved it to 4.3.3 in `requirements-dev.lock` only (no other pin changed); the tests image
+   was rebuilt and `pip-audit` reports no known vulnerabilities.
+10. **Gate attempts p11c and p11d, step 10 (security suite): a time limit, not a failure.** Both
+   stopped at exactly 1,800 s with every test passing. A timed run of the same command at full
+   CPU speed (Brave closed, charger connected) took 1,809 s for 834 passed, 0 failed. The time is
+   in per-test setup (7–9 s each for the review, contest and post-mortem tests, which build a
+   whole project), not in the checks. Phase 10 took 1,499 s for 791 tests. The limit is not
+   raised; the setup cost is a decision for the owner (shared setup, or the gate's step-10 scope).
+11. **Gate attempt p11h, step 7:** two new HIGH OpenSSL advisories in the Debian base; the images
+   were rebuilt with `--pull --no-cache` (D18) and trivy is clean; no file changed. **Attempt p11i,
+   step 10:** the time limit again (step 9 passed in 3,594 s of 3,600). Fix, without raising a
+   limit or dropping a case: three parametrized tests that rebuilt a whole project for every
+   refused input now build it once and send every input in a loop, reporting each input that is
+   not refused: `test_strict_review_bodies_and_mass_assignment` (18 bodies),
+   `test_ratings_are_strict` (6 ratings) and
+   `test_the_review_window_route_refuses_a_rating_outside_1_to_5` (4 ratings). A 422 changes
+   nothing, and two of them now also prove it (the pair can still be reviewed, the submission can
+   still be approved). This saves 25 project setups, about 180 s in step 9 and in step 10.
+   `test_a_changed_total_applies_nothing` stays parametrized: each case deposits money and checks
+   the wallet, so sharing its setup would change what it proves.
+12. **Gate attempt p11j, step 7:** a new HIGH glibc advisory; images rebuilt with `--pull
+   --no-cache` (D18), trivy clean. **Attempt p11k:** steps 1–11 PASS (step 9 3,347 s, step 10
+   1,675 s, step 11 1,602 s), then step 12 FAIL: every Vitest test passed but branch coverage was
+   74.98% (4,992 of 6,657) against 75%. The threshold is not lowered. Two tests were added for the
+   Phase 11 post-mortem tab's untested paths (no delays, reputations still updating, the three
+   kinds of team change, a milestone with no dates or rating, a one-day-late badge, the error
+   state with Try again): branches 75.4% (5,020 of 6,657).
+13. **Attempt p11l:** steps 1–12 PASS (step 9 3,216 s, step 10 1,677 s, step 11 1,620 s), then step 13
+   FAIL on one check of 116: `client-payments` at 375×667 (light and dark) scrolled sideways,
+   377 > 375. A real layout bug: the page's two grid columns lacked `min-w-0`, so on a phone the
+   column grew to the min-content width of a wallet line meant to truncate (project name and
+   time). Both columns now carry `min-w-0`, the pattern the other two-column screens use; the
+   page is 375 px wide at 375, the viewport check passes, and its six visual baselines still match
+   unchanged.
+14. **Late-step preflight p11-late, step 18 (phase checks):** steps 13–17 PASS; the reputation
+   check crashed with `OverflowError` because 8 COMPLETED projects in the shared test database had
+   no `completed_at` (test helpers set the status directly; the real completion always sets the
+   date), and `_internal_slots` fell back to `datetime.min`. Fail closed: the reputation update now
+   skips a COMPLETED project without its date (logged, no rows written) and `_internal_slots`
+   raises instead of inventing a date; a regression test proves the old code crashed. The two test
+   helpers now set `completed_at` with the status. `reputation_check.py --rerun` runs the update
+   twice and requires the second pass to add no log row: the first pass brings up to date any
+   project completed without an update, so only a real double count fails.
+15. **Attempt p11o, step 10:** 809 of 810 passed; `test_access_log_hashes_the_user_id` failed
+   because the log redactor's phone pattern (any run of 10+ digits) masked 11 digits inside the
+   16-hex `user_hash` of a random user id (`b[REDACTED]ea42`). A real redaction bug that hit only
+   some ids. The phone pattern now must not sit inside a word (no letter or digit on either side),
+   so phones in text (`+880…`, `phone=017…`, `017-1234-5678`) are still masked and hashes and
+   ids are left whole; a unit test proves the old pattern broke such a hash. Attempts p11m (step 13,
+   CPU held at 400 MHz by a charger fault, fixed by a reboot) and p11n (step 7, shadow-utils
+   advisory, fixed by rebuilding with `--pull`, D18) needed no code change.
+16. **Attempt p11r, step 15:** steps 1–14 PASS (step 10 1,706 s, step 11 1,601 s, step 13 1,274 s);
+   244 of 245 visual checks passed. The other got a 502 on login: at that moment a Gunicorn worker
+   reached `max_requests` (spec §15.3), accepted the connection and closed it while shutting down,
+   and nginx correctly does not retry a POST (D54). A rare race in worker recycling (once in over
+   10,000 requests this run), not a regression; nothing was changed and the gate was run again.
+   Known limitation, to revisit before Phase 14 load testing: options are to retry only requests
+   the worker provably never read, or to recycle workers by memory instead of by count.
+   Attempts p11p and p11q failed at step 7 because pypi.org timed out (15 s) for pip-audit while
+   other hosts answered quickly; the run started once pypi.org answered three times in under 5 s.
+17. **Attempt p11s, step 13:** steps 1–12 PASS; 112 of 113 E2E passed. The Phase 9 flow uploaded
+   `board.png` (the "Uploaded" toast showed) but its row never appeared. A real race: the Files
+   page's first list load was still in flight when the upload finished, and TanStack Query's
+   `invalidateQueries` joins an in-flight fetch of a query that has no data yet rather than
+   starting a new one, so the list kept the answer read before the upload was saved (API log: the
+   GET began 53 ms before the POST and ended 13 ms after it). The upload now cancels the in-flight
+   list load before invalidating; a component test that holds the first load until just after
+   the upload fails without the fix and passes with it.
+18. **Attempt p11t, step 18:** steps 1–17 PASS (first full run past step 15; ZAP High 0 Medium 0).
+   The reputation check failed: 5 developers' stored β and p differed from the recomputed ones and
+   a second update pass added 32 log rows; a third pass made the data consistent. Cause: the
+   per-project update and the check took β for developers without internal reviews from the mean
+   of the *stored* snapshots, so each update moved it and left developers updated earlier stale
+   (only snapshots mismatched, never history records). D98 already defines it from the histories
+   alone (`reputation_engine.resolve_newcomer_review`, used by `recalculate_all`). The per-project
+   update now resolves it that way and recalculates every developer with a history (members
+   first, the others after; unchanged developers get no log row), and the check uses the same
+   value, so one pass reaches the fixed point. 253 reputation, review and post-mortem tests pass;
+   the gate's E2E data was not reproduced locally. Known cost: one update recomputes every
+   developer twice (to resolve β, then to recalculate); revisit with Phase 14 load figures.
+19. **Attempt p11u, step 18:** steps 1–17 PASS; the snapshot mismatches of item 18 are gone, but on
+   the stage-2 seed (after the E4 smoke raised an R1 flag on the client) a second update pass
+   still added 32 log rows. Reproduced (reset, stage-2 seed, E4 smoke, two passes): the client's
+   one-voice overall over 12 months reads its reviews on *other* projects with their stored
+   weights, which only change when that other project is updated, so after a new flag the result
+   depended on update order and needed two passes. Those earlier reviews now weigh 0 when this run
+   already weighs the client's reviews 0 (an open flag on the client or a confirmed colluder) or
+   the review itself is under an open flag, the same rule `weigh_reviews` applies to the
+   project's own reviews; otherwise their stored weight stands, as the check expects. The replay
+   passes (0 mismatches, 0 rows on the second pass) and 290 reputation, review, integrity,
+   contest and post-mortem tests pass.
+20. **Attempt p11v, step 15 — dropped connections are retried once (Taeen's decision).** Steps 1–14
+   PASS; 244 of 245 visual checks passed, the other got a 502 on login: the worker-recycling race
+   of item 16 again (2 of the last 4 runs). Gunicorn recycles a worker after `max_requests`
+   (spec §15.3); a worker that had just accepted a connection closes it while shutting down, and
+   with a single API server nginx had no "next upstream" to try, so the 502 reached the user (in
+   production too). Choice made: nginx's own 502 for an API request (the API dropped the
+   connection without any answer) is sent once more on a fresh connection, POSTs included, via
+   `error_page 502 = @api_retry` in proxy-api.conf; never on a timeout (504) and never for a 502
+   the API itself returned; a second failure is answered as it is. Accepted risk: if a worker
+   crashed after saving but before answering, that one request runs twice; money endpoints
+   (escrow, wallet, submissions, team, formation) carry idempotency keys, bids, reviews and
+   comments do not. Proven in isolation (an upstream that resets the first connection: the same
+   POST body arrives twice and the client gets 200; one that always resets: 2 attempts then 502;
+   one that times out: 1 attempt, 504). Rejected: only rerunning (about one run in two failed at
+   step 15), and turning recycling off in the test stack (hides a real production bug).
+21. **Cross-browser pass before the merge (after PHASE 11 GATE: PASS, run p11w).** The Phase 9–11
+   E2E specs on Firefox, WebKit and mobile: Firefox logged a CSP-blocked `eval` from Zod on the
+   workspace (`workspace/schemas.ts`, `DiscussionTab.tsx` and `CheckinsTab.tsx` built schemas
+   without importing `@/features/auth/schemas`, which applies `z.config({ jitless: true })`, so a
+   page that never loaded the auth schemas let Zod probe `new Function`). Present since Phase 9/10;
+   Chromium doesn't log it, so the gate's Chromium E2E never saw it. The three files now import it
+   like every other schema module. Rerun: the three specs on Chromium, Firefox, WebKit and mobile,
+   12 passed; 73 workspace Vitest tests pass. (A Phase 11 failure in the first rerun was a 429 from
+   running two workers against the login rate limit; one worker, as the gate uses, passes.)
 
 **D265 · Phase 12's scope (2026-12-04, Taeen and Sara; decision 1 of the Phase 12 start prompt).**
 Built now (§17 Phase 12): the dispute workflow (all five §7.8 categories, the automatic evidence

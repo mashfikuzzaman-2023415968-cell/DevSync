@@ -165,6 +165,26 @@ def test_the_update_needs_a_completed_project(api: Api, live: dict[str, Any]) ->
     assert r.status_code == 404
 
 
+def test_a_completed_project_without_its_date_is_skipped_not_a_crash(
+    api: Api,
+    live: dict[str, Any],  # noqa: F811
+    migration_url: str,
+) -> None:
+    """Fail closed: a COMPLETED row with no `completed_at` (the app never writes one) updates
+    nobody instead of raising OverflowError from a year-1 fallback (D264)."""
+    pid = live["pid"]
+    _sql(migration_url, "UPDATE projects SET status = 'COMPLETED', completed_at = NULL "
+                        "WHERE id = :p", p=pid)  # fmt: skip
+    # Members done too, so the old code reached its year-1 window and overflowed.
+    _sql(migration_url, "UPDATE team_members SET status = 'COMPLETED' WHERE team_id = "
+                        "(SELECT id FROM teams WHERE project_id = :p)", p=pid)  # fmt: skip
+    r = api.post(f"{BASE}/__test__/projects/{pid}/reputation-update", json={})
+    assert r.status_code == 404, r.text
+    rows = _sql(migration_url, "SELECT count(*) FROM reputation_history WHERE project_id = :p",
+                p=pid)  # fmt: skip
+    assert rows == [(0,)]
+
+
 def test_the_review_window_route_funds_submits_and_approves_every_milestone(
     api: Api,
     live: dict[str, Any],  # noqa: F811
@@ -190,11 +210,13 @@ def test_the_review_window_route_refuses_an_unknown_project(api: Api) -> None:
     assert r.status_code == 404
 
 
-@pytest.mark.parametrize("rating", [0, 6, -1, None])
 def test_the_review_window_route_refuses_a_rating_outside_1_to_5(
     api: Api,
     live: dict[str, Any],  # noqa: F811
-    rating: Any,
 ) -> None:
-    r = api.post(f"{BASE}/__test__/projects/{live['pid']}/review-window", json={"rating": rating})
-    assert r.status_code == 422
+    # One project for every rating: a 422 changes nothing, so a fresh one per case only cost time.
+    url = f"{BASE}/__test__/projects/{live['pid']}/review-window"
+    codes = {
+        rating: api.post(url, json={"rating": rating}).status_code for rating in (0, 6, -1, None)
+    }
+    assert codes == {0: 422, 6: 422, -1: 422, None: 422}, codes

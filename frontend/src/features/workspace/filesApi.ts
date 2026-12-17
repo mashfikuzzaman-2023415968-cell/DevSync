@@ -57,7 +57,12 @@ export function useUploadFile(projectId: string, onProgress: (fraction: number) 
       form.append("file", file);
       return upload<ProjectFile>(`/projects/${projectId}/files`, form, onProgress);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: fileKeys.list(projectId) }),
+    onSuccess: async () => {
+      // A first load still in flight started before this upload was saved, and invalidating a
+      // query with no data joins that fetch instead of starting a new one: cancel it first.
+      await qc.cancelQueries({ queryKey: fileKeys.list(projectId) });
+      await qc.invalidateQueries({ queryKey: fileKeys.list(projectId) });
+    },
   });
 }
 

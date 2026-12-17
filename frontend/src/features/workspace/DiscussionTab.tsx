@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useSearchParams } from "react-router";
 import { z } from "zod";
+import "@/features/auth/schemas"; // applies z.config({ jitless: true }) for the strict CSP
 import { ApiError } from "@/api/client";
 import type { Thread } from "@/api/types";
 import { Comments } from "@/components/Comments";

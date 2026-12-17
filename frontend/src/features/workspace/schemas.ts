@@ -1,5 +1,6 @@
 /** Form schemas for the workspace, mirroring the backend contracts (spec §13.7; D143, D148). */
 import { z } from "zod";
+import "@/features/auth/schemas"; // applies z.config({ jitless: true }) for the strict CSP
 
 const ESTIMATE = /^\d{1,3}(\.\d)?$/;
 

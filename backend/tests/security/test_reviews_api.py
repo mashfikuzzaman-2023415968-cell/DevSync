@@ -120,36 +120,41 @@ def test_FR_REV_1_one_review_per_pair_with_its_kind(  # noqa: N802
         assert r.status_code == 404, r.text
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"overall": 0},
-        {"overall": 6},
-        {"overall": 4.0},
-        {"overall": "4"},
-        {"overall": True},
-        {"scores": {"communication": 4, "quality": 4}},
-        {"scores": {"communication": 4, "quality": 4, "timeliness": 4, "help": 4}},
-        {"scores": {"collaboration": 4, "reliability": 4, "help": 4}},
-        {"scores": {"communication": 0, "quality": 4, "timeliness": 4}},
-        {"scores": {"communication": 4.5, "quality": 4, "timeliness": 4}},
-        {"comment": "x" * 2001},
-        {"weight": 1},
-        {"flags": []},
-        {"status": "ACTIVE"},
-        {"visibility": "VISIBLE"},
-        {"reviewer_id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e"},
-        {"trust": 1},
-        {"kind": "SOMETHING"},
-    ],
-)
-def test_strict_review_bodies_and_mass_assignment(
-    api: Api, window: dict[str, Any], change: dict[str, Any]
-) -> None:
+# One review window for every case: each body is refused with a 422, which changes nothing, so
+# rebuilding the project per case (~8 s each) only cost gate time (D264).
+BAD_REVIEW_CHANGES: list[dict[str, Any]] = [
+    {"overall": 0},
+    {"overall": 6},
+    {"overall": 4.0},
+    {"overall": "4"},
+    {"overall": True},
+    {"scores": {"communication": 4, "quality": 4}},
+    {"scores": {"communication": 4, "quality": 4, "timeliness": 4, "help": 4}},
+    {"scores": {"collaboration": 4, "reliability": 4, "help": 4}},
+    {"scores": {"communication": 0, "quality": 4, "timeliness": 4}},
+    {"scores": {"communication": 4.5, "quality": 4, "timeliness": 4}},
+    {"comment": "x" * 2001},
+    {"weight": 1},
+    {"flags": []},
+    {"status": "ACTIVE"},
+    {"visibility": "VISIBLE"},
+    {"reviewer_id": "6b5a4f3e-2d1c-4b0a-9f8e-7d6c5b4a3f2e"},
+    {"trust": 1},
+    {"kind": "SOMETHING"},
+]
+
+
+def test_strict_review_bodies_and_mass_assignment(api: Api, window: dict[str, Any]) -> None:
     _client, lead, _other = ids(window)
-    body = {**review_body("CLIENT_TO_DEV", lead), **change}
-    r = post_review(api, window["pid"], body)
-    assert r.status_code == 422, (change, r.status_code, r.text)
+    wrong = []
+    for change in BAD_REVIEW_CHANGES:
+        body = {**review_body("CLIENT_TO_DEV", lead), **change}
+        r = post_review(api, window["pid"], body)
+        if r.status_code != 422:
+            wrong.append((change, r.status_code, r.text))
+    assert not wrong, wrong
+    # Nothing was stored by the refused bodies: the pair can still be reviewed.
+    assert post_review(api, window["pid"], review_body("CLIENT_TO_DEV", lead)).status_code == 201
 
 
 # --------------------------------------------------------------------------- blind and reveal

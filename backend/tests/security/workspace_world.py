@@ -113,7 +113,10 @@ def started_project(api: Api, migration_url: str) -> dict[str, Any]:
 def set_project_status(url: str, pid: str, status: str) -> None:
     _sql(
         url,
-        "UPDATE projects SET status = CAST(:s AS project_status) WHERE id = :pid",
+        # A completed project always has its completion date, as the real completion sets it.
+        "UPDATE projects SET status = CAST(:s AS project_status), completed_at = CASE "
+        "WHEN :s = 'COMPLETED' THEN coalesce(completed_at, now()) ELSE completed_at END "
+        "WHERE id = :pid",
         s=status,
         pid=pid,
     )
