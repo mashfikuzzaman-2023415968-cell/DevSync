@@ -27,7 +27,13 @@ from app.models.projects import Project
 from app.models.reputation import ReputationHistory, ReputationSnapshot, ReputationSource
 from app.models.reviews import Review, ReviewVisibility
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import integrity, platform_settings, reputation_inputs, reputation_update
+from app.services import (
+    integrity,
+    platform_settings,
+    reputation_engine,
+    reputation_inputs,
+    reputation_update,
+)
 from app.services.workspace import team_of
 
 Q3 = Decimal("0.001")
@@ -112,7 +118,9 @@ async def check(db: AsyncSession, project_id: uuid.UUID | None = None) -> CheckR
         result.mismatches += await _record_matches(db, row, state)
     developers = sorted({r.developer_id for r in rows}, key=str)
     result.developers = len(developers)
-    beta0 = await reputation_inputs.newcomer_review(db, settings)
+    # The same β for newcomers the updates use: resolved from every history (D98).
+    everyone = await reputation_engine.developers_with_history(db)
+    beta0 = await reputation_engine.resolve_newcomer_review(db, everyone, settings)
     params = reputation_inputs.params_from_settings(settings, beta0)
     for dev in developers:
         await _snapshot_matches(db, dev, params, settings, result)

@@ -3597,3 +3597,15 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    GET began 53 ms before the POST and ended 13 ms after it). The upload now cancels the in-flight
    list load before invalidating; a component test that holds the first load until just after
    the upload fails without the fix and passes with it.
+18. **Attempt p11t, step 18:** steps 1–17 PASS (first full run past step 15; ZAP High 0 Medium 0).
+   The reputation check failed: 5 developers' stored β and p differed from the recomputed ones and
+   a second update pass added 32 log rows; a third pass made the data consistent. Cause: the
+   per-project update and the check took β for developers without internal reviews from the mean
+   of the *stored* snapshots, so each update moved it and left developers updated earlier stale
+   (only snapshots mismatched, never history records). D98 already defines it from the histories
+   alone (`reputation_engine.resolve_newcomer_review`, used by `recalculate_all`). The per-project
+   update now resolves it that way and recalculates every developer with a history (members
+   first, the others after; unchanged developers get no log row), and the check uses the same
+   value, so one pass reaches the fixed point. 253 reputation, review and post-mortem tests pass;
+   the gate's E2E data was not reproduced locally. Known cost: one update recomputes every
+   developer twice (to resolve β, then to recalculate); revisit with Phase 14 load figures.

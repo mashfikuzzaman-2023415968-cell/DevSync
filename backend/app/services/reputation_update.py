@@ -63,7 +63,6 @@ from app.services import (
     notifications,
     platform_settings,
     reputation_engine,
-    reputation_inputs,
 )
 from app.services.workspace import team_of
 
@@ -536,7 +535,15 @@ async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunR
         await upsert_history(db, project, m.developer_id, record)
     added = 0
     changed: list[uuid.UUID] = []
-    beta0 = await reputation_inputs.newcomer_review(db, settings)
+    # β for developers without internal reviews comes from every history (D98), so this project's
+    # new records can move it for everyone: recalculate all developers, members first (D264).
+    everyone = await reputation_engine.developers_with_history(db)
+    beta0 = await reputation_engine.resolve_newcomer_review(db, everyone, settings)
+    member_ids = {m.developer_id for m in members}
+    for dev in everyone:
+        if dev not in member_ids:
+            outcome = await reputation_engine.recalculate(db, dev, settings, version, beta0)
+            added += outcome.log_rows_added if outcome is not None else 0
     for m in members:
         outcome = await reputation_engine.recalculate(db, m.developer_id, settings, version, beta0)
         if outcome is not None:
