@@ -267,6 +267,8 @@ async def _internal_slots(
     developer_id: uuid.UUID,
     client_weight: Decimal,
     reviews: list[Review],
+    *,
+    state: integrity.FlagState,
 ) -> tuple[Decimal, ...]:
     """D227, D245, D256: milestone ratings in approval order (dropped while the client weighs
     0), then the client's one-voice project-end overall over 12 months."""
@@ -284,7 +286,7 @@ async def _internal_slots(
         raise ValueError(f"project {project.id} has no completion date")
     earlier = (
         await db.execute(
-            select(Review.overall, Review.weight, Project.completed_at)
+            select(Review.id, Review.overall, Review.weight, Project.completed_at)
             .join(Project, Project.id == Review.project_id)
             .where(
                 Review.reviewer_id == project.client_id,
@@ -296,7 +298,11 @@ async def _internal_slots(
             )
         )
     ).all()
-    dated = [rr.DatedRating(at, rr.normalize(o), w) for o, w, at in earlier if at is not None]
+    # An earlier project's stored weight dates from its own last update: a flag raised since
+    # weighs it 0 now, as weigh_reviews does here, so the result doesn't depend on update order.
+    dated = [rr.DatedRating(at, rr.normalize(o), ZERO if client_weight == 0
+                            or rid in state.open_reviews else w)
+             for rid, o, w, at in earlier if at is not None]  # fmt: skip
     dated += [rr.DatedRating(as_of, rr.normalize(r.overall), r.weight) for r in reviews
               if r.kind is ReviewKind.CLIENT_TO_DEV and r.reviewee_id == developer_id]  # fmt: skip
     final = rr.one_voice(dated, as_of)
@@ -361,7 +367,7 @@ async def project_record(
         deadline_days=project.deadline_days,
         gamma_comm=q4(comm.gamma_comm(e_comm, r_comm)),
         gamma_team=q4(gamma_team),
-        internal_slots=await _internal_slots(db, project, dev, client_weight, reviews),
+        internal_slots=await _internal_slots(db, project, dev, client_weight, reviews, state=state),
         external_slots=await _external_slots(db, dev, first_start, end),
     )
 

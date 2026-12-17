@@ -3609,3 +3609,14 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    value, so one pass reaches the fixed point. 253 reputation, review and post-mortem tests pass;
    the gate's E2E data was not reproduced locally. Known cost: one update recomputes every
    developer twice (to resolve β, then to recalculate); revisit with Phase 14 load figures.
+19. **Attempt p11u, step 18:** steps 1–17 PASS; the snapshot mismatches of item 18 are gone, but on
+   the stage-2 seed (after the E4 smoke raised an R1 flag on the client) a second update pass
+   still added 32 log rows. Reproduced (reset, stage-2 seed, E4 smoke, two passes): the client's
+   one-voice overall over 12 months reads its reviews on *other* projects with their stored
+   weights, which only change when that other project is updated, so after a new flag the result
+   depended on update order and needed two passes. Those earlier reviews now weigh 0 when this run
+   already weighs the client's reviews 0 (an open flag on the client or a confirmed colluder) or
+   the review itself is under an open flag, the same rule `weigh_reviews` applies to the
+   project's own reviews; otherwise their stored weight stands, as the check expects. The replay
+   passes (0 mismatches, 0 rows on the second pass) and 290 reputation, review, integrity,
+   contest and post-mortem tests pass.
