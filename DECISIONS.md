@@ -4112,3 +4112,7 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    (partial amounts, preview, stale preview, step-up, a new split), content (skills, the CSV
    check and import, challenges), reputation, payments, fairness, and every settings field kind.
    Branches now 75.17 %, 884 tests.
+7. **Attempt p12e:** steps 1–10 PASS (step 9 3,292 s, step 10 1,580 s), then step 11 found
+   `POST /client-errors` (Phase 2) accepting a 501-character message with a leading space:
+   `ClientErrorReport` stripped whitespace before checking the length, the gap D222 closed for
+   every `StrictRequest`. It now derives from `StrictRequest`; `test_public` covers the case.

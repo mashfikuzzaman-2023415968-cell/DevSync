@@ -6773,6 +6773,7 @@ export interface components {
     /**
      * ClientErrorReport
      * @description A short, already-truncated summary of a frontend error (sanitized again server-side).
+     *     Lengths apply to the text as sent, before stripping (D222, D307).
      */
     ClientErrorReport: {
       /**

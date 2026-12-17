@@ -5122,7 +5122,7 @@
       },
       "ClientErrorReport": {
         "additionalProperties": false,
-        "description": "A short, already-truncated summary of a frontend error (sanitized again server-side).",
+        "description": "A short, already-truncated summary of a frontend error (sanitized again server-side).\nLengths apply to the text as sent, before stripping (D222, D307).",
         "properties": {
           "kind": {
             "enum": [
