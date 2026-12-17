@@ -4104,3 +4104,11 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    Both id routes now match UUIDs only (`{…:uuid}`, as the project routes already do); a
    non-UUID there is 404 rather than 422, and the OpenAPI document only gains the two patterns.
    `test_admin_route_edges` covers all three.
+6. **Attempt p12d:** steps 1–11 PASS (step 9 3,226 s, step 10 1,623 s, step 11 1,018 s; Brave
+   and the crash reporter were busy on the host), then step 12: all 847 frontend tests passed but
+   branch coverage was 71.73 % (minimum 75 %). Phase 12's admin and dispute screens had arrived
+   with few tests. New tests, no threshold change: the dispute labels, the shared case parts
+   (every evidence kind, statements, the decision card), the admin dispute queue and case
+   (partial amounts, preview, stale preview, step-up, a new split), content (skills, the CSV
+   check and import, challenges), reputation, payments, fairness, and every settings field kind.
+   Branches now 75.17 %, 884 tests.
