@@ -19,6 +19,9 @@ import pytest
 from tests.helpers import Api
 from tests.security.test_bidding_followups import _bid, _developer, _publish, _skill, _sql
 
+# Phase 11 (D231): a client before their first completed project.
+NEW_CLIENT = {"new_client": True, "rating_display": None, "completed_projects": 0}
+
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
 BID_KEYS = {"bids", "bid_count", "bids_count", "price_paisa", "prices", "eligible"}
@@ -79,7 +82,7 @@ def test_details_show_description_plan_and_client_to_a_signed_in_developer(api: 
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["description"] == "A web app for a restaurant to take and track orders."
-    assert body["client"] == {"name": "Dhaka Bites Ltd"}
+    assert body["client"] == {"name": "Dhaka Bites Ltd", "reputation": NEW_CLIENT}
     assert [(m["name"], m["duration_days"], m["status"]) for m in body["milestones"]] == [
         ("Design", 5, "PLANNED"),
         ("Build", 10, "PLANNED"),
@@ -119,7 +122,8 @@ def test_client_name_falls_back_to_the_display_name(api: Api, migration_url: str
         migration_url, "SELECT display_name FROM users WHERE id = :id", id=client.user_id
     )[0][0]
     api.sign_in_as("DEVELOPER")
-    assert api.get(f"/api/v1/public/projects/{pid}").json()["client"] == {"name": display}
+    shown = api.get(f"/api/v1/public/projects/{pid}").json()["client"]
+    assert shown == {"name": display, "reputation": NEW_CLIENT}
 
 
 def test_details_never_show_a_bid_even_to_its_bidder(api: Api, migration_url: str) -> None:

@@ -446,7 +446,9 @@ async def _reopened_project(ctx: Ctx, project_id: uuid.UUID, slot_id: uuid.UUID)
     return project
 
 
-async def create_bid(ctx: Ctx, project_id: uuid.UUID, body: BidCreate) -> BidOut:
+async def create_bid(
+    ctx: Ctx, project_id: uuid.UUID, body: BidCreate, *, network_hash: bytes | None = None
+) -> BidOut:
     project = await _reopened_project(ctx, project_id, body.slot_id) or await _bidding_project(
         ctx, project_id
     )
@@ -476,6 +478,7 @@ async def create_bid(ctx: Ctx, project_id: uuid.UUID, body: BidCreate) -> BidOut
     bid = Bid(
         project_id=project_id,
         developer_id=ctx.uid,
+        network_hash=network_hash,  # B1 (D252): a keyed hash of the network, never the address
         slot_id=body.slot_id,
         price_paisa=body.price_paisa,
         days_needed=body.days_needed,

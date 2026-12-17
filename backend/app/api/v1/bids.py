@@ -12,9 +12,11 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 
 from app.api.deps import acting, rate_limit
+from app.core.auth_middleware import client_ip
+from app.core.netutil import network_hash
 from app.schemas.bids import (
     BidCreate,
     BidDetailOut,
@@ -180,8 +182,11 @@ def _ok(example: object) -> dict[str, object]:
     responses={201: _ok(EX_BID), **error_responses(401, 403, 404, 409, 422, 429)},
     dependencies=BID_LIMIT,
 )
-async def create_bid(ctx: Bidder, project_id: uuid.UUID, body: BidCreate) -> BidOut:
-    return await svc.create_bid(ctx, project_id, body)
+async def create_bid(
+    ctx: Bidder, project_id: uuid.UUID, body: BidCreate, request: Request
+) -> BidOut:
+    network = network_hash(client_ip(request.scope), ctx.settings.SECRET_KEY)
+    return await svc.create_bid(ctx, project_id, body, network_hash=network)
 
 
 @router.post(

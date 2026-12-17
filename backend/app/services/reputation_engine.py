@@ -140,6 +140,7 @@ async def _store(
             "reason_code": e.reason_code,
             "formula_version": FORMULA_VERSION,
             "settings_version": settings_version,
+            "inputs_revision": by_id[e.history_id].inputs_revision,
         }
         for e in result.trace
     ]

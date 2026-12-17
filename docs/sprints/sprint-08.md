@@ -16,6 +16,11 @@ rehearsed. Payments never move to a later demo (§17.0).
 | ~~Phase 10 items 11–13~~: Milestones and Payments tabs, client Payments, Earnings, dashboards, the seed, `phase10_checks`, the workspace baselines | Sara with Claude Code | `demo-reset STAGE=2` was 28 s on 2026-11-29; the stage-2 seed takes about 63 s on Sara's laptop, so it is timed on the gate laptop (D219) |
 | Tests (Step 7), `/security-review` (0 high), docs (Step 8); `phase-10` pushed | Sara with Claude Code | Done 2026-11-30 |
 | `make gate PHASE=10` on the native Linux laptop, with the visual baselines, the Phase 10 E2E on three browsers and the `demo-reset` timing | Taeen | |
+| Phase 11 start: `phase-11` from `origin/phase-10` (D222 item 15), study, D223–D249, plan `docs/plans/phase-11.md` and approval | Raisa with Claude Code | 2026-12-01 |
+| Phase 11 items 1–6 (demo path): migration 0018, reviews (window, submit, blind reveal, completion), Γⁿ/Γₘⁿ and §9.14 rules, `reputation.update_project`, Reviews tab, reputation explanations, client rating, post-mortem | Raisa with Claude Code | D242 order |
+| Phase 11 items 7–11: contests and Phase 12 functions, integrity rules (NetworkX), attack injection, `e4_smoke.py`, `reputation_check.py`, stage-2 seed, E2E | Raisa with Claude Code | |
+| Phase 11 item 12: client Analytics (28) | Raisa with Claude Code | the only item that may move to Demo 3 (§17.0) |
+| `make gate PHASE=11` on the native Linux laptop, after Phase 10 is merged and tagged | Taeen | |
 | Demo 2 rehearsal: `make demo-reset STAGE=2`, the walkthrough (submit → changes → resubmit → approve → payout with reward → split objection), a recorded fallback | team | §17.0 |
 
 ## Review

@@ -533,3 +533,48 @@ def _dispute_open(p: Principal, _r: Any) -> None:
 def _dispute_read(p: Principal, _r: Any) -> None:
     """A dispute: its parties and admins (decided per dispute)."""
     _require_active(p)
+
+
+# --------------------------------------------------------------------------- Phase 11 (D223–D241)
+
+
+@policy("review.read")
+def _review_read(p: Principal, _r: Any) -> None:
+    """Review status and reviews: the project's participants and admins (counts only before the
+    reveal; decided per project, D225)."""
+    _require_active(p)
+
+
+@policy("review.write")
+def _review_write(p: Principal, _r: Any) -> None:
+    """Writing a review: a client or developer on the project's expected list (decided per pair
+    and window, D224); never an admin."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("review.contest")
+def _review_contest(p: Principal, _r: Any) -> None:
+    """Contesting a review: its reviewee (decided per review, D226); never an admin."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("postmortem.read")
+def _postmortem_read(p: Principal, _r: Any) -> None:
+    """The post-mortem: the project's participants and admins (decided per project, D233)."""
+    _require_active(p)
+
+
+@policy("client_reputation.read")
+def _client_reputation_read(p: Principal, _r: Any) -> None:
+    """A client's public rating: any signed-in user (D240)."""
+    _require_active(p)
+
+
+@policy("client_analytics.read")
+def _client_analytics_read(p: Principal, _r: Any) -> None:
+    """A client's own analytics (screen 28)."""
+    _require_role(p, "CLIENT")

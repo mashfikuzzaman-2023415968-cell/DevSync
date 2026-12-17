@@ -222,3 +222,17 @@ URLs, no CSS-in-JS. Radix's runtime `<style>` uses the per-response nonce (D23,
 Page pattern and four data states; light + dark, five viewports, reduced motion; keyboard pass,
 axe clean, touch targets; copy checked; component tests and, on demo paths, a Playwright flow
 with visual baselines (`make visual-update`, review the diff).
+
+## 14. Phase 11 screens
+
+- **Reviews (40)** `/w/:id/reviews`, from REVIEW_WINDOW on (D249): blind status ("3 of 9 reviews
+  submitted"), your pending reviews, a review dialog of `RatingStars` groups (one per category and
+  overall) with a check step ("You can’t change a review after you submit it"), then the revealed
+  reviews with neutral weight reasons and "Contest review" on reviews about you.
+- **Post-mortem (41)** `/w/:id/post-mortem`, once COMPLETED: planned vs actual (SVG bars with
+  "View as table"), delays with causes, reputation changes with reasons, the budget (client) or
+  your payments (member), team changes.
+- **Reputation (16):** each project is labelled "Simulated" or "Completed on DevSync"; real ones
+  show your contribution and link to the post-mortem.
+- **Project details (11):** "Client rating 4.3 out of 5, from 3 completed projects" or "New client".
+- **Analytics (28)** `/client/analytics`: stat cards, your projects, team performance chart.

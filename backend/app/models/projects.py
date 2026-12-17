@@ -101,6 +101,11 @@ class Project(UUIDPrimaryKey, Timestamps, Base):
     cancel_reason: Mapped[str | None] = mapped_column(Text)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The review window (Phase 11, D224): opened with REVIEW_WINDOW, closed after
+    # `review.window_days` or when every expected review is in; reviews reveal with completion.
+    review_window_opens_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_window_closes_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reviews_revealed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     repo_url: Mapped[str | None] = mapped_column(Text)
     settings_version: Mapped[int | None] = mapped_column(Integer)
     # App-managed pointer to the active baseline; no DB foreign key (it would be circular with

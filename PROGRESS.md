@@ -1,11 +1,60 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt
-  `phase-11-start-prompt.md`; Sara owned Phases 9–10, 2026-11-27 to 2026-11-30).
-- **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **in
-  progress** on `phase-11`, branched from `origin/phase-10` before Phase 10's gate passed (D222
-  item 15); Raisa merges `main` into it now that Phase 10 is merged.
+- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
+- **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **built** on
+  `phase-11` (Raisa with Claude Code; plan `docs/plans/phase-11.md`, approved 2026-12-01; decisions
+  D223–D263, own decisions from D244). It branches from `phase-10` and merges `origin/phase-10` at
+  every session start. **The gate can only run once `main` contains "Merge phase-10".**
+  - **Done (D242 items 1–12, each committed):** migration `0018_reviews` (reviews, contests,
+    milestone ratings, trust, client reputation, integrity flags; guards, RLS, backfills); the
+    review window, blind reviews and the reveal; `communication.py`, `teamwork.py`,
+    `review_rules.py`; `reputation.update_project` (PLATFORM history, revisions, client
+    reputation); the Reviews tab, reputation page and project-details rating; the post-mortem;
+    contests and the Phase 12 functions (`decide_contest`, `invalidate_review`, `confirm_flag`,
+    `dismiss_flag`, `flag_effect`); integrity rules R1–R4, B1–B3 and self-dealing (NetworkX 3.7)
+    with `integrity.scan`; attack injection, `e4_smoke.py`, `reputation_check.py`,
+    `phase11_checks`; the stage-2 seed's Phase 11 part; `e2e/phase11.spec.ts`; client Analytics.
+  - **Done (Step 8):** `/security-review` 0 findings (`docs/security-reviews/phase-11.md`, with a
+    Phase 12 note on admin reads of hidden reviews); docs (API, SECURITY, ALGORITHMS, SIMULATOR,
+    ARCHITECTURE, UI_GUIDE, PAPER_ALIGNMENT, BACKLOG, OWNERSHIP, sprint-08, components reference,
+    hand-over to Phase 12 in the plan); OpenAPI regenerated; ERD regenerated (82 tables).
+  - **Results here (WSL 2 laptop, 2026-12-01/02):**
+    - gate steps 3–6 and 8 (`--only lint,types,static-security,forbidden,migrations`) PASS;
+    - full backend suite (`not perf and not chaos and not fuzz`, edge excluded), 2026-12-02:
+      **2,899 passed, 0 failed** (1 h 49 min). The run before the last fixes had 10 failures
+      (the downgrade with re-run logs, two counts that grew, the `review` rate-limit test,
+      admin notices inside transactions, D263); all fixed;
+    - Vitest: 62 files, 772 passed;
+    - `e4_smoke.py` PASS (gain with defences 0.6 % of the gain without; every rule precision and
+      recall 1.0; the clean market raises nothing); integrity perf: every rule over 5,000
+      reviews in about 3 s (limit 10 s); `app/algorithms/` coverage 99 %.
+  - **For Taeen's machine:**
+    1. `npx playwright test e2e/phase11.spec.ts` on Chromium, Firefox and WebKit.
+    2. `make visual-update` with `--grep` for `workspace-reviews-window`,
+       `workspace-reviews-revealed`, `workspace-post-mortem` and client analytics, plus the
+       Settings (two new notification rows), reputation and project-details baselines that Phase
+       11 changes; review each by eye.
+    3. Time `make demo-reset STAGE=2`: the Phase 11 part adds about 12.6 s here, about +6 s on
+       the gate laptop (D261).
+    4. `make gate PHASE=11` once Phase 10 is merged.
+  - **For Taeen (Phase 10 code, not changed here):** `alerts.tell_admins` adds one notification
+    per admin and only writes them at the commit, while `notification_prefs.switches` opens a
+    connection per admin; with many admins (a full test run) the transaction passes the 10 s idle
+    limit and `test_every_active_admin_is_told_once_per_call` failed once with "connection is
+    closed" (it passed in the clean run, so it depends on how many admins earlier tests left).
+    A `db.flush()` after each `notify` would remove the risk (D263).
+  - **Open for Raisa:** the tester's human check in `docs/security-reviews/phase-11.md`.
+- **Phase 11 (reviews, integrity, reputation updates, post-mortem): PHASE 11 GATE: PASS** on
+  2026-12-17 17:13 Dhaka (`runs/gate-p11w.log`, commit `84d2faf`, run by Taeen with Claude Code):
+  backend 2,914 tests at 94.8 % coverage, security 810, contract 992, frontend 778 at 82.9 %,
+  E2E 113 (+25 edge), a11y 53, visual 245 (334 baselines), Lighthouse desktop 100/100/96/100 and
+  mobile 94/100/96/100, DAST 0 high/medium, phase checks (E2E and stage-2 reputation checks,
+  E4 smoke) PASS. Gate fixes: D264 items 1–20 (among them: reputation update fails closed
+  without a completion date and is order-independent (newcomer β from histories, one-voice
+  weights under flags), log redaction of hashes, Files upload race, payments page at 375 px,
+  nginx retries a dropped API connection once). **Next:** tag `phase-11`, merge to `main`, then
+  Phase 12 (Sara) merges these fixes and runs its gate.
 - **Phase 10 (deliverables, escrow, payments): PHASE 10 GATE: PASS** on 2026-12-02 00:23 Dhaka
   (`runs/gate-p10m.log`, commit `48e414a`): backend 2,707 tests at 94.9 % coverage, security 791,
   contract 957, frontend 757 at 82.65 %, E2E 109, a11y 50, visual 227 (316 baselines), DAST 0
@@ -128,6 +177,27 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-17T11:18:05+00:00 | phase 11 | PASS | backend 2914 / frontend 778 tests |
+| 2026-12-17T07:40:05+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 778 tests |
+| 2026-12-17T04:34:53+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
+| 2026-12-17T01:02:19+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
+| 2026-12-16T21:40:17+00:00 | phase 11 | FAIL (step 13) | backend 2914 / frontend 777 tests |
+| 2026-12-16T19:24:50+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 777 tests |
+| 2026-12-16T16:25:15+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T16:20:54+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T16:14:07+00:00 | phase 11 | FAIL (step 10) | backend 2913 / frontend - tests |
+| 2026-12-16T14:43:38+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-16T00:09:26+00:00 | phase 11 | FAIL (step 13) | backend 2913 / frontend 777 tests |
+| 2026-12-15T19:59:56+00:00 | phase 11 | FAIL (step 13) | backend 2912 / frontend 777 tests |
+| 2026-12-15T17:44:20+00:00 | phase 11 | FAIL (step 12) | backend 2912 / frontend - tests |
+| 2026-12-15T15:45:51+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-06T18:59:09+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
+| 2026-12-06T17:01:34+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-06T02:06:59+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-02T19:36:18+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
+| 2026-12-02T17:41:40+00:00 | phase 11 | FAIL (step 10) | backend 2937 / frontend - tests |
+| 2026-12-02T03:01:06+00:00 | phase 11 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-02T01:53:44+00:00 | phase 11 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-01T18:23:03+00:00 | phase 10 | PASS | backend 2707 / frontend 757 tests |
 | 2026-12-01T15:16:24+00:00 | phase 10 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-01T00:16:14+00:00 | phase 10 | FAIL (step 13) | backend 2700 / frontend 755 tests |
@@ -243,6 +313,7 @@
 | 2026-10-17T04:28:22+00:00 | phase 0 | FAIL (step 3) | backend - / frontend 52 tests |
 
 ## Known issues
+- **`make up` can fail on Raisa's WSL laptop with npm ECONNRESET inside the Docker build (2026-12-01).** Build the images with `docker build --network=host` (backend `--target runtime` and `--target dev`, nginx), then start compose without `--build`.
 - This laptop runs Apache on port 80: for `make up`, set `HTTP_PORT=8080` in `.env` or stop Apache.
 - `make certs` produced a self-signed certificate; install mkcert before Demo 1 (D3). Still open on 2026-10-27: `make demo-preflight` warns, and browsers will show a certificate warning until `mkcert -install && make certs FORCE=1` (then restart nginx).
 - Node 20 is end-of-life and unpatched for CVE-2026-111497 ("Node2Shell", Brotli); not exposed at runtime (no Node in the served images, Nginx builds only the Brotli encoder), but move the laptops and the edge build stage to Node 22 LTS at the start of Phase 6 (D15).
@@ -266,6 +337,19 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-01/02 — Raisa (with Claude Code), Phase 11 build (WSL 2 laptop)
+- Plan approved; D242 items 1–12 built and committed in order; Step 8's security review and docs;
+  decisions D244–D263.
+- Real bugs found by tests and fixed:
+  - the client-analytics route read detached rows (500);
+  - an integrity scan notified every admin per finding and hung (one notice per run, D262);
+  - the migration's downgrade failed once a reputation log had re-runs;
+  - a contest that told every admin inside the request timed out with many admins (a job, D263).
+- Images are built with `docker build --network=host` (npm ECONNRESET inside the compose build
+  on this laptop); rebuild `devsync/backend-dev:local` before the gate's static steps, since the
+  tests container has the code baked in.
+- E2E, visual baselines, the `demo-reset` timing and the gate are left for Taeen's laptop.
+
 ### 2026-11-30 to 2026-12-02 — Taeen (with Claude Code), Phase 10 gate on the native Linux laptop
 - E2E on three browsers and 84 new baselines finished here; then the gate, attempts p10a–p10m,
   each failure fixed at its cause and recorded in D222:

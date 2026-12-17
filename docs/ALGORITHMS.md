@@ -518,3 +518,27 @@ member's payment when a milestone is approved. `app/algorithms/splits.py` decide
 
 Every posting is one balanced ledger transaction (`app/services/ledger.py`). The six invariants
 are checked nightly by `ledger.verify` and at the gate by `scripts/ledger_check.py`.
+
+## Reviews, reputation inputs and integrity — spec §9.1.1, §9.1.4–9.1.5, §9.14–9.15 — Phase 11
+
+**Γⁿ** (`algorithms/communication.py`): E_comm = 0.5·(on-time check-ins / expected weeks; 1 with
+none expected) + 0.3·reply score (median reply ≤ 24 h → 1, linear to 0 at 72 h, none → 0.5) +
+0.2·claims match (mean of DONE-and-kept share and on-time start, D244); Γⁿ = 0.6·E_comm +
+0.4·R_comm, or E_comm without a usable client review. **Γₘⁿ** (`teamwork.py`): 0.8·peer +
+0.2·min(1, blockers answered / 8); peer 0.5 without peer reviews.
+
+**Worked example** (also a unit test): 2 of 3 weeks on time (0.6667), median reply 36 h (0.75),
+4 DONE with 1 reopened and an on-time start (0.875): E_comm = 0.7333; the client's communication
+4★ (0.75): Γⁿ = 0.7400. Peers 5★ (trust 0.8) and 4★ (trust 0.6): peer 0.8929; 3 blockers
+answered: Γₘⁿ = 0.7893.
+
+**§9.14 rules** (`review_rules.py`): rule 2 one voice per client over 365 days (D256); rule 3
+timeliness against Eq. 11's term and quality against Π̂, larger gap decides (D255), > 0.4 halves,
+> 0.6 with a 1 or 5 also raises CONSISTENCY; rule 4 > 0.4 from the team median without a comment
+halves; rule 5 trimming from 5 values; rule 6 contested or flagged → 0; rule 7 Bayesian smoothing
+for display only. **Trust** from age, completed projects, verified (D246), consistency history.
+
+**§9.15 rules** (`integrity.py`): R1–R4, B1–B3 and SELF_DEALING as listed in the module; R3 uses
+NetworkX strongly connected components (D258). On the simulated market every rule fires on its
+injected attack with precision and recall 1.0 and on nothing in the clean market; a ring keeps
+0.6 % of its β gain with defences on (`scripts/e4_smoke.py`, D259).

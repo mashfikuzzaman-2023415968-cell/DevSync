@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { Toaster } from "@/components/ui/Toaster";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
+import { statusLine } from "./context";
 import WorkspaceLayout from "./WorkspaceLayout";
 import WorkspaceTeamPage from "./WorkspaceTeamPage";
 
@@ -139,5 +140,19 @@ describe("WorkspaceTeamPage", () => {
     );
     show();
     expect(await screen.findByText("We couldn’t find that workspace")).toBeInTheDocument();
+  });
+});
+
+describe("statusLine", () => {
+  it("says where the project is, for every state the workspace opens in", () => {
+    expect(statusLine("TEAM_PENDING")).toMatch(/^Waiting to start/);
+    expect(statusLine("IN_PROGRESS")).toBe("In progress.");
+    expect(statusLine("REVIEW_WINDOW")).toMatch(/Reviews are open/);
+    expect(statusLine("COMPLETED")).toBe("Completed.");
+  });
+
+  it("never calls a running project “waiting to start” for a state it doesn’t know", () => {
+    expect(statusLine("ON_HOLD")).toBe("In progress.");
+    expect(statusLine("")).toBe("In progress.");
   });
 });

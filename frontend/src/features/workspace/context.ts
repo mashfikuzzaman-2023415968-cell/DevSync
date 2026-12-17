@@ -7,6 +7,8 @@ export interface WorkspaceTab {
   label: string;
   /** Filled by a later phase: shown, not linked, saying which. */
   later?: string;
+  /** Shown only in these project states (Phase 11: reviews from the window on, D249). */
+  when?: readonly string[];
 }
 
 /** §13.4's order (D160). */
@@ -22,7 +24,14 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "payments", label: "Payments" },
   { path: "evidence", label: "Evidence" },
   { path: "risks", label: "Risks" },
+  { path: "reviews", label: "Reviews", when: ["REVIEW_WINDOW", "COMPLETED"] },
+  { path: "post-mortem", label: "Post-mortem", when: ["COMPLETED"] },
 ];
+
+/** The tabs this project shows in its current state. */
+export function visibleTabs(projectStatus: string): WorkspaceTab[] {
+  return WORKSPACE_TABS.filter((t) => !t.when || t.when.includes(projectStatus));
+}
 
 export interface WorkspaceContext {
   team: TeamView;
@@ -51,4 +60,19 @@ export function workspaceContext(team: TeamView): WorkspaceContext {
 
 export function useWorkspace(): WorkspaceContext {
   return useOutletContext<WorkspaceContext>();
+}
+
+/** The workspace header's one line: where the project is now. Unknown states read as started,
+ * so a later phase's state never shows "waiting to start" on a running project. */
+export function statusLine(projectStatus: string): string {
+  switch (projectStatus) {
+    case "TEAM_PENDING":
+      return "Waiting to start: the other tabs open when it does.";
+    case "REVIEW_WINDOW":
+      return "Every milestone is paid. Reviews are open until the window closes.";
+    case "COMPLETED":
+      return "Completed.";
+    default:
+      return "In progress.";
+  }
 }

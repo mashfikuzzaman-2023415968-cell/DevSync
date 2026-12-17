@@ -21,7 +21,10 @@ from sqlalchemy import Connection, MetaData, Table, create_engine, select, text
 PRESERVED = ("question_bank",)
 # Tables with a statement-level TRUNCATE guard that the cascade reaches (their triggers are
 # switched off by name in `reset`).
-APPEND_ONLY = ("audit_log", "activity_events", "ledger_transactions", "ledger_entries")
+APPEND_ONLY = (
+    "audit_log", "activity_events", "ledger_transactions", "ledger_entries", "reviews",
+    "milestone_ratings",
+)  # fmt: skip
 # The whole ledger goes (D194). The PLATFORM and EXTERNAL accounts belong to no user, and the
 # alerts and verify runs reference none, so they are named here: otherwise old balances would
 # survive and the platform-wide sum (§9.12.1 invariant 5) would stop being 0.
@@ -45,6 +48,8 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE activity_events DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE ledger_transactions DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE ledger_entries DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE reviews DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE milestone_ratings DISABLE TRIGGER USER"))
     conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     conn.execute(
         text(
@@ -57,6 +62,8 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE activity_events ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE ledger_transactions ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE ledger_entries ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE reviews ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE milestone_ratings ENABLE TRIGGER USER"))
     conn.execute(text("INSERT INTO accounts (owner_type) VALUES ('PLATFORM'), ('EXTERNAL')"))
     conn.execute(
         text(

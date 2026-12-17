@@ -27,3 +27,5 @@ pillow
 python-multipart  # multipart form parsing for upload endpoints (FastAPI File/Form)
 # Phase 6: seeded random generator for the market simulator and Phase 7 PSO (spec §3, D95)
 numpy==2.5.4
+# Phase 11: collusion graphs, strongly connected components for rule R3 (spec §3, §9.15, D230)
+networkx==3.7

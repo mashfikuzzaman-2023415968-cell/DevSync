@@ -349,6 +349,7 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
     },
   },
   ...PHASE9_SCREENS(),
+  ...PHASE11_SCREENS(),
 ];
 
 const DEPOSIT_MIN_PAISA = 10_000; // ৳100 (D183)
@@ -582,4 +583,80 @@ async function formedProject(
   }
   if (!arif) throw new Error("no bid from Arif");
   return { projectId, arif, bidders };
+}
+
+/** Phase 11 (D238, D239): the Reviews tab during the window (blind) and after the reveal, and
+ * the post-mortem, on the started ordering project taken to REVIEW_WINDOW through the real
+ * services. Every review is sent through the API as its reviewer; dates are stood in. */
+function PHASE11_SCREENS(): StatefulScreen[] {
+  const KINDS = {
+    CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
+    DEV_TO_DEV: ["collaboration", "reliability", "help"],
+    DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+  } as const;
+  async function windowOpen(page: Page, baseURL: string) {
+    const started = await startedProject(page, baseURL);
+    await post(page, baseURL, `/api/v1/__test__/projects/${started.projectId}/review-window`, {
+      rating: 5,
+    });
+    return started;
+  }
+  async function allReviews(page: Page, baseURL: string) {
+    const started = await windowOpen(page, baseURL);
+    const client = page.context();
+    const cookies = await client.cookies();
+    const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+    const team = (await (
+      await page.request.get(`/api/v1/projects/${started.projectId}/team`)
+    ).json()) as { members: { developer_id: string; developer_name: string }[] };
+    const send = async (kind: keyof typeof KINDS, reviewee: string) => {
+      await post(page, baseURL, `/api/v1/projects/${started.projectId}/reviews`, {
+        kind,
+        reviewee_id: reviewee,
+        overall: 4,
+        scores: Object.fromEntries(KINDS[kind].map((c) => [c, 4])),
+      });
+    };
+    for (const m of team.members) {
+      await apiSignInAs(page, baseURL, must(started.bidders, m.developer_name));
+      for (const mate of team.members.filter((x) => x.developer_id !== m.developer_id)) {
+        await send("DEV_TO_DEV", mate.developer_id);
+      }
+      await send("DEV_TO_CLIENT", me.id);
+    }
+    await page.context().clearCookies();
+    await page.context().addCookies(cookies);
+    for (const m of team.members) await send("CLIENT_TO_DEV", m.developer_id);
+    await post(
+      page,
+      baseURL,
+      `/api/v1/__test__/projects/${started.projectId}/reputation-update`,
+      {},
+    );
+    return started;
+  }
+  return [
+    {
+      name: "workspace-reviews-window",
+      prepare: async (page, baseURL) => {
+        const { projectId } = await windowOpen(page, baseURL);
+        return { path: `/w/${projectId}/reviews` };
+      },
+    },
+    {
+      name: "workspace-reviews-revealed",
+      prepare: async (page, baseURL) => {
+        const { projectId, bidders, lead } = await allReviews(page, baseURL);
+        await apiSignInAs(page, baseURL, must(bidders, lead));
+        return { path: `/w/${projectId}/reviews` };
+      },
+    },
+    {
+      name: "workspace-post-mortem",
+      prepare: async (page, baseURL) => {
+        const { projectId } = await allReviews(page, baseURL);
+        return { path: `/w/${projectId}/post-mortem` };
+      },
+    },
+  ];
 }

@@ -69,3 +69,17 @@ setting was changed.
 Limitations: simulated data, not real users; the model's own assumptions (Beta traits, linear
 quality) shape the result; attack injection (rating rings, revenge reviews, shill bids) is added
 with the integrity rules in Phase 11 (D90).
+
+## Attack injection (Phase 11, §18.3, §19 E4; D237, D259)
+
+`review_market(seed, AttackParams(rules=...))` builds a small review market (30 clients, 80
+developers, 60 completed projects and their bids) on its own seed stream, so the Phase 6 market
+and the golden values don't change. Each attack is injected by its own function with ground truth:
+a rating ring (R3) that hires one target developer, a repeat pair (R1), a reciprocal team (R2), a
+new-account burst (R4), shill bids on one device (B1), bid churn (B2), captive bidding (B3) and a
+client bidding on their own project from the same device (self-dealing). `market_findings` runs
+the real rules; `detection` reports precision and recall per rule; `developer_records` builds the
+target's records with and without the defences. Ground truth never leaves experiments and tests.
+
+`python scripts/e4_smoke.py` (a gate check) prints the β gain with defences on vs off (limit
+30 %), P for reference, and per-rule precision and recall.

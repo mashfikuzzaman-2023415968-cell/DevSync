@@ -46,6 +46,17 @@ import { useQueryClient } from "@tanstack/react-query";
 const PREVIEW_DELAY_MS = 500;
 const MAX_PORTFOLIO = 3;
 
+/** Screen 11's client rating in plain words (D231): stars smoothed for display only. */
+export function clientRatingSentence(r: {
+  new_client: boolean;
+  rating_display?: string | null;
+  completed_projects: number;
+}): string {
+  if (r.new_client || r.rating_display == null) return "New client";
+  const projects = `${String(r.completed_projects)} completed ${r.completed_projects === 1 ? "project" : "projects"}`;
+  return `Client rating ${Number(r.rating_display).toFixed(1)} out of 5, from ${projects}`;
+}
+
 export default function ProjectBidPage() {
   const { id = "" } = useParams();
   const project = usePublicProject(id);
@@ -284,6 +295,9 @@ export default function ProjectBidPage() {
             <div className="col-span-2 min-w-0">
               <dt className="text-text-muted">Client</dt>
               <dd className="break-words font-medium text-text">{p.client.name}</dd>
+              {p.client.reputation ? (
+                <dd className="text-text-muted">{clientRatingSentence(p.client.reputation)}</dd>
+              ) : null}
             </div>
           ) : null}
           <div>

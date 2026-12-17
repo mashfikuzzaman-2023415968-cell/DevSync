@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
 from collections.abc import Iterable
 
@@ -78,3 +80,20 @@ def trusted_client_ip(scope: Scope, trusted_proxies: Iterable[IPNetwork]) -> str
             return str(address) if address is not None else None
     address = _address(peer)
     return str(address) if address is not None else None
+
+
+NETWORK_HASH_LABEL = b"devsync:bid-network-prefix:v1"
+
+
+def network_hash(ip: str | None, secret_key: str) -> bytes | None:
+    """B1's keyed hash of the client's network (§9.15, §14.12, D252): HMAC-SHA256 of the /24
+    (IPv4) or /48 (IPv6) prefix, keyed by a key derived from `SECRET_KEY` for this one purpose.
+    Never the raw address; None for an address that isn't one."""
+    address = valid_ip(ip)
+    if address is None:
+        return None
+    parsed = ipaddress.ip_address(address)
+    prefix = 24 if parsed.version == 4 else 48  # noqa: PLR2004 - the rule's network sizes
+    network = ipaddress.ip_network(f"{address}/{prefix}", strict=False)
+    key = hmac.new(secret_key.encode(), NETWORK_HASH_LABEL, hashlib.sha256).digest()
+    return hmac.new(key, str(network).encode(), hashlib.sha256).digest()

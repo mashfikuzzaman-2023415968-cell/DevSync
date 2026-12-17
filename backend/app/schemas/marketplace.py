@@ -13,6 +13,7 @@ from datetime import date, datetime
 from pydantic import BaseModel
 
 from app.schemas.projects import CpmNodeOut, PlanEdge
+from app.schemas.reviews import ClientRatingSummary
 
 
 class ProjectCard(BaseModel):
@@ -54,10 +55,11 @@ class SlotCard(BaseModel):
 
 class ProjectClient(BaseModel):
     """Who posted the project: the organisation from the client profile, else their display
-    name. Shown to signed-in callers only (never to anonymous visitors). The client rating
-    arrives with reviews (Phase 11)."""
+    name, and how developers rated them (Phase 11, D231). Shown to signed-in callers only (never
+    to anonymous visitors)."""
 
     name: str
+    reputation: ClientRatingSummary | None = None
 
 
 class ProjectMilestone(BaseModel):

@@ -121,11 +121,11 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-PAY-3 | Escrow funding with platform fee | 10 | Core | done | At the start and per milestone (D184, D206) |
 | FR-PAY-4 | Contribution splits with suggestion | 10 | Expected | done | Propose, agree, object, silence (D187) |
 | FR-PAY-5 | Release with [PCS] payment policy | 10 | Core | done | Eq. 20–23 exact; §9.12.1 to the paisa (D188) |
-| FR-REV-1 | Blind participant reviews | 11 | Core | planned | |
-| FR-REV-2 | Review weights and integrity flags | 11 | Core | planned | |
+| FR-REV-1 | Blind participant reviews | 11 | Core | built (gate pending) | Screen 40; reveal-all, immutability (D224–D225) |
+| FR-REV-2 | Review weights and integrity flags | 11 | Core | built (gate pending) | §9.14 rules, R1–R4, B1–B3, self-dealing, contests (D226–D230) |
 | FR-REP-1 | [PCS] reputation model | 6 | Core | built (gate pending) | Eq. 1–12, engine, log (D84–D89) |
-| FR-REP-2 | Parameters from evidence after integrity checks | 6, 11 | Core | partial | Phase 6: simulated histories + trust formula (D84, D90); real evidence and integrity in Phase 11 |
-| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | planned | |
+| FR-REP-2 | Parameters from evidence after integrity checks | 6, 11 | Core | built (gate pending) | PLATFORM history from real evidence (D228) |
+| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | partial | `reputation.update_project`, post-mortem (Phase 11); dispute outcomes in Phase 12 |
 | FR-REP-4 | Reputation dashboard | 6 | Core | built (gate pending) | Screen 16 |
 | FR-REP-5 | Weights as settings; switchable calculation | 6 | Core | built (gate pending) | `rep.*`, `algorithm.mode` (D89) |
 | FR-REP-6 | Newcomer starting values | 5, 6 | Core | built (gate pending) | Certificate counted (D94); platform-mean β (D98) |

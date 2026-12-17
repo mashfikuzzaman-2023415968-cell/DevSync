@@ -90,6 +90,9 @@ class ErrorCode(StrEnum):
     ESCROW_FROZEN = "ESCROW_FROZEN"
     SPLIT_INVALID = "SPLIT_INVALID"
     DEPOSIT_LIMIT = "DEPOSIT_LIMIT"
+    # Phase 11 (D224, D226)
+    REVIEW_EXISTS = "REVIEW_EXISTS"
+    CONTEST_EXISTS = "CONTEST_EXISTS"
 
 
 STATUS_BY_CODE: dict[ErrorCode, int] = {
@@ -150,6 +153,8 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.ESCROW_FROZEN: 409,
     ErrorCode.SPLIT_INVALID: 422,
     ErrorCode.DEPOSIT_LIMIT: 429,
+    ErrorCode.REVIEW_EXISTS: 409,
+    ErrorCode.CONTEST_EXISTS: 409,
     ErrorCode.RATE_LIMITED: 429,
     ErrorCode.INTERNAL_ERROR: 500,
     ErrorCode.DEPENDENCY_UNAVAILABLE: 503,
@@ -206,6 +211,8 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.DEPENDENCIES_BLOCK_MOVE: "Remove this task's dependencies before moving it.",
     ErrorCode.CHECKIN_EXISTS: "You've already checked in this week.",
     ErrorCode.EDIT_WINDOW_CLOSED: "Comments can be edited for 15 minutes after posting.",
+    ErrorCode.REVIEW_EXISTS: "You've already reviewed this person for this project.",
+    ErrorCode.CONTEST_EXISTS: "This review has already been contested.",
 }
 
 

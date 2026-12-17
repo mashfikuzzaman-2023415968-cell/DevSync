@@ -167,9 +167,15 @@ export function AssessmentStatusCard({
           tone="success"
           title={`Role assessment passed: ${String(status.result?.score ?? "")}`}
         >
-          {status.result?.valid_until
-            ? `It counts for this role until ${formatDate(status.result.valid_until)}. You can place your bid.`
-            : "You can place your bid."}
+          {status.result?.valid_until ? (
+            <>
+              It counts for this role until{" "}
+              <span data-volatile>{formatDate(status.result.valid_until)}</span>. You can place your
+              bid.
+            </>
+          ) : (
+            "You can place your bid."
+          )}
         </Alert>
       );
     case "RETAKE_LOCKED":

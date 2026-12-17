@@ -301,6 +301,13 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: "client/analytics",
+            handle: { title: "Analytics" },
+            lazy: async () => ({
+              Component: (await import("@/features/analytics/ClientAnalyticsPage")).default,
+            }),
+          },
+          {
             path: "client/payments",
             handle: { title: "Payments" },
             lazy: async () => ({
@@ -419,6 +426,20 @@ export const routes: RouteObject[] = [
                 handle: { title: "Team" },
                 lazy: async () => ({
                   Component: (await import("@/features/workspace/WorkspaceTeamPage")).default,
+                }),
+              },
+              {
+                path: "reviews",
+                handle: { title: "Reviews" },
+                lazy: async () => ({
+                  Component: (await import("@/features/reviews/ReviewsTab")).default,
+                }),
+              },
+              {
+                path: "post-mortem",
+                handle: { title: "Post-mortem" },
+                lazy: async () => ({
+                  Component: (await import("@/features/postmortem/PostMortemTab")).default,
                 }),
               },
             ],

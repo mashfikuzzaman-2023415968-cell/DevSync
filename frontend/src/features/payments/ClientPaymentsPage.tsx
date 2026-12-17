@@ -111,14 +111,15 @@ export default function ClientPaymentsPage() {
         description="Your simulated wallet, what is waiting for your review, and every payment."
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-        <div className="space-y-6">
+        {/* min-w-0: a long wallet line truncates instead of widening the column on phones */}
+        <div className="min-w-0 space-y-6">
           <WalletCard />
           <Card className="p-5">
             <h2 className="mb-2 text-body font-semibold text-text">Wallet entries</h2>
             <Entries />
           </Card>
         </div>
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <AwaitingApprovalCard />
           <Card className="pb-5">
             <CardHeader title="Projects" description="Escrow, payouts and splits per project." />

@@ -33,6 +33,8 @@ class Category(StrEnum):
     SPLITS = "splits"
     DISPUTES = "disputes"
     FUNDING = "funding"
+    REVIEWS = "reviews"
+    REPUTATION = "reputation"
 
 
 @dataclass(frozen=True)
@@ -78,6 +80,12 @@ CATEGORIES: dict[Category, CategoryInfo] = {
     Category.SPLITS: CategoryInfo("Split proposed or objected to", True, False, False),
     Category.DISPUTES: CategoryInfo("A dispute was opened", True, True, True),
     Category.FUNDING: CategoryInfo("A milestone is waiting for funding", True, False, False),
+    # Phase 11: reviews and reputation (§12 rows "Review window opened / reviews revealed /
+    # review contested" and "Reputation updated": in-app only, D236).
+    Category.REVIEWS: CategoryInfo(
+        "Review window opened, reviews revealed or contested", True, False, False
+    ),
+    Category.REPUTATION: CategoryInfo("Your reputation was updated", True, False, False),
 }
 
 
@@ -132,6 +140,12 @@ class NotificationType(StrEnum):
     SPLIT_OBJECTION = "SPLIT_OBJECTION"
     DISPUTE_OPENED = "DISPUTE_OPENED"
     MILESTONE_WAITING_FUNDING = "MILESTONE_WAITING_FUNDING"
+    # Phase 11: reviews, reputation and integrity
+    REVIEW_WINDOW_OPENED = "REVIEW_WINDOW_OPENED"
+    REVIEWS_REVEALED = "REVIEWS_REVEALED"
+    REVIEW_CONTESTED = "REVIEW_CONTESTED"
+    REPUTATION_UPDATED = "REPUTATION_UPDATED"
+    INTEGRITY_FLAG = "INTEGRITY_FLAG"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -181,6 +195,12 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.SPLIT_OBJECTION: Category.SPLITS,
     NotificationType.DISPUTE_OPENED: Category.DISPUTES,
     NotificationType.MILESTONE_WAITING_FUNDING: Category.FUNDING,
+    NotificationType.REVIEW_WINDOW_OPENED: Category.REVIEWS,
+    NotificationType.REVIEWS_REVEALED: Category.REVIEWS,
+    NotificationType.REVIEW_CONTESTED: Category.REVIEWS,
+    NotificationType.REPUTATION_UPDATED: Category.REPUTATION,
+    # §12 "Integrity flag / platform alert": admins, in-app.
+    NotificationType.INTEGRITY_FLAG: Category.PLATFORM_ALERTS,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row

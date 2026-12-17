@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/Toaster";
 import { server } from "@/test/server";
 import { Probe, renderRoutes } from "@/test/render";
 import FindProjectsPage from "./FindProjectsPage";
-import ProjectBidPage from "./ProjectBidPage";
+import ProjectBidPage, { clientRatingSentence } from "./ProjectBidPage";
 
 const API = "https://testserver/api/v1";
 const PID = "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c";
@@ -44,7 +44,10 @@ const M1 = "m-design";
 const M2 = "m-build";
 const PLANNED_DETAIL = {
   ...DETAIL,
-  client: { name: "Dhaka Bites Ltd" },
+  client: {
+    name: "Dhaka Bites Ltd",
+    reputation: { new_client: false, rating_display: "4.32", completed_projects: 3 },
+  },
   // The API slot comes first from the server; my skill (React) should still be listed first.
   slots: [
     { id: BACKEND_SLOT, label: "", skill: "FastAPI", skill_id: "s-fastapi", count: 1 },
@@ -785,5 +788,19 @@ describe("Project details", () => {
     await user.click(screen.getByRole("combobox"));
     const options = await screen.findAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual(["FastAPI", "React: React developer"]);
+  });
+});
+
+describe("client rating on project details (screen 11, D231)", () => {
+  it("says the rating in plain words, or New client", () => {
+    expect(
+      clientRatingSentence({ new_client: false, rating_display: "4.32", completed_projects: 3 }),
+    ).toBe("Client rating 4.3 out of 5, from 3 completed projects");
+    expect(
+      clientRatingSentence({ new_client: false, rating_display: "5.00", completed_projects: 1 }),
+    ).toBe("Client rating 5.0 out of 5, from 1 completed project");
+    expect(
+      clientRatingSentence({ new_client: true, rating_display: null, completed_projects: 0 }),
+    ).toBe("New client");
   });
 });

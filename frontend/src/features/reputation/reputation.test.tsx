@@ -138,6 +138,36 @@ describe("ReputationPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("labels a DevSync project and shows only your own contribution (Phase 11, §13.5 #16)", async () => {
+    mock(experienced(), [
+      item(2, {
+        simulated: false,
+        project_label: "Company website",
+        project_id: "p-real",
+        contribution: {
+          slot_label: "React developer",
+          milestones: [{ name: "Dashboard frontend", rating: 4 }],
+          tasks_done: 5,
+          task_hours: "18.5",
+          checkins_on_time: 2,
+          checkins_expected: 3,
+          paid_paisa: 4_900_000,
+        },
+      }),
+      item(1),
+    ]);
+    renderPage();
+    expect(await screen.findByText("Completed on DevSync")).toBeInTheDocument();
+    expect(screen.getByText("Simulated")).toBeInTheDocument();
+    expect(screen.getByText(/5 tasks done \(18.5 hours estimated\)/)).toBeInTheDocument();
+    expect(screen.getByText(/2 of 3 check-ins on time/)).toBeInTheDocument();
+    expect(screen.getByText(/Dashboard frontend \(4 stars\)/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Read the post-mortem" })).toHaveAttribute(
+      "href",
+      "/w/p-real/post-mortem",
+    );
+  });
+
   it("shows the first five projects and expands to all", async () => {
     const items = [7, 6, 5, 4, 3, 2, 1].map((n) => item(n));
     mock(experienced(), items);

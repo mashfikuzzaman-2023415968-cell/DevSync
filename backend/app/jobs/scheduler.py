@@ -21,6 +21,7 @@ from app.jobs import (
     email_jobs,
     money_jobs,
     profile_jobs,
+    reputation_jobs,
     tasks,
     workspace_jobs,
 )
@@ -105,12 +106,34 @@ def enqueue_ledger_verify() -> None:
     )
 
 
+def enqueue_integrity_scan() -> None:
+    """Every integrity rule, nightly at 02:00 Asia/Dhaka (§11: 10 min, 1 retry; D230)."""
+    get_queue("low").enqueue(
+        reputation_jobs.integrity_scan_job, job_timeout=600, result_ttl=86400, retry=Retry(max=1)
+    )
+
+
+def enqueue_integrity_dispatch() -> None:
+    """Queue a scan two minutes after a burst of reviews (D165's debounce, D230)."""
+    get_queue("default").enqueue(
+        reputation_jobs.integrity_dispatch_job, job_timeout=30, result_ttl=600
+    )
+
+
 def build_scheduler() -> BlockingScheduler:
     """Create the scheduler with every periodic job registered (timezone Asia/Dhaka)."""
     scheduler = BlockingScheduler(timezone="Asia/Dhaka")
     scheduler.add_job(
         enqueue_ping, "interval", minutes=PING_INTERVAL_MINUTES, id="ping", coalesce=True
     )
+    scheduler.add_job(
+        enqueue_integrity_scan, "cron", hour=2, minute=0, id="integrity.scan", coalesce=True,
+        max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_integrity_dispatch, "interval", minutes=1, id="integrity.dispatch",
+        coalesce=True, max_instances=1,
+    )  # fmt: skip
     scheduler.add_job(
         enqueue_email_send,
         "interval",

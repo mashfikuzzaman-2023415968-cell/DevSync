@@ -69,6 +69,8 @@ from app.schemas.marketplace import (
     SlotCard,
 )
 from app.schemas.projects import CpmNodeOut, PlanEdge
+from app.schemas.reviews import ClientRatingSummary
+from app.services import client_reputation
 
 log = structlog.get_logger(__name__)
 
@@ -552,11 +554,15 @@ async def _client(client_id: uuid.UUID) -> ProjectClient | None:
                 .where(User.id == client_id)
             )
         ).first()
-    if row is None:
-        return None
+        if row is None:
+            return None
+        full = await client_reputation.summary(sysdb, client_id)
+        reputation = ClientRatingSummary(new_client=full.new_client,
+                                         rating_display=full.rating_display,
+                                         completed_projects=full.completed_projects)  # fmt: skip
     display_name, organization = row
     name = (organization or "").strip() or display_name
-    return ProjectClient(name=name)
+    return ProjectClient(name=name, reputation=reputation)
 
 
 async def get_public(
