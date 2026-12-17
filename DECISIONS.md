@@ -3635,3 +3635,12 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    POST body arrives twice and the client gets 200; one that always resets: 2 attempts then 502;
    one that times out: 1 attempt, 504). Rejected: only rerunning (about one run in two failed at
    step 15), and turning recycling off in the test stack (hides a real production bug).
+21. **Cross-browser pass before the merge (after PHASE 11 GATE: PASS, run p11w).** The Phase 9–11
+   E2E specs on Firefox, WebKit and mobile: Firefox logged a CSP-blocked `eval` from Zod on the
+   workspace (`workspace/schemas.ts`, `DiscussionTab.tsx` and `CheckinsTab.tsx` built schemas
+   without importing `@/features/auth/schemas`, which applies `z.config({ jitless: true })`, so a
+   page that never loaded the auth schemas let Zod probe `new Function`). Present since Phase 9/10;
+   Chromium doesn't log it, so the gate's Chromium E2E never saw it. The three files now import it
+   like every other schema module. Rerun: the three specs on Chromium, Firefox, WebKit and mobile,
+   12 passed; 73 workspace Vitest tests pass. (A Phase 11 failure in the first rerun was a 429 from
+   running two workers against the login rate limit; one worker, as the gate uses, passes.)

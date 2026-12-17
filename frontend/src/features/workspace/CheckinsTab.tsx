@@ -9,6 +9,7 @@ import { CalendarCheck, CircleAlert } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
+import "@/features/auth/schemas"; // applies z.config({ jitless: true }) for the strict CSP
 import { ApiError } from "@/api/client";
 import type { Checkin, CheckinFeed } from "@/api/types";
 import { VIRTUALIZE_AFTER, VirtualList } from "@/components/VirtualList";
