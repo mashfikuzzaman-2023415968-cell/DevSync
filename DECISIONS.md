@@ -3620,3 +3620,18 @@ and one test fault. Each was fixed at its cause; nothing was loosened:
    project's own reviews; otherwise their stored weight stands, as the check expects. The replay
    passes (0 mismatches, 0 rows on the second pass) and 290 reputation, review, integrity,
    contest and post-mortem tests pass.
+20. **Attempt p11v, step 15 — dropped connections are retried once (Taeen's decision).** Steps 1–14
+   PASS; 244 of 245 visual checks passed, the other got a 502 on login: the worker-recycling race
+   of item 16 again (2 of the last 4 runs). Gunicorn recycles a worker after `max_requests`
+   (spec §15.3); a worker that had just accepted a connection closes it while shutting down, and
+   with a single API server nginx had no "next upstream" to try, so the 502 reached the user (in
+   production too). Choice made: nginx's own 502 for an API request (the API dropped the
+   connection without any answer) is sent once more on a fresh connection, POSTs included, via
+   `error_page 502 = @api_retry` in proxy-api.conf; never on a timeout (504) and never for a 502
+   the API itself returned; a second failure is answered as it is. Accepted risk: if a worker
+   crashed after saving but before answering, that one request runs twice; money endpoints
+   (escrow, wallet, submissions, team, formation) carry idempotency keys, bids, reviews and
+   comments do not. Proven in isolation (an upstream that resets the first connection: the same
+   POST body arrives twice and the client gets 200; one that always resets: 2 attempts then 502;
+   one that times out: 1 attempt, 504). Rejected: only rerunning (about one run in two failed at
+   step 15), and turning recycling off in the test stack (hides a real production bug).
