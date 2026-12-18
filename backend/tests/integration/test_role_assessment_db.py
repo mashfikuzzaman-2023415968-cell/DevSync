@@ -97,7 +97,9 @@ class Mig:
         return next(iter(rows[0].values())) if rows else None
 
     def any_skill(self) -> uuid.UUID:
-        return uuid.UUID(str(self.scalar("SELECT id FROM skills ORDER BY name LIMIT 1")))
+        # Active only: the API fuzzing leaves switched-off skills named ")" or "000…" (D307).
+        sql = "SELECT id FROM skills WHERE active ORDER BY name LIMIT 1"
+        return uuid.UUID(str(self.scalar(sql)))
 
     def competency(self, skill_id: uuid.UUID, tag: str) -> uuid.UUID:
         cid = self.scalar(

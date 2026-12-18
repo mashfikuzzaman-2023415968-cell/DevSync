@@ -50,7 +50,7 @@ def _insert_world(url: str, people: dict[str, SeededUser]) -> dict[str, str]:
         )
     }
     today = datetime.now(UTC).astimezone(DISPLAY_TZ).date()
-    skill = _sql(url, "SELECT id FROM skills ORDER BY name LIMIT 1")[0][0]
+    skill = _sql(url, "SELECT id FROM skills WHERE active ORDER BY name LIMIT 1")[0][0]
     stmts = [
         (
             "INSERT INTO projects (id, client_id, title, budget_paisa, deadline_days, team_size, "

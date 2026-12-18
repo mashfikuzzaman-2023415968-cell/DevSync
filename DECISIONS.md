@@ -4149,3 +4149,15 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    that object changes, so milestones arriving or refetching after the dialog opened wiped what
    had been typed. The form now keeps edited fields (`resetOptions.keepDirtyValues`);
    `taskForm.test` changes the milestones under an open, filled form and fails without the fix.
+12. **Attempt p12k:** steps 1–17 PASS (step 13 Chromium 117/117 three times; a11y 53; visual
+   245; Lighthouse desktop 100/100/96/100, mobile 94/100/96/100; ZAP 0 high/medium/low), then
+   step 18's reputation check found 4 of 128 PLATFORM records stale. Confirming a flag or
+   deciding a contest queues `reputation.update_project`, and the test stack runs no worker, so
+   records the tests and the E2E left keep the ratings those decisions hold back. Phase 12's
+   check now runs with `--rerun`, as Phase 11's does (D264): the first pass does the queued
+   work, and the second must add no log row. On p12k's database: 188 rows, 0 mismatches, rerun
+   adds 0.
+13. **Steps 18–19 alone, on p12k's database:** the Phase 5 role-assessment check
+   `test_pool_and_count_functions_return_no_question_content` took "the first skill by name"
+   and got a switched-off fuzz skill (`00`, item 8) with no competencies. It and
+   `workspace_world` now take the first active skill.

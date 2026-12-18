@@ -1175,7 +1175,9 @@ def phase12_checks(g: Gate) -> str:
     named Phase 12 tests; the required documents."""
     audit = _phase12_check("--tested", "the test database")
     money = _ledger_check("the test database (disputes decided)")
-    reputation = _reputation_check("the test database", rerun=False)
+    # rerun: the tests and the E2E confirm flags and decide contests, whose recalculation is a
+    # queued job, and the test stack runs no worker; the first pass does that job (D307 item 12).
+    reputation = _reputation_check("the test database", rerun=True)
     p11 = phase11_checks(g)
     seeded = _phase12_check("--seeded", "the stage-2 seed")
     in_tests(
