@@ -54,6 +54,8 @@ export function TaskFormDialog({
   const setOpen = onOpenChange ?? setInner;
   const form = useForm<TaskForm>({
     resolver: zodResolver(taskFormSchema),
+    // `values` follows new milestones or task data; keep what the person already typed.
+    resetOptions: { keepDirtyValues: true },
     values: {
       milestone_id: task?.milestone_id ?? defaultMilestoneId ?? milestones[0]?.value ?? "",
       title: task?.title ?? "",

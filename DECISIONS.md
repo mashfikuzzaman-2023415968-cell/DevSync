@@ -4142,3 +4142,10 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    maximum, so Postgres refused it as a BIGINT. The cursor is now capped at 2**63 − 1 (422
    beyond), the only unbounded integer query parameter in the API; `test_admin_route_edges`
    covers it and `openapi.json` gains only the maximum.
+11. **Attempt p12j:** steps 1–12 PASS (step 11 now 1,312 passed), step 13 (Chromium) passed its
+   first pass, then failed the second on `phase9` "the client watches progress" (the same test
+   that failed on WebKit in p12f): the lead's new task was sent with an empty title. A real
+   race: `TaskFormDialog` gives react-hook-form `values`, which resets the whole form whenever
+   that object changes, so milestones arriving or refetching after the dialog opened wiped what
+   had been typed. The form now keeps edited fields (`resetOptions.keepDirtyValues`);
+   `taskForm.test` changes the milestones under an open, filled form and fails without the fix.
