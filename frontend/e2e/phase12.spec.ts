@@ -25,6 +25,14 @@ import { type Bidder, signInAsBidder, startedProject } from "./stateful-screens"
 import { expect, test } from "./test";
 
 const LOAD = { timeout: 20_000 };
+const STEP_UP_403 =
+  /^Failed to load resource: the server responded with a status of 403 \((Forbidden)?\)$/;
+
+/** The console errors without the one step-up 403 a browser may log (Firefox logs none). */
+function withoutStepUp(errors: string[]): string[] {
+  const at = errors.findIndex((e) => STEP_UP_403.test(e));
+  return at === -1 ? errors : errors.filter((_, i) => i !== at);
+}
 const FIRST = "Requirements & design";
 
 async function settled(page: Page): Promise<void> {
@@ -251,10 +259,9 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   await expect(objector.page.getByText("Decided: Set a new split")).toBeVisible(LOAD);
   expect(await problems(objector.page)).toEqual([]);
 
-  // The admin's page logs exactly one failed request: the step-up challenge asked for above.
-  expect(adminWatch.consoleErrors).toEqual([
-    "Failed to load resource: the server responded with a status of 403 ()",
-  ]);
+  // The admin's page logs at most the step-up challenge asked for above (Chromium and WebKit
+  // log the 403 they answered, in their own words; Firefox logs nothing).
+  expect(withoutStepUp(adminWatch.consoleErrors)).toEqual([]);
   expect(watch.consoleErrors).toEqual([]);
   for (const w of [watch, adminWatch]) {
     expect(w.foreign).toEqual([]);
@@ -394,8 +401,8 @@ test("Phase 12: an admin reads a rating circle and confirms the flag with step-u
   // This run's flag by its link (names come in id order; earlier runs left look-alikes).
   await expect(page.locator(`a[href="/admin/flags/${String(flag?.id)}"]`).filter({ visible: true })).toBeVisible(LOAD); // prettier-ignore
   expect(await problems(page)).toEqual([]);
-  // The step-up challenge is the only console message (the browser logs the 403 it answered).
-  expect(watch.consoleErrors).toEqual(["Failed to load resource: the server responded with a status of 403 ()"]); // prettier-ignore
+  // The step-up challenge is the only console message (a browser may log the 403 it answered).
+  expect(withoutStepUp(watch.consoleErrors)).toEqual([]);
   expect(await watch.violations()).toEqual([]);
   expect(watch.foreign).toEqual([]);
 });

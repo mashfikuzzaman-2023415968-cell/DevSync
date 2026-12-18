@@ -4116,3 +4116,16 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    `POST /client-errors` (Phase 2) accepting a 501-character message with a leading space:
    `ClientErrorReport` stripped whitespace before checking the length, the gap D222 closed for
    every `StrictRequest`. It now derives from `StrictRequest`; `test_public` covers the case.
+8. **Attempt p12f:** steps 1–12 PASS (step 9 3,038 s, step 10 1,401 s, step 11 830 s, step 12
+   884 tests, branches above 75 %), then step 13 timed out at 3,600 s while failing tests were
+   retried. Three causes:
+   (a) step 11 fuzzes `POST /admin/skills` (Phase 12) and left skills named `0000…` and `)` in
+   the shared test database, so the find-work and project-wizard skill chips overflowed 375 px.
+   Skills are never deleted (D281), so `test_schemathesis` now turns off, when it ends, every
+   skill it added; pickers list active skills only.
+   (b) the Phase 12 step-up tests expected Chromium's exact console text for the 403
+   challenge; WebKit words it `403 (Forbidden)` and Firefox logs nothing. The tests now allow
+   at most that one challenge message in either wording, and fail on anything else.
+   (c) a real layout bug: a skill name of up to 60 characters with no spaces did not wrap in
+   its field label on `/admin/content` (577 px at 375 px). `Field` labels now wrap anywhere,
+   as the dispute case text already does.
