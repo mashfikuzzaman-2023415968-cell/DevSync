@@ -4129,3 +4129,11 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    (c) a real layout bug: a skill name of up to 60 characters with no spaces did not wrap in
    its field label on `/admin/content` (577 px at 375 px). `Field` labels now wrap anywhere,
    as the dispute case text already does.
+9. **Attempt p12h:** steps 1–12 PASS (step 9 3,046 s, step 10 1,405 s, step 11 837 s; the fuzz
+   cleanup left 8 of 24 skills active, as intended). Step 13 then showed it could not finish on
+   time: Phase 12 is a demo phase, so it ran 480 tests (Chromium, Firefox, WebKit, mobile) in one
+   Playwright call with one worker, at about 10.7 s a test, about 85 minutes against the
+   3,600 s limit, with 101 passed and none failed when stopped. **User decision (18 Dec 2026):**
+   Phase 12's E2E runs in Chromium only, still three passes, with the limit unchanged
+   (`CHROMIUM_ONLY_DEMO_PHASES` in `phase_gate.py`). Firefox, WebKit and the mobile profile are
+   no longer checked by the Phase 12 gate; Phases 5 and 15 keep all four.

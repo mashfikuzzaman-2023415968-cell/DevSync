@@ -601,6 +601,9 @@ def _playwright(
 
 
 DEMO_PHASES = {5, 12, 15}
+# Demo phases whose E2E runs in Chromium only (D307 item 9: 480 tests across four browsers
+# outrun the 3,600 s Playwright limit; the user chose Chromium over a longer limit).
+CHROMIUM_ONLY_DEMO_PHASES = {12}
 
 # Runs inside the test network; the dev certificate is self-signed.
 HEALTH_PROBE = (
@@ -614,7 +617,9 @@ HEALTH_PROBE = (
 
 def step_e2e(g: Gate) -> str:
     projects = (
-        ["chromium", "firefox", "webkit", "mobile"] if g.phase in DEMO_PHASES else ["chromium"]
+        ["chromium", "firefox", "webkit", "mobile"]
+        if g.phase in DEMO_PHASES - CHROMIUM_ONLY_DEMO_PHASES
+        else ["chromium"]
     )
     repeats = 3 if g.phase in DEMO_PHASES else 1
     notes = []
