@@ -57,7 +57,7 @@ async def list_audit(
     entity_id: EntityId = None,
     date_from: From = None,
     date_to: To = None,
-    cursor: Annotated[int | None, Query(ge=1)] = None,
+    cursor: Annotated[int | None, Query(ge=1, le=2**63 - 1)] = None,
 ) -> AuditPage:
     """Newest first, 50 a page; `cursor` continues from an entry's `seq`."""
     f = svc.AuditFilters(action=action, actor_id=actor_id, entity_type=entity_type,

@@ -4137,3 +4137,8 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    Phase 12's E2E runs in Chromium only, still three passes, with the limit unchanged
    (`CHROMIUM_ONLY_DEMO_PHASES` in `phase_gate.py`). Firefox, WebKit and the mobile profile are
    no longer checked by the Phase 12 gate; Phases 5 and 15 keep all four.
+10. **Attempt p12i:** steps 1–10 PASS (step 9 3,039 s, step 10 1,404 s), then step 11 found
+   `GET /admin/audit` answering 500 to `cursor=2**63`: the page cursor had a minimum but no
+   maximum, so Postgres refused it as a BIGINT. The cursor is now capped at 2**63 − 1 (422
+   beyond), the only unbounded integer query parameter in the API; `test_admin_route_edges`
+   covers it and `openapi.json` gains only the maximum.
