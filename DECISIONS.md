@@ -4161,3 +4161,155 @@ ran out of time (pytest finished 3,139 tests in 3,860 s, over the 3,600 s limit)
    `test_pool_and_count_functions_return_no_question_content` took "the first skill by name"
    and got a switched-off fuzz skill (`00`, item 8) with no competencies. It and
    `workspace_world` now take the first active skill.
+
+## 2026-12-19 — Phase 13 (GitHub evidence, coding challenges, email; Salwa with Claude Code)
+
+D308–D331 were decided by Taeen and Salwa in the Phase 13 start prompt (decisions 1–24), each as
+the option a real platform would ship, that fits the spec and is easy to defend. D332 onward are
+choices made while studying and building. The plan is `docs/plans/phase-13.md`.
+
+**D308 · Scope.** Built: GitHub linking, sync, matching, the Evidence section, the split with
+merged PRs, the dispute `GITHUB` kind; Judge0, practice challenges, scored sessions, assessment
+integrity, verified content; email hardening, the webhook verifier, export allow-lists, the seed
+and the P13 gate check. Not built: a webhook route (D324), GitHub OAuth, private repositories, more
+than three languages, AI-written-code detection and any camera, microphone or screen proctoring
+(D331), notifications for results or syncs (§12 has no row; they show live). Phase 14: load and
+chaos tests of Judge0 and the sync.
+
+**D309 · Starting point.** `phase-13` starts from `origin/phase-12` before Phase 12's gate
+(Taeen's decision, to save time). `origin/phase-12` is merged at each session start until it is
+tagged, then `origin/main`. Phase 13's gate runs only after that. On a conflict Phase 12's version
+wins unless ours is the fix.
+
+**D310 · Judge0's deployment.** Judge0 CE 1.13.1 (§3) with its own Postgres and Redis, pinned by
+digest, on the internal `sandbox` network only, under the compose profile `sandbox`; only `worker`
+reaches it. `judge0/judge0:1.13.1@sha256:6b5d6a66aa19a8e878a52ea3c6a560afc1086734d96e2885b561fd5c6018f082`;
+Postgres and Redis use the app's pinned digests with separate containers and passwords. Limits are
+§14.12's, with the `MAX_*` values equal, so no submission can raise one. The workers are
+`privileged` (`isolate` needs it, §14.12 allows it) with 2 CPUs and 1 GB, no Docker socket and no
+host path but the read-only configuration. Judge0 needs cgroup v1: Taeen sets the boot option on
+the gate laptop; on this WSL 2 laptop every program fails ("Failed to create control group",
+2026-12-19), so the build uses the fake. The gate check never skips.
+
+**D311 · Client and languages.** Called only from jobs. One batch request, then polling with
+backoff inside 25 s. Every limit is also sent, the smaller of the challenge's and §14.12's. Python
+(71), JavaScript (63) and C++ (54), confirmed with `GET /languages` on 1.13.1. Results are
+validated before storage; anything malformed is `ERROR`.
+
+**D312 · Practice and assessment are separate.** A problem that can be practised measures memory.
+Practice challenges are open and never scored. A scored session draws a random unseen challenge for
+a skill and takes one final submission. Runs and sessions are rows judged by `coding.judge`, never
+inside a request. One run at a time and one open session of any kind per developer. Adjusts §10.2's
+"runs (practice)".
+
+**D313 · Hidden tests never reach a participant.** Admin-only tables; developers read samples and
+an open session's content through definers only. 4–10 tests, 1–3 samples, at least 3 hidden and more
+hidden than samples, so hard-coding the visible outputs can't pass.
+
+**D314 · Statuses, time, score.** The server owns the clock (5 s grace, accommodations). A
+per-test limit is a real result; `ERROR` is ours, isn't scored and frees the slot at most twice in
+30 days. Score = passed / total to 0.001. One session per skill per 30 days from the earlier start.
+One `CODING` evidence row per judged session, feeding what `TEST` feeds; no formula changes.
+
+**D315 · Fakes.** `fake://judge0` never executes code (directive comments choose the answer) and
+GitHub answers come from recorded fixtures. Startup refuses both outside test and development.
+
+**D316 · Linking a repository.** One per project, by the lead or the client while IN_PROGRESS or
+ON_HOLD; only `https://github.com/<owner>/<repo>`, normalised; the URL is never fetched. A change
+deletes the old repository's data in the same transaction and is audited.
+
+**D317 · The GitHub client** calls `https://api.github.com` only, follows no redirect, stops at
+page limits, uses ETags, waits out the rate limit and never stores code, messages or titles.
+
+**D318 · Stored GitHub data:** `github_stats`, `github_events`, `github_syncs`, written by SYSTEM,
+read by participants and admins.
+
+**D319 · Sync and breaker.** Every 6 h and manually once per 10 minutes per project. One Redis
+circuit breaker for both clients: 5 failures open it for 60 s, then one trial.
+
+**D320 · Matching** is by the profile's GitHub username only, ignoring case. Other logins are shown
+as not linked and count for nobody.
+
+**D321 · The split with merged PRs** is §9.13 exactly: 0.7 task share + 0.3 merged-PR share in the
+milestone period, otherwise task share alone.
+
+**D322 · Dispute evidence** gets the period's commits and PRs; older snapshots keep their note.
+
+**D323 · Email.** Permanent failures (a refused header or address, SMTP 5xx) fail at once;
+temporary ones keep the backoff.
+
+**D324 · Webhooks.** The verifier of §14.23 with tests, but no route: DevSync pulls from GitHub.
+
+**D325 · The data export** uses per-table column allow-lists; a test fails when a column is neither
+allowed nor excluded.
+
+**D326 · The coding screen** uses CodeMirror 6 (§13.5), lazily loaded, with the CSP nonce.
+Statements are plain text with fenced code blocks; no Markdown library.
+
+**D327 · Content.** Reference solutions, verification before activation, six seeded challenges and
+recorded GitHub data for the Inventory dashboard.
+
+**D328 · One vocabulary** for coding and sync states, on both sides.
+
+**D329 · Build order** as in the plan. **D330 · Gate and lessons:** `phase13_checks` starts the real
+Judge0 and fails without it; Phase 12's lessons (D307) apply.
+
+**D331 · Assessment integrity.** Server guarantees decide, browser signals only feed a human
+review, and only the announced leave limit acts by itself. Consent, window token, three leaves,
+no outside paste, snapshots, similarity (MOSS's winnowing), pools of at least two. No AI-code
+detector: they accuse people wrongly. `CODE_SIMILARITY` never touches reputation. Scored sessions
+need a computer (an exception to §13.14).
+
+**D332 · GitHub reviews count as help.** §9.1.5 and D228 expect reviews on teammates' PRs in the
+teamwork rating from Phase 13; the start prompt doesn't mention them. `help_score` already takes
+the number. *Rejected:* leaving it at 0, which contradicts the spec.
+
+**D333 · Voided evidence never counts.** `best_evidence_by_developer` counted voided rows; harmless
+until now, because only role assessments could be voided and it skips them.
+
+**D334 · `make demo-up SANDBOX=1`** adds Judge0 to the demo stack, which Demo 3 needs.
+
+**D335 · Judge0 extras.** Its own Redis password; telemetry, compiler options, command-line
+arguments and additional files off. The real 1.13.1 setting names are `AUTHN_HEADER`, `AUTHN_TOKEN`
+and `COUNT` (workers).
+
+**D336 · `make env` adds only missing Judge0 secrets** to an existing `.env`; nothing else changes.
+
+**D337 · Similarity flags are keyed by the pair of attempts.** Keys were the subject ids only, so a
+second match would have overwritten the first.
+
+**D338 · Seeded challenges** use FastAPI (Python) and Node.js (JavaScript): §18.1 has no language
+skills.
+
+**D339 · Stuck attempts end.** The expiry job ends RUNNING after 2 minutes and QUEUED after 10 as
+`ERROR`; otherwise a dead worker would block a developer for good.
+
+**D340 · The milestone period** starts at the latest approval among the milestones it depends on,
+else the project's start (adjusts D321: milestones run in parallel, so "previous" is ambiguous).
+**D341 ·** Dispute evidence uses the same period, or 30 days back without a milestone.
+
+**D342 · The seed updates challenges** by skill, purpose and title: a demo reset keeps content.
+
+**D343 · Coding screens name the language version** (Python 3.8, Node.js 12, GCC 9): newer syntax
+fails there.
+
+**D344 · GitHub activity stays in `github_events`**, which also records the reviewed PR's author.
+*Rejected:* copying it to `activity_events`, which is append-only and would keep a replaced
+repository's data.
+
+**D345 · What a score means can't change.** Tests, solution, language, limits, starter code,
+statement and purpose are locked while the challenge is active or a session on it is open or being
+judged; changing one clears the verification.
+
+**D346 · `judge-pending` also runs queued verifications** in the test stack, which has no worker.
+
+**D347 · Split edges.** No finished hours: equal task shares. The PR total counts the split's
+members only; if it is 0, task share alone. Otherwise shares couldn't add up to 100 %.
+
+**D348 · No output from hidden tests is stored**, only verdict, time and memory: code can print its
+input.
+
+**D349 · CodeMirror's languages are separate lazy chunks**, to stay inside 150 KB per route chunk.
+
+**D350 · `JUDGE0_AUTH_TOKEN` may be empty in compose**, and Judge0 then refuses to start; a required
+variable would break `make up` for everyone with an older `.env`.
