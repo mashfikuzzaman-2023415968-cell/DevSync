@@ -4396,6 +4396,13 @@
       "ChallengeIn": {
         "additionalProperties": false,
         "properties": {
+          "duration_minutes": {
+            "default": 45,
+            "maximum": 90.0,
+            "minimum": 15.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
           "language_id": {
             "maximum": 1000.0,
             "minimum": 1.0,
@@ -4408,6 +4415,15 @@
             "minimum": 16000.0,
             "title": "Memory Limit Kb",
             "type": "integer"
+          },
+          "purpose": {
+            "default": "PRACTICE",
+            "enum": [
+              "PRACTICE",
+              "ASSESSMENT"
+            ],
+            "title": "Purpose",
+            "type": "string"
           },
           "skill_id": {
             "format": "uuid",
@@ -4455,6 +4471,21 @@
             "title": "Active",
             "type": "boolean"
           },
+          "duration_minutes": {
+            "description": "Length of a scored session",
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "has_solution": {
+            "title": "Has Solution",
+            "type": "boolean"
+          },
+          "hidden": {
+            "description": "Hidden tests",
+            "minimum": 0.0,
+            "title": "Hidden",
+            "type": "integer"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4464,8 +4495,27 @@
             "title": "Language Id",
             "type": "integer"
           },
+          "locked": {
+            "description": "Active, or a scored session on it isn't finished",
+            "title": "Locked",
+            "type": "boolean"
+          },
           "memory_limit_kb": {
             "title": "Memory Limit Kb",
+            "type": "integer"
+          },
+          "purpose": {
+            "enum": [
+              "PRACTICE",
+              "ASSESSMENT"
+            ],
+            "title": "Purpose",
+            "type": "string"
+          },
+          "samples": {
+            "description": "Tests developers can see",
+            "minimum": 0.0,
+            "title": "Samples",
             "type": "integer"
           },
           "skill": {
@@ -4497,6 +4547,11 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "verified": {
+            "description": "The reference solution passed the tests as they are now",
+            "title": "Verified",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4509,7 +4564,14 @@
           "starter_code",
           "time_limit_ms",
           "memory_limit_kb",
+          "purpose",
+          "duration_minutes",
           "active",
+          "samples",
+          "hidden",
+          "has_solution",
+          "verified",
+          "locked",
           "updated_at"
         ],
         "title": "ChallengeOut",
@@ -4518,6 +4580,19 @@
       "ChallengePatch": {
         "additionalProperties": false,
         "properties": {
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 15.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
           "language_id": {
             "anyOf": [
               {
@@ -4543,6 +4618,21 @@
               }
             ],
             "title": "Memory Limit Kb"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PRACTICE",
+                  "ASSESSMENT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
           },
           "starter_code": {
             "anyOf": [
@@ -4650,6 +4740,55 @@
           "comment"
         ],
         "title": "ChangesIn",
+        "type": "object"
+      },
+      "CheckedTest": {
+        "properties": {
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "time_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Ms"
+          },
+          "verdict": {
+            "enum": [
+              "PASSED",
+              "WRONG_ANSWER",
+              "TIME_LIMIT",
+              "MEMORY_LIMIT",
+              "RUNTIME_ERROR"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "verdict",
+          "time_ms",
+          "memory_kb"
+        ],
+        "title": "CheckedTest",
         "type": "object"
       },
       "CheckinCreate": {
@@ -9557,7 +9696,8 @@
               "B1",
               "B2",
               "B3",
-              "SELF_DEALING"
+              "SELF_DEALING",
+              "CODE_SIMILARITY"
             ],
             "title": "Rule",
             "type": "string"
@@ -10758,6 +10898,21 @@
           "status"
         ],
         "title": "JobQueued",
+        "type": "object"
+      },
+      "JobRef": {
+        "description": "A job that was just queued: follow it with `GET /jobs/{id}` or its event stream.",
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "JobRef",
         "type": "object"
       },
       "KindTotal": {
@@ -18179,6 +18334,65 @@
         "title": "SlotsReplace",
         "type": "object"
       },
+      "SolutionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "SolutionIn",
+        "type": "object"
+      },
+      "SolutionOut": {
+        "properties": {
+          "last_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "description": "Empty when there is none yet",
+            "title": "Source",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          }
+        },
+        "required": [
+          "source",
+          "verified",
+          "verified_at",
+          "last_check"
+        ],
+        "title": "SolutionOut",
+        "type": "object"
+      },
       "SplitIn": {
         "additionalProperties": false,
         "description": "A proposed split (the lead): shares for exactly the split's members, summing to 10000\n(100.00 %). A list of objects, never a free-form map (D199).",
@@ -20176,6 +20390,81 @@
         "title": "TermsPreviewOut",
         "type": "object"
       },
+      "TestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_stdout": {
+            "maxLength": 16384,
+            "title": "Expected Stdout",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "stdin": {
+            "default": "",
+            "maxLength": 16384,
+            "title": "Stdin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_stdout",
+          "hidden"
+        ],
+        "title": "TestIn",
+        "type": "object"
+      },
+      "TestOut": {
+        "properties": {
+          "expected_stdout": {
+            "title": "Expected Stdout",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "position": {
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "stdin": {
+            "title": "Stdin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "stdin",
+          "expected_stdout",
+          "hidden"
+        ],
+        "title": "TestOut",
+        "type": "object"
+      },
+      "TestsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestIn"
+            },
+            "maxItems": 10,
+            "minItems": 4,
+            "title": "Tests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tests"
+        ],
+        "title": "TestsIn",
+        "type": "object"
+      },
       "ThisWeek": {
         "properties": {
           "due_at": {
@@ -20647,6 +20936,52 @@
           "pending"
         ],
         "title": "VerificationList",
+        "type": "object"
+      },
+      "VerificationOut": {
+        "description": "The last run of the reference solution against every test.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "compile_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compile Output"
+          },
+          "status": {
+            "enum": [
+              "PASSED",
+              "FAILED",
+              "COMPILE_ERROR",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedTest"
+            },
+            "title": "Tests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "status",
+          "at",
+          "compile_output",
+          "tests"
+        ],
+        "title": "VerificationOut",
         "type": "object"
       },
       "VerifiedScore": {
@@ -24632,7 +24967,7 @@
     },
     "/api/v1/admin/coding-challenges": {
       "get": {
-        "description": "Metadata only; running challenges arrives in Phase 13, so none is active.",
+        "description": "Every challenge with what it still needs before it can go live.",
         "operationId": "list_challenges_api_v1_admin_coding_challenges_get",
         "responses": {
           "200": {
@@ -24641,16 +24976,23 @@
                 "example": [
                   {
                     "active": false,
+                    "duration_minutes": 30,
+                    "has_solution": true,
+                    "hidden": 4,
                     "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
-                    "language_id": 63,
+                    "language_id": 71,
+                    "locked": false,
                     "memory_limit_kb": 128000,
-                    "skill": "React",
+                    "purpose": "ASSESSMENT",
+                    "samples": 2,
+                    "skill": "FastAPI",
                     "skill_id": "4b2d6f8a-0c1e-4a3b-9d5f-7e9a1b3c5d7f",
                     "starter_code": "",
-                    "statement_md": "Write a hook that debounces a value by ms.",
+                    "statement_md": "Read n intervals and print them merged, one per line.",
                     "time_limit_ms": 2000,
-                    "title": "Debounce an input",
-                    "updated_at": "2026-12-06T06:00:00Z"
+                    "title": "Merge overlapping intervals",
+                    "updated_at": "2026-12-20T06:00:00Z",
+                    "verified": true
                   }
                 ],
                 "schema": {
@@ -24732,6 +25074,23 @@
             },
             "description": "The request is too large."
           },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -24756,7 +25115,7 @@
         ]
       },
       "post": {
-        "description": "Stored inactive.",
+        "description": "Stored inactive, without tests or a solution.",
         "operationId": "create_challenge_api_v1_admin_coding_challenges_post",
         "requestBody": {
           "content": {
@@ -24774,16 +25133,23 @@
               "application/json": {
                 "example": {
                   "active": false,
+                  "duration_minutes": 30,
+                  "has_solution": true,
+                  "hidden": 4,
                   "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
-                  "language_id": 63,
+                  "language_id": 71,
+                  "locked": false,
                   "memory_limit_kb": 128000,
-                  "skill": "React",
+                  "purpose": "ASSESSMENT",
+                  "samples": 2,
+                  "skill": "FastAPI",
                   "skill_id": "4b2d6f8a-0c1e-4a3b-9d5f-7e9a1b3c5d7f",
                   "starter_code": "",
-                  "statement_md": "Write a hook that debounces a value by ms.",
+                  "statement_md": "Read n intervals and print them merged, one per line.",
                   "time_limit_ms": 2000,
-                  "title": "Debounce an input",
-                  "updated_at": "2026-12-06T06:00:00Z"
+                  "title": "Merge overlapping intervals",
+                  "updated_at": "2026-12-20T06:00:00Z",
+                  "verified": true
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ChallengeOut"
@@ -24937,7 +25303,7 @@
     },
     "/api/v1/admin/coding-challenges/{challenge_id}": {
       "patch": {
-        "description": "Change any field; it stays inactive.",
+        "description": "The title and duration can always change. Anything that decides a score can't while the\nchallenge is active or a session on it isn't finished (409), and ends its verification.",
         "operationId": "update_challenge_api_v1_admin_coding_challenges__challenge_id__patch",
         "parameters": [
           {
@@ -24967,16 +25333,23 @@
               "application/json": {
                 "example": {
                   "active": false,
+                  "duration_minutes": 30,
+                  "has_solution": true,
+                  "hidden": 4,
                   "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
-                  "language_id": 63,
+                  "language_id": 71,
+                  "locked": false,
                   "memory_limit_kb": 128000,
-                  "skill": "React",
+                  "purpose": "ASSESSMENT",
+                  "samples": 2,
+                  "skill": "FastAPI",
                   "skill_id": "4b2d6f8a-0c1e-4a3b-9d5f-7e9a1b3c5d7f",
                   "starter_code": "",
-                  "statement_md": "Write a hook that debounces a value by ms.",
+                  "statement_md": "Read n intervals and print them merged, one per line.",
                   "time_limit_ms": 2000,
-                  "title": "Debounce an input",
-                  "updated_at": "2026-12-06T06:00:00Z"
+                  "title": "Merge overlapping intervals",
+                  "updated_at": "2026-12-20T06:00:00Z",
+                  "verified": true
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ChallengeOut"
@@ -25001,6 +25374,386 @@
               }
             },
             "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Edit a coding challenge",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-challenges/{challenge_id}/activate": {
+      "post": {
+        "description": "Needs a solution verified against the current tests, runnable limits and an active skill.",
+        "operationId": "activate_challenge_api_v1_admin_coding_challenges__challenge_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "active": false,
+                  "duration_minutes": 30,
+                  "has_solution": true,
+                  "hidden": 4,
+                  "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+                  "language_id": 71,
+                  "locked": false,
+                  "memory_limit_kb": 128000,
+                  "purpose": "ASSESSMENT",
+                  "samples": 2,
+                  "skill": "FastAPI",
+                  "skill_id": "4b2d6f8a-0c1e-4a3b-9d5f-7e9a1b3c5d7f",
+                  "starter_code": "",
+                  "statement_md": "Read n intervals and print them merged, one per line.",
+                  "time_limit_ms": 2000,
+                  "title": "Merge overlapping intervals",
+                  "updated_at": "2026-12-20T06:00:00Z",
+                  "verified": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Activate a challenge",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-challenges/{challenge_id}/deactivate": {
+      "post": {
+        "description": "Always allowed. Sessions already open go on.",
+        "operationId": "deactivate_challenge_api_v1_admin_coding_challenges__challenge_id__deactivate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "active": false,
+                  "duration_minutes": 30,
+                  "has_solution": true,
+                  "hidden": 4,
+                  "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+                  "language_id": 71,
+                  "locked": false,
+                  "memory_limit_kb": 128000,
+                  "purpose": "ASSESSMENT",
+                  "samples": 2,
+                  "skill": "FastAPI",
+                  "skill_id": "4b2d6f8a-0c1e-4a3b-9d5f-7e9a1b3c5d7f",
+                  "starter_code": "",
+                  "statement_md": "Read n intervals and print them merged, one per line.",
+                  "time_limit_ms": 2000,
+                  "title": "Merge overlapping intervals",
+                  "updated_at": "2026-12-20T06:00:00Z",
+                  "verified": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
           },
           "401": {
             "content": {
@@ -25122,7 +25875,912 @@
             "description": "Too many requests. Please wait and try again."
           }
         },
-        "summary": "Edit a coding challenge",
+        "summary": "Deactivate a challenge",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-challenges/{challenge_id}/solution": {
+      "get": {
+        "description": "The solution and how its last verification went, per test.",
+        "operationId": "read_solution_api_v1_admin_coding_challenges__challenge_id__solution_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "last_check": {
+                    "at": "2026-12-20T06:00:00Z",
+                    "status": "PASSED",
+                    "tests": [
+                      {
+                        "memory_kb": 9216,
+                        "position": 1,
+                        "time_ms": 21,
+                        "verdict": "PASSED"
+                      }
+                    ]
+                  },
+                  "source": "print(input())",
+                  "verified": true,
+                  "verified_at": "2026-12-20T06:00:00Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A challenge's reference solution",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "At most 64 KB. It has to be verified again.",
+        "operationId": "save_solution_api_v1_admin_coding_challenges__challenge_id__solution_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SolutionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "last_check": {
+                    "at": "2026-12-20T06:00:00Z",
+                    "status": "PASSED",
+                    "tests": [
+                      {
+                        "memory_kb": 9216,
+                        "position": 1,
+                        "time_ms": 21,
+                        "verdict": "PASSED"
+                      }
+                    ]
+                  },
+                  "source": "print(input())",
+                  "verified": true,
+                  "verified_at": "2026-12-20T06:00:00Z"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Save a reference solution",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-challenges/{challenge_id}/tests": {
+      "get": {
+        "description": "Samples and hidden tests, in order.",
+        "operationId": "read_tests_api_v1_admin_coding_challenges__challenge_id__tests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "expected_stdout": "1 2\n",
+                    "hidden": false,
+                    "position": 1,
+                    "stdin": "1\n1 2\n"
+                  },
+                  {
+                    "expected_stdout": "1 4\n",
+                    "hidden": true,
+                    "position": 2,
+                    "stdin": "2\n1 3\n2 4\n"
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestOut"
+                  },
+                  "title": "Response Read Tests Api V1 Admin Coding Challenges  Challenge Id  Tests Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A challenge's tests",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Replaces the whole ordered list: 4–10 tests, 1–3 of them samples, at least 3 hidden and\nmore hidden than samples.",
+        "operationId": "save_tests_api_v1_admin_coding_challenges__challenge_id__tests_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "expected_stdout": "1 2\n",
+                    "hidden": false,
+                    "position": 1,
+                    "stdin": "1\n1 2\n"
+                  },
+                  {
+                    "expected_stdout": "1 4\n",
+                    "hidden": true,
+                    "position": 2,
+                    "stdin": "2\n1 3\n2 4\n"
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestOut"
+                  },
+                  "title": "Response Save Tests Api V1 Admin Coding Challenges  Challenge Id  Tests Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Save a challenge's tests",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-challenges/{challenge_id}/verify": {
+      "post": {
+        "description": "Runs the reference solution against every test in a job; follow it with `GET /jobs/{id}`.",
+        "operationId": "verify_challenge_api_v1_admin_coding_challenges__challenge_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "job_id": "0b7c1a52-8d1e-4f55-9a3e-2f1c6f2d9b10"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/JobRef"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Verify a challenge",
         "tags": [
           "admin"
         ]
@@ -27375,7 +29033,8 @@
                     "B1",
                     "B2",
                     "B3",
-                    "SELF_DEALING"
+                    "SELF_DEALING",
+                    "CODE_SIMILARITY"
                   ],
                   "type": "string"
                 },

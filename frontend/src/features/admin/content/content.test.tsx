@@ -1,13 +1,13 @@
 /** Content (§13.5 screen 53; D281, D306): skills are added, renamed and turned off (never
  * deleted), a refused add says why; the question CSV is checked first (every row's problems), then
- * imported as drafts, and a refused file says why; challenges are added and edited as metadata;
- * loading errors offer a retry. */
+ * imported as drafts, and a refused file says why; loading errors offer a retry. Challenges are in
+ * `challenges.test.tsx`. */
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { AdminSkill, CodingChallenge } from "@/api/types";
+import type { AdminSkill } from "@/api/types";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -21,19 +21,6 @@ const react: AdminSkill = {
   active: true,
   questions: 40,
   developers: 12,
-};
-const challenge: CodingChallenge = {
-  id: "c1",
-  title: "Two sums",
-  statement_md: "Return the indices of two numbers that add up to the target.",
-  skill: "React",
-  skill_id: "s1",
-  language_id: 71,
-  time_limit_ms: 2000,
-  memory_limit_kb: 128000,
-  starter_code: "",
-  active: false,
-  updated_at: "2026-12-05T06:00:00Z",
 };
 const fail = (status: number, message: string, extra: Record<string, unknown> = {}) =>
   HttpResponse.json(
@@ -203,74 +190,5 @@ describe("content: the question bank", () => {
     withReport = false;
     await user.click(screen.getByRole("button", { name: "Check the file" }));
     expect(await screen.findByText("The file is over 1 MB.")).toBeInTheDocument();
-  });
-});
-
-describe("content: coding challenges", () => {
-  it("adds a challenge for a skill and edits one", async () => {
-    const user = userEvent.setup();
-    const sent: { method: string; body: unknown }[] = [];
-    let list: CodingChallenge[] = [];
-    server.use(
-      http.get(`${API}/admin/skills`, () => HttpResponse.json([react])),
-      http.get(`${API}/admin/coding-challenges`, () => HttpResponse.json(list)),
-      http.post(`${API}/admin/coding-challenges`, async ({ request }) => {
-        sent.push({ method: "POST", body: await request.json() });
-        list = [challenge];
-        return HttpResponse.json(challenge, { status: 201 });
-      }),
-      http.patch(`${API}/admin/coding-challenges/c1`, async ({ request }) => {
-        sent.push({ method: "PATCH", body: await request.json() });
-        return sent.length === 2
-          ? fail(422, "The time limit is too long.")
-          : HttpResponse.json(challenge);
-      }),
-    );
-    show();
-    await user.click(screen.getByRole("tab", { name: "Coding challenges" }));
-    expect(await screen.findByText("No challenges yet.")).toBeInTheDocument();
-
-    await user.click(await screen.findByRole("button", { name: "Add challenge" }));
-    let dialog = await screen.findByRole("dialog");
-    const save = within(dialog).getByRole("button", { name: "Add challenge" });
-    await user.type(within(dialog).getByLabelText("Title"), "Two sums");
-    expect(save).toBeDisabled(); // the statement needs 20 characters
-    await user.type(within(dialog).getByLabelText("Statement"), challenge.statement_md);
-    await user.click(save);
-    expect(await screen.findByText("Two sums")).toBeInTheDocument();
-    expect(sent[0]?.body).toEqual({
-      title: "Two sums",
-      statement_md: challenge.statement_md,
-      language_id: 71,
-      time_limit_ms: 2000,
-      skill_id: "s1",
-    });
-    expect(screen.getByText("Inactive")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Edit" }));
-    dialog = await screen.findByRole("dialog", { name: "Edit “Two sums”" });
-    expect(within(dialog).queryByLabelText("Skill")).toBeNull(); // the skill is fixed once added
-    const time = within(dialog).getByLabelText("Time limit (ms)");
-    await user.clear(time);
-    await user.type(time, "90000");
-    await user.click(within(dialog).getByRole("button", { name: "Save challenge" }));
-    expect(await within(dialog).findByText("The time limit is too long.")).toBeInTheDocument();
-    await user.clear(time);
-    await user.type(time, "3000");
-    await user.click(within(dialog).getByRole("button", { name: "Save challenge" }));
-    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
-    expect(sent[2]?.body).toMatchObject({ time_limit_ms: 3000 });
-  });
-
-  it("offers a retry when the challenges fail to load", async () => {
-    server.use(
-      http.get(`${API}/admin/skills`, () => HttpResponse.json([])),
-      http.get(`${API}/admin/coding-challenges`, () => fail(500, "x")),
-    );
-    const user = userEvent.setup();
-    show();
-    await user.click(screen.getByRole("tab", { name: "Coding challenges" }));
-    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add challenge" })).toBeNull(); // no skills yet
   });
 });

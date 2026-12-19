@@ -73,6 +73,8 @@ class ChallengeSolution(Timestamps, Base):
     source: Mapped[str] = mapped_column(Text, nullable=False)
     verified_tests_hash: Mapped[str | None] = mapped_column(Text)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # How the last verification went, per test, so an admin sees what to fix. Admins only.
+    last_check: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     __table_args__ = (
         CheckConstraint("octet_length(source) BETWEEN 1 AND 65536", name="source_size"),

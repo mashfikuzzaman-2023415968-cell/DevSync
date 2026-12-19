@@ -4336,3 +4336,13 @@ the running image on 19 Dec 2026:
    other service calls Judge0.
 6. The server runs read-only, without capabilities; only the workers are privileged.
 7. `devsync-fake: fail N` means the last N tests fail.
+
+**D353 · Challenges have their own admin module (item 3).** The code moved from `admin_content` to
+`admin_challenges` (routes, schemas, service), because tests, solutions, verification and the locks
+of D345 made it the larger half. The paths are unchanged.
+1. `challenge_solutions.last_check` keeps the verdict per test of the last verification, so the
+   admin sees which expected output is wrong. It holds no program output (D348).
+2. A verification counts only if the tests, the solution and the challenge are the same when it
+   ends as when it started.
+3. `challenge_id` paths use `{id:uuid}`; a language outside `CODING_LANGUAGES` is 422 at once;
+   limits above §14.12 can be saved but not activated.

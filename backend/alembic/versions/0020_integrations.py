@@ -74,7 +74,8 @@ CREATE TABLE challenge_solutions (
   challenge_id uuid NOT NULL,
   source text NOT NULL,
   verified_tests_hash text,
-  verified_at timestamptz,{STAMPS},
+  verified_at timestamptz,
+  last_check jsonb,{STAMPS},
   CONSTRAINT pk_challenge_solutions PRIMARY KEY (challenge_id),
   CONSTRAINT fk_challenge_solutions_challenge_id_coding_challenges FOREIGN KEY (challenge_id)
     REFERENCES coding_challenges (id) ON DELETE CASCADE,

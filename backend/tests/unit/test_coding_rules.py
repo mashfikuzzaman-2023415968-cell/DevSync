@@ -105,7 +105,7 @@ def test_an_attempt_passes_only_when_every_test_does() -> None:
 @pytest.mark.parametrize("broken", [13, 14])
 def test_a_broken_judge_is_never_the_developers_result(broken: int) -> None:
     judged = judge_outcome(CASES, _results((3, "a"), (broken, ""), (6, "")), LIMIT)
-    assert judged == rules.Judged(CodingStatus.ERROR)
+    assert judged == rules.Judged(CodingStatus.ERROR, error_code=rules.JUDGE_INTERNAL)
     assert judge_outcome(CASES, _results((3, "a")), LIMIT).status is CodingStatus.ERROR
 
 

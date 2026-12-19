@@ -12,9 +12,6 @@ from fastapi.responses import StreamingResponse
 from app.api.deps import acting, rate_limit
 from app.schemas.admin_content import (
     AdminSkill,
-    ChallengeIn,
-    ChallengeOut,
-    ChallengePatch,
     ImportReport,
     SkillIn,
     SkillPatch,
@@ -34,12 +31,6 @@ EX_SKILL = {"id": _S, "name": "React", "domain": "FRONTEND", "active": True, "qu
             "developers": 17}  # fmt: skip
 EX_REPORT = {"rows": 2, "ok": False, "imported": 0,
              "problems": [{"row": 3, "errors": ["options must be distinct"]}]}  # fmt: skip
-EX_CHALLENGE = {
-    "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a", "skill_id": _S, "skill": "React",
-    "title": "Debounce an input", "statement_md": "Write a hook that debounces a value by ms.",
-    "language_id": 63, "starter_code": "", "time_limit_ms": 2000, "memory_limit_kb": 128000,
-    "active": False, "updated_at": "2026-12-06T06:00:00Z",
-}  # fmt: skip
 
 
 def _ok(example: object, *errors: int, code: int = 200) -> dict[int | str, dict[str, object]]:
@@ -107,28 +98,3 @@ async def export_questions(ctx: Reader) -> StreamingResponse:
     return StreamingResponse(lines, media_type="text/csv; charset=utf-8", headers={
         "Content-Disposition": 'attachment; filename="devsync-question-bank.csv"',
         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})  # fmt: skip
-
-
-@router.get("/coding-challenges", summary="Coding challenges", response_model=list[ChallengeOut],
-            responses=_ok([EX_CHALLENGE], 401, 403, 404, 429), dependencies=RATE)  # fmt: skip
-async def list_challenges(ctx: Reader) -> list[ChallengeOut]:
-    """Metadata only; running challenges arrives in Phase 13, so none is active."""
-    return await svc.challenges(ctx)
-
-
-@router.post("/coding-challenges", summary="Add a coding challenge", status_code=201,
-             response_model=ChallengeOut,
-             responses=_ok(EX_CHALLENGE, 401, 403, 404, 422, 429, code=201),
-             dependencies=RATE)  # fmt: skip
-async def create_challenge(body: ChallengeIn, ctx: Editor) -> ChallengeOut:
-    """Stored inactive."""
-    return await svc.create_challenge(ctx, body)
-
-
-@router.patch("/coding-challenges/{challenge_id}", summary="Edit a coding challenge",
-              response_model=ChallengeOut, responses=_ok(EX_CHALLENGE, 401, 403, 404, 422, 429),
-              dependencies=RATE)  # fmt: skip
-async def update_challenge(challenge_id: uuid.UUID, body: ChallengePatch,
-                           ctx: Editor) -> ChallengeOut:  # fmt: skip
-    """Change any field; it stays inactive."""
-    return await svc.update_challenge(ctx, challenge_id, body)

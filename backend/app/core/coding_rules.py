@@ -78,6 +78,11 @@ JUDGE_PENDING = frozenset({1, 2})
 JUDGE_ACCEPTED, JUDGE_WRONG, JUDGE_TIME, JUDGE_COMPILE = 3, 4, 5, 6
 JUDGE_RUNTIME = frozenset(range(7, 13))
 JUDGE_BROKEN = frozenset({13, 14})
+# Why an attempt ended as ERROR (`coding_attempts.error_code`).
+JUDGE_INTERNAL = "JUDGE_INTERNAL"
+JUDGE_UNAVAILABLE = "JUDGE_UNAVAILABLE"
+JUDGE_INVALID = "JUDGE_INVALID"
+JUDGE_ABANDONED = "JUDGE_ABANDONED"
 JUDGE_STATUS_IDS = frozenset(range(1, 15))
 
 
@@ -123,6 +128,7 @@ class Judged:
     status: CodingStatus
     outcomes: tuple[TestOutcome, ...] = ()
     compile_output: str = ""
+    error_code: str | None = None
 
     @property
     def passed(self) -> int:
@@ -160,7 +166,7 @@ def judge_outcome(
     """The whole attempt. A broken judge on any test makes it ERROR: a partial result would score
     the developer on our failure."""
     if len(results) != len(cases) or any(r.status_id in JUDGE_BROKEN for r in results):
-        return Judged(CodingStatus.ERROR)
+        return Judged(CodingStatus.ERROR, error_code=JUDGE_INTERNAL)
     failed_build = next((r for r in results if r.status_id == JUDGE_COMPILE), None)
     if failed_build is not None:
         return Judged(CodingStatus.COMPILE_ERROR, compile_output=failed_build.compile_output)

@@ -37,10 +37,8 @@ from app.models import (
     CodingAttempt,
     CodingAttemptSnapshot,
     CodingChallenge,
-    GithubEvent,
-    GithubStats,
-    GithubSync,
 )
+from app.models.github import GithubEvent, GithubStats, GithubSync
 from app.models.profiles import EvidenceSource, Skill, SkillEvidence, TestAttempt
 from app.models.reviews import FlagRule, IntegrityFlag
 from tests.helpers import stack_available

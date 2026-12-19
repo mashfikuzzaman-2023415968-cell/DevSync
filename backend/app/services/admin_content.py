@@ -7,8 +7,7 @@
   the skill and competency must exist and the text must be new); all or nothing; imported
   questions are DRAFT and inactive until an admin approves them. The export is
   spreadsheet-safe.
-- Coding challenges: metadata only, never active here ("Running challenges arrives in Phase 13");
-  0019 grants no DELETE on the table, so a challenge is edited, never removed.
+- Coding challenges are in `admin_challenges`.
 """
 
 from __future__ import annotations
@@ -29,13 +28,9 @@ from app.core.csv_safe import rows_to_csv
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.question_rules import content_errors, normalise
 from app.models.assessment import Competency, QuestionSource, QuestionStatus, ReviewLevel
-from app.models.content import CodingChallenge
 from app.models.profiles import DeveloperSkill, Question, Skill
 from app.schemas.admin_content import (
     AdminSkill,
-    ChallengeIn,
-    ChallengeOut,
-    ChallengePatch,
     ImportReport,
     RowProblem,
 )
@@ -231,56 +226,3 @@ async def export_csv(ctx: Ctx) -> Iterator[str]:
         for q, name, code in rows
     ]  # fmt: skip
     return rows_to_csv((*COLUMNS, "status", "active"), body)
-
-
-# --------------------------------------------------------------------------- coding challenges
-
-
-async def challenges(ctx: Ctx) -> list[ChallengeOut]:
-    """`GET /admin/coding-challenges`."""
-    authorize(ctx.principal, "admin.content.read")
-    rows = (await ctx.db.execute(select(CodingChallenge, Skill.name)
-                                 .join(Skill, Skill.id == CodingChallenge.skill_id)
-                                 .order_by(Skill.name, CodingChallenge.title))).all()  # fmt: skip
-    return [_challenge(c, n) for c, n in rows]
-
-
-def _challenge(c: CodingChallenge, skill: str) -> ChallengeOut:
-    return ChallengeOut(id=c.id, skill_id=c.skill_id, skill=skill, title=c.title,
-                        statement_md=c.statement_md, language_id=c.language_id,
-                        starter_code=c.starter_code, time_limit_ms=c.time_limit_ms,
-                        memory_limit_kb=c.memory_limit_kb, active=c.active,
-                        updated_at=c.updated_at)  # fmt: skip
-
-
-async def create_challenge(ctx: Ctx, body: ChallengeIn) -> ChallengeOut:
-    """`POST /admin/coding-challenges`: metadata only, inactive."""
-    authorize(ctx.principal, "admin.content.update")
-    skill = await ctx.db.get(Skill, body.skill_id)
-    if skill is None:
-        raise DomainError("Unknown skill.", code=ErrorCode.VALIDATION_ERROR,
-                          fields={"skill_id": "Unknown"})  # fmt: skip
-    c = CodingChallenge(**body.model_dump(), active=False)
-    ctx.db.add(c)
-    await ctx.db.flush()
-    await write_audit(ctx.db, action="challenge.create", entity_type="coding_challenge",
-                      entity_id=c.id, actor_id=ctx.uid, actor_role="ADMIN")  # fmt: skip
-    await ctx.db.commit()
-    await ctx.db.refresh(c)
-    return _challenge(c, skill.name)
-
-
-async def update_challenge(ctx: Ctx, cid: uuid.UUID, body: ChallengePatch) -> ChallengeOut:
-    """`PATCH /admin/coding-challenges/{id}`."""
-    authorize(ctx.principal, "admin.content.update")
-    c = await ctx.db.get(CodingChallenge, cid)
-    if c is None:
-        raise NotFoundError
-    for k, v in body.model_dump(exclude_none=True).items():
-        setattr(c, k, v)
-    await write_audit(ctx.db, action="challenge.update", entity_type="coding_challenge",
-                      entity_id=c.id, actor_id=ctx.uid, actor_role="ADMIN")  # fmt: skip
-    await ctx.db.commit()
-    await ctx.db.refresh(c)
-    skill = await ctx.db.get(Skill, c.skill_id)
-    return _challenge(c, skill.name if skill else "")

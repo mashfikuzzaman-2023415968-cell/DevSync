@@ -4,8 +4,8 @@ Covered: 404 for everyone else; a skill is created, renamed and deactivated thro
 definers (a duplicate name is 409; there is no delete); the question CSV preview lists every
 row's problems and writes nothing; an import with any bad row imports nothing (422 with the
 report); a clean import adds drafts that stay inactive; a repeat is refused as a duplicate; a
-file over 1 MB or without the columns is refused; the export is spreadsheet-safe; coding
-challenges are created inactive and edited, never deleted, with their limits checked.
+file over 1 MB or without the columns is refused; the export is spreadsheet-safe. Coding
+challenges have their own tests (`test_admin_challenges_api.py`).
 
 Modules driven: `app/services/admin_content.py`, `app/api/v1/admin_content.py`,
 `app/core/question_rules.py`.
@@ -92,23 +92,3 @@ def test_the_question_csv_is_all_or_nothing_and_drafts_stay_inactive(
     rows = list(csv.reader(io.StringIO(export.text)))
     assert rows[0][-2:] == ["status", "active"]
     assert all(not cell.startswith(("=", "+", "-", "@")) for row in rows for cell in row)
-
-
-def test_coding_challenges_are_metadata_and_stay_inactive(api2: Api) -> None:
-    api2.sign_in_as("ADMIN")
-    skill = api2.get(f"{BASE}/admin/skills").json()[0]["id"]
-    body = {"skill_id": skill, "title": "Debounce an input",
-            "statement_md": "Write a hook that debounces a value by a given delay.",
-            "language_id": 63}  # fmt: skip
-    for bad in ({**body, "time_limit_ms": 50}, {**body, "statement_md": "short"},
-                {**body, "active": True}, {**body, "skill_id": str(uuid.uuid4())}):  # fmt: skip
-        assert api2.post(f"{BASE}/admin/coding-challenges", json=bad).status_code == 422, bad
-    made = api2.post(f"{BASE}/admin/coding-challenges", json=body)
-    assert made.status_code == 201, made.text
-    cid = made.json()["id"]
-    assert made.json()["active"] is False
-    edited = api2.patch(f"{BASE}/admin/coding-challenges/{cid}", json={"time_limit_ms": 3000})
-    assert (edited.json()["time_limit_ms"], edited.json()["active"]) == (3000, False)
-    assert cid in {c["id"] for c in api2.get(f"{BASE}/admin/coding-challenges").json()}
-    # No delete: the table has no DELETE grant (0019), so the route doesn't exist.
-    assert api2.delete(f"{BASE}/admin/coding-challenges/{cid}").status_code in (404, 405)

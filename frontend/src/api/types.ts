@@ -306,3 +306,6 @@ export type Simulation = Schemas["SimulationOut"];
 export type AdminSkill = Schemas["AdminSkill"];
 export type ImportReport = Schemas["ImportReport"];
 export type CodingChallenge = Schemas["ChallengeOut"];
+export type ChallengeTest = Schemas["TestOut"];
+export type ChallengeSolution = Schemas["SolutionOut"];
+export type ChallengeVerification = Schemas["VerificationOut"];
