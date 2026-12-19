@@ -8,6 +8,7 @@ Modules driven: `app/services/coding_sessions.py`, `app/services/coding.py`, `ap
 
 from __future__ import annotations
 
+import json
 import secrets
 import uuid
 from datetime import datetime, timedelta
@@ -22,7 +23,7 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs import profile_jobs
 from app.repositories.bids import best_evidence_by_developer
-from app.services import coding, coding_sessions
+from app.services import coding, coding_sessions, data_export
 from tests.helpers import Api, SeededUser
 from tests.security.coding_world import ADMIN, live_challenge, new_skill, queued
 from tests.security.formation_world import BASE, UNKNOWN, _code, _job, _sql
@@ -555,3 +556,35 @@ def test_sessions_are_audited_without_code(
         "start", "focus_leave", "resume", "resume", "submit",
     ]  # fmt: skip
     assert not any("marker" in r[1] or s.token in r[1] for r in rows)
+
+
+# ------------------------------------------------------------------------------- the data export
+
+
+async def _export(uid: str) -> dict[str, Any]:
+    async with open_session(DbContext.system(), job=True) as db:
+        return await data_export.collect(db, uuid.UUID(uid))
+
+
+def test_the_export_has_your_code_and_score_and_no_hidden_test_or_signal(
+    api: Api, skill: str, dev: SeededUser, frozen: FrozenClock
+) -> None:
+    """D325: source, autosaves, status, score, sample results and the hidden tests' counts."""
+    s = Session(api, skill)
+    s.save("# my first try\n", large_inserts=3, paste_blocked=2)
+    s.leave(1)
+    s.submit("# my answer\nprint(input())")
+    s.judge()
+    data = _job(_export(dev.user_id))
+    [row] = data["coding"]
+    assert (row["id"], row["status"], row["scored"]) == (s.id, "PASSED", True)
+    assert row["source"] == "# my answer\nprint(input())"
+    assert row["total"] == row["passed"] == 6  # two samples and four hidden tests
+    assert "# my first try\n" in [a["source"] for a in data["coding_autosaves"]]
+    text = json.dumps(data)
+    for private in ("hidden-", "hidden_results", "Secret", "reference-", "focus", "paste", "insert",
+                    "flag", "terminated", "WINDOW_BLUR", s.token):  # fmt: skip
+        assert private not in text, private
+    other = api.sign_in_as("DEVELOPER")
+    theirs = _job(_export(other.user_id))
+    assert theirs["coding"] == theirs["coding_autosaves"] == []

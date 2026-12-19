@@ -3,7 +3,8 @@
 `POST /me/export` creates the `jobs` row and queues `export.user_data` (5 minutes, 1 retry, 2 a
 day per person); `GET /me/export` returns the latest one's status and, when it is ready, a fresh
 5-minute signed link. The job writes `data.json` (your rows from a fixed list of tables, never
-anyone else's; secret columns left out; reviews about you only once revealed, D271) and your own
+anyone else's; only the columns `export_fields` allows, D325; reviews about you only once
+revealed, D271) and your own
 files up to `FILE_CAP_BYTES`, as one `DATA_EXPORT` file only you can open (`file_access`). It is
 deleted after 24 hours by `admin.housekeeping`.
 """
@@ -12,7 +13,6 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import uuid
 import zipfile
 from datetime import datetime, timedelta
@@ -31,6 +31,7 @@ from app.models.profiles import FileKind, StoredFile
 from app.schemas.me_data import ExportStatus
 from app.services import files
 from app.services.context import Ctx
+from app.services.export_fields import EXPORTED
 from app.uploads.storage import Storage, sanitize_name
 
 JOB_TYPE = "export.user_data"
@@ -48,6 +49,8 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("external_reviews", "external_reviews", "developer_id"),
     ("skill_evidence", "skill_evidence", "user_id"),
     ("skill_tests", "test_attempts", "user_id"),
+    ("coding", "coding_attempts", "user_id"),
+    ("github_activity", "github_stats", "developer_id"),
     ("bids", "bids", "developer_id"),
     ("projects_as_client", "projects", "client_id"),
     ("team_places", "team_members", "developer_id"),
@@ -66,7 +69,6 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("sessions", "sessions", "user_id"),
     ("files", "files", "owner_id"),
 )
-SECRET = re.compile(r"password|hash|secret|token|totp|recovery|otp|storage_key|sha256|signature")
 EXPORTED_FILE_KINDS = {k for k in FileKind if k.value not in {"DATA_EXPORT"}}
 
 
@@ -87,10 +89,13 @@ def _plain(value: Any) -> Any:
 
 
 def _rows(result: Any) -> list[dict[str, Any]]:
-    out = []
-    for row in result.mappings().all():
-        out.append({k: _plain(v) for k, v in row.items() if not SECRET.search(k)})
-    return out
+    return [{k: _plain(v) for k, v in row.items()} for row in result.mappings().all()]
+
+
+def _select(name: str) -> Any:
+    """The allowed columns of an exported table, and nothing else (D325)."""
+    table = Base.metadata.tables[name]
+    return select(*(table.c[column] for column in EXPORTED[name].allowed))
 
 
 async def collect(db: Any, uid: uuid.UUID) -> dict[str, Any]:
@@ -98,11 +103,17 @@ async def collect(db: Any, uid: uuid.UUID) -> dict[str, Any]:
     tables = Base.metadata.tables
     out: dict[str, Any] = {}
     for section, name, column in SECTIONS:
-        table = tables[name]
-        out[section] = _rows(await db.execute(select(table).where(table.c[column] == uid)))
+        out[section] = _rows(await db.execute(_select(name).where(tables[name].c[column] == uid)))
     reviews = tables["reviews"]
-    about = select(reviews).where(reviews.c.reviewee_id == uid, reviews.c.visibility == "VISIBLE")
+    about = _select("reviews").where(
+        reviews.c.reviewee_id == uid, reviews.c.visibility == "VISIBLE"
+    )
     out["reviews_about_you"] = _rows(await db.execute(about))
+    attempts, saved = tables["coding_attempts"], tables["coding_attempt_snapshots"]
+    mine = select(attempts.c.id).where(attempts.c.user_id == uid)
+    out["coding_autosaves"] = _rows(await db.execute(
+        _select("coding_attempt_snapshots").where(saved.c.attempt_id.in_(mine))
+        .order_by(saved.c.attempt_id, saved.c.seq)))  # fmt: skip
     accounts, entries, txns = (tables["accounts"], tables["ledger_entries"],
                                tables["ledger_transactions"])  # fmt: skip
     out["wallet"] = _rows(await db.execute(
