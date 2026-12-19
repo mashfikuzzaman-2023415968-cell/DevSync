@@ -16,7 +16,7 @@ export interface CodingTask {
 }
 
 const block =
-  "whitespace-pre-wrap rounded-md [overflow-wrap:anywhere] bg-surface-2 p-3 font-mono text-body-sm text-text";
+  "whitespace-pre-wrap rounded-md [overflow-wrap:anywhere] bg-surface-2 p-3 font-mono text-body-sm text-text [font-variant-ligatures:none]";
 
 export function Pre({ label, text }: { label: string; text: string }) {
   return (

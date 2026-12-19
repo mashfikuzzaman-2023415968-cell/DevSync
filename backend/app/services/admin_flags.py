@@ -35,8 +35,8 @@ from app.core.errors import (
     NotFoundError,
 )
 from app.core.money_types import OPEN_DISPUTES, DisputeStatus
-from app.core.review_labels import FLAG_RULE_LABELS
-from app.core.review_types import ContestStatus, FlagStatus, ReviewVisibility
+from app.core.review_labels import CODING_FLAG_EFFECT, FLAG_RULE_LABELS
+from app.core.review_types import ContestStatus, FlagRule, FlagStatus, ReviewVisibility
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.identity import User, UserRole
@@ -152,7 +152,10 @@ async def list_flags(
 async def _visible_reviews(
     db: AsyncSession, flag: IntegrityFlag
 ) -> tuple[list[VisibleReview], int]:
-    """The reviews a flag concerns: VISIBLE ones in full, hidden ones as a count only (D271)."""
+    """The reviews a flag concerns: VISIBLE ones in full, hidden ones as a count only (D271). A
+    coding flag concerns none."""
+    if flag.rule is FlagRule.CODE_SIMILARITY:
+        return [], 0
     if flag.subject_type == "REVIEW":
         q = select(Review).where(Review.id.in_(list(flag.subject_ids)))
     else:
@@ -187,6 +190,7 @@ async def flag_detail(ctx: Ctx, flag_id: uuid.UUID) -> FlagDetail:
             if flag.decided_by else None  # fmt: skip
         details, reason, decided_at = dict(flag.details), flag.reason, flag.decided_at
         status = flag.status
+        note = CODING_FLAG_EFFECT if flag.rule is FlagRule.CODE_SIMILARITY else None
     effect: list[EffectRow] = []
     if status is FlagStatus.OPEN:
         rows = await integrity.flag_effect(flag_id, ctx.now)
@@ -200,7 +204,8 @@ async def flag_detail(ctx: Ctx, flag_id: uuid.UUID) -> FlagDetail:
     elif status is not FlagStatus.OPEN:
         why = "This flag was decided."
     return FlagDetail(flag=item, details=details, reviews=shown, hidden_reviews=hidden,
-                      effect=effect, decided_by=decider, reason=reason, decided_at=decided_at,
+                      effect=effect, effect_note=note, decided_by=decider, reason=reason,
+                      decided_at=decided_at,
                       can_decide=why is None, cannot_reason=why)  # fmt: skip
 
 

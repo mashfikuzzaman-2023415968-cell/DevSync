@@ -56,6 +56,7 @@ TASKS: dict[str, TaskSpec] = {
     # Phase 13 (§11; D312, D327, D331): idempotent by attempt or challenge id.
     "coding.judge": TaskSpec("app.jobs.coding_jobs.judge_job", "high", 30, 1),
     "coding.verify": TaskSpec("app.jobs.coding_jobs.verify_job", "default", 30, 1),
+    "coding.similarity": TaskSpec("app.jobs.coding_jobs.similarity_job", "low", 60, 1),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

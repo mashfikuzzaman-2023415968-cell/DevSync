@@ -113,10 +113,42 @@ describe("flag words (D229, D284)", () => {
       "B2",
       "B3",
       "SELF_DEALING",
+      "CODE_SIMILARITY",
     ];
     expect(Object.keys(FLAG_RULE_LABELS).sort()).toEqual([...rules].sort());
     expect(FLAG_RULE_LABELS.SELF_DEALING).toBe("The client and a developer may be the same person");
     expect(new Set(Object.values(FLAG_RULE_LABELS)).size).toBe(rules.length);
+  });
+});
+
+describe("a coding flag (D331)", () => {
+  it("links the comparison and says nothing about reputation or reviews", async () => {
+    showFlag(
+      detail({
+        flag: { ...item(), rule: "CODE_SIMILARITY", rule_label: "Two solutions are alike" },
+        details: {
+          challenge: "Balanced brackets",
+          challenge_id: "c1",
+          attempt_id: "s1",
+          other_attempt_id: "s2",
+          similarity: "0.9310",
+        },
+        reviews: [],
+        effect: [],
+        effect_note: "No effect on reputation. Confirming voids the coding session.",
+      }),
+    );
+    expect(await screen.findByRole("link", { name: "Compare the two solutions" })).toHaveAttribute(
+      "href",
+      "/admin/assessments/coding/s1",
+    );
+    expect(screen.getByText("93%")).toBeInTheDocument();
+    expect(screen.queryByText("s2")).toBeNull();
+    expect(
+      screen.getByText("No effect on reputation. Confirming voids the coding session."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Reviews it concerns")).toBeNull();
+    expect(screen.getByText(/Dismissing changes nothing/)).toBeInTheDocument();
   });
 });
 

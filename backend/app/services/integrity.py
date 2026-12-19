@@ -80,12 +80,14 @@ async def upsert_flag(
     *,
     now: datetime,
     tell_admins: bool = True,
+    key: str | None = None,
 ) -> tuple[uuid.UUID, bool]:
     """Raise a flag, or refresh the OPEN one for the same rule and subjects (D251). Returns
     (flag id, created). Admins are told about a new flag here unless the caller tells them once
-    for a whole run (`scan`, D262)."""
+    for a whole run (`scan`, D262). `key` replaces the subjects as its identity where one subject
+    can have several findings (D337)."""
     ids = sorted(set(subject_ids), key=str)
-    key = subject_key(ids)
+    key = key or subject_key(ids)
     existing = await db.scalar(
         select(IntegrityFlag).where(
             IntegrityFlag.rule == rule,
@@ -155,7 +157,8 @@ async def flag_state(db: AsyncSession) -> FlagState:
     rows = await db.execute(
         select(IntegrityFlag.rule, IntegrityFlag.subject_type, IntegrityFlag.subject_ids,
                IntegrityFlag.status)
-        .where(IntegrityFlag.status.in_((FlagStatus.OPEN, FlagStatus.CONFIRMED)))
+        .where(IntegrityFlag.status.in_((FlagStatus.OPEN, FlagStatus.CONFIRMED)),
+               IntegrityFlag.rule != FlagRule.CODE_SIMILARITY)  # never reputation (D331)
     )  # fmt: skip
     open_users: set[uuid.UUID] = set()
     open_reviews: set[uuid.UUID] = set()
@@ -447,7 +450,10 @@ MIN_REASON = 20
 
 async def _affected_projects(db: AsyncSession, flag: IntegrityFlag) -> list[uuid.UUID]:
     """COMPLETED projects whose reputation a decision on this flag can change: those with a
-    review by (or a milestone rated by) a flagged user, or the flagged review's project."""
+    review by (or a milestone rated by) a flagged user, or the flagged review's project. None for a
+    coding flag: it never touches reputation (D331)."""
+    if flag.rule is FlagRule.CODE_SIMILARITY:
+        return []
     subjects = list(flag.subject_ids)
     if flag.subject_type == "REVIEW":
         rows = await db.scalars(select(Review.project_id).where(Review.id.in_(subjects)))
@@ -493,7 +499,11 @@ async def confirm_flag(
     """An admin confirms a flag: a collusion rule's users weigh 0 from now on (§9.14 "× 0 for a
     confirmed colluder"), the flagged reviews stop counting, and every affected project's
     reputation is recalculated after the commit. `sanction` is recorded for Phase 12's account
-    actions. Returns the affected projects."""
+    actions. A coding flag instead voids its session, in the same transaction (D331). Returns the
+    affected projects."""
+    from app.services import coding_void  # noqa: PLC0415 - jobs import this module first
+
+    voided = None
     async with open_session(DbContext.system(), job=True) as db:
         flag, projects = await _decide(
             db, flag_id, FlagStatus.CONFIRMED, reason=reason, admin_id=admin_id, now=now
@@ -503,7 +513,11 @@ async def confirm_flag(
             actor_id=admin_id, actor_role="ADMIN",
             after={"rule": flag.rule.value, "sanction": sanction, "projects": len(projects)},
         )  # fmt: skip
+        if flag.rule is FlagRule.CODE_SIMILARITY:
+            voided = await coding_void.for_flag(db, flag, admin_id=admin_id, now=now)
         await db.commit()
+    if voided is not None:
+        await coding_void.tell(voided, blocked_until=coding_void.lifts_at(now))
     for p in projects:
         task_queue.enqueue("reputation.update_project", str(p))
     return projects

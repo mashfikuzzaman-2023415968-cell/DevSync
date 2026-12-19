@@ -26,6 +26,7 @@ from app.core.coding_rules import (
     RETAKE_DAYS,
     RULES_VERSION,
     RUN_RETENTION,
+    SNAPSHOT_RETENTION,
     STUCK_QUEUED,
     STUCK_RUNNING,
     JudgeCase,
@@ -39,7 +40,7 @@ from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.logging import get_logger
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.models.coding import ChallengeTest, CodingAttempt
+from app.models.coding import ChallengeTest, CodingAttempt, CodingAttemptSnapshot
 from app.models.content import CodingChallenge
 from app.models.profiles import EvidenceSource, Skill, SkillEvidence
 from app.schemas.coding import (
@@ -59,6 +60,7 @@ from app.services.context import Ctx
 
 log = get_logger(__name__)
 JUDGE_JOB = "coding.judge"
+SIMILARITY_JOB = "coding.similarity"
 # Longer than the job may run (§11: 30 s): the worker that claimed the attempt is gone.
 CLAIM_LEASE = timedelta(seconds=30)
 OWN_INPUT = 0
@@ -243,7 +245,8 @@ async def judge_attempt(attempt_id: uuid.UUID, now: datetime) -> bool:
             cases = await _cases(db, a)
             limits = {"time_limit_ms": c.time_limit_ms, "memory_limit_kb": c.memory_limit_kb}
             language, starter = c.language_id, c.starter_code
-        if a.scored and normalise_output(a.source) == normalise_output(starter):
+        untouched = normalise_output(a.source) == normalise_output(starter)
+        if a.scored and untouched:
             judged = Judged(CodingStatus.FAILED)  # nothing was written: 0.000 (D314)
         else:
             judged = await judging.judge(subject=str(a.id), source=a.source, language_id=language,
@@ -255,11 +258,14 @@ async def judge_attempt(attempt_id: uuid.UUID, now: datetime) -> bool:
             _store(row, judged, now)
             if row.scored:
                 _score(db, row, judged, len(cases), now)
+            compare = row.scored and judged.status is not CodingStatus.ERROR and not untouched
             await db.commit()
     except BaseException:
         await _give_back(a)
         raise
     log.info("coding_attempt_judged", attempt_id=str(a.id), status=judged.status.value)
+    if compare:
+        await job_records.queue(SIMILARITY_JOB, None, a.id)
     return True
 
 
@@ -331,6 +337,26 @@ async def end_stuck(db: AsyncSession, now: datetime) -> int:
         .values(status=CodingStatus.ERROR, judged_at=now, error_code=JUDGE_ABANDONED)
     )  # fmt: skip
     await db.commit()
+    return int(done.rowcount or 0)  # type: ignore[attr-defined]
+
+
+async def delete_old_snapshots(db: AsyncSession, now: datetime) -> int:
+    """A session's saved versions go 180 days after judging, unless it is flagged and no admin has
+    looked yet (D331). Part of `lifecycle.expire`."""
+    waiting = (
+        CodingAttempt.flagged
+        & CodingAttempt.admin_reviewed_at.is_(None)
+        & CodingAttempt.voided_at.is_(None)
+    )
+    done = await db.execute(
+        delete(CodingAttemptSnapshot).where(
+            CodingAttemptSnapshot.attempt_id.in_(
+                select(CodingAttempt.id).where(
+                    CodingAttempt.judged_at < now - SNAPSHOT_RETENTION, ~waiting
+                )
+            )
+        )
+    )
     return int(done.rowcount or 0)  # type: ignore[attr-defined]
 
 

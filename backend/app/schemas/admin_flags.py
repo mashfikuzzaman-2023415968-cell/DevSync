@@ -77,6 +77,9 @@ class FlagDetail(BaseModel):
     reviews: list[VisibleReview]
     hidden_reviews: int = Field(ge=0)
     effect: list[EffectRow]
+    effect_note: str | None = Field(
+        None, description="What confirming does when it isn't about reputation"
+    )
     decided_by: str | None
     reason: str | None
     decided_at: datetime | None

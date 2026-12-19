@@ -156,6 +156,7 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         otps = await db.execute(delete(OtpCode).where(OtpCode.expires_at < now - OTP_RETENTION))
         keys = await db.execute(delete(IdempotencyKey).where(IdempotencyKey.expires_at < now))
         runs = await coding_svc.delete_old_runs(db, now)  # 30 days (D312)
+        snapshots = await coding_svc.delete_old_snapshots(db, now)  # 180 days (D331)
         await db.execute(
             update(Session)
             .where(Session.revoked_at.is_(None), Session.expires_at < now)
@@ -168,6 +169,7 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         "otp_codes": int(otps.rowcount or 0),  # type: ignore[attr-defined]
         "idempotency_keys": int(keys.rowcount or 0),  # type: ignore[attr-defined]
         "coding_runs": runs,
+        "coding_snapshots": snapshots,
     }
     # Old job run records go with the rest of the expired rows (§11 maintenance).
     counts.update(await prune_runs(now))

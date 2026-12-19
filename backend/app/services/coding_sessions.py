@@ -74,6 +74,7 @@ from app.schemas.coding import (
 )
 from app.schemas.role_assessments import FocusEventIn
 from app.services import coding
+from app.services.coding_void import lifts_at
 from app.services.context import Ctx
 
 log = get_logger(__name__)
@@ -158,7 +159,7 @@ async def _refuse_blocked(db: AsyncSession, ctx: Ctx) -> None:
         )
     )
     if decided is not None:
-        lifts = decided + timedelta(days=SIMILARITY_BLOCK_DAYS)
+        lifts = lifts_at(decided)
         raise DomainError(
             f"Scored coding assessments are paused for your account until {lifts:%d %b %Y}.",
             code=ErrorCode.ROLE_NOT_ALLOWED, extra={"blocked_until": lifts.isoformat()},

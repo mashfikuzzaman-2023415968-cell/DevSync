@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
+import "@/features/auth/schemas"; // applies z.config({ jitless: true }) for the strict CSP
 import { api, ApiError } from "@/api/client";
 import type {
   ChallengeSolution,

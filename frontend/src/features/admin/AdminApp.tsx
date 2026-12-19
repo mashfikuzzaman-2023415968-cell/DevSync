@@ -10,6 +10,7 @@ import AdminAudit from "./audit/AdminAudit";
 import AdminContent from "./content/AdminContent";
 import AdminFairness from "./fairness/AdminFairness";
 import { AssessmentDetailPage, AssessmentQueue } from "./assessments/AssessmentsAdmin";
+import { CodingSessionPage } from "./assessments/CodingSessionPage";
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
 import { RunList, RunPage } from "./formation/AdminRuns";
@@ -26,6 +27,7 @@ export default function AdminApp() {
       <Routes>
         <Route index element={<AdminHome />} />
         <Route path="assessments" element={<AssessmentQueue />} />
+        <Route path="assessments/coding/:attemptId" element={<CodingSessionPage />} />
         <Route path="assessments/:attemptId" element={<AssessmentDetailPage />} />
         <Route path="disputes" element={<DisputeQueue />} />
         <Route path="disputes/:disputeId" element={<DisputeCasePage />} />

@@ -9964,6 +9964,18 @@
             "title": "Effect",
             "type": "array"
           },
+          "effect_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What confirming does when it isn't about reputation",
+            "title": "Effect Note"
+          },
           "flag": {
             "$ref": "#/components/schemas/FlagItem"
           },
@@ -18108,6 +18120,267 @@
         "title": "SessionContent",
         "type": "object"
       },
+      "SessionDetail": {
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "can_void": {
+            "title": "Can Void",
+            "type": "boolean"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "challenge": {
+            "title": "Challenge",
+            "type": "string"
+          },
+          "compile_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compile Output"
+          },
+          "connection_gaps": {
+            "title": "Connection Gaps",
+            "type": "integer"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SUBMITTED",
+                  "EXPIRED",
+                  "FOCUS_LIMIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By"
+          },
+          "extra_time_seconds": {
+            "title": "Extra Time Seconds",
+            "type": "integer"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "focus_events": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Focus Events",
+            "type": "array"
+          },
+          "focus_leaves": {
+            "title": "Focus Leaves",
+            "type": "integer"
+          },
+          "language_id": {
+            "title": "Language Id",
+            "type": "integer"
+          },
+          "large_inserts": {
+            "title": "Large Inserts",
+            "type": "integer"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/SimilarityMatch"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "offline_seconds": {
+            "title": "Offline Seconds",
+            "type": "integer"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "paste_blocked": {
+            "title": "Paste Blocked",
+            "type": "integer"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "0 to 1 once scored",
+            "title": "Score"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "snapshots": {
+            "items": {
+              "$ref": "#/components/schemas/SnapshotItem"
+            },
+            "title": "Snapshots",
+            "type": "array"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "QUEUED",
+              "RUNNING",
+              "PASSED",
+              "FAILED",
+              "COMPILE_ERROR",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "tests": {
+            "items": {
+              "$ref": "#/components/schemas/TestVerdict"
+            },
+            "title": "Tests",
+            "type": "array"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Void Reason"
+          },
+          "voided": {
+            "title": "Voided",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "candidate_id",
+          "candidate_name",
+          "skill",
+          "challenge",
+          "status",
+          "started_at",
+          "submitted_at",
+          "score",
+          "ended_by",
+          "flagged",
+          "focus_leaves",
+          "offline_seconds",
+          "large_inserts",
+          "reviewed_at",
+          "voided",
+          "language_id",
+          "deadline_at",
+          "extra_time_seconds",
+          "passed",
+          "total",
+          "focus_events",
+          "connection_gaps",
+          "paste_blocked",
+          "source",
+          "compile_output",
+          "tests",
+          "snapshots",
+          "matches",
+          "void_reason",
+          "can_void"
+        ],
+        "title": "SessionDetail",
+        "type": "object"
+      },
       "SessionInfo": {
         "description": "One device/session in the security list.",
         "properties": {
@@ -18162,6 +18435,143 @@
           "last_seen_at"
         ],
         "title": "SessionInfo",
+        "type": "object"
+      },
+      "SessionItem": {
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "candidate_id": {
+            "format": "uuid",
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "candidate_name": {
+            "title": "Candidate Name",
+            "type": "string"
+          },
+          "challenge": {
+            "title": "Challenge",
+            "type": "string"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "SUBMITTED",
+                  "EXPIRED",
+                  "FOCUS_LIMIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By"
+          },
+          "flagged": {
+            "title": "Flagged",
+            "type": "boolean"
+          },
+          "focus_leaves": {
+            "title": "Focus Leaves",
+            "type": "integer"
+          },
+          "large_inserts": {
+            "title": "Large Inserts",
+            "type": "integer"
+          },
+          "offline_seconds": {
+            "title": "Offline Seconds",
+            "type": "integer"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "0 to 1 once scored",
+            "title": "Score"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "QUEUED",
+              "RUNNING",
+              "PASSED",
+              "FAILED",
+              "COMPILE_ERROR",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "voided": {
+            "title": "Voided",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "candidate_id",
+          "candidate_name",
+          "skill",
+          "challenge",
+          "status",
+          "started_at",
+          "submitted_at",
+          "score",
+          "ended_by",
+          "flagged",
+          "focus_leaves",
+          "offline_seconds",
+          "large_inserts",
+          "reviewed_at",
+          "voided"
+        ],
+        "title": "SessionItem",
         "type": "object"
       },
       "SessionList": {
@@ -18557,6 +18967,93 @@
           "share_bp"
         ],
         "title": "ShareIn",
+        "type": "object"
+      },
+      "SimilarityMatch": {
+        "properties": {
+          "flag_id": {
+            "format": "uuid",
+            "title": "Flag Id",
+            "type": "string"
+          },
+          "other_attempt_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Attempt Id"
+          },
+          "other_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Name"
+          },
+          "other_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when that session no longer exists",
+            "title": "Other Source"
+          },
+          "other_submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Submitted At"
+          },
+          "reference": {
+            "description": "It resembles the reference solution, not a developer's",
+            "title": "Reference",
+            "type": "boolean"
+          },
+          "similarity": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Similarity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "CONFIRMED",
+              "DISMISSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "flag_id",
+          "status",
+          "similarity",
+          "reference",
+          "other_attempt_id",
+          "other_name",
+          "other_submitted_at",
+          "other_source"
+        ],
+        "title": "SimilarityMatch",
         "type": "object"
       },
       "SimulateIn": {
@@ -19172,6 +19669,49 @@
           "slots"
         ],
         "title": "SlotsReplace",
+        "type": "object"
+      },
+      "SnapshotItem": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "at"
+        ],
+        "title": "SnapshotItem",
+        "type": "object"
+      },
+      "SnapshotOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "source"
+        ],
+        "title": "SnapshotOut",
         "type": "object"
       },
       "SolutionIn": {
@@ -21284,6 +21824,60 @@
           "hidden"
         ],
         "title": "TestOut",
+        "type": "object"
+      },
+      "TestVerdict": {
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "time_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Ms"
+          },
+          "verdict": {
+            "enum": [
+              "PASSED",
+              "WRONG_ANSWER",
+              "TIME_LIMIT",
+              "MEMORY_LIMIT",
+              "RUNTIME_ERROR"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ordinal",
+          "hidden",
+          "verdict",
+          "time_ms",
+          "memory_kb"
+        ],
+        "title": "TestVerdict",
         "type": "object"
       },
       "TestsIn": {
@@ -25800,6 +26394,1023 @@
           }
         },
         "summary": "Verify a certificate",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-attempts": {
+      "get": {
+        "description": "Newest first; `flagged=true` is the review queue.",
+        "operationId": "list_sessions_api_v1_admin_coding_attempts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "flagged",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Flagged"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skill_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skill Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": [
+                  {
+                    "attempt_id": "5f1c2a7e-3b9d-4e60-8c1f-7a2b9d4e6f80",
+                    "candidate_id": "0d3b5c7e-9f1a-4b2c-8d4e-6f8a0b2c4d6e",
+                    "candidate_name": "Nadia Rahman",
+                    "challenge": "Merge overlapping intervals",
+                    "ended_by": "SUBMITTED",
+                    "flagged": true,
+                    "focus_leaves": 1,
+                    "large_inserts": 0,
+                    "offline_seconds": 0,
+                    "score": "0.833",
+                    "skill": "FastAPI",
+                    "started_at": "2026-12-20T06:00:00Z",
+                    "status": "FAILED",
+                    "submitted_at": "2026-12-20T06:31:00Z",
+                    "voided": false
+                  }
+                ],
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionItem"
+                  },
+                  "title": "Response List Sessions Api V1 Admin Coding Attempts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Scored coding sessions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-attempts/{attempt_id}": {
+      "get": {
+        "description": "Signals, every verdict, the code and what it resembles.",
+        "operationId": "get_session_api_v1_admin_coding_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "attempt_id": "5f1c2a7e-3b9d-4e60-8c1f-7a2b9d4e6f80",
+                  "can_void": true,
+                  "candidate_id": "0d3b5c7e-9f1a-4b2c-8d4e-6f8a0b2c4d6e",
+                  "candidate_name": "Nadia Rahman",
+                  "challenge": "Merge overlapping intervals",
+                  "connection_gaps": 0,
+                  "deadline_at": "2026-12-20T06:45:00Z",
+                  "ended_by": "SUBMITTED",
+                  "extra_time_seconds": 0,
+                  "flagged": true,
+                  "focus_events": [
+                    {
+                      "seq": 1,
+                      "server_at": "2026-12-20T06:12:00Z",
+                      "type": "WINDOW_BLUR"
+                    }
+                  ],
+                  "focus_leaves": 1,
+                  "language_id": 71,
+                  "large_inserts": 0,
+                  "matches": [
+                    {
+                      "flag_id": "7a9c1e3b-5d7f-4a1c-9e3b-5d7f9a1c3e5b",
+                      "other_attempt_id": "2c4e6a8b-0d1f-4c3e-8a5b-7d9f1b3c5e7a",
+                      "other_name": "Arif Hasan",
+                      "other_source": "k = int(input())",
+                      "other_submitted_at": "2026-12-19T08:00:00Z",
+                      "reference": false,
+                      "similarity": "0.9310",
+                      "status": "OPEN"
+                    }
+                  ],
+                  "offline_seconds": 0,
+                  "passed": 5,
+                  "paste_blocked": 2,
+                  "score": "0.833",
+                  "skill": "FastAPI",
+                  "snapshots": [
+                    {
+                      "at": "2026-12-20T06:05:00Z",
+                      "seq": 1
+                    }
+                  ],
+                  "source": "n = int(input())",
+                  "started_at": "2026-12-20T06:00:00Z",
+                  "status": "FAILED",
+                  "submitted_at": "2026-12-20T06:31:00Z",
+                  "tests": [
+                    {
+                      "hidden": false,
+                      "memory_kb": 9216,
+                      "ordinal": 1,
+                      "time_ms": 21,
+                      "verdict": "PASSED"
+                    }
+                  ],
+                  "total": 6,
+                  "voided": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "One scored coding session",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-attempts/{attempt_id}/review": {
+      "post": {
+        "description": "It leaves the waiting part of the queue; nothing else changes.",
+        "operationId": "review_session_api_v1_admin_coding_attempts__attempt_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "attempt_id": "5f1c2a7e-3b9d-4e60-8c1f-7a2b9d4e6f80",
+                  "can_void": true,
+                  "candidate_id": "0d3b5c7e-9f1a-4b2c-8d4e-6f8a0b2c4d6e",
+                  "candidate_name": "Nadia Rahman",
+                  "challenge": "Merge overlapping intervals",
+                  "connection_gaps": 0,
+                  "deadline_at": "2026-12-20T06:45:00Z",
+                  "ended_by": "SUBMITTED",
+                  "extra_time_seconds": 0,
+                  "flagged": true,
+                  "focus_events": [
+                    {
+                      "seq": 1,
+                      "server_at": "2026-12-20T06:12:00Z",
+                      "type": "WINDOW_BLUR"
+                    }
+                  ],
+                  "focus_leaves": 1,
+                  "language_id": 71,
+                  "large_inserts": 0,
+                  "matches": [
+                    {
+                      "flag_id": "7a9c1e3b-5d7f-4a1c-9e3b-5d7f9a1c3e5b",
+                      "other_attempt_id": "2c4e6a8b-0d1f-4c3e-8a5b-7d9f1b3c5e7a",
+                      "other_name": "Arif Hasan",
+                      "other_source": "k = int(input())",
+                      "other_submitted_at": "2026-12-19T08:00:00Z",
+                      "reference": false,
+                      "similarity": "0.9310",
+                      "status": "OPEN"
+                    }
+                  ],
+                  "offline_seconds": 0,
+                  "passed": 5,
+                  "paste_blocked": 2,
+                  "score": "0.833",
+                  "skill": "FastAPI",
+                  "snapshots": [
+                    {
+                      "at": "2026-12-20T06:05:00Z",
+                      "seq": 1
+                    }
+                  ],
+                  "source": "n = int(input())",
+                  "started_at": "2026-12-20T06:00:00Z",
+                  "status": "FAILED",
+                  "submitted_at": "2026-12-20T06:31:00Z",
+                  "tests": [
+                    {
+                      "hidden": false,
+                      "memory_kb": 9216,
+                      "ordinal": 1,
+                      "time_ms": 21,
+                      "verdict": "PASSED"
+                    }
+                  ],
+                  "total": 6,
+                  "voided": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Mark a session reviewed",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-attempts/{attempt_id}/snapshots/{seq}": {
+      "get": {
+        "description": "For the replay; deleted 180 days after judging.",
+        "operationId": "get_snapshot_api_v1_admin_coding_attempts__attempt_id__snapshots__seq__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "seq",
+            "required": true,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "title": "Seq",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "at": "2026-12-20T06:05:00Z",
+                  "seq": 1,
+                  "source": "n = int(input())"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "One saved version of the code",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/coding-attempts/{attempt_id}/void": {
+      "post": {
+        "description": "Needs a fresh authenticator code. The score stops counting and the developer is told.",
+        "operationId": "void_session_api_v1_admin_coding_attempts__attempt_id__void_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoidIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "attempt_id": "5f1c2a7e-3b9d-4e60-8c1f-7a2b9d4e6f80",
+                  "can_void": true,
+                  "candidate_id": "0d3b5c7e-9f1a-4b2c-8d4e-6f8a0b2c4d6e",
+                  "candidate_name": "Nadia Rahman",
+                  "challenge": "Merge overlapping intervals",
+                  "connection_gaps": 0,
+                  "deadline_at": "2026-12-20T06:45:00Z",
+                  "ended_by": "SUBMITTED",
+                  "extra_time_seconds": 0,
+                  "flagged": true,
+                  "focus_events": [
+                    {
+                      "seq": 1,
+                      "server_at": "2026-12-20T06:12:00Z",
+                      "type": "WINDOW_BLUR"
+                    }
+                  ],
+                  "focus_leaves": 1,
+                  "language_id": 71,
+                  "large_inserts": 0,
+                  "matches": [
+                    {
+                      "flag_id": "7a9c1e3b-5d7f-4a1c-9e3b-5d7f9a1c3e5b",
+                      "other_attempt_id": "2c4e6a8b-0d1f-4c3e-8a5b-7d9f1b3c5e7a",
+                      "other_name": "Arif Hasan",
+                      "other_source": "k = int(input())",
+                      "other_submitted_at": "2026-12-19T08:00:00Z",
+                      "reference": false,
+                      "similarity": "0.9310",
+                      "status": "OPEN"
+                    }
+                  ],
+                  "offline_seconds": 0,
+                  "passed": 5,
+                  "paste_blocked": 2,
+                  "score": "0.833",
+                  "skill": "FastAPI",
+                  "snapshots": [
+                    {
+                      "at": "2026-12-20T06:05:00Z",
+                      "seq": 1
+                    }
+                  ],
+                  "source": "n = int(input())",
+                  "started_at": "2026-12-20T06:00:00Z",
+                  "status": "FAILED",
+                  "submitted_at": "2026-12-20T06:31:00Z",
+                  "tests": [
+                    {
+                      "hidden": false,
+                      "memory_kb": 9216,
+                      "ordinal": 1,
+                      "time_ms": 21,
+                      "verdict": "PASSED"
+                    }
+                  ],
+                  "total": 6,
+                  "voided": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Void a session",
         "tags": [
           "admin"
         ]

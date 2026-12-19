@@ -290,6 +290,11 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/question-bank/import/preview"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/question-bank/import"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/question-bank.csv"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/coding-attempts"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/coding-attempts/{attempt_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/coding-attempts/{attempt_id}/snapshots/{seq}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/review"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/void"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
     ("PATCH", "/api/v1/admin/coding-challenges/{challenge_id}"): ({ADMIN}, HIDDEN, True),
@@ -494,6 +499,9 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "fullscreen": True,
     },
     ("POST", "/api/v1/admin/assessments/{attempt_id}/void"): {"reason": "Matrix void reason text."},
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/void"): {
+        "reason": "Matrix void reason text."
+    },
     ("POST", "/api/v1/admin/users/{user_id}/accommodation"): {"extra_time_pct": 25},
     ("PATCH", "/api/v1/admin/question-bank/{question_id}"): {"text": "A matrix question?"},
 }
@@ -568,7 +576,7 @@ def test_matrix(api: Api, role: str) -> None:
         if (method, path) in _LAST:
             api.client.cookies.clear()
             _become(api, role)  # each sign-out route gets a fresh session
-        url = PATH_PARAM.sub(lambda _m: str(uuid.uuid4()), path)
+        url = PATH_PARAM.sub(lambda _m: str(uuid.uuid4()), path.replace("{seq}", "1"))
         body = BODIES.get((method, path))
         r = api.request(method, url, json=body) if body is not None else api.request(method, url)
         status = r.status_code

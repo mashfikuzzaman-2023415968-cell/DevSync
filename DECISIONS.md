@@ -4373,3 +4373,19 @@ of D345 made it the larger half. The paths are unchanged.
    profile, whose function read every non-role row. Migration 0020 replaces that function.
 7. Making the window narrower than 1024 px doesn't close a session that is running in it, because
    unsaved code would be lost. Only starting and resuming need the width.
+
+**D356 · Similarity and review as built (item 6).**
+1. A session gets at most one flag: for the solution it resembles most, another developer's or the
+   reference. The later submission is the subject, also when it was judged first. A pair that had a
+   flag, open or decided, never gets a second one.
+2. Sessions that handed in the starter code unchanged, or that ended as ERROR, aren't compared.
+3. `GET /admin/coding-attempts/{id}/snapshots/{seq}` is added to the plan's endpoints. The detail
+   lists the saved versions without their code: 180 versions of 64 KB would be 11 MB in one
+   response.
+4. Voiding by hand lets the developer start again at once. Confirming a flag voids too, but also
+   pauses new sessions for 180 days, and the notice gives that date. Neither notice quotes the
+   admin's reason.
+5. A voided session no longer counts as waiting for review, so its saved versions follow the
+   180-day rule.
+6. Both kinds share `/admin/assessments` (`?kind=coding`); the navigation entry is now
+   "Assessments".

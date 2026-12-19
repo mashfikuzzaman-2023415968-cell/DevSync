@@ -124,3 +124,7 @@ def participant_reasons(flags: list[str], status: ReviewStatus) -> list[str]:
         if key in flags:
             out.append(WEIGHT_REASONS[key])
     return out
+
+
+# What confirming a CODE_SIMILARITY flag does, in place of the before/after table (D331).
+CODING_FLAG_EFFECT = "No effect on reputation. Confirming voids the coding session."

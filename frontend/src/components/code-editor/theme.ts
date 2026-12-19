@@ -15,7 +15,12 @@ export const editorTheme = EditorView.theme({
     pointerEvents: "none",
     zIndex: "300",
   },
-  ".cm-scroller": { fontFamily: "'JetBrains Mono', monospace", lineHeight: "1.6" },
+  // No ligatures: `!=` must look like the two characters it is.
+  ".cm-scroller": {
+    fontFamily: "'JetBrains Mono', monospace",
+    fontVariantLigatures: "none",
+    lineHeight: "1.6",
+  },
   ".cm-content": { caretColor: "var(--text)", padding: "12px 0" },
   ".cm-cursor": { borderLeftColor: "var(--text)" },
   ".cm-gutters": {
