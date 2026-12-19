@@ -15,6 +15,7 @@ import asyncio
 import os
 import threading
 from collections.abc import Iterator
+from typing import Any
 
 import httpx
 import pytest
@@ -23,6 +24,7 @@ from app.core.coding_rules import CPU_LIMIT_MS, MEMORY_LIMIT_KB, JudgeCase, judg
 from app.core.coding_types import CodingStatus
 from app.integrations.judge0 import Judge
 from scripts import judge0_isolation_check as isolation
+from scripts.seed_integrations import load_challenges
 
 pytestmark = pytest.mark.sandbox
 URL = os.environ.get("JUDGE0_SANDBOX_URL", "")
@@ -141,3 +143,22 @@ def test_a_program_that_does_not_compile(judge: Judge) -> None:
     judged = judge_outcome(cases, results, MEMORY_LIMIT_KB)
     assert judged.status is CodingStatus.COMPILE_ERROR
     assert "missing" in judged.compile_output
+
+
+@pytest.mark.parametrize("challenge", load_challenges(), ids=lambda c: c["title"].replace(" ", "-"))
+def test_every_seeded_reference_solution_passes_its_tests(
+    judge: Judge, challenge: dict[str, Any]
+) -> None:
+    """The seed stores its challenges as verified (D327): this is the proof."""
+    cases = [JudgeCase(t["stdin"], t["expected_stdout"], t["hidden"]) for t in challenge["tests"]]
+    results = asyncio.run(
+        judge.run(
+            source=challenge["solution"],
+            language_id=challenge["language_id"],
+            cases=cases,
+            time_limit_ms=CPU_LIMIT_MS,
+            memory_limit_kb=MEMORY_LIMIT_KB,
+        )
+    )
+    judged = judge_outcome(cases, results, MEMORY_LIMIT_KB)
+    assert (judged.status, judged.passed) == (CodingStatus.PASSED, len(cases))

@@ -4449,3 +4449,11 @@ of D345 made it the larger half. The paths are unchanged.
 3. No longer in it: integrity fields of timed tests (focus events, gaps, flags, the question ids and
    the seed), review weights and flags, the raw list of a bid's ineligibility reasons (the bid page
    shows only some of them on purpose), admins' ids and void notes, and sign-in protection counters.
+
+**D362 · The Phase 13 demo seed (item 12).**
+1. `scripts/seed_integrations.py` writes the six challenges and Inventory's GitHub data. A challenge
+   is matched by skill, purpose and title, so a second `make demo-reset` adds nothing (D342).
+2. The GitHub data is stored just before Imran's objection, not last (adjusts the plan): the demo's
+   open dispute then has GitHub evidence. The splits, the golden values and the risks don't change,
+   and the seed's own assertions still pass.
+3. The four members' GitHub usernames are `devsync-demo-<name>`: nobody's real account.

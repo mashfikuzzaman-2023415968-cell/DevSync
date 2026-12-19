@@ -120,6 +120,7 @@ from app.services import wallet as wallet_svc
 from app.services.context import Ctx
 from app.services.testing import role_attempts
 from app.services.testing.seed import create_user
+from scripts.seed_integrations import seed_challenges, seed_github
 
 MIN_FIXED_PASSWORD = 12
 
@@ -1225,6 +1226,7 @@ async def seed_stage(stage: int, *, write_golden: bool = False, day: int = 12) -
     cycle_id = await _seed_cycle_draft(ids["rahim"], skills)
     await _assert_filter(pid, stage)
     if stage == 2:  # the stage number
+        print(f"seed-demo STAGE=2: {await seed_challenges(skills)} coding challenges")
         await _assert_golden(ids, write_golden)
         await _close_ordering_bidding(pid)
         await _seed_repair_demo(ids, skills)
@@ -1746,6 +1748,9 @@ async def _seed_inventory(
         )
     if until(11):  # D285: Arif proposes the Inventory API split on day 11 …
         await _propose_api_split(arif, ms["Inventory API"], _at(start, 11, 17))
+    # Phase 13 (D327, D362): recorded before the objection, so the open case has GitHub evidence.
+    merged = await seed_github(pid, ids, datetime.now(UTC), last)
+    print(f"seed-demo STAGE=2: Inventory GitHub, merged pull requests: {merged}")
     if day == DEFAULT_DAY:  # … and Imran objects now, so the 72 h window starts at seeding
         await _object_api_split(imran, ms["Inventory API"], datetime.now(UTC))
     result = await monitoring.evaluate_project(pid, datetime.now(UTC))
