@@ -116,6 +116,50 @@ Phase 10 adds:
 - **Keyboard-only pass (§22):** submit, review and approve by keyboard alone. _To record on the
   gate laptop with the E2E run._
 
+Phase 13 adds:
+- **Algorithms and rules (unit):** `test_code_similarity.py` (properties: renaming and layout hide
+  nothing), `test_coding_rules.py`, `test_github_rules.py` (the whole list of hostile addresses),
+  `test_github_client.py`, `test_judge0_client.py`, `test_judge0_fake.py`, `test_webhooks.py`,
+  `test_email_hardening.py`, `test_export_fields.py`; split cases in `algorithms/test_splits.py`.
+- **Database:** `test_rls_coding.py`, `test_circuit_breaker.py`, `test_github_evidence.py`.
+- **Security and API:** `test_coding_api.py`, `test_coding_sessions_api.py`,
+  `test_coding_integrity_api.py`, `test_admin_challenges_api.py`, `test_github_api.py`.
+- **Jobs:** `tests/jobs/test_phase13_jobs.py` (a real RQ worker).
+- **E2E:** `e2e/phase13.spec.ts`. The test stack has no worker, so the specs run waiting jobs through
+  test-only routes.
+- **No test talks to GitHub:** recorded answers are in `tests/fixtures/github/`.
+
+### The real Judge0 (`sandbox` tests)
+
+Everything else uses a fake judge that never runs code. These tests run hostile programs on the real
+one, and every seeded reference solution:
+
+```bash
+make env                                    # adds missing Judge0 secrets to .env, changes no others
+make test-stack-up
+C="docker compose -p devsync-test -f docker-compose.yml -f docker-compose.test.yml --profile sandbox"
+$C up -d --wait judge0-db judge0-redis judge0 judge0-workers
+$C run --rm -T tests python scripts/judge0_isolation_check.py --url http://judge0:2358
+$C run --rm -T -e JUDGE0_REQUIRED=1 tests pytest -q -m sandbox tests/sandbox
+```
+
+Judge0 1.13.1 needs **cgroup v1**. On a host with cgroup v2 (`stat -fc %T /sys/fs/cgroup` prints
+`cgroup2fs`) every program ends with `Failed to create control group`, and the checks fail. The gate
+laptop boots with `systemd.unified_cgroup_hierarchy=0` (Taeen sets it; undo it after the demo).
+Without Judge0 the `sandbox` tests skip; with `JUDGE0_REQUIRED=1`, as in the gate, they fail.
+
+### Manual check of Phase 13
+
+1. **GitHub:** as the team lead, link a public repository of yours on the Evidence tab, press Sync
+   now, and compare the counts with GitHub's pull request list. Then try
+   `https://github.com@evil.com/a/b`: it is refused. For Demo 3, Taeen chooses the repository to link
+   on stage; the seeded one doesn't exist on GitHub, so syncing it ends as "wasn't found" and keeps
+   the recorded data.
+2. **Practice on a phone width (390 px):** run a challenge; the Run bar stays reachable.
+3. **A scored session on a computer,** in light and dark: the rules, one leave warning, a blocked
+   paste, submit, the result.
+4. **As an admin:** open that session, move through the saved versions, void it.
+
 ## Module → tests → coverage (refreshed at each gate)
 
 The tables below are **generated** by `backend/scripts/check_module_tests.py` (gate step 6,

@@ -130,7 +130,8 @@ RQ jobs reload their data and re-check permissions; they never trust the queue p
 | `email.send` | 30 s | high | Delivers the transactional outbox (`email_outbox`, written in the business transaction) with backoff |
 | `lifecycle.expire` | 5 min | low | Removes expired sessions, OTPs, email tokens, idempotency keys; approves submissions whose countdown passed (4 stars), warns clients 2 days before, agrees splits by silence (D186, D187, D213) |
 | `uploads.cleanup` | 1 h | low | Orphan and deleted uploads (§14.9) |
-| `attempts.expire` | 1 min | default | Scores skill-test attempts whose deadline passed |
+| `attempts.expire` | 1 min | default | Scores skill-test attempts and submits coding sessions whose deadline passed; ends coding attempts nobody will finish (D339) |
+| `github.sync` | 6 h | default | Queues one sync for every project with a repository whose work is going on (D319) |
 | `bidding.deadline` | 5 min | default | Closes bidding (→ FORMING, or too-few-bids notice + email), marks filtered-out bids INELIGIBLE, shortfall reminder at 7 days, auto-cancel at 14 days (D54) |
 | `bids.new_notices` | 1 h | default | One in-app notice per project for the bids placed since its last notice (§12 "batched hourly") |
 | `bids.daily_digest` | 08:00 Dhaka | low | One email per client summarising the previous Dhaka day's new bids (§12) |
@@ -267,7 +268,7 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
 | 9 (done) | Workspace tables (RLS, `record_activity()` definer, append-only evidence), Kanban, check-ins, comments and discussion, project files, risk engine and forecasts with the debounced evaluation jobs, the dashboard cache, live notifications (SSE + Redis pub/sub) and preferences, DAST (ZAP) in the gate |
 | 10 (done) | Double-entry ledger with `post_transaction()` (SECURITY DEFINER), wallets, escrow funded at the start and per milestone, submission and review with auto-approval, contribution splits, the [PCS] payment policy, the dispute hold, `ledger.verify` and platform alerts, idempotency keys in use |
 | 11–12 | Blind reviews, integrity rules, disputes, the full admin console with step-up |
-| 13 | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
+| 13 (built) | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
 | 14 | Replicas under load (k6), chaos tests, PgBouncer and caching decisions, ZAP |
 | 15 | Production deployment, backups and restore drill |
 
@@ -285,3 +286,26 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
   admins are told after the scan commits (D263).
 - **`review.contest_admins`** (2 min, 1 retry): queued after a contest commits; tells every
   active admin once per contest, like `dispute.notify_admins` (D263).
+
+## 11. Phase 13: the sandbox network, judging and the GitHub sync
+
+```
+browser ─► nginx ─► api ─► Postgres (attempt QUEUED) ─► Redis queue ─► worker
+                                                                         │ `sandbox` network (internal)
+                                                                         ▼
+                              judge0 (API) ─► judge0-redis ─► judge0-workers (privileged) ─► isolate
+                                   └────────► judge0-db
+```
+
+- **`sandbox`** holds the four Judge0 services, in the Compose profile of the same name
+  (`make up-sandbox`, `make demo-up SANDBOX=1`). Only `worker` is on it besides them, so neither
+  the API nor a browser can reach Judge0, and Judge0 can reach neither Postgres nor the internet.
+- **`coding.judge`** (high queue, 30 s, 1 retry) claims an attempt under its row lock, releases the
+  database, asks Judge0, and stores the answer once. **`coding.verify`** runs a reference solution
+  the same way. **`coding.similarity`** compares a finished session with others of its problem.
+- **`github.sync`** (120 s, 3 retries) claims the project's sync row, fetches without a transaction,
+  and writes everything at the end: a failed sync changes no evidence.
+- **The breaker** (`core/circuit_breaker.py`, in Redis, one per service) stops calls for 60 s after
+  five failures in a row, then lets one trial through.
+- **Without Judge0** (`JUDGE0_URL=fake://judge0`, the test stack) a fake answers from directives in
+  the code. It never runs anything.

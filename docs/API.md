@@ -414,3 +414,43 @@ session (D270). "S" = step-up: 403 `STEP_UP_REQUIRED` until `POST /auth/step-up`
 `/__test__/totp` gains `offset` (−1…1, D288), POST `/__test__/projects/{id}/review-window` gains
 `milestones` (≤ 20 per call); `/__test__/lifecycle/expire` also moves expired evidence periods to
 UNDER_REVIEW. Each has an API test.
+
+## Phase 13 endpoints — coding challenges and GitHub evidence (spec §10.2, §14.12; D308–D362)
+
+Ids in paths are UUIDs. "T" = the window token in `X-Attempt-Token` (403 when it is missing, wrong
+or replaced by another window). Judging is a job: follow `GET /jobs/{id}`, then read the attempt.
+
+**Coding (developers)**
+
+| Method and path | T | Notes |
+|---|---|---|
+| GET `/coding-challenges` | – | Each skill with whether a scored session is offered, the next allowed date and the last score; the practice challenges; the open session. Scored problems are never named. |
+| GET `/coding-challenges/{id}` | – | An active practice challenge with its sample tests; 404 for a scored or inactive one. |
+| POST `/coding-challenges/{id}/runs` | in a session | 202. `source` ≤ 64 KB, `stdin` ≤ 16 KB. Sample tests only. 30 an hour, one at a time (409). |
+| POST `/coding-assessments` | – | 201 with the token. `skill_id`, `accept_rules: true`, `rules_version`. The server picks the problem. 409 while another assessment is open or before the next date; 403 without both contacts verified, or 180 days after a confirmed similarity flag. |
+| POST `/coding-challenges/{id}/submissions` | ✓ | 202. One per session, final; accepted until 5 s after the deadline. 10 an hour. |
+| GET `/coding-attempts/{id}` | – | Its developer and admins. The problem while the session is open, then the result: score, sample results, and how many hidden tests passed. |
+| POST `/coding-attempts/{id}/resume` | – | A new token; the old window stops writing. |
+| PUT `/coding-attempts/{id}/autosave` | ✓ | The code and the two counters; 6 a minute. |
+| POST `/coding-attempts/{id}/focus-events` · `/heartbeat` | ✓ | Leaves, time left, whether it ended. The third leave ends and submits. |
+
+**GitHub evidence**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/projects/{id}/github` | participants, admins | The link, the sync state, each member's counts, logins that match nobody. |
+| PUT `/projects/{id}/github` | client, team lead | `repo_url`: exactly `https://github.com/<owner>/<repo>`, or null. Another repository deletes the old one's data. |
+| POST `/projects/{id}/github/sync` | participants, admins | 202. Once every 10 minutes per project, and not before GitHub's own limit ends (429). |
+
+**Admin**
+
+| Method and path | Step-up | Notes |
+|---|---|---|
+| GET, PUT `/admin/coding-challenges/{id}/tests` · `/solution` | – | 409 while the challenge is active or a session on it is open (D345). |
+| POST `/admin/coding-challenges/{id}/verify` · `/activate` · `/deactivate` | – | Activation needs a verification of exactly the current tests. |
+| GET `/admin/coding-attempts` · `/{id}` · `/{id}/snapshots/{seq}` | – | The review queue; one session with its signals, hidden verdicts, saved versions and matches. |
+| POST `/admin/coding-attempts/{id}/review` · `/void` | void ✓ | `reason` 20–500 characters. Voiding removes the evidence and frees the slot. |
+
+Changed: a split has `suggestion_uses_prs`; coding challenges have `purpose` and `duration_minutes`;
+a dispute's `GITHUB` evidence has items. Test-only: POST `/__test__/coding/judge-pending`,
+`/__test__/github/sync/{project_id}`.

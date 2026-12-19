@@ -53,9 +53,16 @@ authority; proposal IDs are mapped in `FR_MAPPING.md`.
 | P8-6 | Stage-2 repair demo seed, `repair_check.py`, Phase 8 E2E | 8 | Core | done | Raisa |
 | P8-7 | Removal for inactivity needs Phase 9's activity signal (D121) | 9 | Expected | done | Sara (`member_inactive_days` from evidence events, D150) |
 | P8-8 | Self-deletion / suspension during a team (D136) | 12 | Expected | built (gate pending) | Deletion refused while on a team in progress; suspension through the admin Users page (D275, D282) |
-| P12-1 | Data export from per-table column allow-lists (own integrity flags and proctoring fields left out; Phase 12 security review) | 13 | Expected | todo | — |
-| P12-2 | GitHub evidence in dispute snapshots (empty `GITHUB` kind until then) | 13 | Expected | todo | — |
-| P12-3 | Running coding challenges (Judge0, hidden tests); Phase 12 stores the metadata only (D281) | 13 | Expected | todo | — |
+| P12-1 | Data export from per-table column allow-lists (own integrity flags and proctoring fields left out; Phase 12 security review) | 13 | Expected | built (gate pending) | Salwa |
+| P12-2 | GitHub evidence in dispute snapshots (empty `GITHUB` kind until then) | 13 | Expected | built (gate pending) | Salwa |
+| P12-3 | Running coding challenges (Judge0, hidden tests); Phase 12 stores the metadata only (D281) | 13 | Expected | built (gate pending) | Salwa |
+| P13-1 | Judge0 on the isolated `sandbox` network, isolation check, sandbox tests (D310, D330) | 13 | Expected | built (gate pending) | Salwa |
+| P13-2 | Coding practice, scored sessions, integrity review (D312, D331) | 13 | Expected | built (gate pending) | Salwa |
+| P13-3 | GitHub evidence, also in splits and disputes (D316–D322) | 13 | Expected | built (gate pending) | Salwa |
+| P13-4 | Email hardening; webhook verifier (D323, D324) | 13 | Expected | built (gate pending) | Salwa |
+| P13-5 | GitHub push webhook route (§14.23; the verifier exists) | 14 | Stretch | todo | — |
+| P13-7 | Prove a GitHub username before it counts in a split (D364) | 14 | Expected | todo | Taeen decides |
+| P13-6 | Judge0's privileged workers on their own machine | 15 | Expected | todo | — |
 
 ## Functional requirements (proposal FR-IDs, see `FR_MAPPING.md`)
 
@@ -111,7 +118,7 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-MON-4 | Milestone progress from tasks | 9 | Core | done | Exact weights (§9.10) |
 | FR-MON-5 | Weekly check-ins, inactivity warning | 9 | Core | done | Monday reminders, missed weeks (D145) |
 | FR-MON-6 | Shared files area | 9 | Expected | done | §14.9 types, daily byte budget (D147, D175) |
-| FR-MON-7 | GitHub evidence | 13 | Expected | planned | |
+| FR-MON-7 | GitHub evidence | 13 | Expected | built (gate pending) | Read-only, public repositories, evidence only (D316–D320) |
 | FR-MON-8 | Monitoring dashboard | 9 | Core | done | Role-shaped, cached 30 s (D151) |
 | FR-MON-9 | Risk dashboard | 9 | Core | done | §9.11 rules, team health (D151) |
 | FR-MON-10 | Activity evidence events | 9 | Core | done | 22 schemas, append-only (D144) |
@@ -134,7 +141,7 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-REP-6 | Newcomer starting values | 5, 6 | Core | built (gate pending) | Certificate counted (D94); platform-mean β (D98) |
 | FR-REP-7 | Admin recalculation | 6, 12 | Expected | built (gate pending) | Reputation page, one or everyone (D279, D305) |
 | FR-DIS-1 | Open a dispute | 12 | Core | built (gate pending) | D266 |
-| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | built (gate pending) | Snapshot by kind (D267, D293); GitHub evidence empty until Phase 13 |
+| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | built (gate pending) | Snapshot by kind (D267, D293); GitHub evidence since Phase 13 (D322) |
 | FR-DIS-3 | Admin decisions with reasons | 12 | Core | built (gate pending) | Preview hash + step-up (D268, D291) |
 | FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | built (gate pending) | Escrow frozen, ON_HOLD (D266) |
 | FR-POST-1 | Post-mortem: planned vs actual | 11 | Expected | planned | |

@@ -230,4 +230,19 @@ python3 backend/scripts/phase_gate.py --phase 13 --only migrations   # last: res
 
 ## Hand-over to Phase 14
 
-Written at the end of the build: load and chaos notes for Judge0 and the sync, measured judge times, and anything left over. The GitHub webhook route stays a stretch goal.
+Written at the end of the build (2026-12-19). Deviations from this plan are D351–D363.
+
+- **OpenAPI change note:** additive. New routes are in `docs/API.md` ("Phase 13 endpoints"). Existing
+  schemas gained `purpose` and `duration_minutes` (coding challenges) and `suggestion_uses_prs`
+  (splits).
+- **Load:** one worker judges one attempt at a time, up to 25 s each, and Judge0 has four workers.
+  Phase 14's load test should submit 20 sessions at once and watch the high queue. No judge time is
+  measured yet: on the build laptop (cgroup v2) the real Judge0 starts but can't run programs.
+- **Chaos:** stop `judge0` during a session: the attempt ends as "We couldn't run your code", leaves
+  no evidence and frees the slot. Stop the worker while judging: `attempts.expire` ends the attempt
+  after 2 minutes. Cut off GitHub: the sync ends as "unavailable" and keeps the old evidence. Stop
+  Redis: the breaker lets calls through, and the clients' timeouts bound them.
+- **Open:** proving GitHub usernames (D364, Taeen decides); the webhook route (stretch, the verifier
+  is `core/webhooks.py`); Judge0's workers on their own machine; newer compilers than Judge0 1.13.1's.
+- **GitHub's limit** without a token is 60 requests an hour for the whole server, about one sync of a
+  busy repository. Set `GITHUB_TOKEN` (read-only, no scopes) for the demo.

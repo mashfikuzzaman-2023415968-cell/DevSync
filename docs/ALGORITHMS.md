@@ -496,8 +496,7 @@ Weeks start on Monday in Asia/Dhaka.
 member's payment when a milestone is approved. `app/algorithms/splits.py` decides the shares.
 
 1. **Shares (§9.13, D187).** A split proposed by the lead and agreed by every member, or by
-   silence after `split.objection_hours` (72 h). Otherwise the suggestion, made from finished
-   task hours. Shares are basis points summing to exactly 10,000; any remainder goes to the
+   silence after `split.objection_hours` (72 h). Otherwise the suggestion (next section). Shares are basis points summing to exactly 10,000; any remainder goes to the
    lead. Base cᵢ = ⌊A × bpᵢ / 10,000⌋, where A is the escrowed amount after the fee.
 2. **Quality (Eq. 20).** r̂ = (rating − 1)/4; Π̂ = 0.7·r̂ + 0.3·max(0, 1 − 0.25·revisions);
    q = 1 − Π̂. An automatic approval rates 4 stars.
@@ -515,6 +514,21 @@ member's payment when a milestone is approved. `app/algorithms/splits.py` decide
 §9.12.1's worked example is in `tests/algorithms/test_payment_policy.py`:
 - **row 3:** u = 120,000 × 0.632… → ৳758.54;
 - **row 4:** q 0.425, ε 0.4965853037…, refund ৳11,477.87.
+
+### The suggested split — §9.13 (D321, D340, D347; Phase 13)
+
+`suggest_shares` in `app/algorithms/splits.py`, exact fractions until the last step:
+
+    task(m)  = m's finished task hours / everyone's         (no finished hours: equal shares)
+    prs(m)   = m's merged pull requests / the members'      (only with a synced GitHub repository)
+    share(m) = 0.7 · task(m) + 0.3 · prs(m)                 (no merged pull requests: task(m) alone)
+
+- **Which pull requests:** merged from the latest approval among the milestones this one depends
+  on (else the project's first day) until its latest submission. Only those by members of the
+  split count, so the shares always add up.
+- **Rounding:** largest remainder, ties to the smaller member id; the sum is exactly 10,000.
+- **Examples:** hours 10 and 30, pull requests 3 and 1 → 0.175 + 0.225 = 40 % and 60 %. Hours
+  1, 1, 1 and pull requests 1, 0, 0 → 5334, 2333, 2333.
 
 Every posting is one balanced ledger transaction (`app/services/ledger.py`). The six invariants
 are checked nightly by `ledger.verify` and at the gate by `scripts/ledger_check.py`.
