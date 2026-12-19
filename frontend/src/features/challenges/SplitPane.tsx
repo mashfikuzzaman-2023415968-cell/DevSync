@@ -23,7 +23,7 @@ export function SplitPane({ left, right }: { left: ReactNode; right: ReactNode }
   return (
     <div
       ref={box}
-      className="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:gap-0"
+      className="isolate flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:gap-0"
       style={{ gridTemplateColumns: `${String(share)}fr 20px ${String(100 - share)}fr` }}
     >
       <div className="flex min-h-0 min-w-0 flex-col">{left}</div>

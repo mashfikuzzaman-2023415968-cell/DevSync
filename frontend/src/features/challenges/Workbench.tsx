@@ -116,7 +116,7 @@ export function Workbench({
               useInput={useInput}
               onUseInput={setUseInput}
               action={
-                <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-10 mt-4 border-t border-border bg-surface pt-3 md:bottom-0 lg:absolute lg:right-0 lg:top-0 lg:mt-0 lg:border-0 lg:bg-transparent lg:p-0">
+                <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+4rem)] z-10 mt-4 border-t border-border bg-surface pt-3 md:bottom-0 lg:absolute lg:right-4 lg:top-1 lg:mt-0 lg:border-0 lg:bg-transparent lg:p-0">
                   <Button
                     variant="outline"
                     className="w-full lg:min-h-9 lg:w-auto"

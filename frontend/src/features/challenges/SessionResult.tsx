@@ -40,11 +40,8 @@ export function SessionResult({ attempt }: { attempt: CodingAttempt }) {
             <h2 className="text-h3 font-semibold text-text">
               {attempt.message ?? statusText(attempt.status, attempt.passed, attempt.total)}
             </h2>
-            {score === null ? null : (
-              <p className="mt-1 text-body text-text-muted">
-                Passed {attempt.passed} of {attempt.total} tests.
-                {s.voided ? "" : " Added to your profile."}
-              </p>
+            {score === null || s.voided ? null : (
+              <p className="mt-1 text-body text-text-muted">Added to your profile.</p>
             )}
             <p className="mt-1 text-body-sm text-text-muted">
               {s.next_allowed_at

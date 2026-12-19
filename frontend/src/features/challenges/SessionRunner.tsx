@@ -57,6 +57,11 @@ function SaveState({ save }: { save: Save }) {
   );
 }
 
+/** The warning takes the focus, so nobody keeps typing behind it. */
+const focusOnce = (button: HTMLButtonElement | null) => {
+  button?.focus();
+};
+
 export function leaveFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
 }
@@ -116,26 +121,29 @@ export function SessionRunner({
     [end, id],
   );
 
-  const saveNow = useCallback(async () => {
-    const source = code.current;
-    const now = { ...counts.current };
-    if (done.current) return;
-    if (
-      source === stored.current &&
-      now.paste_blocked === reported.current.paste_blocked &&
-      now.large_inserts === reported.current.large_inserts
-    )
-      return;
-    setSave((s) => ({ ...s, state: "saving" }));
-    try {
-      await saveSession(id, { source, ...now });
-      stored.current = source;
-      reported.current = now;
-      setSave({ state: "saved", at: Date.now() });
-    } catch (error) {
-      if (!handle(error)) setSave((s) => ({ ...s, state: "lost" }));
-    }
-  }, [handle, id]);
+  const saveNow = useCallback(
+    async (keepalive = false) => {
+      const source = code.current;
+      const now = { ...counts.current };
+      if (done.current) return;
+      if (
+        source === stored.current &&
+        now.paste_blocked === reported.current.paste_blocked &&
+        now.large_inserts === reported.current.large_inserts
+      )
+        return;
+      setSave((s) => ({ ...s, state: "saving" }));
+      try {
+        await saveSession(id, { source, ...now }, keepalive);
+        stored.current = source;
+        reported.current = now;
+        setSave({ state: "saved", at: Date.now() });
+      } catch (error) {
+        if (!handle(error)) setSave((s) => ({ ...s, state: "lost" }));
+      }
+    },
+    [handle, id],
+  );
 
   useEffect(() => {
     if (!open) return undefined;
@@ -158,13 +166,22 @@ export function SessionRunner({
     };
   }, [handle, id, open, saveNow]);
 
-  // Leaving the page inside the app keeps what was typed since the last save.
-  useEffect(
-    () => () => {
-      void saveNow();
-    },
-    [saveNow],
-  );
+  // Hiding, reloading or leaving the page keeps what was typed since the last save.
+  useEffect(() => {
+    const flush = () => {
+      void saveNow(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush();
+    };
+  }, [saveNow]);
 
   const onPulse = useCallback(
     (p: CodingSessionPulse) => {
@@ -337,6 +354,7 @@ export function SessionRunner({
                   {warning}
                 </p>
                 <Button
+                  ref={focusOnce}
                   className="mt-5 w-full"
                   onClick={() => {
                     if (!canFullscreen) {

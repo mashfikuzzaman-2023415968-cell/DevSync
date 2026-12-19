@@ -5,7 +5,16 @@ import { tags as t } from "@lezer/highlight";
 
 export const editorTheme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "var(--surface)", color: "var(--text)" },
-  "&.cm-focused": { outline: "2px solid var(--primary)", outlineOffset: "-2px" },
+  "&.cm-focused": { outline: "none" },
+  // Drawn over the content, or the active line would cut through the ring.
+  "&.cm-focused::after": {
+    content: '""',
+    position: "absolute",
+    inset: "0",
+    border: "2px solid var(--primary)",
+    pointerEvents: "none",
+    zIndex: "300",
+  },
   ".cm-scroller": { fontFamily: "'JetBrains Mono', monospace", lineHeight: "1.6" },
   ".cm-content": { caretColor: "var(--text)", padding: "12px 0" },
   ".cm-cursor": { borderLeftColor: "var(--text)" },

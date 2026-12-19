@@ -30,11 +30,13 @@ export const resumeSession = async (id: string) =>
 export const saveSession = (
   id: string,
   body: { source: string; paste_blocked: number; large_inserts: number },
+  keepalive = false,
 ) =>
   api<{ saved_at: string }>(`/coding-attempts/${id}/autosave`, {
     method: "PUT",
     body,
     headers: withToken(id),
+    keepalive,
   });
 
 export const reportLeave = (id: string, leave: LeaveReport, keepalive: boolean) =>

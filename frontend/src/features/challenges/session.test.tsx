@@ -367,9 +367,16 @@ describe("the session", () => {
       ]);
     });
     typeCode(editor, "a = 2");
-    unmount();
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
     await waitFor(() => {
       expect(sent("save")).toHaveLength(2);
+    });
+    typeCode(editor, "a = 3");
+    unmount();
+    await waitFor(() => {
+      expect(sent("save")).toHaveLength(3);
     });
   });
 
@@ -412,7 +419,9 @@ describe("the session", () => {
     hide("visible");
     expect(await screen.findByText(/This is warning 1 of 2/)).toBeInTheDocument();
     expect(screen.getByText("Leaves: 1 of 3")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Continue without full screen" }));
+    const back = screen.getByRole("button", { name: "Continue without full screen" });
+    expect(back).toHaveFocus();
+    await user.click(back);
     expect(screen.queryByText(/This is warning 1 of 2/)).toBeNull();
     server.use(
       http.post(`${API}/coding-attempts/s1/focus-events`, () => {
