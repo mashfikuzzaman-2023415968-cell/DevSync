@@ -126,6 +126,8 @@ def test_production_app_has_no_test_router_or_docs() -> None:
         REDIS_URL="redis://:pw@redis:6379/0",
         ALLOWED_HOSTS="testserver",
         PUBLIC_ORIGIN="https://testserver",
+        JUDGE0_URL="http://judge0:2358",  # the test stack's fakes can't start in production (D315)
+        GITHUB_FIXTURES_DIR="",
     )
     app = create_app(prod)
     paths = _all_paths(app)
@@ -159,6 +161,8 @@ def test_demo_stack_has_the_sms_inbox_but_no_test_router() -> None:
         REDIS_URL="redis://:pw@redis:6379/0",
         ALLOWED_HOSTS="testserver",
         PUBLIC_ORIGIN="https://localhost",
+        JUDGE0_URL="http://judge0:2358",  # the test stack's fakes can't start in production (D315)
+        GITHUB_FIXTURES_DIR="",
     )
     app = create_app(demo)
     paths = _all_paths(app)
