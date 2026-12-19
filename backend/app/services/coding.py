@@ -18,17 +18,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.authz import authorize
 from app.core.coding_labels import JUDGE_BUSY, RUN_GOING, STATUS_LABELS
 from app.core.coding_rules import (
+    CODING_GRACE,
     FREE_ERRORS,
     JUDGE_ABANDONED,
     JUDGE_UNAVAILABLE,
     POOL_MIN,
     RETAKE_DAYS,
+    RULES_VERSION,
     RUN_RETENTION,
     STUCK_QUEUED,
     STUCK_RUNNING,
     JudgeCase,
     Judged,
     TestOutcome,
+    normalise_output,
+    score_of,
 )
 from app.core.coding_types import ChallengePurpose, CodingStatus
 from app.core.errors import DomainError, ErrorCode, NotFoundError
@@ -37,15 +41,16 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.coding import ChallengeTest, CodingAttempt
 from app.models.content import CodingChallenge
-from app.models.profiles import Skill
+from app.models.profiles import EvidenceSource, Skill, SkillEvidence
 from app.schemas.coding import (
     AttemptQueued,
+    CodeTestResult,
     CodingAttemptOut,
     CodingOverview,
+    OpenSession,
     PracticeItem,
     PracticeOut,
     RunIn,
-    CodeTestResult,
     SampleOut,
     SkillCoding,
 )
@@ -90,7 +95,20 @@ async def overview(ctx: Ctx) -> CodingOverview:
         .where(CodingChallenge.active, CodingChallenge.purpose == ChallengePurpose.PRACTICE)
         .order_by(Skill.name, CodingChallenge.title, CodingChallenge.id)
     )
+    going = await ctx.db.scalar(
+        select(CodingAttempt).where(
+            CodingAttempt.user_id == ctx.uid,
+            CodingAttempt.status == CodingStatus.IN_PROGRESS,
+            CodingAttempt.deadline_at + CODING_GRACE > ctx.now,
+        )
+    )
     return CodingOverview(
+        open_session=None
+        if going is None or going.deadline_at is None
+        else OpenSession(
+            attempt_id=going.id, skill=names.get(going.skill_id, ""), deadline_at=going.deadline_at
+        ),
+        rules_version=RULES_VERSION,
         skills=sorted(skills, key=lambda s: s.skill),
         practice=[_item(c, name) for c, name in rows.all()],
     )
@@ -130,7 +148,6 @@ async def challenge(ctx: Ctx, cid: uuid.UUID) -> PracticeOut:
 async def run(ctx: Ctx, cid: uuid.UUID, body: RunIn) -> AttemptQueued:
     """`POST /coding-challenges/{id}/runs`: against the samples, or the developer's own input.
     Never scored."""
-    authorize(ctx.principal, "coding.take")
     c = await _practice(ctx.db, cid)
     return await queue_run(ctx, c.id, c.skill_id, body, session_id=None)
 
@@ -168,18 +185,15 @@ async def own_attempt(ctx: Ctx, attempt_id: uuid.UUID) -> CodingAttempt:
     return attempt
 
 
-async def attempt(ctx: Ctx, attempt_id: uuid.UUID) -> CodingAttemptOut:
-    """`GET /coding-attempts/{id}`."""
-    return attempt_out(await own_attempt(ctx, attempt_id))
-
-
-def attempt_out(a: CodingAttempt) -> CodingAttemptOut:
+def attempt_out(a: CodingAttempt, skill: str) -> CodingAttemptOut:
+    """The part every attempt has; `coding_sessions` adds a session's own."""
     message = None
     if a.status is CodingStatus.ERROR:
         busy = a.error_code == JUDGE_UNAVAILABLE and not a.scored
         message = JUDGE_BUSY if busy else STATUS_LABELS[CodingStatus.ERROR]
     return CodingAttemptOut(
-        id=a.id, scored=a.scored, status=a.status.value, custom_input=a.stdin is not None,
+        id=a.id, skill=skill, scored=a.scored, status=a.status.value,
+        custom_input=a.stdin is not None,
         results=[CodeTestResult.model_validate(r) for r in a.sample_results], passed=a.passed,
         total=a.total, compile_output=a.compile_output, message=message,
         submitted_at=a.submitted_at, judged_at=a.judged_at,
@@ -228,14 +242,19 @@ async def judge_attempt(attempt_id: uuid.UUID, now: datetime) -> bool:
             c = await db.get_one(CodingChallenge, a.challenge_id)
             cases = await _cases(db, a)
             limits = {"time_limit_ms": c.time_limit_ms, "memory_limit_kb": c.memory_limit_kb}
-            language = c.language_id
-        judged = await judging.judge(subject=str(a.id), source=a.source, language_id=language,
-                                     cases=cases, **limits)  # fmt: skip
+            language, starter = c.language_id, c.starter_code
+        if a.scored and normalise_output(a.source) == normalise_output(starter):
+            judged = Judged(CodingStatus.FAILED)  # nothing was written: 0.000 (D314)
+        else:
+            judged = await judging.judge(subject=str(a.id), source=a.source, language_id=language,
+                                         cases=cases, **limits)  # fmt: skip
         async with open_session(DbContext.system(), job=True) as db:
             row = await _mine(db, a)
             if row is None:
                 return False
             _store(row, judged, now)
+            if row.scored:
+                _score(db, row, judged, len(cases), now)
             await db.commit()
     except BaseException:
         await _give_back(a)
@@ -282,6 +301,17 @@ def _store(row: CodingAttempt, judged: Judged, now: datetime) -> None:
     ]  # fmt: skip
     if judged.outcomes and not custom:
         row.passed, row.total = judged.passed, len(judged.outcomes)
+
+
+def _score(db: AsyncSession, row: CodingAttempt, judged: Judged, total: int, now: datetime) -> None:
+    """A session's score and its evidence, in the transaction that ends it, so a retry can't add
+    a second row. An ERROR is ours and leaves neither (D314)."""
+    if judged.status is CodingStatus.ERROR:
+        return
+    row.passed, row.total = judged.passed, total
+    row.score = score_of(judged.passed, total)
+    db.add(SkillEvidence(user_id=row.user_id, skill_id=row.skill_id, source=EvidenceSource.CODING,
+                         score=row.score, coding_attempt_id=row.id, at=now))  # fmt: skip
 
 
 # --------------------------------------------------------------------------- upkeep

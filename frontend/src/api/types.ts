@@ -319,3 +319,7 @@ export type CodingSample = Schemas["SampleOut"];
 export type CodingAttempt = Schemas["CodingAttemptOut"];
 export type CodingTestResult = Schemas["CodeTestResult"];
 export type CodingQueued = Schemas["AttemptQueued"];
+export type CodingSessionContent = Schemas["SessionContent"];
+export type CodingSessionResult = Schemas["SessionResult"];
+export type CodingSessionStarted = Schemas["SessionStarted"];
+export type CodingSessionPulse = Schemas["SessionPulse"];

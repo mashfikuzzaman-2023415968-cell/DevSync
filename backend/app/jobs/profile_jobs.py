@@ -10,7 +10,7 @@ from app.core.logging import get_logger
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs.runs import run_recorded
-from app.services import coding, files, role_assessments, skill_tests
+from app.services import coding, coding_sessions, files, role_assessments, skill_tests
 
 log = get_logger(__name__)
 
@@ -32,7 +32,14 @@ async def score_expired() -> int:
         practice = await skill_tests.score_expired_attempts(db, now)
         role = await role_assessments.score_expired(db, now)
         stuck = await coding.end_stuck(db, now)
-    log.info("attempts_expired", scored=practice, role_scored=role, coding_stuck=stuck)
+    expired = await coding_sessions.close_expired(now)
+    log.info(
+        "attempts_expired",
+        scored=practice,
+        role_scored=role,
+        coding_stuck=stuck,
+        coding_expired=expired,
+    )
     return practice + role
 
 

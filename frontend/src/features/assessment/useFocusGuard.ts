@@ -14,9 +14,8 @@
  */
 import { useEffect, useRef } from "react";
 import { ApiError } from "@/api/client";
-import type { FocusEventResult, FocusEventType } from "@/api/types";
+import type { FocusEventType } from "@/api/types";
 import { readSession, writeSession } from "@/lib/storage";
-import { sendFocusEvent } from "./api";
 
 export const COALESCE_MS = 5000;
 
@@ -55,28 +54,33 @@ export class LeaveCounter {
   }
 }
 
-export interface FocusGuardOptions {
+/** What is sent for one leave; role assessments and coding sessions have their own routes. */
+export type LeaveReport = PendingLeave & { fullscreen_supported?: boolean };
+
+export interface FocusGuardOptions<Result> {
   attemptId: string;
+  send: (attemptId: string, leave: LeaveReport, keepalive: boolean) => Promise<Result>;
   enabled: boolean;
   /** Leaves the server already counted (its `focus_leaves`), so new ones continue from there. */
   serverLeaves: number;
   debounceMs: number;
   fullscreenSupported: boolean;
-  onResult: (result: FocusEventResult) => void;
+  onResult: (result: Result) => void;
   onError?: (error: unknown) => void;
 }
 
-export function useFocusGuard({
+export function useFocusGuard<Result>({
   attemptId,
+  send: report,
   enabled,
   serverLeaves,
   debounceMs,
   fullscreenSupported,
   onResult,
   onError,
-}: FocusGuardOptions): void {
-  const handlers = useRef({ onResult, onError });
-  handlers.current = { onResult, onError };
+}: FocusGuardOptions<Result>): void {
+  const handlers = useRef({ onResult, onError, report });
+  handlers.current = { onResult, onError, report };
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -98,7 +102,7 @@ export function useFocusGuard({
           ...(firstEvent ? { fullscreen_supported: fullscreenSupported } : {}),
         };
         firstEvent = false;
-        const result = await sendFocusEvent(attemptId, body, keepalive);
+        const result = await handlers.current.report(attemptId, body, keepalive);
         store(readSession<PendingLeave[]>(key, []).filter((p) => p.seq !== leave.seq));
         if (!disposed) handlers.current.onResult(result);
       } catch (error) {

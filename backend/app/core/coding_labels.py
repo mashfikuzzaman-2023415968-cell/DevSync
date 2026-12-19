@@ -35,5 +35,6 @@ SESSION_MESSAGES = {
     "EXPIRED": "Time's up. Your last saved code was submitted.",
     "OTHER_WINDOW": "This session continued in another window.",
 }  # fmt: skip
+NO_POOL = "No scored coding assessment for this skill yet."
 RUN_GOING = "Your last run is still going."
 JUDGE_BUSY = "The code runner is busy. Try again in a minute."

@@ -54,6 +54,11 @@ RULES_VERSION = 1
 CODING_GRACE = timedelta(seconds=5)
 CODING_LEAVE_LIMIT = 3
 AUTOSAVE_SECONDS = 30
+AUTOSAVES_PER_MINUTE = 6
+HEARTBEAT = timedelta(seconds=15)
+GAP = timedelta(seconds=60)  # a longer silence is a connection gap (role assessments' rule)
+RETIRED_TOKENS = 9
+FOCUS_EVENTS_KEPT = 30
 SNAPSHOT_CAP = 180
 LARGE_INSERT_CHARS = 200
 LARGE_INSERT_FLAG = 5

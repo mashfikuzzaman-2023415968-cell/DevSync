@@ -373,6 +373,25 @@ DEVELOPER_FUNCTIONS = (
 WORKER_FUNCTIONS = ("coding_next_allowed(uuid, uuid, timestamptz, int, int)",)
 TRIGGER_FUNCTIONS = ("test_attempt_needs_no_coding_session()",)
 
+# The public profile listed every result that isn't a role assessment; a voided one stops counting
+# everywhere (D355). The rest of the function stays exactly as it is.
+_PROFILE_OLD = "source <> 'ROLE_ASSESSMENT'\n"
+_PROFILE_NEW = "source <> 'ROLE_ASSESSMENT' AND voided_at IS NULL\n"
+
+
+def _swap_in_profile(old: str, new: str) -> None:
+    ddl = (
+        op.get_bind()
+        .execute(
+            sa.text("SELECT pg_get_functiondef('public_developer_profile(uuid)'::regprocedure)")
+        )
+        .scalar_one()
+    )
+    if ddl.count(old) != 1:
+        raise RuntimeError("public_developer_profile changed: check its voided-evidence filter")
+    op.get_bind().exec_driver_sql(ddl.replace(old, new).replace("%", "%%"))
+
+
 SYSTEM = "is_system()"
 ADMIN_OR_SYSTEM = f"is_admin() OR {SYSTEM}"
 
@@ -430,6 +449,7 @@ def upgrade() -> None:
         "ADD CONSTRAINT uq_skill_evidence_coding_attempt_id UNIQUE (coding_attempt_id)"
     )
     op.execute(FUNCTIONS)
+    _swap_in_profile(_PROFILE_OLD, _PROFILE_NEW)
     for table in NEW_TABLES:
         op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
         op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
@@ -450,6 +470,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    _swap_in_profile(_PROFILE_NEW, _PROFILE_OLD)
     op.execute("DROP TRIGGER test_attempts_one_session ON test_attempts")
     op.execute("DROP POLICY practice_select ON coding_challenges")
     for fn in (*TRIGGER_FUNCTIONS, *DEVELOPER_FUNCTIONS, *WORKER_FUNCTIONS):

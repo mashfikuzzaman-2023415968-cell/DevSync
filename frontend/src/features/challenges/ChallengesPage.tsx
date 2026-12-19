@@ -14,6 +14,7 @@ import { messageFor } from "@/features/auth/errors";
 import { useSkillTests, useStartAttempt } from "@/features/profile/api";
 import { formatDate, formatScore } from "@/lib/format";
 import { CodingSection } from "./CodingSection";
+import { openAttemptPath } from "./openAttempt";
 
 function minutes(seconds: number): string {
   const m = Math.round(seconds / 60);
@@ -30,9 +31,9 @@ function TestCard({ test }: { test: SkillTest }) {
       const attempt = await start.mutateAsync(test.id);
       void navigate(`/dev/challenges/test/${attempt.id}`);
     } catch (e) {
-      const open = e instanceof ApiError ? e.details.attempt_id : undefined;
-      if (typeof open === "string") {
-        void navigate(`/dev/challenges/test/${open}`);
+      const open = openAttemptPath(e);
+      if (open) {
+        void navigate(open);
         return;
       }
       toast({ tone: "danger", title: "The test didn’t start", description: messageFor(e) });

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -49,6 +50,19 @@ pytestmark = pytest.mark.integration
 DbErrors = (ProgrammingError, DBAPIError, IntegrityError)
 NOW = datetime(2026, 12, 20, 6, tzinfo=UTC)
 DAYS, FREE_ERRORS, POOL_MIN = 30, 2, 2
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _leave_no_skills(migrated: str, migration_url: str) -> Iterator[None]:
+    """Skills are content other tests count: this file's go again, with what hangs on them."""
+    yield
+    mine = "(SELECT id FROM skills WHERE name LIKE 'Coding %')"
+    engine = create_engine(migration_url)
+    with engine.begin() as conn:
+        for table in ("skill_evidence", "coding_attempts", "coding_challenges"):
+            conn.execute(text(f"DELETE FROM {table} WHERE skill_id IN {mine}"))  # noqa: S608
+        conn.execute(text("DELETE FROM skills WHERE name LIKE 'Coding %'"))
+    engine.dispose()
 
 
 @pytest.fixture(autouse=True)

@@ -4357,3 +4357,19 @@ of D345 made it the larger half. The paths are unchanged.
 4. A run whose worker breaks goes back to the queue for the one retry; a claim is taken over after
    30 s. Runs that nobody finishes end as ERROR (D339).
 5. `npm audit fix` moved `semver` (a build tool's dependency) past GHSA-rfgr-cjwv-66j6.
+
+**D355 · Scored sessions as built (item 5).**
+1. A missing, wrong or retired window token is always 403 (`ATTEMPT_TOKEN_REQUIRED`,
+   `ATTEMPT_TOKEN_INVALID`, `ATTEMPT_MOVED`), as the phase's tests demand. Role assessments keep
+   their own statuses for the same codes.
+2. A silence longer than 60 s is one connection gap; its length minus the expected 15 s heartbeat
+   counts as offline. More than 120 s in total flags the session, exactly 120 s doesn't.
+3. Starter code handed in unchanged scores 0.000 without going to the judge.
+4. Autosaves are limited to 6 a minute per developer (`AUTOSAVES_PER_MINUTE`), outside §14.8's
+   table, which names no such limit. A run inside a session also saves the code.
+5. Starting needs a verified email **and** phone at that moment, also for an account that was
+   active before.
+6. Voided evidence counts nowhere (widens D333): not in the newcomer rule, and not in the public
+   profile, whose function read every non-role row. Migration 0020 replaces that function.
+7. Making the window narrower than 1024 px doesn't close a session that is running in it, because
+   unsaved code would be lost. Only starting and resuming need the width.

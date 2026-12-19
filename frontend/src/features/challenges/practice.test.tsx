@@ -39,6 +39,7 @@ const line = (ordinal: number, over: Partial<CodingTestResult> = {}): CodingTest
 });
 const passed: CodingAttempt = {
   id: "a1",
+  skill: "FastAPI",
   scored: false,
   status: "PASSED",
   custom_input: false,

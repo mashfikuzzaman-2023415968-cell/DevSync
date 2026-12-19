@@ -283,6 +283,14 @@ class ForbiddenError(DomainError):
     code = ErrorCode.ROLE_NOT_ALLOWED
 
 
+class WindowTokenError(DomainError):
+    """A coding session's window token is missing, wrong or retired: always 403 (D331)."""
+
+    @property
+    def status_code(self) -> int:
+        return 403
+
+
 class SettingsValidationError(DomainError):
     """Platform settings failed validation (§6.2)."""
 
@@ -368,9 +376,11 @@ async def _domain_handler(request: Request, exc: Exception) -> JSONResponse:
     ended = _session_ended_code(request) if exc.code is ErrorCode.UNAUTHENTICATED else None
     if ended is not None:
         return error_response(ended, headers=headers)
-    return error_response(
+    response = error_response(
         exc.code, exc.message, fields=exc.fields, extra=exc.extra, headers=headers
     )
+    response.status_code = exc.status_code  # an error class may fix its own (WindowTokenError)
+    return response
 
 
 async def _validation_handler(_request: Request, exc: Exception) -> JSONResponse:

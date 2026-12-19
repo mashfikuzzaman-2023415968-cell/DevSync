@@ -30,6 +30,8 @@ def test_the_named_constants_are_the_decided_values() -> None:
     assert timedelta(seconds=5) == rules.CODING_GRACE
     assert rules.AUTOSAVE_SECONDS == 30
     assert rules.SNAPSHOT_CAP == 180
+    assert (rules.AUTOSAVES_PER_MINUTE, rules.RETIRED_TOKENS, rules.FOCUS_EVENTS_KEPT) == (6, 9, 30)
+    assert (timedelta(seconds=15), timedelta(seconds=60)) == (rules.HEARTBEAT, rules.GAP)
     assert (rules.LARGE_INSERT_CHARS, rules.LARGE_INSERT_FLAG) == (200, 5)
     assert timedelta(minutes=2) == rules.OFFLINE_FLAG
     assert (rules.POOL_MIN, rules.RETAKE_DAYS, rules.FREE_ERRORS) == (2, 30, 2)

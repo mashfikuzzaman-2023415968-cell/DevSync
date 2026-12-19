@@ -174,6 +174,12 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/coding-challenges/{challenge_id}"): ({DEV}, "auth", True),
     ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): ({DEV}, "auth", True),
     ("GET", "/api/v1/coding-attempts/{attempt_id}"): ({DEV, ADMIN}, "auth", True),
+    ("POST", "/api/v1/coding-assessments"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/submissions"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/resume"): ({DEV}, "auth", True),
+    ("PUT", "/api/v1/coding-attempts/{attempt_id}/autosave"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/focus-events"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/heartbeat"): ({DEV}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/answer"): ({DEV}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/submit"): ({DEV}, "auth", True),
     # Phase 4: projects and the CPM planner
@@ -457,6 +463,24 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "rules_version": 1,
     },
     ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): {"source": "print(1)"},
+    ("POST", "/api/v1/coding-assessments"): {
+        "skill_id": str(uuid.uuid4()),
+        "accept_rules": True,
+        "rules_version": 1,
+    },
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/submissions"): {
+        "attempt_id": str(uuid.uuid4()),
+        "source": "print(1)",
+    },
+    ("PUT", "/api/v1/coding-attempts/{attempt_id}/autosave"): {"source": "print(1)"},
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/focus-events"): {
+        "seq": 1,
+        "type": "WINDOW_BLUR",
+    },
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/heartbeat"): {
+        "visible": True,
+        "fullscreen": True,
+    },
     ("POST", "/api/v1/assessment-attempts/{attempt_id}/answer"): {
         "question_id": str(uuid.uuid4()),
         "choice": 0,

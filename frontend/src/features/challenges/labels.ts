@@ -54,5 +54,6 @@ export const SESSION = {
   EXPIRED: "Time’s up. Your last saved code was submitted.",
   OTHER_WINDOW: "This session continued in another window.",
 } as const;
+export const NO_POOL = "No scored coding assessment for this skill yet.";
 export const RUN_GOING = "Your last run is still going.";
 export const JUDGE_BUSY = "The code runner is busy. Try again in a minute.";

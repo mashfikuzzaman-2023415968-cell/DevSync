@@ -6,6 +6,7 @@ import {
   JUDGE_BUSY,
   languageName,
   limitsText,
+  NO_POOL,
   RUN_GOING,
   SESSION,
   statusText,
@@ -33,6 +34,7 @@ describe("the coding vocabulary", () => {
     ...Object.values(SESSION),
     ...STATUSES.map((s) => statusText(s, null, null)),
     "{n} of {m} tests passed",
+    NO_POOL,
     RUN_GOING,
     JUDGE_BUSY,
   ])("is the backend’s: %s", (text) => {
