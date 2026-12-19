@@ -4172,6 +4172,53 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{project_id}/github": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The project's GitHub repository
+     * @description The linked repository, how the last sync went, and what each member did there since the
+     *     project started. Work counts for a member only through the GitHub username in their profile.
+     */
+    get: operations["read_github_api_v1_projects__project_id__github_get"];
+    /**
+     * Link or unlink a repository
+     * @description The client and the team lead, while the project is in progress. Changing or removing the
+     *     repository deletes what was synced from the old one.
+     */
+    put: operations["link_github_api_v1_projects__project_id__github_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/github/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sync now
+     * @description Once every 10 minutes per project, for participants and admins. It also runs by itself
+     *     every 6 hours.
+     */
+    post: operations["sync_github_api_v1_projects__project_id__github_sync_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project_id}/lead-change-requests": {
     parameters: {
       query?: never;
@@ -9493,6 +9540,52 @@ export interface components {
        */
       expected_gross_paisa: number;
     };
+    /** GithubMember */
+    GithubMember: {
+      /** Github Username */
+      github_username: string | null;
+      member: components["schemas"]["PersonRef"];
+      /** @description Null until a sync finds this member's login */
+      stats: components["schemas"]["GithubStatsOut"] | null;
+      /**
+       * Username Shared
+       * @description Two members gave the same username, so it counts for neither
+       */
+      username_shared: boolean;
+    };
+    /** GithubOut */
+    GithubOut: {
+      /** Can Link */
+      can_link: boolean;
+      /** Can Sync */
+      can_sync: boolean;
+      /** Members */
+      members: components["schemas"]["GithubMember"][];
+      /** Repo Url */
+      repo_url: string | null;
+      sync: components["schemas"]["SyncOut"];
+      /** Unlinked */
+      unlinked: components["schemas"]["UnlinkedLogin"][];
+    };
+    /**
+     * GithubStatsOut
+     * @description Since the project started.
+     */
+    GithubStatsOut: {
+      /** Active Days */
+      active_days: number;
+      /** Commits */
+      commits: number;
+      /** Merged Prs */
+      merged_prs: number;
+      /** Opened Prs */
+      opened_prs: number;
+      /**
+       * Reviews Given
+       * @description Other people's pull requests reviewed, each once
+       */
+      reviews_given: number;
+    };
     /**
      * HealthResponse
      * @description Liveness result.
@@ -12009,6 +12102,17 @@ export interface components {
       status: "COMPUTING" | "READY" | "NO_CANDIDATES" | "CHOSEN" | "SUPERSEDED" | "CANCELLED";
     };
     /**
+     * RepoIn
+     * @description null removes the link.
+     */
+    RepoIn: {
+      /**
+       * Repo Url
+       * @example https://github.com/devsync-demo/inventory-dashboard
+       */
+      repo_url: string | null;
+    };
+    /**
      * ReputationChange
      * @description One parameter's change after one project, with a plain-language reason.
      */
@@ -13392,6 +13496,45 @@ export interface components {
       /** Evidence Ids */
       evidence_ids?: string[];
     };
+    /** SyncOut */
+    SyncOut: {
+      /**
+       * Last Synced At
+       * @description The last sync that brought data
+       */
+      last_synced_at: string | null;
+      /**
+       * Manual Allowed At
+       * @description When Sync can be pressed again
+       */
+      manual_allowed_at: string | null;
+      /**
+       * Next Try At
+       * @description Nothing is asked of GitHub before this
+       */
+      next_try_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "NEVER"
+        | "RUNNING"
+        | "OK"
+        | "PARTIAL"
+        | "RATE_LIMITED"
+        | "UNAVAILABLE"
+        | "NOT_FOUND"
+        | "FAILED";
+    };
+    /** SyncQueued */
+    SyncQueued: {
+      /**
+       * Job Id
+       * Format: uuid
+       */
+      job_id: string;
+    };
     /** TaskCard */
     TaskCard: {
       assignee: components["schemas"]["PersonRef"] | null;
@@ -14041,6 +14184,23 @@ export interface components {
       provisioning_uri: string;
       /** Secret */
       secret: string;
+    };
+    /**
+     * UnlinkedLogin
+     * @description Somebody who worked in the repository and isn't a team member's username.
+     */
+    UnlinkedLogin: {
+      /** Commits */
+      commits: number;
+      /**
+       * Login
+       * @description Null: commits by people without a GitHub account
+       */
+      login: string | null;
+      /** Pull Requests */
+      pull_requests: number;
+      /** Reviews */
+      reviews: number;
     };
     /** UnreadCount */
     UnreadCount: {
@@ -54667,6 +54827,569 @@ export interface operations {
            *       "error": {
            *         "code": "DEPENDENCY_UNAVAILABLE",
            *         "message": "A service we depend on is unavailable.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_github_api_v1_projects__project_id__github_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_link": true,
+           *       "can_sync": true,
+           *       "members": [
+           *         {
+           *           "github_username": "nadia-dev",
+           *           "member": {
+           *             "id": "5c1d7e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+           *             "name": "Nadia Rahman"
+           *           },
+           *           "stats": {
+           *             "active_days": 9,
+           *             "commits": 31,
+           *             "merged_prs": 4,
+           *             "opened_prs": 5,
+           *             "reviews_given": 3
+           *           },
+           *           "username_shared": false
+           *         }
+           *       ],
+           *       "repo_url": "https://github.com/devsync-demo/inventory-dashboard",
+           *       "sync": {
+           *         "last_synced_at": "2026-12-20T06:00:00Z",
+           *         "manual_allowed_at": "2026-12-20T06:10:00Z",
+           *         "status": "OK"
+           *       },
+           *       "unlinked": [
+           *         {
+           *           "commits": 2,
+           *           "login": "dependabot[bot]",
+           *           "pull_requests": 2,
+           *           "reviews": 0
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["GithubOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  link_github_api_v1_projects__project_id__github_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RepoIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_link": true,
+           *       "can_sync": true,
+           *       "members": [
+           *         {
+           *           "github_username": "nadia-dev",
+           *           "member": {
+           *             "id": "5c1d7e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+           *             "name": "Nadia Rahman"
+           *           },
+           *           "stats": {
+           *             "active_days": 9,
+           *             "commits": 31,
+           *             "merged_prs": 4,
+           *             "opened_prs": 5,
+           *             "reviews_given": 3
+           *           },
+           *           "username_shared": false
+           *         }
+           *       ],
+           *       "repo_url": "https://github.com/devsync-demo/inventory-dashboard",
+           *       "sync": {
+           *         "last_synced_at": "2026-12-20T06:00:00Z",
+           *         "manual_allowed_at": "2026-12-20T06:10:00Z",
+           *         "status": "OK"
+           *       },
+           *       "unlinked": [
+           *         {
+           *           "commits": 2,
+           *           "login": "dependabot[bot]",
+           *           "pull_requests": 2,
+           *           "reviews": 0
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["GithubOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  sync_github_api_v1_projects__project_id__github_sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "job_id": "0b7c1a52-8d1e-4f55-9a3e-2f1c6f2d9b10"
+           *     }
+           */
+          "application/json": components["schemas"]["SyncQueued"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
            *         "request_id": "req_123"
            *       }
            *     }

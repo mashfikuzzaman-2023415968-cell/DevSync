@@ -57,6 +57,9 @@ TASKS: dict[str, TaskSpec] = {
     "coding.judge": TaskSpec("app.jobs.coding_jobs.judge_job", "high", 30, 1),
     "coding.verify": TaskSpec("app.jobs.coding_jobs.verify_job", "default", 30, 1),
     "coding.similarity": TaskSpec("app.jobs.coding_jobs.similarity_job", "low", 60, 1),
+    # D319: idempotent per project. The client itself waits and retries when GitHub is slow (D358);
+    # these retries are for a crash of our own.
+    "github.sync": TaskSpec("app.jobs.github_jobs.sync_job", "default", 120, 3),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

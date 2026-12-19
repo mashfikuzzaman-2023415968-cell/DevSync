@@ -1,0 +1,14 @@
+{
+ "answers": {
+  "?page=1": {
+   "status": 403,
+   "headers": {
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-reset": "1"
+   },
+   "body": {
+    "message": "API rate limit exceeded"
+   }
+  }
+ }
+}

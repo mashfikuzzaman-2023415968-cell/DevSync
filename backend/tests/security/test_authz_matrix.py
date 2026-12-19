@@ -150,6 +150,9 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/projects/{project_id}/risks"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/activity"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/evidence"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/github"): (ACTIVE, "auth", True),
+    ("PUT", "/api/v1/projects/{project_id}/github"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/github/sync"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/me/projects"): ({DEV}, "auth", False),
     ("GET", "/api/v1/comments"): (ACTIVE, "auth", False),
     ("POST", "/api/v1/comments"): ({CLIENT, DEV}, "auth", False),
@@ -354,6 +357,7 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
 }
 
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
+    ("PUT", "/api/v1/projects/{project_id}/github"): {"repo_url": None},
     ("POST", "/api/v1/auth/otp/verify"): {"code": "123456"},
     ("POST", "/api/v1/auth/totp/confirm"): {"code": "123456"},
     ("POST", "/api/v1/auth/step-up"): {"code": "123456"},

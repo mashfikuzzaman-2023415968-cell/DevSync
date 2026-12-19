@@ -48,9 +48,7 @@ MINUTE, HOUR, DAY = 60, 3600, 86_400
 BOT_OK = {"captcha": "test-bypass"}
 
 # §14.8 rows that have no endpoint yet → the phase that builds (and must test) them.
-PENDING_SCOPES = {
-    "github_sync": "Phase 13 (GitHub manual sync)",
-}
+PENDING_SCOPES: dict[str, str] = {}
 # Scopes with a behaviour test in this module (scope → test name).
 TESTED_SCOPES = {
     "api_authenticated": "test_global_authenticated_limit_is_per_user",
@@ -92,6 +90,8 @@ TESTED_SCOPES = {
     "dispute": "tests/security/test_splits_api.py::test_five_disputes_a_day",
     # Phase 11: writing and contesting reviews share one scope.
     "review": "test_review_limit_is_per_user",
+    # Phase 13: per project, whoever presses it.
+    "github_sync": "tests/security/test_github_api.py::test_one_manual_sync_per_ten_minutes",
     # Phase 12: two data exports a day; the third is 429.
     "data_export": (
         "tests/security/test_me_data_api.py::test_an_export_holds_your_data_only_and_expires"

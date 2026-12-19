@@ -1,4 +1,4 @@
-"""The words for coding attempts, one vocabulary (D328, like D199 and D241).
+"""The words for coding attempts and GitHub syncs, one vocabulary (D328, like D199 and D241).
 
 The frontend's copy is `features/challenges/labels.ts`; its `labels.test.ts` fails
 when the two differ. `{n}` and `{m}` are filled in by whoever shows the label.
@@ -6,7 +6,7 @@ when the two differ. `{n}` and `{m}` are filled in by whoever shows the label.
 
 from __future__ import annotations
 
-from app.core.coding_types import CodingStatus, Verdict
+from app.core.coding_types import CodingStatus, GithubSyncStatus, Verdict
 
 STATUS_LABELS: dict[CodingStatus, str] = {
     CodingStatus.IN_PROGRESS: "In progress",
@@ -35,6 +35,16 @@ SESSION_MESSAGES = {
     "EXPIRED": "Time's up. Your last saved code was submitted.",
     "OTHER_WINDOW": "This session continued in another window.",
 }  # fmt: skip
+SYNC_LABELS: dict[GithubSyncStatus, str] = {
+    GithubSyncStatus.NEVER: "Not synced yet",
+    GithubSyncStatus.RUNNING: "Syncing…",
+    GithubSyncStatus.OK: "Synced {relative time}",
+    GithubSyncStatus.PARTIAL: "Synced the most recent activity only",
+    GithubSyncStatus.RATE_LIMITED: "GitHub's limit was reached. Next try {time}.",
+    GithubSyncStatus.UNAVAILABLE: "GitHub isn't answering. We'll try again soon.",
+    GithubSyncStatus.NOT_FOUND: "The repository wasn't found or isn't public",
+    GithubSyncStatus.FAILED: "The last sync failed",
+}
 NO_POOL = "No scored coding assessment for this skill yet."
 RUN_GOING = "Your last run is still going."
 JUDGE_BUSY = "The code runner is busy. Try again in a minute."

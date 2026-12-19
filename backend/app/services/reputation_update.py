@@ -37,6 +37,7 @@ from app.algorithms.filtering import Mode
 from app.algorithms.reputation import ProjectRecord
 from app.algorithms.trust import weighted_mean
 from app.core.audit import write_audit
+from app.core.github_rules import reviews_on_teammates
 from app.core.logging import get_logger
 from app.core.notification_types import NotificationType
 from app.db.context import DbContext
@@ -59,6 +60,7 @@ from app.models.workspace import ActivityEvent, Checkin, Task
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.schemas.reputation import Contribution, MilestoneWorked
 from app.services import (
+    github_sync,
     integrity,
     notifications,
     platform_settings,
@@ -261,6 +263,16 @@ async def _evidence(
     return ev, answered
 
 
+async def _reviews_on_teammates(db: AsyncSession, project: Project, member: TeamMember) -> int:
+    """§9.1.5's `code_reviews_given_on_teammates_PRs`, from the last GitHub sync (D332); 0 without
+    a repository. Syncs end with the review window, so the number is final here."""
+    team = set(await db.scalars(
+        select(TeamMember.developer_id).where(TeamMember.team_id == member.team_id)
+    ))  # fmt: skip
+    events = await github_sync.stored_events(db, project.id)
+    return reviews_on_teammates(events, team, member.developer_id)
+
+
 async def _internal_slots(
     db: AsyncSession,
     project: Project,
@@ -355,7 +367,8 @@ async def project_record(
     peer_reviews = [r for r in about if r.kind is ReviewKind.DEV_TO_DEV]
     peer = rr.trimmed_mean([rr.normalize(r.overall) for r in peer_reviews],
                            [r.weight for r in peer_reviews])  # fmt: skip
-    gamma_team = teamwork.gamma_team(peer, teamwork.help_score(answered, 0))
+    reviewed = await _reviews_on_teammates(db, project, member)
+    gamma_team = teamwork.gamma_team(peer, teamwork.help_score(answered, reviewed))
     client_weight = ZERO if (project.client_id in state.open_users
                              or project.client_id in state.colluders) else Decimal(1)  # fmt: skip
     end = weeks.dhaka_date(project.completed_at) if project.completed_at else None

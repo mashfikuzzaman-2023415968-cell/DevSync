@@ -51,6 +51,7 @@ from app.api.v1 import (
     escrow,
     files,
     formation,
+    github,
     health,
     jobs,
     marketplace,
@@ -222,6 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = settings
     for module in (
+        github,
         health,
         captcha,
         checkins,

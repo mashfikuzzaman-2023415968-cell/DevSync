@@ -448,6 +448,12 @@ def _workspace_read(p: Principal, _r: Any) -> None:
     _require_active(p)
 
 
+@policy("github.sync")
+def _github_sync(p: Principal, _r: Any) -> None:
+    """Sync the project's repository now: its participants and admins (§10.2 Monitoring)."""
+    _require_active(p)
+
+
 @policy("workspace.task.lead")
 def _workspace_task_lead(p: Principal, _r: Any) -> None:
     """Create, edit, delete tasks and dependencies: the project's lead (decided per project)."""

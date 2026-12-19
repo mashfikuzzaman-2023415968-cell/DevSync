@@ -26,11 +26,11 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from app.core.github_rules import GITHUB_USERNAME
 from app.schemas.common import StrictRequest
 
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")  # keeps \t \n \r in long text
 LINE_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-GITHUB_USERNAME = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$")
 HTTPS_URL = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[^\s<>\"']*)?$")
 
 SkillDomainName = Literal[

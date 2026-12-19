@@ -3,7 +3,7 @@
  * has visibly done on this project, from the evidence events only (no surveillance: no time
  * tracking, no screenshots of anyone's screen), and the full activity feed, newest first,
  * 20 at a time, virtualized once it is long. Every line is a plain sentence built by the server
- * from the event; nothing here is free text. Phase 11 builds reputation from the same events.
+ * from the event; nothing here is free text. Reputation uses the same events. GitHub has its own card.
  */
 import { Activity, ListChecks } from "lucide-react";
 import { ApiError } from "@/api/client";
@@ -14,6 +14,7 @@ import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState } from "@/components/ui/Feedback";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { useWorkspace } from "./context";
+import { GithubCard } from "./GithubCard";
 import { useActivity, useEvidence } from "./monitoringApi";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -27,7 +28,10 @@ export default function EvidenceTab() {
   const ws = useWorkspace();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
-      <MembersCard projectId={ws.projectId} />
+      <div className="flex min-w-0 flex-col gap-6">
+        <MembersCard projectId={ws.projectId} />
+        <GithubCard projectId={ws.projectId} />
+      </div>
       <FeedCard projectId={ws.projectId} />
     </div>
   );
@@ -39,7 +43,7 @@ function MembersCard({ projectId }: { projectId: string }) {
     <Card>
       <CardHeader
         title="What each member has done"
-        description="Counted from check-ins, finished tasks and conversations on this project. Phase 11 turns this into reputation."
+        description="Counted from check-ins, finished tasks and conversations on this project. Reputation is updated from it when the project completes."
       />
       <div className="px-5 pb-5">
         {q.isPending ? (

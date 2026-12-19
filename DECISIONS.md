@@ -4401,3 +4401,24 @@ of D345 made it the larger half. The paths are unchanged.
 4. On the WSL 2 build laptop (cgroup v2) the check was run against the real Judge0 on 19 Dec 2026:
    the token check passed and the first program ended with status 13, so it failed, as it should.
    No attack has run on a working Judge0 yet; that needs the gate laptop.
+
+**D358 · GitHub evidence as built (item 8).**
+1. `reviews_given` counts the pull requests a member reviewed, once each, and never their own.
+   GitHub stores every reply in a review thread as another review, so counting rows would reward
+   chatter. The teamwork rating (D332) counts the same way, only on teammates' pull requests.
+2. A GitHub username that two members give counts for neither, so nobody can collect a teammate's
+   work by typing their login. Both are told on the Evidence tab.
+3. Everybody who worked in the team is matched, also members who left. Every stored event is
+   matched again at each sync, because usernames change.
+4. A review is stored as `<pull request>#<review>` in `external_id`, which keeps the pull request's
+   number without another column.
+5. The client retries a 5xx or a timeout up to three times with growing, uneven pauses, and each
+   try counts towards the breaker. The job's own three retries are for a crash of ours: RQ's delayed
+   retries need a scheduler in the worker, which DevSync doesn't run (adjusts D319).
+6. `PARTIAL` also means that more than 50 pull requests changed since the start, because only the
+   50 latest have their reviews read. After a complete list of commits, stored commits that no
+   longer exist are removed (a rewritten history).
+7. The ten-minute limit belongs to the project, so linking another repository doesn't reset it.
+   While GitHub's own limit lasts, pressing Sync is 429 as well.
+8. `GET /projects/{id}/github` is its own endpoint; the Evidence summary keeps its shape (the plan
+   said a section would be added to it).

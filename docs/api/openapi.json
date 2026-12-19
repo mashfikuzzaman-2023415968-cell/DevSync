@@ -10878,6 +10878,133 @@
         "title": "FundIn",
         "type": "object"
       },
+      "GithubMember": {
+        "properties": {
+          "github_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Username"
+          },
+          "member": {
+            "$ref": "#/components/schemas/PersonRef"
+          },
+          "stats": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GithubStatsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until a sync finds this member's login"
+          },
+          "username_shared": {
+            "description": "Two members gave the same username, so it counts for neither",
+            "title": "Username Shared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "member",
+          "github_username",
+          "username_shared",
+          "stats"
+        ],
+        "title": "GithubMember",
+        "type": "object"
+      },
+      "GithubOut": {
+        "properties": {
+          "can_link": {
+            "title": "Can Link",
+            "type": "boolean"
+          },
+          "can_sync": {
+            "title": "Can Sync",
+            "type": "boolean"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/GithubMember"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "repo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo Url"
+          },
+          "sync": {
+            "$ref": "#/components/schemas/SyncOut"
+          },
+          "unlinked": {
+            "items": {
+              "$ref": "#/components/schemas/UnlinkedLogin"
+            },
+            "title": "Unlinked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "repo_url",
+          "can_link",
+          "can_sync",
+          "sync",
+          "members",
+          "unlinked"
+        ],
+        "title": "GithubOut",
+        "type": "object"
+      },
+      "GithubStatsOut": {
+        "description": "Since the project started.",
+        "properties": {
+          "active_days": {
+            "title": "Active Days",
+            "type": "integer"
+          },
+          "commits": {
+            "title": "Commits",
+            "type": "integer"
+          },
+          "merged_prs": {
+            "title": "Merged Prs",
+            "type": "integer"
+          },
+          "opened_prs": {
+            "title": "Opened Prs",
+            "type": "integer"
+          },
+          "reviews_given": {
+            "description": "Other people's pull requests reviewed, each once",
+            "title": "Reviews Given",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "merged_prs",
+          "opened_prs",
+          "reviews_given",
+          "active_days",
+          "commits"
+        ],
+        "title": "GithubStatsOut",
+        "type": "object"
+      },
       "HealthResponse": {
         "description": "Liveness result.",
         "properties": {
@@ -17077,6 +17204,32 @@
         "title": "RepairSummaryOut",
         "type": "object"
       },
+      "RepoIn": {
+        "additionalProperties": false,
+        "description": "null removes the link.",
+        "properties": {
+          "repo_url": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              "https://github.com/devsync-demo/inventory-dashboard"
+            ],
+            "title": "Repo Url"
+          }
+        },
+        "required": [
+          "repo_url"
+        ],
+        "title": "RepoIn",
+        "type": "object"
+      },
       "ReputationChange": {
         "description": "One parameter's change after one project, with a plain-language reason.",
         "properties": {
@@ -20454,6 +20607,85 @@
         "title": "SubmitIn",
         "type": "object"
       },
+      "SyncOut": {
+        "properties": {
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last sync that brought data",
+            "title": "Last Synced At"
+          },
+          "manual_allowed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Sync can be pressed again",
+            "title": "Manual Allowed At"
+          },
+          "next_try_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nothing is asked of GitHub before this",
+            "title": "Next Try At"
+          },
+          "status": {
+            "enum": [
+              "NEVER",
+              "RUNNING",
+              "OK",
+              "PARTIAL",
+              "RATE_LIMITED",
+              "UNAVAILABLE",
+              "NOT_FOUND",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "last_synced_at",
+          "next_try_at",
+          "manual_allowed_at"
+        ],
+        "title": "SyncOut",
+        "type": "object"
+      },
+      "SyncQueued": {
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "SyncQueued",
+        "type": "object"
+      },
       "TaskCard": {
         "properties": {
           "assignee": {
@@ -22135,6 +22367,43 @@
           "secret"
         ],
         "title": "TotpSetupResponse",
+        "type": "object"
+      },
+      "UnlinkedLogin": {
+        "description": "Somebody who worked in the repository and isn't a team member's username.",
+        "properties": {
+          "commits": {
+            "title": "Commits",
+            "type": "integer"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: commits by people without a GitHub account",
+            "title": "Login"
+          },
+          "pull_requests": {
+            "title": "Pull Requests",
+            "type": "integer"
+          },
+          "reviews": {
+            "title": "Reviews",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "login",
+          "commits",
+          "pull_requests",
+          "reviews"
+        ],
+        "title": "UnlinkedLogin",
         "type": "object"
       },
       "UnreadCount": {
@@ -65825,6 +66094,580 @@
         "summary": "Start team formation",
         "tags": [
           "formation"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/github": {
+      "get": {
+        "description": "The linked repository, how the last sync went, and what each member did there since the\nproject started. Work counts for a member only through the GitHub username in their profile.",
+        "operationId": "read_github_api_v1_projects__project_id__github_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_link": true,
+                  "can_sync": true,
+                  "members": [
+                    {
+                      "github_username": "nadia-dev",
+                      "member": {
+                        "id": "5c1d7e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+                        "name": "Nadia Rahman"
+                      },
+                      "stats": {
+                        "active_days": 9,
+                        "commits": 31,
+                        "merged_prs": 4,
+                        "opened_prs": 5,
+                        "reviews_given": 3
+                      },
+                      "username_shared": false
+                    }
+                  ],
+                  "repo_url": "https://github.com/devsync-demo/inventory-dashboard",
+                  "sync": {
+                    "last_synced_at": "2026-12-20T06:00:00Z",
+                    "manual_allowed_at": "2026-12-20T06:10:00Z",
+                    "status": "OK"
+                  },
+                  "unlinked": [
+                    {
+                      "commits": 2,
+                      "login": "dependabot[bot]",
+                      "pull_requests": 2,
+                      "reviews": 0
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/GithubOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The project's GitHub repository",
+        "tags": [
+          "github"
+        ]
+      },
+      "put": {
+        "description": "The client and the team lead, while the project is in progress. Changing or removing the\nrepository deletes what was synced from the old one.",
+        "operationId": "link_github_api_v1_projects__project_id__github_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RepoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_link": true,
+                  "can_sync": true,
+                  "members": [
+                    {
+                      "github_username": "nadia-dev",
+                      "member": {
+                        "id": "5c1d7e2f-3a4b-4c5d-8e6f-7a8b9c0d1e2f",
+                        "name": "Nadia Rahman"
+                      },
+                      "stats": {
+                        "active_days": 9,
+                        "commits": 31,
+                        "merged_prs": 4,
+                        "opened_prs": 5,
+                        "reviews_given": 3
+                      },
+                      "username_shared": false
+                    }
+                  ],
+                  "repo_url": "https://github.com/devsync-demo/inventory-dashboard",
+                  "sync": {
+                    "last_synced_at": "2026-12-20T06:00:00Z",
+                    "manual_allowed_at": "2026-12-20T06:10:00Z",
+                    "status": "OK"
+                  },
+                  "unlinked": [
+                    {
+                      "commits": 2,
+                      "login": "dependabot[bot]",
+                      "pull_requests": 2,
+                      "reviews": 0
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/GithubOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Link or unlink a repository",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/github/sync": {
+      "post": {
+        "description": "Once every 10 minutes per project, for participants and admins. It also runs by itself\nevery 6 hours.",
+        "operationId": "sync_github_api_v1_projects__project_id__github_sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "job_id": "0b7c1a52-8d1e-4f55-9a3e-2f1c6f2d9b10"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SyncQueued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Sync now",
+        "tags": [
+          "github"
         ]
       }
     },

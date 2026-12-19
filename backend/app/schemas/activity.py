@@ -100,7 +100,9 @@ class BlockerAnswered(_Event):
 
 
 class GithubEvent(_Event):
-    """pr_merged / review_given (Phase 13)."""
+    """pr_merged / review_given: in §9.1.6's catalogue, but never written. GitHub activity stays in
+    `github_events`, because this log is append-only and would keep a replaced repository's data
+    (D344)."""
 
     repo: str = Field(min_length=1, max_length=200)
     pr_number: int = Field(ge=1)

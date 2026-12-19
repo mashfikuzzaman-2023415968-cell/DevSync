@@ -1,0 +1,302 @@
+{
+ "recorded_at": "2026-12-01T06:59:00Z",
+ "answers": {
+  "?page=1": {
+   "headers": {
+    "etag": "W/\"repo\""
+   },
+   "body": {
+    "full_name": "devsync-fixtures/inventory-board",
+    "private": false,
+    "visibility": "public"
+   }
+  },
+  "/pulls?page=1": {
+   "headers": {
+    "etag": "W/\"pulls\"",
+    "link": "<https://evil.example/pulls?page=2>; rel=\"next\""
+   },
+   "body": [
+    {
+     "number": 5,
+     "user": {
+      "login": "Nadia-Dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "open",
+     "created_at": "2026-12-01T06:55:00Z",
+     "updated_at": "2026-12-01T06:58:00Z",
+     "merged_at": null,
+     "title": "SECRET-TITLE-5",
+     "body": "SECRET-BODY",
+     "head": {
+      "ref": "SECRET-BRANCH"
+     }
+    },
+    {
+     "number": 4,
+     "user": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "closed",
+     "created_at": "2026-12-01T06:53:00Z",
+     "updated_at": "2026-12-01T06:57:00Z",
+     "merged_at": "2026-12-01T06:57:00Z",
+     "title": "SECRET-TITLE-4",
+     "body": "SECRET-BODY",
+     "head": {
+      "ref": "SECRET-BRANCH"
+     }
+    },
+    {
+     "number": 3,
+     "user": {
+      "login": "nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "closed",
+     "created_at": "2026-12-01T06:51:00Z",
+     "updated_at": "2026-12-01T06:56:00Z",
+     "merged_at": "2026-12-01T06:56:00Z",
+     "title": "SECRET-TITLE-3",
+     "body": "SECRET-BODY",
+     "head": {
+      "ref": "SECRET-BRANCH"
+     }
+    }
+   ]
+  },
+  "/pulls?page=2": {
+   "body": [
+    {
+     "number": 2,
+     "user": {
+      "login": "nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "closed",
+     "created_at": "2026-12-01T06:50:00Z",
+     "updated_at": "2026-12-01T06:54:00Z",
+     "merged_at": "2026-12-01T06:54:00Z",
+     "title": "SECRET-TITLE-2",
+     "body": "SECRET-BODY",
+     "head": {
+      "ref": "SECRET-BRANCH"
+     }
+    },
+    {
+     "number": 1,
+     "user": {
+      "login": "dependabot[bot]",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "closed",
+     "created_at": "2026-12-01T06:50:00Z",
+     "updated_at": "2026-12-01T06:51:00Z",
+     "merged_at": null,
+     "title": "SECRET-TITLE-1",
+     "body": "SECRET-BODY",
+     "head": {
+      "ref": "SECRET-BRANCH"
+     }
+    }
+   ]
+  },
+  "/pulls/5/reviews?page=1": {
+   "headers": {
+    "etag": "W/\"r5\""
+   },
+   "body": [
+    {
+     "id": 50,
+     "user": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "COMMENTED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:58:00Z"
+    },
+    {
+     "id": 51,
+     "user": {
+      "login": "Nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "COMMENTED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:58:00Z"
+    },
+    {
+     "id": 52,
+     "user": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "PENDING",
+     "body": "SECRET-REVIEW",
+     "submitted_at": null
+    }
+   ]
+  },
+  "/pulls/4/reviews?page=1": {
+   "headers": {
+    "etag": "W/\"r4\""
+   },
+   "body": [
+    {
+     "id": 40,
+     "user": {
+      "login": "nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "APPROVED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:56:00Z"
+    }
+   ]
+  },
+  "/pulls/3/reviews?page=1": {
+   "headers": {
+    "etag": "W/\"r3\""
+   },
+   "body": [
+    {
+     "id": 30,
+     "user": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "CHANGES_REQUESTED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:54:00Z"
+    },
+    {
+     "id": 31,
+     "user": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "APPROVED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:55:00Z"
+    }
+   ]
+  },
+  "/pulls/2/reviews?page=1": {
+   "headers": {
+    "etag": "W/\"r2\""
+   },
+   "body": []
+  },
+  "/pulls/1/reviews?page=1": {
+   "headers": {
+    "etag": "W/\"r1\""
+   },
+   "body": [
+    {
+     "id": 10,
+     "user": {
+      "login": "nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "state": "APPROVED",
+     "body": "SECRET-REVIEW",
+     "submitted_at": "2026-12-01T06:51:00Z"
+    }
+   ]
+  },
+  "/commits?page=1": {
+   "headers": {
+    "etag": "W/\"commits\""
+   },
+   "body": [
+    {
+     "sha": "0000000000000000000000000000000000000001",
+     "author": {
+      "login": "nadia-dev",
+      "id": 1,
+      "type": "User"
+     },
+     "commit": {
+      "message": "SECRET-MESSAGE",
+      "author": {
+       "name": "SECRET-NAME",
+       "email": "secret@example.com",
+       "date": "2026-12-01T06:57:00Z"
+      },
+      "committer": {
+       "date": "2026-12-01T06:57:00Z"
+      }
+     }
+    },
+    {
+     "sha": "0000000000000000000000000000000000000002",
+     "author": {
+      "login": "Nadia-Dev",
+      "id": 1,
+      "type": "User"
+     },
+     "commit": {
+      "message": "SECRET-MESSAGE",
+      "author": {
+       "name": "SECRET-NAME",
+       "email": "secret@example.com",
+       "date": "2026-12-01T06:56:00Z"
+      },
+      "committer": {
+       "date": "2026-12-01T06:56:00Z"
+      }
+     }
+    },
+    {
+     "sha": "0000000000000000000000000000000000000003",
+     "author": {
+      "login": "tanvir-codes",
+      "id": 1,
+      "type": "User"
+     },
+     "commit": {
+      "message": "SECRET-MESSAGE",
+      "author": {
+       "name": "SECRET-NAME",
+       "email": "secret@example.com",
+       "date": "2026-12-01T06:55:00Z"
+      },
+      "committer": {
+       "date": "2026-12-01T06:55:00Z"
+      }
+     }
+    },
+    {
+     "sha": "0000000000000000000000000000000000000004",
+     "author": null,
+     "commit": {
+      "message": "SECRET-MESSAGE",
+      "author": {
+       "name": "SECRET-NAME",
+       "email": "secret@example.com",
+       "date": "2026-12-01T06:54:00Z"
+      },
+      "committer": {
+       "date": "2026-12-01T06:54:00Z"
+      }
+     }
+    }
+   ]
+  }
+ }
+}
