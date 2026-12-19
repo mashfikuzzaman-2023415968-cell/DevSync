@@ -25,7 +25,11 @@ from app.models.reviews import FlagRule
 from app.services import coding, coding_similarity, coding_void, integrity
 from app.services.coding_similarity import _Loaded, _Session
 from tests.helpers import Api, SeededUser
-from tests.security.coding_world import live_challenge, new_skill
+from tests.security.coding_world import (
+    live_challenge,
+    new_skill,
+    skills_turned_off,  # noqa: F401 - fixture
+)
 from tests.security.formation_world import BASE, UNKNOWN, _code, _job, _sql
 from tests.security.test_coding_sessions_api import Session, _evidence, _row, _start
 from tests.security.test_disputes_api import _step_up

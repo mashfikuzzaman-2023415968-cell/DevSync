@@ -25,18 +25,20 @@ from tests.security.coding_world import (
     new_challenge,
     new_skill,
     queued,
+    skills_turned_off,
     verify,
 )
 from tests.security.formation_world import BASE, _code, _sql
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
-__all__ = ["queued"]
+__all__ = ["queued", "skills_turned_off"]
 
 
 @pytest.fixture
-def admin(api2: Api) -> Api:
-    api2.sign_in_as("ADMIN")
-    return api2
+def admin(api: Api) -> Api:
+    """`api`, not `api2`: only that fixture clears the sign-in limit between tests."""
+    api.sign_in_as("ADMIN")
+    return api
 
 
 def _get(admin: Api, cid: str) -> dict[str, Any]:

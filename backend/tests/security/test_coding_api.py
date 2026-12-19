@@ -21,11 +21,11 @@ from app.jobs import coding_jobs, profile_jobs
 from app.jobs.email_jobs import expire_records
 from app.services import coding
 from tests.helpers import Api
-from tests.security.coding_world import live_challenge, new_skill, queued
+from tests.security.coding_world import live_challenge, new_skill, queued, skills_turned_off
 from tests.security.formation_world import BASE, UNKNOWN, _code, _job, _sql
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
-__all__ = ["queued"]
+__all__ = ["queued", "skills_turned_off"]
 
 LIST = f"{BASE}/coding-challenges"
 ATTEMPTS = f"{BASE}/coding-attempts"

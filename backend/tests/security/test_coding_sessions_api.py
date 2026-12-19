@@ -25,11 +25,11 @@ from app.jobs import profile_jobs
 from app.repositories.bids import best_evidence_by_developer
 from app.services import coding, coding_sessions, data_export
 from tests.helpers import Api, SeededUser
-from tests.security.coding_world import ADMIN, live_challenge, new_skill, queued
+from tests.security.coding_world import ADMIN, live_challenge, new_skill, queued, skills_turned_off
 from tests.security.formation_world import BASE, UNKNOWN, _code, _job, _sql
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
-__all__ = ["queued"]
+__all__ = ["queued", "skills_turned_off"]
 
 LIST = f"{BASE}/coding-challenges"
 ATTEMPTS = f"{BASE}/coding-attempts"

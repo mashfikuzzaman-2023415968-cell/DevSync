@@ -14,11 +14,18 @@ import pytest
 
 from app.core.task_queue import TASKS
 from tests.helpers import Api
-from tests.security.coding_world import ADMIN, case_list, new_challenge, new_skill, queued
+from tests.security.coding_world import (
+    ADMIN,
+    case_list,
+    new_challenge,
+    new_skill,
+    queued,
+    skills_turned_off,
+)
 from tests.security.formation_world import BASE, _sql
 
 pytestmark = pytest.mark.jobs
-__all__ = ["queued"]
+__all__ = ["queued", "skills_turned_off"]
 
 
 def _work(name: str, *args: str) -> Any:

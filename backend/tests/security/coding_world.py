@@ -4,6 +4,7 @@ and the jobs run here, because the test stack has no worker."""
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
 
@@ -13,7 +14,7 @@ from app.core import task_queue
 from app.core.clock import get_clock
 from app.services import admin_challenges
 from tests.helpers import Api
-from tests.security.formation_world import BASE, _job
+from tests.security.formation_world import BASE, _job, _sql
 
 ADMIN = f"{BASE}/admin/coding-challenges"
 PYTHON = 71
@@ -69,6 +70,16 @@ def live_challenge(admin: Api, skill: str, purpose: str = "PRACTICE", *, tag: st
     on = admin.post(f"{ADMIN}/{cid}/activate")
     assert on.status_code == 200, on.text
     return cid
+
+
+@pytest.fixture(scope="module", autouse=True)
+def skills_turned_off(migrated: str) -> Iterator[None]:
+    """Skills are never deleted (D281) and later tests count the active ones, so a module that
+    imports this turns off what it added when it ends, as the fuzz tests do (D307)."""
+    before = [str(r.id) for r in _sql(migrated, "SELECT id FROM skills WHERE active")]
+    yield
+    _sql(migrated, "UPDATE skills SET active = false WHERE active AND NOT (id::text = ANY(:ids))",
+         ids=before)  # fmt: skip
 
 
 @pytest.fixture
