@@ -3,7 +3,8 @@
 Email delivery claims due outbox rows with `FOR UPDATE SKIP LOCKED` and commits the claim (so
 several workers never send the same email), sends via SMTP outside any transaction, and marks
 each one SENT on its own. Failures
-are retried up to 5 times with exponential backoff, then marked FAILED. After a
+are retried up to 5 times with exponential backoff, then marked FAILED; an invalid message or a
+permanent refusal (SMTP 5xx) is FAILED at once (D323). After a
 successful send the payload's link is scrubbed, so database readers can't reuse
 verification or reset links.
 """
@@ -23,7 +24,7 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.integrations.email import build_message, send_via_smtp
+from app.integrations.email import build_message, is_permanent, send_via_smtp
 from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
@@ -110,8 +111,8 @@ async def send_due_emails() -> dict[str, int]:
         try:
             message = build_message(settings, email.to_email, email.template, email.payload)
             await asyncio.to_thread(send_via_smtp, settings, message)
-        except Exception as exc:  # any send error: retry with backoff, then give up
-            if email.attempts >= MAX_ATTEMPTS:
+        except Exception as exc:  # retry with backoff, then give up; at once when it can't help
+            if email.attempts >= MAX_ATTEMPTS or is_permanent(exc):
                 await _record(email.id, status=OutboxStatus.FAILED, last_error=type(exc).__name__)
                 counts["failed"] += 1
             else:

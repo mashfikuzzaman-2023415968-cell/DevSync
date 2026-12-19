@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import smtplib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -151,4 +152,32 @@ async def test_expire_records_runs() -> None:
         "projects_completed",
         # Phase 12: disputes whose 72 h evidence window ended go to an admin (D266).
         "disputes_under_review",
+        # Phase 13: old test runs and snapshots of coding sessions (D312, D331).
+        "coding_runs",
+        "coding_snapshots",
     }
+
+
+async def test_permanent_failures_fail_at_once_and_never_block_the_batch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """D323: a bad address and an SMTP 5xx are FAILED on the first try; the rest still goes out."""
+    refused, good = unique_email(), unique_email()
+    bad = f"a@b@{unique_email()}"
+    sent: list[str] = []
+
+    def send(_s: Any, m: Any) -> None:
+        if m["To"] == refused:
+            raise smtplib.SMTPRecipientsRefused({refused: (550, b"no such user")})
+        sent.append(m["To"])
+
+    monkeypatch.setattr(email_jobs, "send_via_smtp", send)
+    for to in (bad, refused, good):
+        await _enqueue(to)
+    assert await email_jobs.send_due_emails() == {"sent": 1, "retry": 0, "failed": 2}
+    assert sent == [good]
+    for to, error in ((bad, "ValueError"), (refused, "SMTPRecipientsRefused")):
+        row = await _row(to)
+        assert (row["status"], row["attempts"], row["last_error"]) == (
+            OutboxStatus.FAILED, 1, error,
+        )  # fmt: skip

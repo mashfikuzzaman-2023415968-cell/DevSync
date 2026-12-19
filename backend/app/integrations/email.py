@@ -21,9 +21,13 @@ from typing import Any
 from app.core.config import Settings
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-_HEADER_UNSAFE = re.compile(r"[\r\n]")
+# Everything some mail or text library treats as a line break (D323), written or percent-encoded.
+_LINE_BREAK = re.compile(r"[\r\n\x0b\x0c\x1c-\x1e\x85\u2028\u2029]")
+_ADDRESS_UNSAFE = re.compile(r"[\s\x00-\x1f\x7f-\x9f\u2028\u2029]|%0[ad]", re.IGNORECASE)
 SMTP_TIMEOUT_SECONDS = 10
+PERMANENT_FROM = 500  # an SMTP 5xx reply
 MAX_ADDRESS_LENGTH = 254
+MAX_SUBJECT_LENGTH = 200  # one `$project` name may be long; the body still has all of it
 
 
 @dataclass(frozen=True)
@@ -262,9 +266,26 @@ def render(template: str, payload: dict[str, Any]) -> tuple[str, str, str]:
 
 def validate_address(address: str) -> str:
     """Reject header-injection attempts and malformed addresses."""
-    if _HEADER_UNSAFE.search(address) or len(address) > MAX_ADDRESS_LENGTH or "@" not in address:
+    local, _, domain = address.partition("@")
+    if (
+        not local
+        or not domain
+        or "@" in domain
+        or len(address) > MAX_ADDRESS_LENGTH
+        or _ADDRESS_UNSAFE.search(address)
+    ):
         raise ValueError("invalid email address")
     return address
+
+
+def safe_subject(subject: str) -> str:
+    """A subject with a line break is refused, never repaired: no DevSync text has one, so it is
+    an attempt to add headers. A long one is cut."""
+    if _LINE_BREAK.search(subject):
+        raise ValueError("invalid email subject")
+    if len(subject) > MAX_SUBJECT_LENGTH:
+        return subject[: MAX_SUBJECT_LENGTH - 1].rstrip() + "…"
+    return subject
 
 
 def build_message(
@@ -276,10 +297,25 @@ def build_message(
     msg["From"] = settings.EMAIL_FROM
     local, _, domain = validate_address(to).partition("@")
     msg["To"] = Address(addr_spec=f"{local}@{domain}")
-    msg["Subject"] = subject
+    msg["Subject"] = safe_subject(subject)
     msg.set_content(text)
     msg.add_alternative(html_body, subtype="html")
     return msg
+
+
+def is_permanent(error: Exception) -> bool:
+    """Whether sending the same email again can't help (D323): the message itself is invalid, or
+    the server refused it for good (5xx). A refusal of the connection or of our sign-in is about
+    the server's settings, not about this email, so it is retried like a timeout."""
+    if isinstance(error, (smtplib.SMTPConnectError, smtplib.SMTPHeloError,
+                          smtplib.SMTPAuthenticationError)):  # fmt: skip
+        return False
+    if isinstance(error, smtplib.SMTPRecipientsRefused):
+        codes = [code for code, _message in error.recipients.values()]
+        return bool(codes) and all(code >= PERMANENT_FROM for code in codes)
+    if isinstance(error, smtplib.SMTPResponseException):
+        return error.smtp_code >= PERMANENT_FROM
+    return isinstance(error, ValueError)
 
 
 def send_via_smtp(settings: Settings, message: EmailMessage) -> None:
