@@ -4320,3 +4320,19 @@ lock when they insert, so one trigger covers role assessments and timed tests wi
 lines of Phase 5 SQL, and a coding session blocks timed tests too. `coding_attempts` also stores
 the skill at the start, so the 30-day rule and the evidence can't move if content is edited.
 Challenges activated in Phase 12 go back to inactive: they have no verified solution (D327).
+
+**D352 · What running Judge0 showed (item 2).** Read from its 1.13.1 source and confirmed against
+the running image on 19 Dec 2026:
+1. With no `AUTHN_TOKEN` Judge0 accepts everyone, so the server container refuses to start.
+2. It prints its whole environment at start (token and passwords) and logs every submission. Both
+   containers filter those lines (`declare -x`, `DEBUG --`, `Parameters:`) out of the Docker log.
+3. Judge0 compiles under `MAX_MAX_FILE_SIZE` and runs under `MAX_FILE_SIZE`. The second is §14.12's
+   64 KB, sent with every submission; the first stays at 4 MB, or no C++ program could be linked.
+   This settles the plan's `MAX_FILE_SIZE` risk. Output beyond 64 KB ends as a crash (SIGXFSZ) with
+   the first 64 KB kept.
+4. `judge0-db` keeps its data in memory. Judge0 never deletes submissions, and DevSync needs none
+   of them after judging. Restarting `judge0-db` therefore needs a restart of `judge0` too.
+5. Only `worker` gets `JUDGE0_AUTH_TOKEN`, not the shared backend environment as the plan said: no
+   other service calls Judge0.
+6. The server runs read-only, without capabilities; only the workers are privileged.
+7. `devsync-fake: fail N` means the last N tests fail.

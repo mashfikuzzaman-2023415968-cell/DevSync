@@ -81,6 +81,8 @@ class Settings(BaseSettings):
     GITHUB_WEBHOOK_SECRET: str = Field(default="", repr=False)
     JUDGE0_URL: str = "http://judge0:2358"
     JUDGE0_AUTH_TOKEN: str = Field(default="", repr=False)
+    # Recorded GitHub responses instead of GitHub (D315); set only by docker-compose.test.yml.
+    GITHUB_FIXTURES_DIR: str = ""
 
     UPLOAD_DIR: str = "/data/uploads"
     MAX_UPLOAD_MB: int = Field(default=20, ge=1, le=100)
@@ -129,6 +131,11 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """True when running with production safety checks."""
         return self.DEVSYNC_ENV is Environment.PRODUCTION
+
+    @property
+    def judge_is_fake(self) -> bool:
+        """`fake://judge0` answers without running code (D315); production refuses it."""
+        return urlparse(self.JUDGE0_URL).scheme == "fake"
 
     @property
     def docs_enabled(self) -> bool:
@@ -222,6 +229,10 @@ def production_problems(
     if settings.SMS_PROVIDER == "console":
         problems.append("SMS_PROVIDER=console is only allowed in development")
     problems.extend(_mail_problems(settings))
+    if settings.judge_is_fake:
+        problems.append("JUDGE0_URL=fake:// is only allowed in development and test")
+    if settings.GITHUB_FIXTURES_DIR:
+        problems.append("GITHUB_FIXTURES_DIR is only allowed in development and test")
     if settings.DEBUG:
         problems.append("DEBUG must be off in production")
     if settings.LOG_LEVEL.strip().lower() in _VERBOSE_LOG_LEVELS:
