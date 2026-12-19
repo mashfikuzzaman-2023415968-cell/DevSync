@@ -7,7 +7,15 @@ import uuid
 
 from app.core.clock import get_clock
 from app.jobs.runs import run_recorded
-from app.services import admin_challenges
+from app.services import admin_challenges, coding
+
+
+def judge_job(job_id: str, attempt_id: str) -> bool:
+    """RQ entry point for `coding.judge` (30 s, 1 retry)."""
+    return asyncio.run(run_recorded(
+        coding.JUDGE_JOB,
+        lambda: coding.judge_attempt(uuid.UUID(attempt_id), get_clock().now()), job_id,
+    ))  # fmt: skip
 
 
 def verify_job(job_id: str, challenge_id: str) -> bool:

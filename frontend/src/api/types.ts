@@ -309,3 +309,13 @@ export type CodingChallenge = Schemas["ChallengeOut"];
 export type ChallengeTest = Schemas["TestOut"];
 export type ChallengeSolution = Schemas["SolutionOut"];
 export type ChallengeVerification = Schemas["VerificationOut"];
+
+// Coding challenges for developers (§13.5 screen 14; D312, D326)
+export type CodingOverview = Schemas["CodingOverview"];
+export type SkillCoding = Schemas["SkillCoding"];
+export type PracticeItem = Schemas["PracticeItem"];
+export type PracticeChallenge = Schemas["PracticeOut"];
+export type CodingSample = Schemas["SampleOut"];
+export type CodingAttempt = Schemas["CodingAttemptOut"];
+export type CodingTestResult = Schemas["CodeTestResult"];
+export type CodingQueued = Schemas["AttemptQueued"];

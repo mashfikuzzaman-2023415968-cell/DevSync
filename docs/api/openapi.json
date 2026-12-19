@@ -2739,6 +2739,27 @@
         "title": "AttemptQuestion",
         "type": "object"
       },
+      "AttemptQueued": {
+        "description": "Follow `job_id` with `GET /jobs/{id}`; the result is at `GET /coding-attempts/{id}`.",
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "job_id"
+        ],
+        "title": "AttemptQueued",
+        "type": "object"
+      },
       "AttemptResult": {
         "description": "The score of a submitted attempt (no per-question breakdown).",
         "properties": {
@@ -5671,6 +5692,216 @@
           "code"
         ],
         "title": "CodeRequest",
+        "type": "object"
+      },
+      "CodeTestResult": {
+        "description": "One sample test, or your own input (`ordinal` 0). Never a hidden test.",
+        "properties": {
+          "memory_kb": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory Kb"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "stderr": {
+            "title": "Stderr",
+            "type": "string"
+          },
+          "stdout": {
+            "title": "Stdout",
+            "type": "string"
+          },
+          "time_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Ms"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "verdict": {
+            "enum": [
+              "PASSED",
+              "WRONG_ANSWER",
+              "TIME_LIMIT",
+              "MEMORY_LIMIT",
+              "RUNTIME_ERROR"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ordinal",
+          "verdict",
+          "time_ms",
+          "memory_kb",
+          "stdout",
+          "stderr",
+          "truncated"
+        ],
+        "title": "CodeTestResult",
+        "type": "object"
+      },
+      "CodingAttemptOut": {
+        "properties": {
+          "compile_output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compile Output"
+          },
+          "custom_input": {
+            "title": "Custom Input",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "judged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Judged At"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What happened, when we couldn't run the code",
+            "title": "Message"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/CodeTestResult"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "IN_PROGRESS",
+              "QUEUED",
+              "RUNNING",
+              "PASSED",
+              "FAILED",
+              "COMPILE_ERROR",
+              "ERROR"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          }
+        },
+        "required": [
+          "id",
+          "scored",
+          "status",
+          "custom_input",
+          "results",
+          "passed",
+          "total",
+          "compile_output",
+          "message",
+          "submitted_at",
+          "judged_at"
+        ],
+        "title": "CodingAttemptOut",
+        "type": "object"
+      },
+      "CodingOverview": {
+        "properties": {
+          "practice": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeItem"
+            },
+            "title": "Practice",
+            "type": "array"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillCoding"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills",
+          "practice"
+        ],
+        "title": "CodingOverview",
         "type": "object"
       },
       "CommentCreate": {
@@ -14288,6 +14519,94 @@
         "title": "Posting",
         "type": "object"
       },
+      "PracticeItem": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language_id": {
+            "title": "Language Id",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "skill",
+          "language_id"
+        ],
+        "title": "PracticeItem",
+        "type": "object"
+      },
+      "PracticeOut": {
+        "description": "An active practice challenge.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "language_id": {
+            "title": "Language Id",
+            "type": "integer"
+          },
+          "memory_limit_kb": {
+            "title": "Memory Limit Kb",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/SampleOut"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "starter_code": {
+            "title": "Starter Code",
+            "type": "string"
+          },
+          "statement_md": {
+            "description": "Plain text; code between lines of three backticks",
+            "title": "Statement Md",
+            "type": "string"
+          },
+          "time_limit_ms": {
+            "title": "Time Limit Ms",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "skill",
+          "language_id",
+          "statement_md",
+          "starter_code",
+          "time_limit_ms",
+          "memory_limit_kb",
+          "samples"
+        ],
+        "title": "PracticeOut",
+        "type": "object"
+      },
       "PreferenceItem": {
         "description": "One §12 row with the caller's switches (defaults where never changed).",
         "properties": {
@@ -17273,6 +17592,35 @@
         "title": "RowProblem",
         "type": "object"
       },
+      "RunIn": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          },
+          "stdin": {
+            "anyOf": [
+              {
+                "maxLength": 16384,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own input instead of the sample tests (at most 16 KB)",
+            "title": "Stdin"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "RunIn",
+        "type": "object"
+      },
       "RunParams": {
         "properties": {
           "min_competency": {
@@ -17479,6 +17827,29 @@
           "relaxations"
         ],
         "title": "RunResult",
+        "type": "object"
+      },
+      "SampleOut": {
+        "properties": {
+          "expected_stdout": {
+            "title": "Expected Stdout",
+            "type": "string"
+          },
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "stdin": {
+            "title": "Stdin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ordinal",
+          "stdin",
+          "expected_stdout"
+        ],
+        "title": "SampleOut",
         "type": "object"
       },
       "Schedule": {
@@ -17872,6 +18243,72 @@
           "created_at"
         ],
         "title": "SimulationOut",
+        "type": "object"
+      },
+      "SkillCoding": {
+        "description": "What a developer may do for one skill. Scored problems are never named.",
+        "properties": {
+          "available": {
+            "description": "Enough scored problems are active to offer a session",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "last_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "last_score": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Score"
+          },
+          "next_allowed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null: now",
+            "title": "Next Allowed At"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "skill_id": {
+            "format": "uuid",
+            "title": "Skill Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill_id",
+          "skill",
+          "available",
+          "next_allowed_at",
+          "last_score",
+          "last_at"
+        ],
+        "title": "SkillCoding",
         "type": "object"
       },
       "SkillCompetency": {
@@ -42136,6 +42573,643 @@
         "summary": "A client's rating",
         "tags": [
           "reviews"
+        ]
+      }
+    },
+    "/api/v1/coding-attempts/{attempt_id}": {
+      "get": {
+        "description": "Your own run or session; admins may read anyone's.",
+        "operationId": "read_attempt_api_v1_coding_attempts__attempt_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "custom_input": false,
+                  "id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "judged_at": "2026-12-20T06:00:02Z",
+                  "passed": 0,
+                  "results": [
+                    {
+                      "memory_kb": 9216,
+                      "ordinal": 1,
+                      "stderr": "",
+                      "stdout": "5\n",
+                      "time_ms": 18,
+                      "truncated": false,
+                      "verdict": "WRONG_ANSWER"
+                    }
+                  ],
+                  "scored": false,
+                  "status": "FAILED",
+                  "submitted_at": "2026-12-20T06:00:00Z",
+                  "total": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CodingAttemptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A run's result",
+        "tags": [
+          "coding"
+        ]
+      }
+    },
+    "/api/v1/coding-challenges": {
+      "get": {
+        "description": "Practice challenges, and for each skill whether you can take a scored coding assessment now\nor from when. Scored problems are never listed.",
+        "operationId": "list_challenges_api_v1_coding_challenges_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "practice": [
+                    {
+                      "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+                      "language_id": 71,
+                      "skill": "FastAPI",
+                      "title": "Sum of a list"
+                    }
+                  ],
+                  "skills": [
+                    {
+                      "available": true,
+                      "last_at": "2026-11-10T06:00:00Z",
+                      "last_score": "0.833",
+                      "skill": "FastAPI",
+                      "skill_id": "0b7d4c1e-2f3a-4b5c-8d9e-0f1a2b3c4d5e"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CodingOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Coding challenges",
+        "tags": [
+          "coding"
+        ]
+      }
+    },
+    "/api/v1/coding-challenges/{challenge_id}": {
+      "get": {
+        "description": "The statement, starter code, limits and sample tests.",
+        "operationId": "read_challenge_api_v1_coding_challenges__challenge_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+                  "language_id": 71,
+                  "memory_limit_kb": 128000,
+                  "samples": [
+                    {
+                      "expected_stdout": "6\n",
+                      "ordinal": 1,
+                      "stdin": "3\n1 2 3\n"
+                    }
+                  ],
+                  "skill": "FastAPI",
+                  "starter_code": "n = int(input())\n",
+                  "statement_md": "Read n numbers and print their sum.",
+                  "time_limit_ms": 2000,
+                  "title": "Sum of a list"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A practice challenge",
+        "tags": [
+          "coding"
+        ]
+      }
+    },
+    "/api/v1/coding-challenges/{challenge_id}/runs": {
+      "post": {
+        "description": "Runs your code against the sample tests, or your own input. Never scored; one run at a\ntime, 30 an hour.",
+        "operationId": "run_code_api_v1_coding_challenges__challenge_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "challenge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Challenge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "attempt_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "job_id": "0b7c1a52-8d1e-4f55-9a3e-2f1c6f2d9b10"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptQueued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Run code",
+        "tags": [
+          "coding"
         ]
       }
     },

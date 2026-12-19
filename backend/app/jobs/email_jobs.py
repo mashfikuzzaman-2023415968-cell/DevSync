@@ -27,6 +27,7 @@ from app.integrations.email import build_message, send_via_smtp
 from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
+from app.services import coding as coding_svc
 from app.services import disputes as disputes_svc
 from app.services import repair as repair_svc
 from app.services import reviews as reviews_svc
@@ -154,6 +155,7 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         tokens = await db.execute(delete(EmailToken).where(EmailToken.expires_at < now))
         otps = await db.execute(delete(OtpCode).where(OtpCode.expires_at < now - OTP_RETENTION))
         keys = await db.execute(delete(IdempotencyKey).where(IdempotencyKey.expires_at < now))
+        runs = await coding_svc.delete_old_runs(db, now)  # 30 days (D312)
         await db.execute(
             update(Session)
             .where(Session.revoked_at.is_(None), Session.expires_at < now)
@@ -165,6 +167,7 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         "email_tokens": int(tokens.rowcount or 0),  # type: ignore[attr-defined]
         "otp_codes": int(otps.rowcount or 0),  # type: ignore[attr-defined]
         "idempotency_keys": int(keys.rowcount or 0),  # type: ignore[attr-defined]
+        "coding_runs": runs,
     }
     # Old job run records go with the rest of the expired rows (§11 maintenance).
     counts.update(await prune_runs(now))

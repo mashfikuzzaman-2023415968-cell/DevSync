@@ -169,6 +169,11 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/skill-tests"): ({DEV}, "auth", False),
     ("POST", "/api/v1/skill-tests/{test_id}/attempts"): ({DEV}, "auth", True),
     ("GET", "/api/v1/attempts/{attempt_id}"): ({DEV}, "auth", True),
+    # Coding challenges (D312): developers; admins may also read a result.
+    ("GET", "/api/v1/coding-challenges"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/coding-challenges/{challenge_id}"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): ({DEV}, "auth", True),
+    ("GET", "/api/v1/coding-attempts/{attempt_id}"): ({DEV, ADMIN}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/answer"): ({DEV}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/submit"): ({DEV}, "auth", True),
     # Phase 4: projects and the CPM planner
@@ -451,6 +456,7 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "consent": True,
         "rules_version": 1,
     },
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): {"source": "print(1)"},
     ("POST", "/api/v1/assessment-attempts/{attempt_id}/answer"): {
         "question_id": str(uuid.uuid4()),
         "choice": 0,

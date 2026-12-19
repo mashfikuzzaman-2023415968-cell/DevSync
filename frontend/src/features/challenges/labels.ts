@@ -27,3 +27,32 @@ export const PURPOSE = {
 export function limitsText(timeMs: number, memoryKb: number): string {
   return `${String(timeMs / 1000)} s, ${String(Math.round(memoryKb / 1024))} MB per test`;
 }
+
+export type CodingStatus =
+  "IN_PROGRESS" | "QUEUED" | "RUNNING" | "PASSED" | "FAILED" | "COMPILE_ERROR" | "ERROR";
+
+/** `{n}` and `{m}` are filled in by `statusText`. */
+const STATUS: Record<CodingStatus, string> = {
+  IN_PROGRESS: "In progress",
+  QUEUED: "Waiting to run",
+  RUNNING: "Running your code",
+  PASSED: "All tests passed",
+  FAILED: "{n} of {m} tests passed",
+  COMPILE_ERROR: "Your code didn’t compile",
+  ERROR: "We couldn’t run your code. This attempt doesn’t count; try again.",
+};
+export const statusText = (status: CodingStatus, passed: number | null, total: number | null) =>
+  STATUS[status].replace("{n}", String(passed ?? 0)).replace("{m}", String(total ?? 0));
+
+export const SESSION = {
+  FIRST_LEAVE: "You left the assessment. This is warning 1 of 2. A third leave ends the session.",
+  SECOND_LEAVE:
+    "Warning 2 of 2. If you leave again, your session ends and your last saved code is submitted.",
+  ENDED_BY_LEAVES:
+    "Your session ended because you left it three times. Your last saved code was submitted for scoring.",
+  PASTE_BLOCKED: "Paste from outside the editor is turned off in scored sessions.",
+  EXPIRED: "Time’s up. Your last saved code was submitted.",
+  OTHER_WINDOW: "This session continued in another window.",
+} as const;
+export const RUN_GOING = "Your last run is still going.";
+export const JUDGE_BUSY = "The code runner is busy. Try again in a minute.";

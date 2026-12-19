@@ -2161,6 +2161,88 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/coding-attempts/{attempt_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A run's result
+     * @description Your own run or session; admins may read anyone's.
+     */
+    get: operations["read_attempt_api_v1_coding_attempts__attempt_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/coding-challenges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Coding challenges
+     * @description Practice challenges, and for each skill whether you can take a scored coding assessment now
+     *     or from when. Scored problems are never listed.
+     */
+    get: operations["list_challenges_api_v1_coding_challenges_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/coding-challenges/{challenge_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A practice challenge
+     * @description The statement, starter code, limits and sample tests.
+     */
+    get: operations["read_challenge_api_v1_coding_challenges__challenge_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/coding-challenges/{challenge_id}/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run code
+     * @description Runs your code against the sample tests, or your own input. Never scored; one run at a
+     *     time, 30 an hour.
+     */
+    post: operations["run_code_api_v1_coding_challenges__challenge_id__runs_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/comments": {
     parameters: {
       query?: never;
@@ -5869,6 +5951,22 @@ export interface components {
       text: string;
     };
     /**
+     * AttemptQueued
+     * @description Follow `job_id` with `GET /jobs/{id}`; the result is at `GET /coding-attempts/{id}`.
+     */
+    AttemptQueued: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /**
+       * Job Id
+       * Format: uuid
+       */
+      job_id: string;
+    };
+    /**
      * AttemptResult
      * @description The score of a submitted attempt (no per-question breakdown).
      */
@@ -7099,6 +7197,71 @@ export interface components {
     CodeRequest: {
       /** Code */
       code: string;
+    };
+    /**
+     * CodeTestResult
+     * @description One sample test, or your own input (`ordinal` 0). Never a hidden test.
+     */
+    CodeTestResult: {
+      /** Memory Kb */
+      memory_kb: number | null;
+      /** Ordinal */
+      ordinal: number;
+      /** Stderr */
+      stderr: string;
+      /** Stdout */
+      stdout: string;
+      /** Time Ms */
+      time_ms: number | null;
+      /** Truncated */
+      truncated: boolean;
+      /**
+       * Verdict
+       * @enum {string}
+       */
+      verdict: "PASSED" | "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR";
+    };
+    /** CodingAttemptOut */
+    CodingAttemptOut: {
+      /** Compile Output */
+      compile_output: string | null;
+      /** Custom Input */
+      custom_input: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Judged At */
+      judged_at: string | null;
+      /**
+       * Message
+       * @description What happened, when we couldn't run the code
+       */
+      message: string | null;
+      /** Passed */
+      passed: number | null;
+      /** Results */
+      results: components["schemas"]["CodeTestResult"][];
+      /** Scored */
+      scored: boolean;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        "IN_PROGRESS" | "QUEUED" | "RUNNING" | "PASSED" | "FAILED" | "COMPILE_ERROR" | "ERROR";
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Total */
+      total: number | null;
+    };
+    /** CodingOverview */
+    CodingOverview: {
+      /** Practice */
+      practice: components["schemas"]["PracticeItem"][];
+      /** Skills */
+      skills: components["schemas"]["SkillCoding"][];
     };
     /** CommentCreate */
     CommentCreate: {
@@ -10541,6 +10704,50 @@ export interface components {
       /** User Id */
       user_id: string | null;
     };
+    /** PracticeItem */
+    PracticeItem: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language Id */
+      language_id: number;
+      /** Skill */
+      skill: string;
+      /** Title */
+      title: string;
+    };
+    /**
+     * PracticeOut
+     * @description An active practice challenge.
+     */
+    PracticeOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Language Id */
+      language_id: number;
+      /** Memory Limit Kb */
+      memory_limit_kb: number;
+      /** Samples */
+      samples: components["schemas"]["SampleOut"][];
+      /** Skill */
+      skill: string;
+      /** Starter Code */
+      starter_code: string;
+      /**
+       * Statement Md
+       * @description Plain text; code between lines of three backticks
+       */
+      statement_md: string;
+      /** Time Limit Ms */
+      time_limit_ms: number;
+      /** Title */
+      title: string;
+    };
     /**
      * PreferenceItem
      * @description One §12 row with the caller's switches (defaults where never changed).
@@ -11753,6 +11960,16 @@ export interface components {
        */
       row: number;
     };
+    /** RunIn */
+    RunIn: {
+      /** Source */
+      source: string;
+      /**
+       * Stdin
+       * @description Your own input instead of the sample tests (at most 16 KB)
+       */
+      stdin?: string | null;
+    };
     /** RunParams */
     RunParams: {
       /** Min Competency */
@@ -11819,6 +12036,15 @@ export interface components {
       /** Top */
       top: components["schemas"]["TeamOption"][];
       verification: components["schemas"]["Verification"];
+    };
+    /** SampleOut */
+    SampleOut: {
+      /** Expected Stdout */
+      expected_stdout: string;
+      /** Ordinal */
+      ordinal: number;
+      /** Stdin */
+      stdin: string;
     };
     /** Schedule */
     Schedule: {
@@ -12000,6 +12226,33 @@ export interface components {
       result: {
         [key: string]: unknown;
       } | null;
+    };
+    /**
+     * SkillCoding
+     * @description What a developer may do for one skill. Scored problems are never named.
+     */
+    SkillCoding: {
+      /**
+       * Available
+       * @description Enough scored problems are active to offer a session
+       */
+      available: boolean;
+      /** Last At */
+      last_at: string | null;
+      /** Last Score */
+      last_score: string | null;
+      /**
+       * Next Allowed At
+       * @description Null: now
+       */
+      next_allowed_at: string | null;
+      /** Skill */
+      skill: string;
+      /**
+       * Skill Id
+       * Format: uuid
+       */
+      skill_id: string;
     };
     /**
      * SkillCompetency
@@ -32791,6 +33044,633 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_attempt_api_v1_coding_attempts__attempt_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "custom_input": false,
+           *       "id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+           *       "judged_at": "2026-12-20T06:00:02Z",
+           *       "passed": 0,
+           *       "results": [
+           *         {
+           *           "memory_kb": 9216,
+           *           "ordinal": 1,
+           *           "stderr": "",
+           *           "stdout": "5\n",
+           *           "time_ms": 18,
+           *           "truncated": false,
+           *           "verdict": "WRONG_ANSWER"
+           *         }
+           *       ],
+           *       "scored": false,
+           *       "status": "FAILED",
+           *       "submitted_at": "2026-12-20T06:00:00Z",
+           *       "total": 1
+           *     }
+           */
+          "application/json": components["schemas"]["CodingAttemptOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_challenges_api_v1_coding_challenges_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "practice": [
+           *         {
+           *           "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+           *           "language_id": 71,
+           *           "skill": "FastAPI",
+           *           "title": "Sum of a list"
+           *         }
+           *       ],
+           *       "skills": [
+           *         {
+           *           "available": true,
+           *           "last_at": "2026-11-10T06:00:00Z",
+           *           "last_score": "0.833",
+           *           "skill": "FastAPI",
+           *           "skill_id": "0b7d4c1e-2f3a-4b5c-8d9e-0f1a2b3c4d5e"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["CodingOverview"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_challenge_api_v1_coding_challenges__challenge_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        challenge_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": "8d0f2b4c-6e8a-4b1d-9f3c-5e7a9b1d3f5a",
+           *       "language_id": 71,
+           *       "memory_limit_kb": 128000,
+           *       "samples": [
+           *         {
+           *           "expected_stdout": "6\n",
+           *           "ordinal": 1,
+           *           "stdin": "3\n1 2 3\n"
+           *         }
+           *       ],
+           *       "skill": "FastAPI",
+           *       "starter_code": "n = int(input())\n",
+           *       "statement_md": "Read n numbers and print their sum.",
+           *       "time_limit_ms": 2000,
+           *       "title": "Sum of a list"
+           *     }
+           */
+          "application/json": components["schemas"]["PracticeOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  run_code_api_v1_coding_challenges__challenge_id__runs_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        challenge_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RunIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "attempt_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+           *       "job_id": "0b7c1a52-8d1e-4f55-9a3e-2f1c6f2d9b10"
+           *     }
+           */
+          "application/json": components["schemas"]["AttemptQueued"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }

@@ -4346,3 +4346,14 @@ of D345 made it the larger half. The paths are unchanged.
    ends as when it started.
 3. `challenge_id` paths use `{id:uuid}`; a language outside `CODING_LANGUAGES` is 422 at once;
    limits above §14.12 can be saved but not activated.
+
+**D354 · The editor's parts and the practice screen (item 4).**
+1. `@lezer/highlight` is a direct dependency next to the packages D326 names. It is already part
+   of `@codemirror/language`; the highlight colours need its tags to use DevSync's tokens.
+2. The screen polls `GET /coding-attempts/{id}` every second until the result is final, instead of
+   following the job and then reading the result: one request kind, and a lost connection just
+   waits.
+3. Every sample output wraps instead of scrolling sideways, so phones and keyboard users reach it.
+4. A run whose worker breaks goes back to the queue for the one retry; a claim is taken over after
+   30 s. Runs that nobody finishes end as ERROR (D339).
+5. `npm audit fix` moved `semver` (a build tool's dependency) past GHSA-rfgr-cjwv-66j6.

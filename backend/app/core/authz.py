@@ -190,6 +190,22 @@ def _test_take(p: Principal, resource: Any) -> None:
         raise NotFoundError
 
 
+@policy("coding.take")
+def _coding_take(p: Principal, resource: Any) -> None:
+    """Practice runs and scored coding sessions (D312): a developer's own, others' are 404."""
+    _test_take(p, resource)
+
+
+@policy("coding.view")
+def _coding_view(p: Principal, resource: Any) -> None:
+    """The result of a run or session: its developer and admins. A client sees only the score, on
+    the profile (D314)."""
+    if p.role != "ADMIN":
+        _test_take(p, resource)
+        return
+    _require_active(p)
+
+
 @policy("assessment.take")
 def _assessment_take(p: Principal, resource: Any) -> None:
     """Role assessments (role assessment spec §6.2, §9): developers only — clients and admins get
