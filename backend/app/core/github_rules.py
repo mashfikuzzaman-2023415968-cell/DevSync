@@ -14,7 +14,7 @@ from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 
-from app.algorithms.weeks import dhaka_date
+from app.core.clock import DISPLAY_TZ
 from app.core.coding_types import GithubEventKind
 
 # GitHub's own username rule, also the profile's check.
@@ -120,7 +120,7 @@ def stats_by_member(events: Iterable[Event], start: datetime) -> dict[uuid.UUID,
             merged[who] += 1
         if e.occurred_at < start:
             continue
-        days[who].add(dhaka_date(e.occurred_at))
+        days[who].add(e.occurred_at.astimezone(DISPLAY_TZ).date())
         if e.kind is GithubEventKind.PULL_REQUEST:
             opened[who] += 1
         elif e.kind is GithubEventKind.COMMIT:

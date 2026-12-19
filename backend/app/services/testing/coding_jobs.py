@@ -5,12 +5,11 @@ from __future__ import annotations
 import uuid
 from typing import cast
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.clock import get_clock
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.jobs.runs import run_recorded
 from app.models.foundation import Job, JobStatus
 from app.services import admin_challenges, coding, coding_similarity
 
@@ -31,16 +30,27 @@ async def _waiting() -> list[tuple[uuid.UUID, str, str]]:
     return [(i, kind, cast(str, ref)) for i, kind, ref in rows]
 
 
+async def _finish(job_id: uuid.UUID, status: JobStatus) -> None:
+    """What `app.jobs.runs` records for a real run (services may not import jobs)."""
+    now = get_clock().now()
+    async with open_session(DbContext.system(), job=True) as db:
+        await db.execute(update(Job).where(Job.id == job_id).values(
+            status=status, progress=100 if status is JobStatus.SUCCEEDED else 0,
+            started_at=now, finished_at=now))  # fmt: skip
+        await db.commit()
+
+
 async def run_pending() -> dict[str, list[str]]:
     """Every queued coding job, oldest first, with the similarity checks judging adds → what each
     worked on."""
     done: dict[str, list[str]] = {name: [] for name in WORK}
     for _round in range(2):
         for job_id, job_type, ref in await _waiting():
-
-            async def work(kind: str = job_type, subject: str = ref) -> bool:
-                return await WORK[kind](uuid.UUID(subject), get_clock().now())
-
-            await run_recorded(job_type, work, str(job_id))
+            try:
+                await WORK[job_type](uuid.UUID(ref), get_clock().now())
+            except Exception:
+                await _finish(job_id, JobStatus.FAILED)
+                raise
+            await _finish(job_id, JobStatus.SUCCEEDED)
             done[job_type].append(ref)
     return done

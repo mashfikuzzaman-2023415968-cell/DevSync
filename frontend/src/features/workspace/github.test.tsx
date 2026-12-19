@@ -56,7 +56,9 @@ function show(data: GithubEvidence) {
       document.cookie = "__Host-ds_csrf=t.s; path=/; secure";
       return HttpResponse.json({ csrf_token: "t.s" });
     }),
-    http.get(`${API}/projects/${PID}/disputes`, () => HttpResponse.json({ items: [], next_cursor: null })),
+    http.get(`${API}/projects/${PID}/disputes`, () =>
+      HttpResponse.json({ items: [], next_cursor: null }),
+    ),
     http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(team)),
     http.get(`${API}/projects/${PID}/github`, () => HttpResponse.json(state.data)),
   );
