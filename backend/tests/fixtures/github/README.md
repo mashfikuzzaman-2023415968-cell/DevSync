@@ -12,3 +12,7 @@ must never store.
 | `private`, or any name without a file | `NOT_FOUND` |
 | `broken` | `FAILED` (not a list) |
 | `down`, `slow` | `UNAVAILABLE` (500, timeout) |
+
+Times in a file with `recorded_at` are shifted to now. Keep them within seconds of it: a project
+counts work from 00:00 of its first day (Asia/Dhaka), so events "ten minutes ago" belong to the day
+before when the tests run just after midnight.

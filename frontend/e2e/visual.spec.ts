@@ -20,6 +20,25 @@ import {
 import { openScreen, STATEFUL_SCREENS } from "./stateful-screens";
 
 const WIDTHS = [390, 768, 1440] as const;
+const CODING_OVERVIEW = {
+  skills: [
+    { skill_id: "00000000-0000-4000-8000-000000000001", skill: "FastAPI", available: true,
+      next_allowed_at: null, last_score: null, last_at: null },
+    { skill_id: "00000000-0000-4000-8000-000000000002", skill: "Node.js", available: true,
+      next_allowed_at: "2026-11-01T04:00:00Z", last_score: "0.833",
+      last_at: "2026-10-02T04:00:00Z" },
+    { skill_id: "00000000-0000-4000-8000-000000000003", skill: "React", available: false,
+      next_allowed_at: null, last_score: null, last_at: null },
+  ],
+  practice: [
+    { id: "00000000-0000-4000-8000-000000000004", title: "Sum of a list", skill: "FastAPI",
+      language_id: 71 },
+    { id: "00000000-0000-4000-8000-000000000005", title: "Reverse the words", skill: "Node.js",
+      language_id: 63 },
+  ],
+  open_session: null,
+  rules_version: 1,
+}; // prettier-ignore
 const FIXED_NOW = new Date("2026-10-12T04:00:00Z"); // 10:00 in Dhaka → "Good morning"
 
 async function prepare(page: Page, scheme: "light" | "dark", width: number) {
@@ -119,6 +138,10 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/dev/profile");
       await page.getByLabel("Headline").waitFor();
       await snap(page, `developer-profile-${scheme}-${String(width)}`);
+      // Earlier runs leave their own skills and challenges, so this baseline shows fixed ones.
+      await page.route("**/api/v1/coding-challenges", (route) =>
+        route.fulfill({ json: CODING_OVERVIEW }),
+      );
       await page.goto("/dev/challenges");
       await page.getByRole("heading", { name: "React skill test" }).waitFor();
       await snap(page, `skill-challenges-${scheme}-${String(width)}`);

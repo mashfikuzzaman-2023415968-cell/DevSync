@@ -4457,3 +4457,21 @@ of D345 made it the larger half. The paths are unchanged.
    open dispute then has GitHub evidence. The splits, the golden values and the risks don't change,
    and the seed's own assertions still pass.
 3. The four members' GitHub usernames are `devsync-demo-<name>`: nobody's real account.
+
+**D363 · E2E, screens and the gate as built (item 12).**
+1. The public profile's card "Practice results" is now "Skill scores": it also lists scored coding
+   assessments, which aren't practice. Its visual baseline changes.
+2. `e2e/phase13.spec.ts` has three journeys: practice and a scored session, the admin's review after
+   three leaves, linking a repository. `e2e/screen-problems.ts` holds the layout, axe and theme check
+   that Phase 12's and Phase 13's journeys share.
+3. `phase13_checks` runs all of Phase 12's checks, then the real Judge0 with the isolation check and
+   the `sandbox` tests. It fails, never skips, where Judge0 can't run.
+4. On the coding screen only the inside of the Task card scrolls, so the card's padding stays.
+
+**D364 · GitHub usernames aren't proven (found in the security review; for Taeen).** D320 matches by
+the username a member typed. A milestone without an agreed split is paid by the suggestion (§9.13,
+D187), and D321 takes 30 % of it from merged pull requests. So a member can gain by entering an
+outsider's login, or make a teammate's work count for nobody by entering theirs. Nothing is changed
+now: both rules are binding decisions. Until a username can be proven, the Evidence tab shows every
+username and marks shared ones, and an agreed split always wins. Options for Taeen: leave it;
+use pull requests only in splits the team agreed; or add GitHub sign-in in a later phase.

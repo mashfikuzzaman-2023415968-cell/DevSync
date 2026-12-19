@@ -767,6 +767,7 @@ def step_phase_checks(g: Gate) -> str:
         10: phase10_checks,
         11: phase11_checks,
         12: phase12_checks,
+        13: phase13_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1206,6 +1207,60 @@ def phase12_checks(g: Gate) -> str:
             raise StepFailed(f"{doc} is missing")
     return (f"{p11}; E2E: {audit}, ledger {money}, reputation {reputation}; "
             f"seed: {seeded}; Phase 12 tests")  # fmt: skip
+
+
+def _real_judge0() -> str:
+    """The real Judge0 (profile `sandbox`): it contains hostile programs, and every seeded
+    reference solution passes its tests. It fails, never skips: a host where Judge0 can't run
+    (cgroup v2, docs/TESTING.md) can't pass Phase 13's gate."""
+    run([sys.executable, "backend/scripts/gen_env.py"])  # adds missing Judge0 secrets only (D336)
+    judge0 = ["judge0-db", "judge0-redis", "judge0", "judge0-workers"]
+    sandbox = [*COMPOSE, "--profile", "sandbox"]
+    run([*sandbox, "up", "-d", "--wait", *judge0], timeout=1800)
+    try:
+        proc = in_tests(["python", "scripts/judge0_isolation_check.py",
+                         "--url", "http://judge0:2358"])  # fmt: skip
+        line = next((x for x in proc.stdout.splitlines() if "judge0-isolation: PASS" in x), "")
+        if not line:
+            raise StepFailed(f"Judge0 isolation check failed:\n{proc.stdout[-1500:]}")
+        in_tests(["env", "JUDGE0_REQUIRED=1", "pytest", "-q", "-p", "no:cacheprovider",
+                  "-m", "sandbox", "tests/sandbox"])  # fmt: skip
+    finally:
+        run([*sandbox, "rm", "-sf", *judge0], check=False)
+    return line.removeprefix("judge0-isolation: ")
+
+
+def phase13_checks(g: Gate) -> str:
+    """Phase 13 checks (spec §17 Phase 13, D330): everything of Phase 12 first (it reads what the
+    tests and the E2E left, then loads the stage-2 seed), the real Judge0, the named Phase 13
+    tests, the required documents."""
+    p12 = phase12_checks(g)
+    judge0 = _real_judge0()
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/algorithms/test_splits.py", "tests/unit/test_code_similarity.py",
+            "tests/unit/test_coding_rules.py", "tests/unit/test_judge0_fake.py",
+            "tests/unit/test_judge0_client.py", "tests/unit/test_github_rules.py",
+            "tests/unit/test_github_client.py", "tests/unit/test_webhooks.py",
+            "tests/unit/test_email_hardening.py", "tests/unit/test_export_fields.py",
+            "tests/unit/test_seed_stage2.py",
+            "tests/integration/test_rls_coding.py", "tests/integration/test_circuit_breaker.py",
+            "tests/integration/test_github_evidence.py",
+            "tests/security/test_coding_api.py", "tests/security/test_coding_sessions_api.py",
+            "tests/security/test_coding_integrity_api.py", "tests/security/test_github_api.py",
+            "tests/security/test_admin_challenges_api.py", "tests/jobs/test_email_jobs.py",
+            "tests/jobs/test_phase13_jobs.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-13.md",
+        "docs/security-reviews/phase-13.md",
+        "docs/TESTING.md",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return f"{p12}; {judge0}; Phase 13 tests"
 
 
 def role_assessment_checks() -> str:

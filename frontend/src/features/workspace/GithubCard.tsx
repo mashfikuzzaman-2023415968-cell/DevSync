@@ -74,7 +74,7 @@ function Repository({ projectId, data }: { projectId: string; data: GithubEviden
             href={data.repo_url}
             target="_blank" // forbidden-ok: rel="noreferrer noopener" is set below
             rel="noreferrer noopener"
-            className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline sm:min-h-0"
+            className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary underline-offset-2 [overflow-wrap:anywhere] hover:underline lg:min-h-0"
           >
             {data.repo_url.replace("https://github.com/", "")}
             <ExternalLink className="size-4 shrink-0" aria-hidden="true" />

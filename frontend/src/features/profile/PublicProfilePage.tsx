@@ -221,7 +221,10 @@ function Profile({ p, isMe }: { p: PublicProfile; isMe: boolean }) {
             </Card>
           ) : null}
           <Card>
-            <CardHeader title="Practice results" description="From DevSync practice tests." />
+            <CardHeader
+              title="Skill scores"
+              description="The best per skill, from practice tests and scored coding assessments."
+            />
             {p.verified_scores.length ? (
               <ul className="space-y-4 p-5">
                 {p.verified_scores.map((v) => (
@@ -235,13 +238,13 @@ function Profile({ p, isMe }: { p: PublicProfile; isMe: boolean }) {
                     </RingProgress>
                     <div>
                       <p className="text-body-sm font-medium text-text">{v.name}</p>
-                      <p className="text-caption text-text-muted">Practice, {formatDate(v.at)}</p>
+                      <p className="text-caption text-text-muted">Scored {formatDate(v.at)}</p>
                     </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="p-5 text-body-sm text-text-muted">No practice tests taken yet.</p>
+              <p className="p-5 text-body-sm text-text-muted">No scores yet.</p>
             )}
           </Card>
           <Card>

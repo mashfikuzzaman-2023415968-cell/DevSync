@@ -67,7 +67,7 @@ export function Workbench({
       left={<TaskPane task={task} {...(onStatementCopy ? { onCopy: onStatementCopy } : {})} />}
       right={
         <Card className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-1">
+          <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 lg:py-1">
             <p className="text-caption text-text-muted">
               Tab indents. Press Escape, then Tab, to leave the editor.
             </p>
@@ -90,7 +90,7 @@ export function Workbench({
               }}
             />
           </div>
-          <div className="h-[50dvh] min-h-64 lg:h-auto lg:flex-[3]">
+          <div className="h-[50dvh] min-h-64 lg:h-auto lg:min-h-48 lg:flex-[3]">
             <CodeEditor
               handle={editor}
               initial={source.current}

@@ -30,12 +30,7 @@ export function Pre({ label, text }: { label: string; text: string }) {
 export function TaskPane({ task, onCopy }: { task: CodingTask; onCopy?: () => void }) {
   return (
     <Card
-      className="min-h-0 flex-1 p-5 lg:overflow-y-auto"
-      role="region"
-      aria-label="Task"
-      // Scrolls on its own, so keyboard users must be able to focus it (axe: scrollable-region-focusable).
-
-      tabIndex={0}
+      className="flex min-h-0 flex-1 flex-col"
       {...(onCopy
         ? {
             onCopy: (e) => {
@@ -45,7 +40,15 @@ export function TaskPane({ task, onCopy }: { task: CodingTask; onCopy?: () => vo
           }
         : {})}
     >
-      <div className="flex flex-col gap-4">
+      {/* Scrolls on its own, so keyboard users must be able to focus it (axe:
+          scrollable-region-focusable). */}
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-4 rounded-lg p-5 lg:overflow-y-auto"
+        role="region"
+        aria-label="Task"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+      >
         {splitStatement(task.statement).map((p, i) =>
           p.kind === "code" ? (
             <pre key={i} className={block}>
