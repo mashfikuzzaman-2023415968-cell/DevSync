@@ -2,7 +2,7 @@
 
 To be written in the phase that builds it (spec §21).
 
-## Coding challenges (Content → Coding)
+## Coding challenges (Content → Coding challenges)
 
 1. **Create** a challenge: skill, language, purpose (practice or scored), time limit, the task and
    the starter code. A scored one is only ever seen inside a session; never reuse its text.

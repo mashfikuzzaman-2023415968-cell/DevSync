@@ -1,6 +1,33 @@
 # DevSync progress
 
 ## Current state
+- **Phase 13 (GitHub evidence, coding challenges, email hardening) is built, gate pending.** Owner:
+  Salwa Baki, from 2026-12-19, on `phase-13` (branched from `origin/phase-12` at `eb521d2`, before
+  Phase 12's gate). Plan `docs/plans/phase-13.md`; decisions D308–D364; review
+  `docs/security-reviews/phase-13.md`.
+  - **Done:** all 13 items of D329: migration 0020; Judge0 in Compose with a fake for tests; coding
+    content, practice and scored sessions; similarity and the admin's review; GitHub linking, sync and
+    the Evidence tab; merged pull requests in the split and in dispute evidence; email hardening and
+    the webhook verifier; allow-listed data export; the seed, E2E, `phase13_checks`, documents.
+  - **For Taeen to decide:** D364. GitHub usernames aren't proven, and a milestone without an agreed
+    split is paid by a suggestion that takes 30 % from GitHub.
+  - **Only on the gate laptop:**
+    1. Judge0 needs cgroup v1: boot with `systemd.unified_cgroup_hierarchy=0` if
+       `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs`. Nothing has run on the real Judge0 yet.
+    2. The isolation check and the `sandbox` tests (docs/TESTING.md, "The real Judge0"). Watch that
+       C++ compiles and that 1 GB is enough for four workers.
+    3. Visual baselines. Changed: `skill-challenges`, `public-profile`, and any admin screen with the
+       Assessments or Content page. New: `coding-practice`, `coding-result`, `admin-coding-session`,
+       `workspace-evidence-github` (each 390, 768, 1440, light and dark).
+    4. Firefox, WebKit and the GPU step (ZAP passed on this laptop).
+    5. Gate step 9 may come close to its 60 minutes: Phase 12 used 51 there, and Phase 13's tests add
+       about 9 % (my estimate from this laptop: about 57). Close other programs first.
+    6. `make gate PHASE=13`, after `phase-12` is tagged and merged into `phase-13`.
+  - **Before the demo:** `make env` (adds the Judge0 secrets), a read-only `GITHUB_TOKEN`, and a real
+    public repository to link on stage. A database migrated with an early copy of 0020 (only
+    possible on Salwa's laptop) must be rebuilt.
+
+### Phase 12 (gate pending, written by Sara)
 - **Current owner:** Sara Binte Shafayet, Phase 12, from 2026-12-04 (start prompt
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
@@ -278,7 +305,9 @@
 | 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
 | 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
 | 11 Reviews & reputation updates | Raisa | in progress | — | — | — |
-| 12–15 | — | not started | — | — | — |
+| 12 Disputes & admin console | Sara | built, gate pending | — | — | — |
+| 13 GitHub, coding challenges, email | Salwa | built, gate pending | — | — | — |
+| 14–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
@@ -444,6 +473,18 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-19/20 — Salwa (with Claude Code), Phase 13 build (WSL 2 laptop)
+- **Done:** the plan (approved 2026-12-19) and all 13 items of D329, each with its tests.
+- **Found by the checks:** the recorded GitHub answers failed in the first ten minutes after midnight
+  (their times were "minutes ago"; now seconds); the Task card's text touched its edge; the console
+  overflowed at 1366×768; two imports crossed layers.
+- **Checks:** `--only lint,types,static-security` and `--only forbidden` PASS; `npm audit` 0; production
+  build passes; Vitest 1,005 pass; the full backend suite ran once (5,113 pass in 92 minutes beside
+  other work; 8 failures and 11 errors, all caused by test setup, fixed and rerun in their own files);
+  Phase 12 and 13 journeys, axe, the viewport matrix and the CSP checks on Chromium pass;
+  `make demo-reset STAGE=2` takes 44 s here (Phase 12 noted 54 s). ZAP: High 0, Medium 0.
+- **Next:** Taeen's list under "Current state".
+
 ### 2026-12-06 — Sara (with Claude Code), Phase 12 items 5–11 (WSL 2 laptop)
 - **Items 5–10 built and committed**, each with:
   - API tests and authz matrix rows;

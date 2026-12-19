@@ -249,7 +249,7 @@ with visual baselines (`make visual-update`, review the diff).
   so load it lazily.
 - **Evidence (38):** the GitHub card, with the sync state in words, a table (cards on phones) and the
   logins that match nobody.
-- **Admin:** Content → Coding (tests, solution, verify, activate); Assessments → Coding (the queue and
+- **Admin:** Content → Coding challenges (tests, solution, verify, activate); Assessments → Coding (the queue and
   one session with `Saved version`, both sources side by side).
 - **Labels** for all of them are in `features/challenges/labels.ts` and
   `features/workspace/githubLabels.ts`, the same words as `app/core/coding_labels.py` (tested).

@@ -4475,3 +4475,8 @@ outsider's login, or make a teammate's work count for nobody by entering theirs.
 now: both rules are binding decisions. Until a username can be proven, the Evidence tab shows every
 username and marks shared ones, and an agreed split always wins. Options for Taeen: leave it;
 use pull requests only in splits the team agreed; or add GitHub sign-in in a later phase.
+
+**D365 · The demo reset tries again after a deadlock.** `make demo-up` failed once here because the
+nightly integrity scan read a table while `demo_reset.py` emptied it. The reset is one transaction, so
+a cancelled one changes nothing: it is tried up to five times, for a deadlock only. The risk existed
+before Phase 13 and could have hit a demo.
