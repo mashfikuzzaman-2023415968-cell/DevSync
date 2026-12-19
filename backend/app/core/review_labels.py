@@ -74,6 +74,7 @@ FLAG_RULE_LABELS: dict[FlagRule, str] = {
     FlagRule.B2: "Bids withdrawn and placed again many times",
     FlagRule.B3: "Accounts that bid only on one client's projects",
     FlagRule.SELF_DEALING: "The client and a developer may be the same person",
+    FlagRule.CODE_SIMILARITY: "Two developers' scored coding solutions are nearly the same",
 }
 
 FLAG_STATUS_LABELS: dict[FlagStatus, str] = {

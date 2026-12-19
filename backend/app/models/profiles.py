@@ -513,6 +513,10 @@ class SkillEvidence(UUIDPrimaryKey, Timestamps, Base):
     attempt_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("test_attempts.id"), unique=True
     )
+    # The scored coding session behind a CODING row (D314); one row per session.
+    coding_attempt_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("coding_attempts.id"), unique=True
+    )
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Role assessment results (role assessment spec §4.6): a row for every scored role attempt;
     # only passed, unvoided, unexpired ones satisfy the newcomer rule.

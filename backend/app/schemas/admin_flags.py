@@ -12,7 +12,17 @@ from pydantic import BaseModel, Field
 from app.schemas.common import StrictRequest
 
 FlagRuleName = Literal[
-    "R1", "R2", "R3", "R4", "CONSISTENCY", "OUTLIER", "B1", "B2", "B3", "SELF_DEALING"
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "CONSISTENCY",
+    "OUTLIER",
+    "B1",
+    "B2",
+    "B3",
+    "SELF_DEALING",
+    "CODE_SIMILARITY",
 ]
 FlagStatusName = Literal["OPEN", "CONFIRMED", "DISMISSED"]
 DecisionReason = Annotated[str, Field(min_length=20, max_length=2000)]

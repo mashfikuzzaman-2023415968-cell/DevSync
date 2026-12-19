@@ -25,6 +25,7 @@ export const FLAG_RULE_LABELS: Record<FlagRule, string> = {
   B2: "Bids withdrawn and placed again many times",
   B3: "Accounts that bid only on one client's projects",
   SELF_DEALING: "The client and a developer may be the same person",
+  CODE_SIMILARITY: "Two developers' scored coding solutions are nearly the same",
 };
 
 export const FLAG_STATUS_LABELS: Record<FlagStatus, string> = {

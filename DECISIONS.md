@@ -4313,3 +4313,10 @@ input.
 
 **D350 · `JUDGE0_AUTH_TOKEN` may be empty in compose**, and Judge0 then refuses to start; a required
 variable would break `make up` for everyone with an older `.env`.
+
+**D351 · "One open session" is a trigger** on `test_attempts` (adjusts D312 and the plan, which
+said `start_role_attempt` would be replaced). Both start functions already hold the per-developer
+lock when they insert, so one trigger covers role assessments and timed tests without copying 80
+lines of Phase 5 SQL, and a coding session blocks timed tests too. `coding_attempts` also stores
+the skill at the start, so the 30-day rule and the evidence can't move if content is edited.
+Challenges activated in Phase 12 go back to inactive: they have no verified solution (D327).

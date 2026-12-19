@@ -18,6 +18,12 @@ from app.models.bidding import (
     BidStatus,
     ReservationStatus,
 )
+from app.models.coding import (
+    ChallengeSolution,
+    ChallengeTest,
+    CodingAttempt,
+    CodingAttemptSnapshot,
+)
 from app.models.content import CodingChallenge, SimulationRun
 from app.models.formation import (
     BidExplanation,
@@ -38,6 +44,7 @@ from app.models.formation import (
     TeamStatus,
 )
 from app.models.foundation import AuditLog, IdempotencyKey, Job, JobStatus, PlatformSettings
+from app.models.github import GithubEvent, GithubStats, GithubSync
 from app.models.identity import (
     DeviceSeen,
     EmailOutbox,
@@ -160,9 +167,13 @@ __all__ = [
     "BidStatus",
     "BlueprintStatus",
     "Certificate",
+    "ChallengeSolution",
+    "ChallengeTest",
     "Checkin",
     "ClientProfile",
     "ClientReputation",
+    "CodingAttempt",
+    "CodingAttemptSnapshot",
     "CodingChallenge",
     "Comment",
     "CommentRevision",
@@ -191,6 +202,9 @@ __all__ = [
     "FlagStatus",
     "ForecastSnapshot",
     "FormationRun",
+    "GithubEvent",
+    "GithubStats",
+    "GithubSync",
     "IdempotencyKey",
     "IntegrityFlag",
     "Invitation",

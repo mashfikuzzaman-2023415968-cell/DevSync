@@ -40,6 +40,8 @@ class FlagRule(enum.StrEnum):
     B2 = "B2"
     B3 = "B3"
     SELF_DEALING = "SELF_DEALING"
+    # Two developers' scored coding sessions match (D331). Never affects reputation.
+    CODE_SIMILARITY = "CODE_SIMILARITY"
 
 
 class FlagStatus(enum.StrEnum):
