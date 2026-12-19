@@ -472,7 +472,7 @@ def step_backend_tests(g: Gate) -> str:
             "-m",
             # The fuzz suite runs once, in the API-contract step; including it here would run
             # the gate's most expensive suite twice (coverage without it: 95.8%, floor 85%).
-            "not perf and not chaos and not fuzz",
+            "not perf and not chaos and not fuzz and not sandbox",
             "--cov=app",
             "--cov-branch",
             f"--cov-report=json:{report}",

@@ -76,6 +76,7 @@ markers = [
     "jobs: background job tests",
     "perf: performance budgets",
     "chaos: resilience tests",
+    "sandbox: hostile programs on the real Judge0 (skipped where it can't run)",
     "edge: tests against the running Nginx edge",
     "a11y: accessibility",
 ]

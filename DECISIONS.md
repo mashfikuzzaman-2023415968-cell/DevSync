@@ -4389,3 +4389,15 @@ of D345 made it the larger half. The paths are unchanged.
    180-day rule.
 6. Both kinds share `/admin/assessments` (`?kind=coding`); the navigation entry is now
    "Assessments".
+
+**D357 · The sandbox checks as built (item 7).**
+1. `scripts/judge0_isolation_check.py` and `tests/sandbox/` run the same programs. An ordinary
+   program must pass before and after every attack, so "nothing connected" can't mean "nothing ran".
+2. The network check tries DevSync's and Judge0's services by name **and by address**, and a port
+   this check really opens on the `sandbox` network. `worker` listens on nothing, so failing to
+   reach it would prove nothing. It also looks for secrets inside the sandbox.
+3. The tests skip when Judge0 isn't reachable. With `JUDGE0_REQUIRED=1`, as in the gate, they fail.
+   The normal suite leaves them out (`not sandbox`).
+4. On the WSL 2 build laptop (cgroup v2) the check was run against the real Judge0 on 19 Dec 2026:
+   the token check passed and the first program ended with status 13, so it failed, as it should.
+   No attack has run on a working Judge0 yet; that needs the gate laptop.

@@ -68,7 +68,7 @@ test-unit: ## Unit tests only (backend + frontend)
 	cd frontend && npm run test -- --run
 
 test-backend: test-stack-up ## Backend tests (all but perf/chaos/edge)
-	$(PYTEST) -m "not perf and not chaos and not edge" -q
+	$(PYTEST) -m "not perf and not chaos and not edge and not sandbox" -q
 
 test-frontend: ## Frontend unit/component tests
 	cd frontend && npm run test -- --run
