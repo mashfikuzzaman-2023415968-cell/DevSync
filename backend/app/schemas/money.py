@@ -491,6 +491,9 @@ class SplitOut(BaseModel):
     status: SplitStatusName | None
     version: int | None
     members: list[SplitShareOut]
+    suggestion_uses_prs: bool = Field(
+        description="70 % finished tasks and 30 % merged pull requests, instead of tasks alone"
+    )
     deadline_at: datetime | None
     proposals: int = Field(ge=0)
     proposals_left: int = Field(ge=0)
@@ -573,6 +576,7 @@ EX_SPLIT = {
          "is_lead": False, "is_you": False, "share_bp": 4000, "suggested_bp": 5000,
          "agreed": False},
     ],
+    "suggestion_uses_prs": False,
     "deadline_at": "2026-12-02T06:00:00Z",
     "proposals": 1,
     "proposals_left": 4,

@@ -84,7 +84,7 @@ export function splitView(over: Partial<SplitView> = {}): SplitView {
   return {
     milestone_id: "a", split_id: null, status: null, version: null, deadline_at: null,
     proposals: 0, proposals_left: 5, can_propose: false, can_agree: false, can_object: false,
-    server_time: SERVER_TIME,
+    suggestion_uses_prs: false, server_time: SERVER_TIME,
     members: [
       { member_id: "m1", name: "Arif Hossain", is_lead: true, is_you: false, share_bp: null,
         suggested_bp: 5000, agreed: false },

@@ -4422,3 +4422,30 @@ of D345 made it the larger half. The paths are unchanged.
    While GitHub's own limit lasts, pressing Sync is 429 as well.
 8. `GET /projects/{id}/github` is its own endpoint; the Evidence summary keeps its shape (the plan
    said a section would be added to it).
+
+**D359 · Split and dispute evidence as built (item 9).**
+1. `services/github_evidence.py` is the one place that knows a milestone's period, so the split and
+   a dispute always count the same pull requests. Both ends of the period are included.
+2. The evidence lists commits made, and pull requests opened **or** merged, in the period; reviews
+   aren't listed (decision 15 names commits and pull requests).
+3. A repository that was linked but never synced gets its own note, "The GitHub repository was
+   linked but hadn't been synced.", because "No GitHub repository was linked" would be untrue.
+4. The split's answer says whether pull requests are in the suggestion (`suggestion_uses_prs`), and
+   the Payments tab explains the 70/30 rule when they are.
+
+**D360 · Email and webhooks as built (item 10).**
+1. A refused sign-in, greeting or connection (`SMTPAuthenticationError`, `SMTPHeloError`,
+   `SMTPConnectError`) is retried even with a 5xx code (adjusts D323). Those are about the mail
+   server's settings; failing at once would throw away every queued email after one wrong password.
+2. A subject with a line break of any kind is refused, not repaired; one longer than 200 characters
+   is cut with "…". `%0d%0a` stays plain text in a subject and is refused in an address.
+3. The webhook verifier refuses everything while its secret is empty, and refuses a signed time
+   more than 5 minutes ahead as well as behind.
+
+**D361 · The data export as built (item 11).**
+1. `services/export_fields.py` lists every column of every exported table as allowed or left out
+   with a reason. A test fails on a new column that is in neither list.
+2. New in the export: coding attempts and runs, their autosaves, and the GitHub counts.
+3. No longer in it: integrity fields of timed tests (focus events, gaps, flags, the question ids and
+   the seed), review weights and flags, the raw list of a bid's ineligibility reasons (the bid page
+   shows only some of them on purpose), admins' ids and void notes, and sign-in protection counters.

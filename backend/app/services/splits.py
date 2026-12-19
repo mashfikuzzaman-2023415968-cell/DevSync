@@ -6,8 +6,9 @@ suggestion, and the shares a release uses. Proposing, agreeing and objecting are
   members who left or were removed (they earned it; FR-INV-5's "payments recalculated" for a
   replacement). If that is nobody, every ACTIVE member.
 - **The suggestion:** each member's share of the milestone's DONE task estimate hours, credited
-  to whoever finished each task (the `task.done` event's subject, D143/D149), by largest-
-  remainder rounding (`algorithms/splits.py`).
+  to whoever finished each task (the `task.done` event's subject, D143/D149), and with a synced
+  GitHub repository 30 % by the pull requests they merged in the milestone's period (D321), by
+  largest-remainder rounding (`algorithms/splits.py`).
 - **At a release** (§9.13): an AGREED split → its shares; none, PROPOSED or WITHDRAWN → the
   suggestion, stored as DEFAULT_APPLIED; a one-person split is AGREED at 10000; DISPUTED → no
   release (the escrow is frozen until Phase 12's decision).
@@ -16,10 +17,10 @@ suggestion, and the shares a release uses. Proposing, agreeing and objecting are
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,7 +51,7 @@ from app.models.projects import (
 )
 from app.models.workspace import ActivityEvent, Task, TaskStatus
 from app.schemas.money import DisputeOut, ObjectIn, SplitIn, SplitOut, SplitShareOut
-from app.services import activity, money_notify, monitoring, platform_settings
+from app.services import activity, github_evidence, money_notify, monitoring, platform_settings
 from app.services import workspace as wsp
 from app.services.context import Ctx
 
@@ -114,14 +115,20 @@ async def credited_users(db: AsyncSession, milestone: Milestone) -> dict[uuid.UU
     return hours
 
 
-async def suggestion(
-    db: AsyncSession, team: Team, milestone: Milestone
-) -> tuple[list[TeamMember], dict[str, int]]:
-    """The split's members and the §9.13 suggestion for them (basis points by member id)."""
+class Suggestion(NamedTuple):
+    members: list[TeamMember]
+    shares: dict[str, int]  # basis points by member id
+    uses_prs: bool  # 0.7 tasks + 0.3 merged pull requests, not tasks alone
+
+
+async def suggestion(db: AsyncSession, team: Team, milestone: Milestone) -> Suggestion:
+    """The split's members and the §9.13 suggestion for them (D321, D340, D347)."""
     members = await split_members(db, team, milestone)
     credited = await credited_users(db, milestone)
     hours = {str(m.id): credited.get(m.developer_id, Decimal(0)) for m in members}
-    return members, suggest_shares([str(m.id) for m in members], hours)
+    by_user: Mapping[uuid.UUID, int] = await github_evidence.merged_prs(db, milestone) or {}
+    prs = {str(m.id): by_user.get(m.developer_id, 0) for m in members}
+    return Suggestion(members, suggest_shares(list(hours), hours, prs), any(prs.values()))
 
 
 async def lock_split(db: AsyncSession, milestone_id: uuid.UUID) -> ContributionSplit | None:
@@ -144,7 +151,7 @@ async def shares_for_release(
         row.used = True
         await db.flush()
         return dict(row.shares), row
-    members, shares = await suggestion(db, team, milestone)
+    members, shares, _uses_prs = await suggestion(db, team, milestone)
     status = SplitStatus.AGREED if len(members) == 1 else SplitStatus.DEFAULT_APPLIED
     if row is None:
         row = ContributionSplit(
@@ -235,7 +242,7 @@ async def get_split(ctx: Ctx, milestone_id: uuid.UUID) -> SplitOut:
         row = await db.scalar(
             select(ContributionSplit).where(ContributionSplit.milestone_id == milestone_id)
         )
-        members, suggested = await suggestion(db, team, milestone)
+        members, suggested, uses_prs = await suggestion(db, team, milestone)
         if row is not None and row.status is not SplitStatus.WITHDRAWN:
             by_id = {
                 str(m.id): m
@@ -273,6 +280,7 @@ async def get_split(ctx: Ctx, milestone_id: uuid.UUID) -> SplitOut:
                 )
                 for m in members
             ],
+            suggestion_uses_prs=uses_prs,
             deadline_at=row.deadline_at if open_ and row else None,
             proposals=row.proposals if row else 0,
             proposals_left=MAX_SPLIT_PROPOSALS - (row.proposals if row else 0),

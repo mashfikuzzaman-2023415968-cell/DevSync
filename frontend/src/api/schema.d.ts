@@ -13272,6 +13272,11 @@ export interface components {
       status:
         | ("PROPOSED" | "AGREED" | "DISPUTED" | "DEFAULT_APPLIED" | "WITHDRAWN" | "OVERRIDDEN")
         | null;
+      /**
+       * Suggestion Uses Prs
+       * @description 70 % finished tasks and 30 % merged pull requests, instead of tasks alone
+       */
+      suggestion_uses_prs: boolean;
       /** Version */
       version: number | null;
     };
@@ -47179,6 +47184,7 @@ export interface operations {
            *       "server_time": "2026-11-29T06:00:00Z",
            *       "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
            *       "status": "PROPOSED",
+           *       "suggestion_uses_prs": false,
            *       "version": 1
            *     }
            */
@@ -47351,6 +47357,7 @@ export interface operations {
            *       "server_time": "2026-11-29T06:00:00Z",
            *       "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
            *       "status": "PROPOSED",
+           *       "suggestion_uses_prs": false,
            *       "version": 1
            *     }
            */
@@ -61126,6 +61133,7 @@ export interface operations {
            *       "server_time": "2026-11-29T06:00:00Z",
            *       "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
            *       "status": "PROPOSED",
+           *       "suggestion_uses_prs": false,
            *       "version": 1
            *     }
            */
@@ -61334,6 +61342,7 @@ export interface operations {
            *       "server_time": "2026-11-29T06:00:00Z",
            *       "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
            *       "status": "PROPOSED",
+           *       "suggestion_uses_prs": false,
            *       "version": 1
            *     }
            */

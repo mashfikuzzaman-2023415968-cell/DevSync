@@ -1093,7 +1093,7 @@ def decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 
 async def evidence_tabs(db: AsyncSession, d: Dispute) -> list[EvidenceTab]:
     """The tabs of a case: the kinds captured at opening, in the screen's order; GITHUB always
-    (Phase 13). A case backfilled by the migration has fewer (D296)."""
+    (D267). A case backfilled by the migration has fewer (D296)."""
     rows = {
         r.kind: r
         for r in await db.scalars(select(DisputeEvidence).where(DisputeEvidence.dispute_id == d.id))

@@ -207,8 +207,9 @@ export function SplitPanel({ projectId, milestoneId }: { projectId: string; mile
       </ul>
       {!proposed ? (
         <p className="text-body-sm text-text-muted">
-          Without an agreed split, the suggestion from finished tasks is used when the milestone is
-          paid.
+          {v.suggestion_uses_prs
+            ? "Without an agreed split, this suggestion is used when the milestone is paid: 70% from finished tasks and 30% from merged pull requests on GitHub."
+            : "Without an agreed split, the suggestion from finished tasks is used when the milestone is paid."}
         </p>
       ) : null}
       {agree.error ? <Alert tone="danger">{staleMessage(agree.error)}</Alert> : null}

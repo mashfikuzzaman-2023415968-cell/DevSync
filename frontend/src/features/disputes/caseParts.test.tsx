@@ -83,7 +83,16 @@ const ITEMS: Record<EvidenceKind, Record<string, unknown>[]> = {
     { reviewer: "Client", reviewee: "Nadia", overall: 2, comment: "Late.", weight: 0.5 },
     { reviewer: "Rafi", reviewee: "Nadia", overall: 5, comment: { text: "Great" } },
   ],
-  GITHUB: [{ sha: "abc" }],
+  GITHUB: [
+    { kind: "PULL_REQUEST", id: "12", author: "nadia-dev", member: "Nadia", at: AT, state: "MERGED",
+      merged_at: AT },
+    { kind: "PULL_REQUEST", id: "13", author: "stranger", member: null, at: AT, state: "OPEN",
+      merged_at: null },
+    { kind: "PULL_REQUEST", id: "14", author: "stranger", member: null, at: AT, state: "CLOSED",
+      merged_at: null },
+    { kind: "COMMIT", id: "a1b2c3d4e5f6", author: null, member: null, at: AT, state: null,
+      merged_at: null },
+  ], // prettier-ignore
 };
 
 const evidence = (kind: EvidenceKind, over: Partial<DisputeEvidence> = {}): DisputeEvidence => ({
@@ -170,8 +179,14 @@ describe("evidence tabs", () => {
     expect(within(panel).getByText('{"text":"Great"}')).toBeInTheDocument();
 
     panel = await open(/^GitHub/);
-    await expect.poll(() => asked.includes("GITHUB")).toBe(true);
-    expect(within(panel).queryByRole("listitem")).toBeNull(); // nothing shown for GitHub yet
+    expect(await within(panel).findByText("Pull request #12")).toBeInTheDocument();
+    const rows = within(panel)
+      .getAllByRole("listitem")
+      .map((row) => row.textContent);
+    expect(rows[0]).toMatch(/Nadia \(@nadia-dev\), merged /);
+    expect(rows[1]).toMatch(/@stranger, open$/);
+    expect(rows[2]).toMatch(/@stranger, closed without merging$/);
+    expect(rows[3]).toMatch(/^Commit a1b2c3d.*Someone without a GitHub account$/);
     expect(new Set(asked).size).toBe(kinds.length);
   });
 

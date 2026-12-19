@@ -159,8 +159,23 @@ function EvidenceItem({ kind, item }: { kind: EvidenceKind; item: Item }) {
           {item.weight !== undefined ? `\nWeight ${str(item.weight)}` : null}
         </Row>
       );
-    case "GITHUB":
-      return null;
+    case "GITHUB": {
+      const login = item.author ? `@${str(item.author)}` : "Someone without a GitHub account";
+      const pull = item.kind === "PULL_REQUEST";
+      return (
+        <Row
+          title={pull ? `Pull request #${str(item.id)}` : `Commit ${str(item.id).slice(0, 7)}`}
+          meta={when(item.at)}
+        >
+          {item.member ? `${str(item.member)} (${login})` : login}
+          {pull
+            ? item.merged_at
+              ? `, merged ${when(item.merged_at)}`
+              : `, ${item.state === "OPEN" ? "open" : "closed without merging"}`
+            : null}
+        </Row>
+      );
+    }
     default:
       return <Row title={JSON.stringify(item)} />;
   }

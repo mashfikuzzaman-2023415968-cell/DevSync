@@ -20062,6 +20062,11 @@
             ],
             "title": "Status"
           },
+          "suggestion_uses_prs": {
+            "description": "70 % finished tasks and 30 % merged pull requests, instead of tasks alone",
+            "title": "Suggestion Uses Prs",
+            "type": "boolean"
+          },
           "version": {
             "anyOf": [
               {
@@ -20080,6 +20085,7 @@
           "status",
           "version",
           "members",
+          "suggestion_uses_prs",
           "deadline_at",
           "proposals",
           "proposals_left",
@@ -57772,6 +57778,7 @@
                   "server_time": "2026-11-29T06:00:00Z",
                   "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
                   "status": "PROPOSED",
+                  "suggestion_uses_prs": false,
                   "version": 1
                 },
                 "schema": {
@@ -57969,6 +57976,7 @@
                   "server_time": "2026-11-29T06:00:00Z",
                   "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
                   "status": "PROPOSED",
+                  "suggestion_uses_prs": false,
                   "version": 1
                 },
                 "schema": {
@@ -72910,6 +72918,7 @@
                   "server_time": "2026-11-29T06:00:00Z",
                   "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
                   "status": "PROPOSED",
+                  "suggestion_uses_prs": false,
                   "version": 1
                 },
                 "schema": {
@@ -73143,6 +73152,7 @@
                   "server_time": "2026-11-29T06:00:00Z",
                   "split_id": "9d8c7b6a-5f4e-4d3c-9b2a-1f0e9d8c7b6a",
                   "status": "PROPOSED",
+                  "suggestion_uses_prs": false,
                   "version": 1
                 },
                 "schema": {
