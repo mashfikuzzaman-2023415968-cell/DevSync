@@ -1,6 +1,16 @@
 # DevSync progress
 
 ## Current state
+- **Phase 12 is done:** `PHASE 12 GATE: PASS` on 2026-12-21 (run p12r, Chromium-only E2E by
+  D307 item 9; backend 3144 tests, 93.6 % coverage; frontend 885, 84.3 %). Committed, tagged
+  `phase-12` and merged into `main`.
+- **Next:** Phase 13 (integrations and coding assessments), owner Salwa, on `phase-13`
+  (pushed 2026-12-20, decisions D308–D365, migration `0020_integrations`). Salwa merges `main`
+  into `phase-13`; before its gate Taeen adds `systemd.unified_cgroup_hierarchy=0` to the
+  boot settings (Judge0 needs cgroup v1) and decides D364 (unproven GitHub usernames).
+- The Phase 12 build notes below are kept as history.
+
+### Phase 12 build notes (history)
 - **Current owner:** Sara Binte Shafayet, Phase 12, from 2026-12-04 (start prompt
   `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
 - **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
@@ -277,13 +287,29 @@
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
 | 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
 | 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
-| 11 Reviews & reputation updates | Raisa | in progress | — | — | — |
-| 12–15 | — | not started | — | — | — |
+| 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
+| 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
+| 13 Integrations & coding assessments | Salwa | in progress | — | — | — |
+| 14–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-20T21:33:26+00:00 | phase 12 | PASS | backend 3144 / frontend 885 tests |
+| 2026-12-19T16:08:34+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-19T15:06:54+00:00 | phase 12 | FAIL (step 5) | backend - / frontend - tests |
+| 2026-12-18T20:03:35+00:00 | phase 12 | FAIL (step 13) | backend 3144 / frontend 885 tests |
+| 2026-12-18T13:52:46+00:00 | phase 12 | FAIL (step 18) | backend 3144 / frontend 885 tests |
+| 2026-12-18T10:29:09+00:00 | phase 12 | FAIL (step 13) | backend 3144 / frontend 884 tests |
+| 2026-12-18T08:10:17+00:00 | phase 12 | FAIL (step 11) | backend 3143 / frontend - tests |
+| 2026-12-18T04:43:36+00:00 | phase 12 | FAIL (step 3) | backend - / frontend - tests |
+| 2026-12-17T22:37:21+00:00 | phase 12 | FAIL (step 13) | backend 3143 / frontend 884 tests |
+| 2026-12-17T19:44:40+00:00 | phase 12 | FAIL (step 11) | backend 3142 / frontend - tests |
+| 2026-12-17T17:50:38+00:00 | phase 12 | FAIL (step 12) | backend 3142 / frontend - tests |
+| 2026-12-17T16:02:56+00:00 | phase 12 | FAIL (step 11) | backend 3140 / frontend - tests |
+| 2026-12-17T14:28:12+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-17T12:56:03+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-17T11:18:05+00:00 | phase 11 | PASS | backend 2914 / frontend 778 tests |
 | 2026-12-17T07:40:05+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 778 tests |
 | 2026-12-17T04:34:53+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
@@ -444,6 +470,15 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-21 — Taeen (with Claude Code), Phase 12 gate PASS
+- Full gate run p12r passed every step (step 9 took 3010 s of 3600 s; step 13 117×3 in
+  Chromium; DAST 0 high/medium/low). Earlier runs had stopped because of a forced power off,
+  the network not being up after boot (semgrep), a Wi-Fi drop during step 9, and a CPU held at
+  800 MHz until the charger was replugged; none of them was a code failure.
+- Cross-checked Salwa's `origin/phase-13` (7d9fa8c): no weakened tests, thresholds or
+  timeouts; open items are D364 and the cgroup v1 boot setting for Judge0.
+- Committed the gate outputs, tagged `phase-12`, merged into `main` (not pushed yet).
+
 ### 2026-12-06 — Sara (with Claude Code), Phase 12 items 5–11 (WSL 2 laptop)
 - **Items 5–10 built and committed**, each with:
   - API tests and authz matrix rows;
