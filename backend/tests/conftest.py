@@ -120,13 +120,7 @@ def _clear_process_caches() -> Iterator[None]:
         get_settings.cache_clear()
         forget_clients()
         settings_cache.clear()
-        for fn in (
-            db_session.get_engine,
-            db_session.get_job_engine,
-            db_session.get_sessionmaker,
-            db_session.get_job_sessionmaker,
-        ):
-            fn.cache_clear()
+        db_session.forget_engines()
 
     clear()
     yield

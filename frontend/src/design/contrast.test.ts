@@ -54,6 +54,13 @@ describe.each<ThemeName>(["light", "dark"])("%s theme", (theme) => {
   });
 });
 
+// Chart fills are graphics, not text: WCAG 1.4.11 asks 3:1 against the chart's surface (D280).
+describe.each<ThemeName>(["light", "dark"])("%s chart fills", (theme) => {
+  it.each<Key>(["chartNewcomer", "accent"])("%s on surface meets 3:1", (fill) => {
+    expect(contrast(colors[theme][fill], colors[theme].surface)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe("contrast()", () => {
   it("computes the known extremes", () => {
     expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);

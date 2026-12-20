@@ -30,6 +30,7 @@
   --on-danger: #ffffff;
   --info: #0369a1;
   --info-bg: #f0f9ff;
+  --chart-newcomer: #b45309;
   --chart-1: #0f766e;
   --chart-2: #4f46e5;
   --chart-3: #d97706;
@@ -68,6 +69,7 @@
     --on-danger: #2a0611;
     --info: #38bdf8;
     --info-bg: #082236;
+    --chart-newcomer: #d97706;
     --chart-1: #2dd4bf;
     --chart-2: #818cf8;
     --chart-3: #fbbf24;
@@ -106,6 +108,7 @@
   --on-danger: #2a0611;
   --info: #38bdf8;
   --info-bg: #082236;
+  --chart-newcomer: #d97706;
   --chart-1: #2dd4bf;
   --chart-2: #818cf8;
   --chart-3: #fbbf24;

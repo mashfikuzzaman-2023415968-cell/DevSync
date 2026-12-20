@@ -50,6 +50,14 @@ GOOD: dict[str, dict[str, Any]] = {
     "split.objected": {"milestone_id": ID, "split_id": ID},
     "member.left": {"member_id": ID, "slot_label": "Backend", "how": "LEFT"},
     "member.replaced": {"member_id": ID, "slot_label": "Backend"},
+    "dispute.opened": {"dispute_id": ID, "category": "OTHER"},
+    "dispute.statement": {"dispute_id": ID, "category": "PAYMENT_SPLIT", "milestone_id": ID},
+    "dispute.under_review": {"dispute_id": ID, "category": "MEMBER_LEFT"},
+    "dispute.withdrawn": {"dispute_id": ID, "category": "MILESTONE_QUALITY", "milestone_id": ID},
+    "dispute.resolved": {"dispute_id": ID, "category": "UNFAIR_REVIEW"},
+    "project.on_hold": {"dispute_id": ID},
+    "project.resumed": {"dispute_id": ID},
+    "project.cancelled": {"by": "ADMIN"},
 }
 
 # One bad payload per type: a missing field, a wrong type or value, or an extra field.
@@ -76,6 +84,15 @@ BAD: dict[str, dict[str, Any]] = {
     "split.objected": {**GOOD["split.objected"], "reason": "unfair"},
     "member.left": {**GOOD["member.left"], "how": "FIRED"},
     "member.replaced": {**GOOD["member.replaced"], "price_paisa": 100},
+    # Phase 12 (D283): never the claim, a statement, money or an unknown category.
+    "dispute.opened": {**GOOD["dispute.opened"], "claim": "The work is late."},
+    "dispute.statement": {**GOOD["dispute.statement"], "body": "My side of it."},
+    "dispute.under_review": {"dispute_id": ID, "category": "UNKNOWN"},
+    "dispute.withdrawn": {"category": "OTHER"},
+    "dispute.resolved": {**GOOD["dispute.resolved"], "amount_paisa": 1},
+    "project.on_hold": {"dispute_id": "not-a-uuid"},
+    "project.resumed": {},
+    "project.cancelled": {"by": "MEMBER"},
 }
 
 MONEYISH = ("paisa", "price", "days", "reason", "amount", "share", "budget")
@@ -83,7 +100,7 @@ MONEYISH = ("paisa", "price", "days", "reason", "amount", "share", "budget")
 
 def test_the_catalogue_the_schemas_and_the_database_agree() -> None:
     assert set(SCHEMAS) == set(ACTIVITY_TYPES) == set(GOOD) == set(BAD)
-    assert len(ACTIVITY_TYPES) == 22  # §9.1.6
+    assert len(ACTIVITY_TYPES) == 30  # §9.1.6 and Phase 12's eight (D283)
 
 
 @pytest.mark.parametrize("event_type", sorted(GOOD))

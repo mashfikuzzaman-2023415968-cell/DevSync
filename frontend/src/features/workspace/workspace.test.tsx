@@ -56,7 +56,12 @@ const show = () =>
 
 describe("WorkspaceTeamPage", () => {
   it("lists members without prices under the §13.4 tab bar", async () => {
-    server.use(http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(view)));
+    server.use(
+      http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(view)),
+      http.get(`${API}/projects/${PID}/disputes`, () =>
+        HttpResponse.json({ items: [], open_count: 0, next_cursor: null }),
+      ),
+    );
     show();
     expect(
       await screen.findByRole("heading", { level: 1, name: "Online ordering system" }),
@@ -65,12 +70,14 @@ describe("WorkspaceTeamPage", () => {
     expect(screen.getByText("(you)")).toBeInTheDocument();
     expect(screen.queryByText(/৳/)).not.toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Workspace" });
-    expect(within(nav).getAllByRole("listitem")).toHaveLength(11);
+    // §13.4's eleven, plus Disputes while the work is on (Phase 12, D300).
+    expect(within(nav).getAllByRole("listitem")).toHaveLength(12);
+    expect(within(nav).getByRole("link", { name: "Disputes" })).toBeInTheDocument();
     expect(within(nav).getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Tasks" })).toBeInTheDocument();
     // Phase 10 opens Payments: every tab is now a link, none "arrives" later.
     expect(within(nav).getByRole("link", { name: "Payments" })).toBeInTheDocument();
-    expect(within(nav).getAllByRole("link")).toHaveLength(11);
+    expect(within(nav).getAllByRole("link")).toHaveLength(12);
     expect(within(nav).queryByText(/arrives in Phase/)).not.toBeInTheDocument();
   });
 
@@ -152,7 +159,13 @@ describe("statusLine", () => {
   });
 
   it("never calls a running project “waiting to start” for a state it doesn’t know", () => {
-    expect(statusLine("ON_HOLD")).toBe("In progress.");
+    expect(statusLine("SOMETHING_NEW")).toBe("In progress.");
     expect(statusLine("")).toBe("In progress.");
+  });
+
+  it("words Phase 12’s states (D264 item 5): paused for a dispute, cancelled", () => {
+    expect(statusLine("ON_HOLD")).toMatch(/^Paused while an admin decides a dispute/);
+    expect(statusLine("ON_HOLD")).toMatch(/read-only/);
+    expect(statusLine("CANCELLED")).toBe("Cancelled.");
   });
 });

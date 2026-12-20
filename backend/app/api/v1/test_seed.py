@@ -15,12 +15,16 @@ from typing import Annotated, Literal
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StrictInt
 from redis.asyncio import Redis
 
 from app.api.deps import app_settings, loop_redis, redis_client
 from app.core.clock import get_clock
 from app.core.config import Settings
+from app.core.errors import DomainError, ErrorCode
+from app.core.review_types import FlagRule
+from app.db.context import DbContext
+from app.db.session import open_session
 from app.schemas.common import StrictRequest
 from app.services import checkins, integrity, monitoring, reputation_update
 from app.services.testing import role_attempts, seed
@@ -85,9 +89,37 @@ async def last_email_link(
 
 
 @router.get("/totp")
-async def totp_now(secret: Annotated[str, Query(max_length=64)]) -> dict[str, str]:
-    """Current TOTP code for a seeded admin secret."""
-    return {"code": pyotp.TOTP(secret).now()}
+async def totp_now(
+    secret: Annotated[str, Query(max_length=64)],
+    offset: Annotated[int, Query(ge=-1, le=1)] = 0,
+) -> dict[str, str]:
+    """A TOTP code for a seeded admin secret: now, or the step before or after (`offset`).
+    A code is single use (§14.4), so after a sign-in at step s one step-up takes step s+1's code
+    (D288); the server accepts the steps before, at and after now."""
+    totp = pyotp.TOTP(secret)
+    return {"code": totp.at(get_clock().now(), counter_offset=offset)}
+
+
+class StepUpExpireIn(StrictRequest):
+    user_id: uuid.UUID
+
+
+@router.post("/step-up/expire", status_code=204)
+async def expire_step_up(
+    body: StepUpExpireIn,
+    redis: Annotated[Redis, Depends(redis_client)],
+    settings: Annotated[Settings, Depends(app_settings)],
+) -> Response:
+    """End a user's step-up window now (E2E: the step-up dialog appears again, D288), without
+    waiting 10 minutes."""
+    from app.core.sessions import SessionPolicy, SessionStore  # noqa: PLC0415
+    from app.db.context import DbContext  # noqa: PLC0415
+    from app.db.session import open_session  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        await SessionStore(redis, SessionPolicy(settings)).end_step_up(db, body.user_id)
+        await db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/ratelimits/reset", status_code=204)
@@ -306,15 +338,55 @@ async def run_integrity_scan(body: AsOfRequest) -> dict[str, int]:
     return await integrity.scan(body.as_of or get_clock().now())
 
 
+R1_USERS = 2
+
+
+class FlagIn(StrictRequest):
+    rule: Literal["R1", "R3"]
+    user_ids: list[uuid.UUID] = Field(min_length=2, max_length=5)
+
+
+@router.post("/integrity/flags", status_code=201)
+async def raise_flag(body: FlagIn) -> dict[str, object]:
+    """Raise an open flag on these users as the scan would (Phase 12's E2E, D272): R1 on a
+    client and a developer, or R3 on a circle (each rates the next). Admins aren't told here (the
+    scan's notice is tested with the scan); a second call returns the same open flag."""
+    ids = list(dict.fromkeys(body.user_ids))
+    if len(ids) != len(body.user_ids) or (body.rule == "R1" and len(ids) != R1_USERS):
+        raise DomainError(
+            "R1 names two different users; R3 two to five.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"user_ids": "Invalid"},
+        )
+    if body.rule == "R1":
+        details: dict[str, object] = {"projects": [], "window_days": 365,
+                                      "lowest_rating": "5", "other_clients": 0}  # fmt: skip
+    else:
+        edges = [[str(a), str(b)] for a, b in zip(ids, ids[1:] + ids[:1], strict=True)]
+        details = {"size": len(ids), "edges": edges, "mean_rating": "4.9",
+                   "lowest_inside_share": "0.9"}  # fmt: skip
+    async with open_session(DbContext.system(), job=True) as db:
+        fid, created = await integrity.upsert_flag(
+            db, FlagRule(body.rule), "USER", ids, details, now=get_clock().now(),
+            tell_admins=False,
+        )  # fmt: skip
+        await db.commit()
+    return {"id": str(fid), "created": created}
+
+
 class FinishIn(StrictRequest):
     rating: int = Field(5, ge=1, le=5)
+    # At most this many milestones per call (Phase 12): each takes a few real service calls, so
+    # a long project is finished over several requests within the route timeout.
+    milestones: StrictInt | None = Field(None, ge=1, le=20)
 
 
 @router.post("/projects/{project_id}/review-window")
 async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str]:
     """Fund, submit and approve every milestone through the real services, so the project moves
-    to REVIEW_WINDOW as Phase 10 does it (D239); 404 without a started project."""
-    status = await seed.finish_milestones(project_id, body.rating)
+    to REVIEW_WINDOW as Phase 10 does it (D239); 404 without a started project. With
+    `milestones`, stops after that many and answers the status so far (call again to go on)."""
+    status = await seed.finish_milestones(project_id, body.rating, limit=body.milestones)
     if status is None:
         raise HTTPException(status_code=404)
     return {"status": status}

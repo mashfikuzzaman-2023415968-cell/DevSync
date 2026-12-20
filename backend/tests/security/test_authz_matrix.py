@@ -59,6 +59,10 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/auth/step-up"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/me"): (SIGNED_IN, "auth", False),
     ("PATCH", "/api/v1/me"): (ACTIVE, "auth", False),
+    # Your data (D282): export and deletion, for active accounts.
+    ("POST", "/api/v1/me/export"): (ACTIVE, "auth", False),
+    ("GET", "/api/v1/me/export"): (ACTIVE, "auth", False),
+    ("POST", "/api/v1/me/delete"): (ACTIVE, "auth", False),
     ("GET", "/api/v1/admin/session"): ({ADMIN}, HIDDEN, False),
     # Phase 3: profiles, evidence, files, skill tests
     ("GET", "/api/v1/skills"): (ACTIVE, "auth", False),
@@ -232,6 +236,71 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/splits/{split_id}/object"): ({DEV}, "auth", True),
     ("POST", "/api/v1/disputes"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/disputes/{dispute_id}"): (ACTIVE, "auth", True),
+    # Phase 12 (D266, D292–D295): parties and participants; admins read cases in /admin.
+    ("GET", "/api/v1/me/disputes"): ({CLIENT, DEV}, "auth", False),
+    ("GET", "/api/v1/projects/{project_id}/disputes"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/evidence/{kind}"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/statements"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/admin/disputes"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/resolve"): ({ADMIN}, HIDDEN, True),
+    # Flags and contests (D270, D272): confirm and decide need a step-up.
+    ("GET", "/api/v1/admin/flags"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/flags/{flag_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/flags/{flag_id}/confirm"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/flags/{flag_id}/dismiss"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/contests"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/contests/{contest_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/contests/{contest_id}/decide"): ({ADMIN}, HIDDEN, True),
+    # Users (D275, D294): suspend, restore and inviting an admin need a step-up.
+    ("GET", "/api/v1/admin/users"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/users/{user_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/restore"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/admins"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/verifications"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/certificates/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
+    # Projects (D276): cancelling needs a step-up and an Idempotency-Key.
+    ("GET", "/api/v1/admin/dashboard"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/alerts"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/audit"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/reputation/{user_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/analytics/fairness"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/skills"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/skills"): ({ADMIN}, HIDDEN, False),
+    ("PATCH", "/api/v1/admin/skills/{skill_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/question-bank/import/preview"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/question-bank/import"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/question-bank.csv"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
+    ("PATCH", "/api/v1/admin/coding-challenges/{challenge_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/analytics/simulate"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/analytics/simulations"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/reputation/recalculate"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/payments/summary"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/ledger/transactions"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/ledger/transactions/{transaction_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/users/{user_id}/wallet"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/ledger/verify"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/ledger/verify"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/audit.csv"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/audit/verify"): ({ADMIN}, HIDDEN, False),
+    ("PUT", "/api/v1/admin/settings"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings/history"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/settings/diff"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/alerts/{alert_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/alerts/{alert_id}/resolve"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/projects"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/projects/{project_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/projects/{project_id}/cancel"): ({ADMIN}, HIDDEN, True),
     # Your own earnings (developers) and your reviews waiting (clients), D191, D193.
     ("GET", "/api/v1/me/earnings"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/earnings.csv"): ({DEV}, "auth", False),
@@ -303,6 +372,55 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "claim": "The delivered work is not what we agreed.",
         "requested_outcome": "Rework",
     },
+    ("POST", "/api/v1/disputes/{dispute_id}/statements"): {"body": "My side of it."},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): {
+        "outcome": "NO_ACTION",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/resolve"): {
+        "outcome": "NO_ACTION",
+        "reason": "A reason of more than twenty characters.",
+        "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/admin/flags/{flag_id}/confirm"): {
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/flags/{flag_id}/dismiss"): {
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/contests/{contest_id}/decide"): {
+        "outcome": "REJECTED",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/users/{user_id}/restore"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/admins"): {"email": "matrix@example.com", "display_name": "Matrix"},
+    ("POST", "/api/v1/admin/certificates/{item_id}/verify"): {},
+    ("POST", "/api/v1/admin/certificates/{item_id}/reject"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/verify"): {},
+    ("POST", "/api/v1/admin/external-reviews/{item_id}/reject"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/projects/{project_id}/cancel"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/alerts/{alert_id}/resolve"): {
+        "reason": "A reason of more than twenty characters."
+    },
+    ("PUT", "/api/v1/admin/settings"): {
+        "values": {},
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/reputation/recalculate"): {"user_id": str(uuid.uuid4())},
+    ("POST", "/api/v1/me/delete"): {"password": "wrong", "confirm": "NOPE"},
+    ("POST", "/api/v1/admin/skills"): {"name": "x", "domain": "NOPE"},
+    ("PATCH", "/api/v1/admin/skills/{skill_id}"): {"name": "Matrix renamed"},
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",

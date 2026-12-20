@@ -52,7 +52,6 @@ PENDING_SCOPES = {
     "coding_submit": "Phase 13 (coding challenges)",
     "coding_practice": "Phase 13 (coding challenges, practice mode)",
     "github_sync": "Phase 13 (GitHub manual sync)",
-    "data_export": "Phase 12 (data export)",
 }
 # Scopes with a behaviour test in this module (scope → test name).
 TESTED_SCOPES = {
@@ -92,6 +91,10 @@ TESTED_SCOPES = {
     "dispute": "tests/security/test_splits_api.py::test_five_disputes_a_day",
     # Phase 11: writing and contesting reviews share one scope.
     "review": "test_review_limit_is_per_user",
+    # Phase 12: two data exports a day; the third is 429.
+    "data_export": (
+        "tests/security/test_me_data_api.py::test_an_export_holds_your_data_only_and_expires"
+    ),
 }
 
 

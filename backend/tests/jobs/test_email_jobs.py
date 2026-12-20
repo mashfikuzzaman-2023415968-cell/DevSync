@@ -149,4 +149,6 @@ async def test_expire_records_runs() -> None:
         "auto_approval_warned",
         # Phase 11: review windows past their 14 days complete their projects.
         "projects_completed",
+        # Phase 12: disputes whose 72 h evidence window ended go to an admin (D266).
+        "disputes_under_review",
     }

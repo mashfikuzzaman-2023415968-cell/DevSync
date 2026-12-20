@@ -1,12 +1,17 @@
 /**
  * A dialog that asks for a reason before an action (leave, decline, lead change, reject): the
  * text area counts characters, the action stays disabled until the length is right, and the
- * server's message appears inline if it refuses.
+ * server's message appears inline if it refuses (the dialog stays open).
+ *
+ * Phase 12 (D287): `stepUp` asks for an authenticator code when the server wants a step-up and
+ * retries once (`useStepUp`); `confirmText` adds a type-to-confirm field for serious actions
+ * (suspension, cancellation): the action stays disabled until the phrase matches.
  */
 import { useState, type ReactNode } from "react";
 import { ApiError } from "@/api/client";
+import { StepUpField, useStepUp } from "@/components/StepUp";
 import { Button } from "@/components/ui/Button";
-import { FormField, Textarea } from "@/components/ui/Field";
+import { Field, FormField, Textarea } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Overlay";
 import { textLength } from "@/lib/text";
 
@@ -20,6 +25,9 @@ export function ReasonDialog({
   max = 500,
   optional = false,
   destructive = false,
+  stepUp = false,
+  confirmText,
+  children,
   onSubmit,
 }: {
   trigger: ReactNode;
@@ -31,15 +39,47 @@ export function ReasonDialog({
   max?: number;
   optional?: boolean;
   destructive?: boolean;
+  /** The server may ask for an authenticator code (403 STEP_UP_REQUIRED). */
+  stepUp?: boolean;
+  /** Type this phrase to enable the action. */
+  confirmText?: string;
+  /** More fields above the reason (e.g. a sanction checkbox). */
+  children?: ReactNode;
   onSubmit: (reason: string) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const step = useStepUp();
   const length = textLength(reason.trim());
   // An optional reason has only a maximum; a required one has both bounds (like the server).
-  const ok = optional ? length <= max : length >= min && length <= max;
+  const lengthOk = optional ? length <= max : length >= min && length <= max;
+  const typedOk = !confirmText || typed.trim() === confirmText;
+  const codeOk = !step.needed || /^\d{6}$/.test(step.code);
+  const ok = lengthOk && typedOk && codeOk;
+  const submit = () => {
+    setBusy(true);
+    setError(null);
+    const done = step.needed
+      ? step.confirm()
+      : stepUp
+        ? step.run(() => onSubmit(reason.trim()))
+        : onSubmit(reason.trim()).then(() => true);
+    done
+      .then((went) => {
+        if (went) setOpen(false);
+      })
+      .catch((e: unknown) => {
+        // A refused code is shown by the step-up field itself.
+        if (step.needed && e instanceof ApiError && e.status === 401) return;
+        setError(e instanceof ApiError ? e.message : "That didn’t work. Try again.");
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
   const hint = optional
     ? `Optional, up to ${String(max)} characters.`
     : `Between ${String(min)} and ${String(max)} characters.`;
@@ -50,7 +90,9 @@ export function ReasonDialog({
         setOpen(o);
         if (!o) {
           setReason("");
+          setTyped("");
           setError(null);
+          step.reset();
         }
       }}
       trigger={trigger}
@@ -70,37 +112,38 @@ export function ReasonDialog({
             variant={destructive ? "destructive" : "primary"}
             disabled={!ok}
             loading={busy}
-            onClick={() => {
-              setBusy(true);
-              setError(null);
-              onSubmit(reason.trim())
-                .then(() => {
-                  setOpen(false);
-                })
-                .catch((e: unknown) => {
-                  setError(e instanceof ApiError ? e.message : "That didn’t work. Try again.");
-                })
-                .finally(() => {
-                  setBusy(false);
-                });
-            }}
+            onClick={submit}
           >
-            {actionLabel}
+            {step.needed ? "Confirm and continue" : actionLabel}
           </Button>
         </div>
       }
     >
-      <FormField label={label} hint={hint} error={error ?? undefined} required={!optional}>
-        <Textarea
-          value={reason}
-          onChange={(e) => {
-            setReason(e.target.value);
-          }}
-          maxLength={max}
-          counter
-          rows={4}
-        />
-      </FormField>
+      <div className="flex flex-col gap-4">
+        {children}
+        <FormField label={label} hint={hint} error={error ?? undefined} required={!optional}>
+          <Textarea
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value);
+            }}
+            maxLength={max}
+            counter
+            rows={4}
+          />
+        </FormField>
+        {confirmText ? (
+          <Field
+            label={`Type “${confirmText}” to confirm`}
+            value={typed}
+            autoComplete="off"
+            onChange={(e) => {
+              setTyped(e.target.value);
+            }}
+          />
+        ) : null}
+        <StepUpField stepUp={step} />
+      </div>
     </Dialog>
   );
 }

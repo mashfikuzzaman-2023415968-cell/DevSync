@@ -701,10 +701,25 @@ SUMMARY = {
     "split.proposed": "{actor} proposed a split",
     "split.agreed": "{actor} agreed to a split",
     "split.objected": "{actor} objected to a split",
+    # Phase 12 (D283): no claims, statements, amounts or reasons.
+    "dispute.opened": "{actor} opened a dispute",
+    "dispute.statement": "{actor} added a statement to a dispute",
+    "dispute.withdrawn": "{actor} withdrew a dispute",
+    "dispute.under_review": "A dispute is ready for an admin's decision",
+    "dispute.resolved": "An admin decided a dispute",
+    "project.on_hold": "The work is paused while an admin decides a dispute",
+    "project.resumed": "The work resumed after a dispute ended",
+    "project.cancelled": "{actor} cancelled the project",
 }
 # Events DevSync itself caused (no actor, D149).
 SUMMARY_SYSTEM = {
     "split.agreed": "A split was agreed when its objection window closed",
+    "dispute.opened": "A dispute was opened when the project was cancelled",
+    "dispute.under_review": "A dispute is ready for an admin's decision",
+    "dispute.resolved": "An admin decided a dispute",
+    "project.on_hold": "The work is paused while an admin decides a dispute",
+    "project.resumed": "The work resumed after a dispute ended",
+    "project.cancelled": "The project was cancelled",
 }
 
 

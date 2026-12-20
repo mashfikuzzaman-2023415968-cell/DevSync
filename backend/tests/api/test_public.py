@@ -82,6 +82,7 @@ def test_client_error_needs_csrf_and_same_origin(api: Api) -> None:
         {**REPORT, "path": "https://evil.example/x"},
         {**REPORT, "kind": "anything"},
         {"message": "only a message"},
+        {**REPORT, "message": " " + "m" * 500},  # 501 as sent: over the contract (D307)
     ],
 )
 def test_client_error_rejects_bad_reports(api: Api, body: dict[str, object]) -> None:

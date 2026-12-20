@@ -27,7 +27,7 @@ describe("prefetchRoute", () => {
 
   it("ignores paths it doesn't know, including crafted ones", () => {
     for (const path of [
-      "/client/disputes", // a later phase's placeholder (Phase 12)
+      "/client/no-such-page", // not a page (Disputes, the old example, is built in Phase 12)
       "/nope",
       "",
       "//evil.example",
@@ -48,6 +48,10 @@ describe("prefetchRoute", () => {
     expect(Object.keys(props).sort()).toEqual(["onFocus", "onMouseEnter", "onTouchStart"]);
     props.onFocus();
     expect(canPrefetch("/settings")).toBe(false);
+  });
+
+  it("prefetches client Disputes now that Phase 12 built it", () => {
+    expect(canPrefetch("/client/disputes")).toBe(true);
   });
 
   it("every built navigation destination can be prefetched", () => {

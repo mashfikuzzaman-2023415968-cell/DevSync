@@ -1,6 +1,6 @@
 /** Settings (spec §13.5 #19): account name, a client's organisation, appearance (theme, reduced motion),
- * notification switches (§12, D162), signed-in devices, change password. Data export and account deletion
- * arrive with Phase 12. */
+ * notification switches (§12, D162), signed-in devices, change password, your data export and the
+ * danger zone (D282). */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LaptopMinimal, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { Alert, ErrorState, PageHeader } from "@/components/ui/Feedback";
 import { Field } from "@/components/ui/Field";
+import { DeleteAccountCard, ExportCard } from "./YourData";
 import { Switch } from "@/components/ui/Choice";
 import { ConfirmDialog } from "@/components/ui/Overlay";
 import { PasswordMeter } from "@/components/ui/PasswordMeter";
@@ -284,6 +285,8 @@ export default function SettingsPage() {
           </div>
           <DevicesCard />
           <PasswordCard />
+          <ExportCard />
+          <DeleteAccountCard />
         </div>
       </div>
     </>

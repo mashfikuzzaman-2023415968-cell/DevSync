@@ -228,6 +228,27 @@ class Browser:
         return response
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _fuzzed_skills_turned_off(migrated: str, migration_url: str) -> Iterator[None]:
+    """Fuzzing as an admin adds skills with made-up names (POST /admin/skills). Skills are never
+    deleted (D281), so the ones this module added are turned off when it ends: later steps (the
+    E2E viewport checks) list active skills and must not meet them (D307)."""
+    from sqlalchemy import create_engine, text  # noqa: PLC0415
+
+    engine = create_engine(migration_url)
+    with engine.connect() as conn:
+        before = [str(i) for i in conn.scalars(text("SELECT id FROM skills"))]
+    try:
+        yield
+    finally:
+        with engine.begin() as conn:
+            conn.execute(
+                text("UPDATE skills SET active = false WHERE NOT (id::text = ANY(:ids))"),
+                {"ids": before},
+            )
+        engine.dispose()
+
+
 @pytest.fixture(scope="module")
 def browsers(migrated: str) -> Iterator[dict[str, Browser]]:
     """One browser per role for the whole module (sign-in hashes a password: do it once)."""

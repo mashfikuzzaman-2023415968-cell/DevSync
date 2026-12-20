@@ -72,7 +72,7 @@ from app.models.formation import (
     TeamMember,
 )
 from app.models.identity import User
-from app.models.money import ContributionSplit, Payout
+from app.models.money import ContributionSplit, Dispute, DisputeEvidence, Payout
 from app.models.profiles import (
     ClientProfile,
     DeveloperProfile,
@@ -96,7 +96,7 @@ from app.models.workspace import CommentTarget, ForecastSnapshot, Risk, RiskStat
 from app.schemas.checkins import CheckinCreate
 from app.schemas.comments import CommentCreate
 from app.schemas.formation import FormationRunCreate
-from app.schemas.money import ApproveIn, ChangesIn, ShareIn, SplitIn, StartIn, SubmitIn
+from app.schemas.money import ApproveIn, ChangesIn, ObjectIn, ShareIn, SplitIn, StartIn, SubmitIn
 from app.schemas.tasks import TaskCreate, TaskMove
 from app.schemas.team import ChooseLeadIn, DeclineIn
 from app.services import bids as bids_svc
@@ -1559,6 +1559,47 @@ async def _checkin(
     )
 
 
+API_SPLIT_MEMBERS = 2  # Farhan (nine tasks) and Imran (part 7), D285
+API_OBJECTION = (
+    "I finished a part of the inventory API and fixed the stock error codes; "
+    "30 % does not reflect that work."
+)
+
+
+async def _propose_api_split(lead: uuid.UUID, milestone: uuid.UUID, at: datetime) -> None:
+    """The lead proposes 70 % for Farhan and 30 % for Imran (D285)."""
+    view = await _as_ctx_at(
+        lead, "DEVELOPER", at, lambda ctx: splits_svc.get_split(ctx, milestone)
+    )  # fmt: skip
+    if len(view.members) != API_SPLIT_MEMBERS:
+        raise SystemExit(
+            f"seed assertion failed: the Inventory API split has {len(view.members)} members"
+        )
+    ordered = sorted(view.members, key=lambda m: -(m.suggested_bp or 0))
+    shares = [ShareIn(member_id=ordered[0].member_id, share_bp=7000),
+              ShareIn(member_id=ordered[1].member_id, share_bp=3000)]  # fmt: skip
+    await _as_ctx_at(
+        lead, "DEVELOPER", at,
+        lambda ctx: splits_svc.propose(ctx, milestone, SplitIn(shares=shares), None),
+    )  # fmt: skip
+
+
+async def _object_api_split(member: uuid.UUID, milestone: uuid.UUID, at: datetime) -> None:
+    """Imran objects through the real service: the split DISPUTED, the escrow frozen, the case
+    in EVIDENCE with its snapshot and a deadline 72 h from now (D285)."""
+    view = await _as_ctx_at(
+        member, "DEVELOPER", at, lambda ctx: splits_svc.get_split(ctx, milestone)
+    )  # fmt: skip
+    if view.split_id is None:
+        raise SystemExit("seed assertion failed: no Inventory API split to object to")
+    await _as_ctx_at(
+        member, "DEVELOPER", at,
+        lambda ctx: splits_svc.object_split(
+            ctx, view.split_id, ObjectIn(reason=API_OBJECTION), view.version
+        ),
+    )  # fmt: skip
+
+
 async def _seed_inventory(
     ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID], day: int
 ) -> None:
@@ -1598,7 +1639,9 @@ async def _seed_inventory(
         arif,
         _at(start, 0, 11),
         ms["Inventory API"],
-        [(f"Inventory API part {i + 1}", "2.0", farhan) for i in range(10)],
+        # D285: part 7 (done on day 10, one of the seven already done) is Imran's, so the
+        # Inventory API split has two members and the open split dispute has someone to object.
+        [(f"Inventory API part {i + 1}", "2.0", imran if i == 6 else farhan) for i in range(10)],
     )
     dash = await _make_tasks(
         arif,
@@ -1701,6 +1744,10 @@ async def _seed_inventory(
             _at(start, 11, 15),
             lambda ctx: comments_svc.create_comment(ctx, plan_note),
         )
+    if until(11):  # D285: Arif proposes the Inventory API split on day 11 …
+        await _propose_api_split(arif, ms["Inventory API"], _at(start, 11, 17))
+    if day == DEFAULT_DAY:  # … and Imran objects now, so the 72 h window starts at seeding
+        await _object_api_split(imran, ms["Inventory API"], datetime.now(UTC))
     result = await monitoring.evaluate_project(pid, datetime.now(UTC))
     await _assert_inventory(pid, day, result)
 
@@ -1753,7 +1800,8 @@ async def _assert_inventory(pid: uuid.UUID, day: int, result: dict[str, Any]) ->
 
 
 async def _assert_inventory_money(pid: uuid.UUID) -> None:
-    """D194/D204/D219 on day 12: one AGREED and one DEFAULT_APPLIED split, at least one reward,
+    """D194/D204/D219 on day 12: one AGREED and one DEFAULT_APPLIED split (and, from Phase 12,
+    the Inventory API split DISPUTED with its case in EVIDENCE, D285), at least one reward,
     the risk set without BUDGET (D205, asserted with the others), and a clean ledger."""
     async with open_session(DbContext.system(), job=True) as db:
         splits = sorted(
@@ -1767,15 +1815,35 @@ async def _assert_inventory_money(pid: uuid.UUID) -> None:
             .select_from(Payout)
             .where(Payout.project_id == pid, Payout.payout_case == PayoutCase.REWARD)
         )
+        cases = [
+            (c.value, s.value, n)
+            for c, s, n in (
+                await db.execute(
+                    select(Dispute.category, Dispute.status, func.count(DisputeEvidence.id))
+                    .outerjoin(DisputeEvidence, DisputeEvidence.dispute_id == Dispute.id)
+                    .where(Dispute.project_id == pid)
+                    .group_by(Dispute.id, Dispute.category, Dispute.status)
+                )
+            ).all()
+        ]
     verified = await ledger_verify.verify(datetime.now(UTC))
     print(
         f"seed-demo STAGE=2: Inventory money: splits {', '.join(splits)}; {rewards} reward(s); "
         f"ledger.verify {'PASS' if verified.ok else 'FAIL'} {verified.counts}"
     )
-    if splits != ["AGREED", "DEFAULT_APPLIED"] or not rewards or not verified.ok:
+    print(f"seed-demo STAGE=2: Inventory disputes (category, status, evidence tabs): {cases}")
+    # D285: the open split dispute is in EVIDENCE with its snapshot (D267).
+    open_split = [c for c in cases if c[:2] == ("PAYMENT_SPLIT", "EVIDENCE") and c[2] > 0]
+    if (
+        splits != ["AGREED", "DEFAULT_APPLIED", "DISPUTED"]
+        or not rewards
+        or not verified.ok
+        or len(cases) != 1
+        or not open_split
+    ):
         raise SystemExit(
             f"seed assertion failed: Inventory money is splits {splits}, rewards {rewards}, "
-            f"ledger ok {verified.ok}"
+            f"ledger ok {verified.ok}, disputes {cases}"
         )
 
 

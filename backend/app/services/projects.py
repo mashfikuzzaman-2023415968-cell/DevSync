@@ -793,15 +793,19 @@ async def cancel(ctx: Ctx, project_id: uuid.UUID, reason: str) -> ProjectOut:
     project = await repo.get_project(ctx.db, project_id, for_update=True)
     if project is None or (project.client_id != ctx.uid and not ctx.principal.is_admin):
         raise NotFoundError
-    if project.status == ProjectStatus.IN_PROGRESS:
-        # §8's in-progress rules (refund un-started escrow, freeze the active one, open a
-        # dispute) need Phases 10 and 12 (D135).
-        raise InvalidStateTransition(
-            current_state=project.status.value,
-            allowed_actions=[],
-            message="A project in progress can't be cancelled yet: refunds and disputes arrive "
-            "in later phases.",
+    if project.status in (ProjectStatus.IN_PROGRESS, ProjectStatus.ON_HOLD):
+        # §8's in-progress rules (D276): refunds, holds and cancellation disputes, written as
+        # SYSTEM under the money locks; this session lets go of its lock first.
+        await ctx.db.rollback()
+        from app.services import project_cancel  # noqa: PLC0415 - it imports this module
+
+        await project_cancel.cancel_in_progress(
+            ctx, project_id, reason, by_admin=ctx.principal.is_admin
         )
+        project = await repo.get_project(ctx.db, project_id)
+        if project is None:
+            raise NotFoundError
+        return _project_out(project)
     _require_status(project, CANCELLABLE, "cancel")
     was_bidding = project.status in {ProjectStatus.BIDDING, ProjectStatus.FORMING}
     had_team = project.status == ProjectStatus.TEAM_PENDING

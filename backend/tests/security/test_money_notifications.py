@@ -210,6 +210,8 @@ def test_a_quality_dispute_tells_the_team(
               "claim": "Nothing works as described in the brief.", "requested_outcome": "Rework"},
     )  # fmt: skip
     assert r.status_code == 201, r.text
+    # D299: everyone whose money is frozen is told once, linking to the case (/disputes/{id}).
+    case = r.json()["id"]
     for dev in members:
-        assert len(_notes(migration_url, dev, "DISPUTE_OPENED", live["pid"])) == 1
-    assert _notes(migration_url, client, "DISPUTE_OPENED", live["pid"]) == []  # the opener
+        assert len(_notes(migration_url, dev, "DISPUTE_OPENED", case)) == 1
+    assert _notes(migration_url, client, "DISPUTE_OPENED", case) == []  # the opener

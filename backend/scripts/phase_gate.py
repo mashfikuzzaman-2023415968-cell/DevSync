@@ -601,6 +601,9 @@ def _playwright(
 
 
 DEMO_PHASES = {5, 12, 15}
+# Demo phases whose E2E runs in Chromium only (D307 item 9: 480 tests across four browsers
+# outrun the 3,600 s Playwright limit; the user chose Chromium over a longer limit).
+CHROMIUM_ONLY_DEMO_PHASES = {12}
 
 # Runs inside the test network; the dev certificate is self-signed.
 HEALTH_PROBE = (
@@ -614,7 +617,9 @@ HEALTH_PROBE = (
 
 def step_e2e(g: Gate) -> str:
     projects = (
-        ["chromium", "firefox", "webkit", "mobile"] if g.phase in DEMO_PHASES else ["chromium"]
+        ["chromium", "firefox", "webkit", "mobile"]
+        if g.phase in DEMO_PHASES - CHROMIUM_ONLY_DEMO_PHASES
+        else ["chromium"]
     )
     repeats = 3 if g.phase in DEMO_PHASES else 1
     notes = []
@@ -761,6 +766,7 @@ def step_phase_checks(g: Gate) -> str:
         9: phase9_checks,
         10: phase10_checks,
         11: phase11_checks,
+        12: phase12_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1149,6 +1155,57 @@ def phase11_checks(g: Gate) -> str:
             raise StepFailed(f"{doc} is missing")
     return (f"{p10}; E2E reputation: {tested}; {ratio.removeprefix('e4-smoke: ')}; "
             f"seeded reputation: {seeded}; review tests")  # fmt: skip
+
+
+def _phase12_check(flag: str, where: str) -> str:
+    """`scripts/phase12_check.py` (D287): the audit chain verifies; `--tested` also needs a
+    dispute decision, `--seeded` the stage-2 seed's split dispute in EVIDENCE."""
+    proc = in_tests(["python", "scripts/phase12_check.py", flag])
+    line = next((x for x in proc.stdout.splitlines() if x.startswith("phase12-check:")), "")
+    if "PASS" not in line:
+        raise StepFailed(f"phase 12 check failed on {where}: {line or proc.stdout[-500:]}")
+    return line.removeprefix("phase12-check: PASS ")
+
+
+def phase12_checks(g: Gate) -> str:
+    """Phase 12 checks (spec §17 Phase 12, D287): first what the tests and the E2E left (the
+    audit chain after real dispute decisions, the ledger with DISPUTE_PARTIAL postings, the
+    reputation records), before anything reloads the database; then everything of Phase 11
+    (which chains back to Phase 6 and loads the stage-2 seed); the seed's split dispute; the
+    named Phase 12 tests; the required documents."""
+    audit = _phase12_check("--tested", "the test database")
+    money = _ledger_check("the test database (disputes decided)")
+    # rerun: the tests and the E2E confirm flags and decide contests, whose recalculation is a
+    # queued job, and the test stack runs no worker; the first pass does that job (D307 item 12).
+    reputation = _reputation_check("the test database", rerun=True)
+    p11 = phase11_checks(g)
+    seeded = _phase12_check("--seeded", "the stage-2 seed")
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/unit/test_dispute_rules.py", "tests/unit/test_gini.py", "tests/unit/test_e3.py",
+            "tests/unit/test_dhaka_days.py",
+            "tests/integration/test_disputes_db.py", "tests/integration/test_dispute_workflow.py",
+            "tests/security/test_disputes_api.py", "tests/security/test_dispute_test_routes.py",
+            "tests/security/test_admin_flags_api.py", "tests/security/test_self_dealing.py",
+            "tests/security/test_flag_test_route.py", "tests/security/test_admin_users_api.py",
+            "tests/security/test_last_admin.py", "tests/security/test_project_cancel_api.py",
+            "tests/security/test_admin_dashboard_api.py", "tests/security/test_admin_alerts_api.py",
+            "tests/security/test_alert_sources.py", "tests/security/test_admin_settings_api.py",
+            "tests/security/test_admin_audit_api.py", "tests/security/test_admin_money_api.py",
+            "tests/security/test_me_data_api.py", "tests/security/test_admin_analytics_api.py",
+            "tests/security/test_admin_content_api.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-12.md",
+        "docs/security-reviews/phase-12.md",
+        "docs/API.md",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return (f"{p11}; E2E: {audit}, ledger {money}, reputation {reputation}; "
+            f"seed: {seeded}; Phase 12 tests")  # fmt: skip
 
 
 def role_assessment_checks() -> str:

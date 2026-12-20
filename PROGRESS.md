@@ -1,7 +1,124 @@
 # DevSync progress
 
 ## Current state
-- **Current owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
+- **Phase 12 is done:** `PHASE 12 GATE: PASS` on 2026-12-21 (run p12r, Chromium-only E2E by
+  D307 item 9; backend 3144 tests, 93.6 % coverage; frontend 885, 84.3 %). Committed, tagged
+  `phase-12` and merged into `main`.
+- **Next:** Phase 13 (integrations and coding assessments), owner Salwa, on `phase-13`
+  (pushed 2026-12-20, decisions D308–D365, migration `0020_integrations`). Salwa merges `main`
+  into `phase-13`; before its gate Taeen adds `systemd.unified_cgroup_hierarchy=0` to the
+  boot settings (Judge0 needs cgroup v1) and decides D364 (unproven GitHub usernames).
+- The Phase 12 build notes below are kept as history.
+
+### Phase 12 build notes (history)
+- **Current owner:** Sara Binte Shafayet, Phase 12, from 2026-12-04 (start prompt
+  `phase-12-start-prompt.md`; run on the WSL 2 laptop with Claude Code).
+- **Current phase:** 12 (disputes and the admin console) is **in progress** on `phase-12`
+  (branched from `origin/phase-11` before Phase 11's gate, Taeen's decision; plan
+  `docs/plans/phase-12.md`, approved 2026-12-04; decisions D265–D306).
+  - **Done (D287 items 1–4, the demo path):**
+    - item 0: one `require_step_up`; dispute payments counted in every total (`project_money`,
+      Earnings, post-mortem); `finish_if_all_paid` by PAID/REFUNDED (all refunded → CANCELLED with
+      the team released); REFUNDED counts as done; Phase 11's contest functions split into
+      session-taking inner functions;
+    - item 1: migration `0019_disputes_admin` with DB tests (downgrade with disputes in every
+      state included);
+    - item 2: the dispute workflow backend (every category, the snapshot, statements, the 72 h
+      window, withdraw with the exact undo, ON_HOLD, the admin queue, preview and resolve with
+      every outcome, notices, labels), API, integration and unit tests, authz matrix rows, OpenAPI;
+    - item 3: shared admin pieces (DataTable, FilterBar, Pagination, useStepUp, ReasonDialog with
+      step-up and type-to-confirm); party dispute page `/disputes/:id`, client Disputes (27), the
+      workspace Disputes tab (42), admin Disputes (49) with the decision card; Vitest;
+    - item 4: the stage-2 seed's open split dispute (D285: every other figure unchanged, ledger
+      clean); `e2e/phase12.spec.ts` and `e2e/demos/demo-2.spec.ts`; API tests for the new test
+      routes.
+  - **E2E fixed (2026-12-05):** `e2e/phase12.spec.ts` (2/2) and `e2e/demos/demo-2.spec.ts`
+    pass on Chromium here, each twice in a row. Causes found: (1) app bug: a split objection
+    didn't refresh the cached disputes list, so the Disputes tab and its count stayed empty for
+    up to 30 s (`staleTime`); the money refresh now invalidates `disputeKeys.all` (Vitest
+    regression in `app/cache.test.tsx`); (2) migration bug: the backfill wrote SPLIT evidence
+    in another shape (`shares` as an object, ids for names), which crashed the admin's Split
+    tab; it now writes the builder's shape (DB test) and the tab ignores a malformed list;
+    (3) the E2E opened an older case with the same title on the shared test database; it now
+    opens this run's case; (4) the review-window test route timed out (504) finishing six
+    milestones in one call; it takes `milestones` per call (D301, API test). The specs reach
+    the Disputes tab through the tab bar, as a person would. Also: split editor inputs
+    labelled (axe), the admin case's project link is a 44 px target, the admin page asserts
+    exactly the one expected step-up 403 in its console.
+  - **Item 5 done (2026-12-05):** admin flags and contests routes (queue, detail with the effect
+    of confirming, confirm with step-up and optional sanction, dismiss, contest decide with
+    step-up; no `status` lists every status, D302), authz matrix rows, API tests
+    (`test_admin_flags_api.py`); a confirmed SELF_DEALING flag excludes the bid (D273,
+    `test_self_dealing.py`); screen 47 with the contests tab, the R3 ring view (picture and
+    table) and Vitest; test route `POST /__test__/integrity/flags` (R1 or R3, API test
+    `test_flag_test_route.py`); a third E2E in `phase12.spec.ts` (an admin reads a circle and
+    confirms it with step-up; layout and axe clean), passing twice. Shared DataTable: 44 px row
+    link below `lg`, 12 px header inset (found by the layout check). Open: (a) a full page load
+    of an admin page right after a decision sometimes stays on "Loading" for > 20 s in
+    headless Chromium here (the lazy admin chunk); the E2E navigates in the app instead; worth
+    a look on Taeen's machine; (b) `marketplace.test.tsx` "says when the open-bid limit is
+    reached" failed once under heavy load (passes alone, 3/3); never run Vitest or other heavy
+    work during an E2E run (it also caused two 504s).
+  - **Item 6 done (2026-12-05):** users (routes, API tests, the last-admin lock test with two
+    admins suspending each other, screen 44 with verifications and "Invite an admin"); projects
+    (routes, D276's cancellation while the work is on, also from the client's own cancel, D303;
+    API tests with the ledger checked; screen 45); dashboard (pure `gini()` with property tests,
+    real fairness from formation runs, screen 43, `chart-newcomer` token validated in both themes,
+    stills re-rendered). Every new admin screen is in an E2E layout + axe test.
+  - **Item 7 done (2026-12-06):** platform alerts (routes, one de-duplicating `raise_alert`,
+    hourly `admin.housekeeping`, `job.failed` via an RQ `on_failure` callback, `auth.failed_logins`
+    queued after a lockout, screen 48); settings (ETag/If-Match with 428/409, concurrent-save
+    test, history and diff, screen 54 generated from the schema, D304); audit (filters, cursor,
+    CSV, chain check, screen 55). Every new screen is in the E2E layout + axe test. Also fixed:
+    `test_dispute_workflow.py` left escrow-less submissions that crashed later lifecycle runs on
+    the same database (it now cancels its projects; 29 leftovers on this test DB were cancelled),
+    and the lifecycle key test lists `disputes_under_review`.
+  - **Item 8 done (2026-12-06):** reputation tools (breakdown with the paper's terms, change log,
+    recalculate one or everyone with step-up; the route creates the jobs row and the worker
+    resumes it; `LONG_TASKS` for §11's 30-minute job, D305), payments (totals that sum to zero,
+    by-kind totals, ledger search, a transaction's entries, a user's wallet, the latest check and
+    Run now), formation runs (list with "verified", run detail, Verify with step-up); screens 50,
+    51, 46 with Vitest and the E2E layout + axe test (fourteen admin screens now).
+  - **Item 9 done (2026-12-06):** data export (`POST`/`GET /me/export`, the job writes an owner-only
+    ZIP of your rows and files, 2 a day, purged after 24 h) and account deletion (`POST /me/delete`
+    with the refusals, the typed forfeit, anonymisation; ledger and audit chain verified after),
+    the settings page's "Your data" and danger-zone cards, Vitest; settings visual baselines
+    updated (only those six changed, reviewed).
+  - **Item 10 done (2026-12-06):** fairness analytics (E3 as a pure seeded function, real-data
+    fairness for a Dhaka date range, `analytics.simulate` into `simulation_runs`, screen 52) and
+    content (skills through the definers, question CSV preview/import with the shared
+    `question_rules`, export, coding-challenge metadata with no delete, D306, screen 53). No
+    admin nav item is a placeholder any more; sixteen admin screens in the E2E layout + axe test.
+  - **Item 11 done (2026-12-06):**
+    - **Gate step `phase12_checks`** (`scripts/phase12_check.py`, registered for phase 12). It
+      checks, in order:
+      - the audit chain after real dispute decisions;
+      - the ledger and reputation after the E2E;
+      - Phase 11's checks;
+      - that the seed's split dispute is in EVIDENCE;
+      - that the named Phase 12 tests and documents exist.
+      The `forbidden` gate step passes.
+    - **`/security-review`:** no findings at confidence 8 or above
+      (`docs/security-reviews/phase-12.md`). Two notes below the bar are recorded:
+      - the export carries the user's own integrity markers (BACKLOG P12-1);
+      - a member who left can open a project file if they know its id.
+      One real fix came from the forbidden-pattern scanner: the preview hash is now compared in
+      constant time.
+    - **Docs:** API.md Phase 12 section (the test-only routes included), BACKLOG rows, and the
+      hand-over to Phase 13 at the end of `docs/plans/phase-12.md` (GitHub evidence, Judge0
+      challenges, export allow-lists).
+  - **Next:**
+    - Gate here, 2026-12-06, after item 11:
+      - `--only lint,types,static-security` PASS;
+      - `--only forbidden` PASS (0 unresolved high).
+      Still to run: `--only migrations` (last, then restore the test stack).
+    - Push `phase-12` (Sara runs the push with the token).
+    - Taeen: the full `make gate PHASE=12` once `phase-11` is merged.
+  - **For Taeen's machine (so far):** `npx playwright test e2e/phase12.spec.ts` and
+    `e2e/demos/demo-2.spec.ts` on Chromium, Firefox and WebKit; `make demo-reset STAGE=2` timing
+    (here: reset + seed 54 s, the Phase 12 part a few seconds).
+  - **Phase 11** stays as recorded below until Taeen's gate passes and it is merged.
+- **Previous owner:** Raisa Tabassum, Phase 11, from 2026-12-01 (start prompt `phase-11-start-prompt.md`; Sara owned Phases 9–10).
 - **Current phase:** 11 (reviews, review integrity, reputation updates, post-mortem) is **built** on
   `phase-11` (Raisa with Claude Code; plan `docs/plans/phase-11.md`, approved 2026-12-01; decisions
   D223–D263, own decisions from D244). It branches from `phase-10` and merges `origin/phase-10` at
@@ -170,13 +287,29 @@
 | 8 Invitations, lead, repair | Raisa (gate fix: Taeen) | done | PASS | 2026-11-25 | phase-8 |
 | 9 Workspace & monitoring | Sara (gate fixes: Taeen) | done | PASS | 2026-11-29 | phase-9 |
 | 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
-| 11 Reviews & reputation updates | Raisa | in progress | — | — | — |
-| 12–15 | — | not started | — | — | — |
+| 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
+| 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
+| 13 Integrations & coding assessments | Salwa | in progress | — | — | — |
+| 14–15 | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-20T21:33:26+00:00 | phase 12 | PASS | backend 3144 / frontend 885 tests |
+| 2026-12-19T16:08:34+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-19T15:06:54+00:00 | phase 12 | FAIL (step 5) | backend - / frontend - tests |
+| 2026-12-18T20:03:35+00:00 | phase 12 | FAIL (step 13) | backend 3144 / frontend 885 tests |
+| 2026-12-18T13:52:46+00:00 | phase 12 | FAIL (step 18) | backend 3144 / frontend 885 tests |
+| 2026-12-18T10:29:09+00:00 | phase 12 | FAIL (step 13) | backend 3144 / frontend 884 tests |
+| 2026-12-18T08:10:17+00:00 | phase 12 | FAIL (step 11) | backend 3143 / frontend - tests |
+| 2026-12-18T04:43:36+00:00 | phase 12 | FAIL (step 3) | backend - / frontend - tests |
+| 2026-12-17T22:37:21+00:00 | phase 12 | FAIL (step 13) | backend 3143 / frontend 884 tests |
+| 2026-12-17T19:44:40+00:00 | phase 12 | FAIL (step 11) | backend 3142 / frontend - tests |
+| 2026-12-17T17:50:38+00:00 | phase 12 | FAIL (step 12) | backend 3142 / frontend - tests |
+| 2026-12-17T16:02:56+00:00 | phase 12 | FAIL (step 11) | backend 3140 / frontend - tests |
+| 2026-12-17T14:28:12+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-17T12:56:03+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-17T11:18:05+00:00 | phase 11 | PASS | backend 2914 / frontend 778 tests |
 | 2026-12-17T07:40:05+00:00 | phase 11 | FAIL (step 15) | backend 2914 / frontend 778 tests |
 | 2026-12-17T04:34:53+00:00 | phase 11 | FAIL (step 18) | backend 2914 / frontend 778 tests |
@@ -337,6 +470,57 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-21 — Taeen (with Claude Code), Phase 12 gate PASS
+- Full gate run p12r passed every step (step 9 took 3010 s of 3600 s; step 13 117×3 in
+  Chromium; DAST 0 high/medium/low). Earlier runs had stopped because of a forced power off,
+  the network not being up after boot (semgrep), a Wi-Fi drop during step 9, and a CPU held at
+  800 MHz until the charger was replugged; none of them was a code failure.
+- Cross-checked Salwa's `origin/phase-13` (7d9fa8c): no weakened tests, thresholds or
+  timeouts; open items are D364 and the cgroup v1 boot setting for Judge0.
+- Committed the gate outputs, tagged `phase-12`, merged into `main` (not pushed yet).
+
+### 2026-12-06 — Sara (with Claude Code), Phase 12 items 5–11 (WSL 2 laptop)
+- **Items 5–10 built and committed**, each with:
+  - API tests and authz matrix rows;
+  - OpenAPI examples and regenerated types;
+  - Vitest;
+  - the admin E2E layout and axe test (sixteen screens, passing).
+- **Item 11:**
+  - `phase12_checks`;
+  - the security review (0 high);
+  - API docs, BACKLOG, and the hand-over to Phase 13.
+- **Fixes along the way:**
+  - three DetachedInstanceErrors (a value was read after its session closed);
+  - E3 stored `-Infinity` (infeasible baseline teams are now counted separately);
+  - `test_dispute_workflow` polluting the shared test DB;
+  - 768 px table overflow and touch targets that the layout check found.
+- **Decisions D302–D306.**
+- **Open items:**
+  - **Admin page reload.** A full page load of an admin page right after a decision can stay on
+    "Loading" in headless Chromium here.
+  - **The 5 s test budget.** Some API tests come close to it on this shared, large test DB
+    (thousands of admins). Raising a flag skips the admin notices in tests for that reason.
+
+### 2026-12-05 — Sara (with Claude Code), Phase 12 demo-path E2E (WSL 2 laptop)
+- Phase 12 and Demo 2 E2E green on Chromium (each twice): the disputes list refresh after an
+  objection (app bug), the migration's SPLIT backfill shape (crashed the admin's Split tab),
+  this run's case opened by id, the review-window test route one milestone per call (D301).
+- Gate `--only lint,types,static-security` PASS (generated API types run through Prettier as
+  Phase 11 did; the 0019 guard and downgrade count use `exec_driver_sql`; two files ruff-formatted).
+  Vitest 797/797; `npm audit` 0.
+- Item 5: `admin_flags.py` lint and types clean.
+
+### 2026-12-04 — Sara (with Claude Code), Phase 12 start and build (WSL 2 laptop)
+- Steps 0–3 checked: WSL 2 (no usable GPU, gate step 16 on Taeen's laptop), Docker 29.1, Node 22,
+  Python 3.12; `phase-12` from `origin/phase-11` (`608f187`); unit 1,474 and Vitest 775 green on
+  a clean start; `npm audit` 0; the stage-2 seed passed (no dispute yet); `demo-reset STAGE=2`
+  75 s here with the migrate step (about half the gate laptop's speed).
+- D265–D288 recorded from the prompt; own decisions D289–D300.
+- Real faults found and fixed: dispute payments were never counted in project totals (the join
+  went through a milestone id); Phase 10's `finish_if_all_paid` would have left a refunded
+  milestone's project in progress forever; two OpenAPI schemas shared a name and the generated
+  types resolved to nothing.
+- Built D287 items 0–4 (see "Current state"); committed after each piece.
 ### 2026-12-01/02 — Raisa (with Claude Code), Phase 11 build (WSL 2 laptop)
 - Plan approved; D242 items 1–12 built and committed in order; Step 8's security review and docs;
   decisions D244–D263.

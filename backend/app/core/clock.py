@@ -5,7 +5,7 @@ All times are UTC (`timestamptz`); conversion to Asia/Dhaka happens only for dis
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 from zoneinfo import ZoneInfo
 
 DISPLAY_TZ = ZoneInfo("Asia/Dhaka")
@@ -70,3 +70,10 @@ def to_display(at: datetime) -> datetime:
     if at.tzinfo is None:
         raise ValueError("Naive datetimes are not allowed")
     return at.astimezone(DISPLAY_TZ)
+
+
+def dhaka_day_start(day: date) -> datetime:
+    """The UTC instant at which `day` starts in Asia/Dhaka: admin date filters are whole days
+    as people there read them (D278). `from=day` is `>= dhaka_day_start(day)`; `to=day`
+    includes that day, so it is `< dhaka_day_start(day + 1 day)`."""
+    return datetime.combine(day, time.min, tzinfo=DISPLAY_TZ).astimezone(UTC)

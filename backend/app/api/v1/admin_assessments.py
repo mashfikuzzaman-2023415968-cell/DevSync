@@ -197,7 +197,7 @@ async def list_questions(
 
 
 @router.patch(
-    "/question-bank/{question_id}",
+    "/question-bank/{question_id:uuid}",
     summary="Edit a draft question",
     response_model=QuestionAdminOut,
     dependencies=[Depends(rate_limit("admin"))],

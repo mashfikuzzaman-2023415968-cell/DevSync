@@ -180,11 +180,13 @@ class ConsistencySettings(_Group):
 
 
 class AlertSettings(_Group):
-    """Inactivity, repair-suggestion and stalled-task thresholds (days)."""
+    """Inactivity, repair-suggestion and stalled-task thresholds (days), and the admin alert for
+    a spike of automatic approvals (more than this many in 24 hours, D274)."""
 
     inactive_days: int = Field(7, ge=1, le=60)
     repair_days: int = Field(10, ge=1, le=60)
     stalled_days: int = Field(5, ge=1, le=60)
+    auto_approval_spike: int = Field(10, ge=1, le=1000)
 
     @model_validator(mode="after")
     def _order(self) -> Self:

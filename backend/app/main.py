@@ -25,7 +25,18 @@ from starlette.routing import Route
 
 from app.api.v1 import (
     admin,
+    admin_alerts,
+    admin_analytics,
     admin_assessments,
+    admin_audit,
+    admin_content,
+    admin_dashboard,
+    admin_disputes,
+    admin_flags,
+    admin_money,
+    admin_projects,
+    admin_settings,
+    admin_users,
     auth,
     bids,
     captcha,
@@ -81,7 +92,7 @@ from app.core.middleware import (
     UnhandledExceptionMiddleware,
 )
 from app.core.redis import close_redis
-from app.db.session import dispose_engines
+from app.db.session import dispose_engines, pool_this_loop
 
 API_PREFIX = "/api/v1"
 TEST_ROUTER_MARKER = "/__test__"
@@ -92,6 +103,7 @@ SANDBOX_ROUTER_MODULE = "app.api.v1.sms_sandbox"
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Graceful shutdown: close DB pools and the Redis client (spec §15.6)."""
+    pool_this_loop()
     yield
     await dispose_engines()
     await close_redis()
@@ -240,6 +252,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         submissions,
         splits,
         disputes,
+        admin_disputes,
+        admin_dashboard,
+        admin_alerts,
+        admin_analytics,
+        admin_audit,
+        admin_content,
+        admin_flags,
+        admin_money,
+        admin_users,
+        admin_projects,
+        admin_settings,
         reviews,
     ):
         app.include_router(module.router, prefix=API_PREFIX)

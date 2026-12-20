@@ -84,7 +84,10 @@ export function FormField({
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className={cn("flex items-baseline justify-between gap-3", hideLabel && "sr-only")}>
-        <label htmlFor={inputId} className="block text-body-sm font-medium text-text">
+        <label
+          htmlFor={inputId}
+          className="block text-body-sm font-medium text-text [overflow-wrap:anywhere]"
+        >
           {label}
           {required ? (
             <span className="ml-0.5 text-danger" aria-hidden="true">

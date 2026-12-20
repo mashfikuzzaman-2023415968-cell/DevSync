@@ -217,3 +217,92 @@ export type PostMortemForMember = Schemas["PostMortemForMember"];
 export type PostMortem = PostMortemForClient | PostMortemForMember;
 export type ClientReputationView = Schemas["ClientReputationOut"];
 export type ClientAnalyticsView = Schemas["ClientAnalytics"];
+
+// Phase 12: disputes (D266–D269, D292, D293).
+export type DisputeIn = Schemas["DisputeIn"];
+export type DisputeOpened = Schemas["DisputeOut"];
+export type DisputeView = Schemas["DisputeView"];
+export type DisputeList = Schemas["DisputeList"];
+export type DisputeListItem = Schemas["DisputeListItem"];
+export type DisputeStatement = Schemas["StatementOut"];
+export type DisputeEvidence = Schemas["DisputeEvidenceOut"];
+export type EvidenceTabInfo = Schemas["EvidenceTab"];
+export type AdminDisputeItem = Schemas["AdminDisputeItem"];
+export type AdminDisputeList = Schemas["AdminDisputeList"];
+export type AdminDisputeDetail = Schemas["AdminDisputeDetail"];
+export type DisputeResolveIn = Schemas["ResolveIn"];
+export type DisputePreview = Schemas["PreviewOut"];
+export type DisputeStatus = DisputeView["status"];
+export type DisputeCategory = DisputeView["category"];
+export type DisputeOutcomeKind = DisputeResolveIn["outcome"];
+export type EvidenceKind = DisputeEvidence["kind"];
+
+// Integrity flags and review contests for admins (§13.5 screen 47; D229, D235, D269–D272)
+export type FlagList = Schemas["FlagList"];
+export type FlagItem = Schemas["FlagItem"];
+export type FlagDetail = Schemas["FlagDetail"];
+export type FlagRule = FlagItem["rule"];
+export type FlagStatus = FlagItem["status"];
+export type FlagDecision = Schemas["FlagDecisionOut"];
+export type FlagEffectRow = Schemas["EffectRow"];
+export type FlagReview = Schemas["VisibleReview"];
+export type ContestList = Schemas["ContestList"];
+export type ContestItem = Schemas["ContestItem"];
+export type ContestDetail = Schemas["ContestDetail"];
+export type ContestStatus = ContestItem["status"];
+
+// Users for admins (§13.5 screen 44; D275, D294)
+export type AdminUserList = Schemas["AdminUserList"];
+export type AdminUserItem = Schemas["AdminUserItem"];
+export type AdminUserDetail = Schemas["AdminUserDetail"];
+export type AdminUserRole = AdminUserItem["role"];
+export type AdminUserStatus = AdminUserItem["status"];
+export type AccountAction = Schemas["AccountActionOut"];
+export type CreateAdminResult = Schemas["CreateAdminOut"];
+export type VerificationList = Schemas["VerificationList"];
+export type VerificationItem = Schemas["VerificationItem"];
+
+// Projects for admins (§13.5 screen 45; D276, D303)
+export type AdminProjectList = Schemas["AdminProjectList"];
+export type AdminProjectItem = Schemas["AdminProjectItem"];
+export type AdminProjectDetail = Schemas["AdminProjectDetail"];
+export type ProjectCancelResult = Schemas["CancelOut"];
+
+// The admin dashboard (§13.5 screen 43; D280)
+export type AdminDashboard = Schemas["Dashboard"];
+
+// Platform alerts (§13.5 screen 48; D274)
+export type AlertList = Schemas["AlertList"];
+export type AlertItem = Schemas["AlertItem"];
+export type AlertDetail = Schemas["AlertDetail"];
+export type AlertSeverity = AlertItem["severity"];
+
+// Platform settings for admins (§13.5 screen 54; D277)
+export type SettingsView = Schemas["SettingsOut"];
+export type SettingsHistory = Schemas["SettingsHistory"];
+export type SettingsDiff = Schemas["SettingsDiff"];
+
+// The audit log for admins (§13.5 screen 55; D278)
+export type AuditPage = Schemas["AuditPage"];
+export type AuditEntry = Schemas["AuditEntry"];
+export type ChainCheck = Schemas["ChainCheck"];
+
+// Reputation tools, payments and formation runs for admins (§13.5 screens 50, 51, 46; D279)
+export type AdminReputation = Schemas["AdminReputation"];
+export type AdminJobQueued = Schemas["JobQueued"];
+export type PaymentsSummary = Schemas["PaymentsSummary"];
+export type LedgerPage = Schemas["LedgerPage"];
+export type LedgerTxn = Schemas["LedgerTxn"];
+export type LedgerTxnDetail = Schemas["LedgerTxnDetail"];
+export type AdminWallet = Schemas["AdminWallet"];
+export type LedgerVerifyRun = Schemas["VerifyRun"];
+export type AdminRun = Schemas["AdminRunOut"];
+export type AdminRunPage = Schemas["Page_AdminRunOut_"];
+
+// Fairness analytics and content for admins (§13.5 screens 52, 53; D280, D281)
+export type FairnessAnalytics = Schemas["FairnessAnalytics"];
+export type SimulationList = Schemas["SimulationList"];
+export type Simulation = Schemas["SimulationOut"];
+export type AdminSkill = Schemas["AdminSkill"];
+export type ImportReport = Schemas["ImportReport"];
+export type CodingChallenge = Schemas["ChallengeOut"];

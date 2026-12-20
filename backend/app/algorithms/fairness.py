@@ -13,7 +13,7 @@ team has k newcomers, the largest feasible k below it is used and the reason say
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from app.algorithms.fitness import NEG_INF, Problem
@@ -83,3 +83,23 @@ def apply_fairness(problem: Problem, k: int, solve: Solver) -> FairnessResult:
         newcomers=tuple(i for i in tk if problem.candidates[i].newcomer),
         reason=reason,
     )
+
+
+def gini(values: Sequence[float]) -> float:
+    """Gini coefficient of non-negative counts (spec §19 E3, §13.5 screens 43 and 52; D280):
+    0 when everyone has the same, approaching 1 when one has everything. Mean absolute
+    difference over twice the mean, from the sorted values:
+
+        G = Σ_i (2i − n − 1) · x_(i) / (n · Σ x)        i = 1..n, x sorted ascending
+
+    An empty list or an all-zero one is 0 (nothing to share unequally). Negative values are
+    refused."""
+    xs = sorted(float(v) for v in values)
+    if any(v < 0 for v in xs):
+        raise ValueError("gini() takes non-negative values")
+    n = len(xs)
+    total = sum(xs)
+    if n == 0 or total == 0:
+        return 0.0
+    weighted = sum((2 * i - n - 1) * x for i, x in enumerate(xs, start=1))
+    return max(0.0, min(1.0, weighted / (n * total)))

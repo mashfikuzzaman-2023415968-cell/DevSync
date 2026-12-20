@@ -17,8 +17,8 @@ from typing import Any
 
 import pytest
 from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
-from app.db.session import get_engine, get_job_engine
 from tests.helpers import Api
 from tests.security.formation_world import BASE
 from tests.security.money_world import deposit, key
@@ -38,14 +38,12 @@ def counting() -> Iterator[dict[str, int]]:
     def count(*_args: object) -> None:
         seen["queries"] += 1
 
-    engines = [get_engine().sync_engine, get_job_engine().sync_engine]
-    for e in engines:
-        event.listen(e, "before_cursor_execute", count)
+    # Every engine: a test client's app has its own pooled engines (D307).
+    event.listen(Engine, "before_cursor_execute", count)
     try:
         yield seen
     finally:
-        for e in engines:
-            event.remove(e, "before_cursor_execute", count)
+        event.remove(Engine, "before_cursor_execute", count)
 
 
 def _measure(api: Api, path: str) -> tuple[int, float]:
@@ -54,6 +52,7 @@ def _measure(api: Api, path: str) -> tuple[int, float]:
         r = api.get(f"{BASE}{path}")
         elapsed = time.perf_counter() - start
     assert r.status_code == 200, (path, r.text)
+    assert seen["queries"] > 0, path  # the listener saw the request's statements
     return seen["queries"], elapsed
 
 

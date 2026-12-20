@@ -248,7 +248,7 @@ def test_the_job_is_registered_and_scheduled() -> None:
 
 async def test_every_active_admin_is_told_once_per_call() -> None:
     """`alerts.tell_admins` (D190): one in-app PLATFORM_ALERT per active admin, linking to
-    /admin; it says how many alerts are new."""
+    /admin/alerts; it says how many alerts are new."""
     async with open_session(DbContext.system(), job=True) as db:
         admins = set(
             await db.scalars(
@@ -267,4 +267,5 @@ async def test_every_active_admin_is_told_once_per_call() -> None:
             )
         ).all()
     assert {r[0] for r in rows} == admins
-    assert {(r[1], r[2]) for r in rows} == {("2 new critical platform alerts", "/admin")}
+    # D274: one wording for every source, linking to the alert queue.
+    assert {(r[1], r[2]) for r in rows} == {("2 new platform alerts", "/admin/alerts")}

@@ -64,21 +64,24 @@ export function SplitEditor({
               hideLabel
               error={parsed[m.member_id] === null ? "0 to 100, two decimals" : undefined}
             >
-              <div className="relative">
-                <Input
-                  inputMode="decimal"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  value={text[m.member_id] ?? ""}
-                  onChange={(e) => {
-                    setText((t) => ({ ...t, [m.member_id]: e.target.value }));
-                  }}
-                  className="pr-8 text-right tabular"
-                />
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted">
-                  %
-                </span>
-              </div>
+              {(a11y) => (
+                <div className="relative">
+                  <Input
+                    {...a11y}
+                    inputMode="decimal"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    value={text[m.member_id] ?? ""}
+                    onChange={(e) => {
+                      setText((t) => ({ ...t, [m.member_id]: e.target.value }));
+                    }}
+                    className="pr-8 text-right tabular"
+                  />
+                  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted">
+                    %
+                  </span>
+                </div>
+              )}
             </FormField>
           </li>
         ))}

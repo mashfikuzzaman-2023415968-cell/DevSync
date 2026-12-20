@@ -12,7 +12,7 @@ from typing import Any, ClassVar
 import pytest
 
 from app.core import task_queue
-from app.core.task_queue import TASKS, TaskSpec
+from app.core.task_queue import LONG_TASK_LIMIT_SECONDS, LONG_TASKS, TASKS, TaskSpec
 from app.jobs.queues import QUEUE_NAMES
 
 pytestmark = pytest.mark.unit
@@ -55,6 +55,20 @@ def test_every_task_has_sane_limits(name: str) -> None:
     assert spec.queue in QUEUE_NAMES  # a queue the worker listens on
     assert 0 < spec.timeout <= 600
     assert 0 <= spec.retries <= 3
+
+
+@pytest.mark.parametrize("name", sorted(LONG_TASKS))
+def test_every_long_task_has_section_11_limits(name: str) -> None:
+    """D305: §11's long jobs (30 minutes), low priority, never retried automatically; a name is
+    in one list only, so `enqueue` can't pick the wrong limits."""
+    spec = LONG_TASKS[name]
+    assert name not in TASKS
+    assert spec.queue == "low"
+    assert 600 < spec.timeout <= LONG_TASK_LIMIT_SECONDS
+    assert spec.retries == 0
+    module_path, _, func = spec.path.rpartition(".")
+    assert module_path.startswith("app.jobs.")
+    assert callable(getattr(importlib.import_module(module_path), func))
 
 
 def test_the_formation_run_is_urgent_and_never_retried() -> None:

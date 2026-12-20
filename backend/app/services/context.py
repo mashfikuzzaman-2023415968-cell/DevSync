@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.authz import Principal
 from app.core.config import Settings
+from app.core.errors import DomainError, ErrorCode
 
 
 @dataclass(frozen=True)
@@ -24,3 +25,10 @@ class Ctx:
     @property
     def uid(self) -> uuid.UUID:
         return self.principal.user_id
+
+
+def require_step_up(ctx: Ctx) -> None:
+    """§14.4 step-up (TOTP within the last 10 minutes), enforced in the service so jobs and
+    scripts that reuse it can't skip it (D270). 403 `STEP_UP_REQUIRED` otherwise."""
+    if not ctx.principal.has_step_up(ctx.now):
+        raise DomainError(code=ErrorCode.STEP_UP_REQUIRED)

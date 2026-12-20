@@ -36,6 +36,7 @@ ROUTE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         rf"/dev(/{_SEGMENT})*",
         rf"/admin(/{_SEGMENT})*",
         rf"/w/{_SEGMENT}(/{_SEGMENT})*",
+        rf"/disputes/{_SEGMENT}",  # a party's dispute (D266), inside each role's shell
     )
 )
 _FORBIDDEN_CHARS = re.compile(r"[\x00-\x20\x7f\\]")

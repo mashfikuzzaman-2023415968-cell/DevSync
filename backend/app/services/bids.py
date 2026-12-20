@@ -81,7 +81,7 @@ from app.schemas.bids import (
 )
 from app.schemas.common import Page
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import marketplace, reputation_read, role_assessments
+from app.services import integrity, marketplace, reputation_read, role_assessments
 from app.services.context import Ctx
 from app.services.role_assessments import AssessmentLine, SlotEvidence
 
@@ -284,13 +284,16 @@ class _BidderData:
     evidence: dict[uuid.UUID, dict[uuid.UUID, float]]
     hours: dict[uuid.UUID, int]
     reservations: dict[uuid.UUID, list[avail.Reservation]]
+    self_dealers: set[uuid.UUID]
 
 
 async def _bidder_data(
-    db: AsyncSession, developer_ids: Sequence[uuid.UUID], project_id: uuid.UUID
+    db: AsyncSession, developer_ids: Sequence[uuid.UUID], project: Project
 ) -> _BidderData:
+    project_id = project.id
     raw = await repo.confirmed_reservations_by_developer(db, developer_ids)
     return _BidderData(
+        self_dealers=await integrity.self_dealers(project.client_id, developer_ids),
         skills=await repo.skills_by_developer(db, developer_ids),
         evidence=await repo.best_evidence_by_developer(db, developer_ids),
         hours=await repo.profile_hours_by_developer(db, developer_ids),
@@ -343,7 +346,7 @@ def _bid_input(
             commitment,
             data.hours.get(developer_id, 20),
         ),
-        self_dealing=False,
+        self_dealing=developer_id in data.self_dealers,
         assessment_passed=passed,
     )
 
@@ -808,7 +811,7 @@ async def _dry_run(
     settings = await active_settings(ctx.db)
     terms = project_terms(project, list(slots.values()), settings)
     rep = await reputation_read.read_one(ctx.db, ctx.uid, settings)
-    data = await _bidder_data(ctx.db, [ctx.uid], project.id)
+    data = await _bidder_data(ctx.db, [ctx.uid], project)
     role = None
     if rep.is_newcomer:
         roles = await role_assessments.newcomer_evidence(
@@ -911,7 +914,7 @@ async def evaluate(
     terms = terms or project_terms(project, slots, settings)
     dev_ids = [b.developer_id for b in bids]
     reps = await reputation_read.read_many(db, dev_ids, settings)
-    data = await _bidder_data(db, dev_ids, project.id)
+    data = await _bidder_data(db, dev_ids, project)
     roles = await role_assessments.newcomer_evidence(
         db,
         project=project,

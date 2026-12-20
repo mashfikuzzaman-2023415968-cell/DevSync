@@ -21,7 +21,6 @@ import difflib
 import json
 import re
 import sys
-import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -29,6 +28,13 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+# `make question-bank` runs this from the repository root on the host: make `app` importable for
+# the shared content rules (the container sets PYTHONPATH=/app).
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.core import question_rules
+from app.core.question_rules import normalise
 
 BACKEND = Path(__file__).resolve().parent.parent
 SOURCE = BACKEND / "scripts" / "seed_data" / "question_bank"
@@ -41,11 +47,9 @@ MIN_PER_DIFFICULTY_DEMO = 2  # §13.2: ≥ 6 approved per competency (2 easy, 2 
 MIN_PER_CORE_OTHER = 4  # §13.2: other skills ≥ 4 per core competency (warning: fallback exists)
 NEAR_DUPLICATE = 0.9  # difflib ratio on normalised texts
 POSITION_TOLERANCE = 0.07  # each answer position within 25 % ± 7 points per skill
-MAX_SNIPPET_LINES = 25
 
 CODE_RE = re.compile(r"^[a-z][a-z0-9_]{2,40}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,80}$")
-BANNED_OPTIONS = re.compile(r"\b(all|none|both|neither) of (the )?(above|these)\b", re.IGNORECASE)
 STATUSES = {"DRAFT", "APPROVED", "RETIRED"}
 SOURCES = {"HUMAN", "CLAUDE_GENERATED"}
 REVIEW_LEVELS = {"NONE", "SELF_VERIFIED", "HUMAN_APPROVED"}
@@ -63,11 +67,6 @@ class Report:
 
     def warn(self, where: str, message: str) -> None:
         self.warnings.append(f"{where}: {message}")
-
-
-def normalise(text: str) -> str:
-    text = unicodedata.normalize("NFC", text).lower()
-    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", text)).strip()
 
 
 def check_file(skill_slug: str, question_id: str) -> Path:
@@ -131,35 +130,10 @@ def _question(
     competency = q.get("competency")
     if competency is not None and competency not in competencies:
         report.error(at, f"unknown competency {competency!r}")
-    if q.get("difficulty") not in (1, 2, 3):
-        report.error(at, "difficulty must be 1, 2 or 3")
-    text = q.get("text")
-    if not isinstance(text, str) or not 5 <= len(text) <= 1000:
-        report.error(at, "text must be 5–1000 characters")
+    for problem in question_rules.content_errors(q):
+        report.error(at, problem)
     snippet = q.get("code_snippet")
-    if snippet is not None:
-        if not isinstance(snippet, str) or len(snippet) > 1500:
-            report.error(at, "code_snippet must be text of at most 1,500 characters")
-        elif len(snippet.rstrip("\n").split("\n")) > MAX_SNIPPET_LINES:
-            report.error(at, f"code_snippet longer than {MAX_SNIPPET_LINES} lines")
-        elif "<" in snippet and re.search(r"<\s*script", snippet, re.IGNORECASE):
-            report.error(at, "code_snippet must not contain a script tag")
-    options = q.get("options")
-    if not isinstance(options, list) or len(options) != 4:
-        report.error(at, "exactly 4 options")
-    else:
-        if any(not isinstance(o, str) or not o.strip() for o in options):
-            report.error(at, "options must be non-empty text")
-        elif len({normalise(o) for o in options}) != 4:
-            report.error(at, "options must be distinct")
-        for o in options:
-            if isinstance(o, str) and BANNED_OPTIONS.search(o):
-                report.error(at, f"banned option wording: {o!r}")
-    if q.get("correct_index") not in (0, 1, 2, 3):
-        report.error(at, "correct_index must be 0–3")
     explanation = q.get("explanation")
-    if explanation is not None and (not isinstance(explanation, str) or len(explanation) > 600):
-        report.error(at, "explanation must be text of at most 600 characters")
     if not isinstance(q.get("active"), bool):
         report.error(at, "active must be true or false")
     legacy = "-legacy-" in (qid or "")

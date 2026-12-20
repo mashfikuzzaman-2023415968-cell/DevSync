@@ -31,6 +31,8 @@ export interface ColorTokens {
   onDanger: string;
   info: string;
   infoBg: string;
+  /** Newcomers in charts (D280): a fill that passes the chart lightness band in each theme. */
+  chartNewcomer: string;
   chart: readonly [string, string, string, string, string, string];
 }
 
@@ -59,6 +61,7 @@ export const colors: Record<ThemeName, ColorTokens> = {
     onDanger: "#FFFFFF",
     info: "#0369A1",
     infoBg: "#F0F9FF",
+    chartNewcomer: "#B45309",
     chart: ["#0F766E", "#4F46E5", "#D97706", "#BE123C", "#0369A1", "#64748B"],
   },
   dark: {
@@ -85,6 +88,7 @@ export const colors: Record<ThemeName, ColorTokens> = {
     onDanger: "#2A0611",
     info: "#38BDF8",
     infoBg: "#082236",
+    chartNewcomer: "#D97706",
     chart: ["#2DD4BF", "#818CF8", "#FBBF24", "#FB7185", "#38BDF8", "#94A3B8"],
   },
 };

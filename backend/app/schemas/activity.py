@@ -1,6 +1,6 @@
 """One payload schema per evidence event type (spec §9.1.6; DECISIONS D149).
 
-All 22 catalogue types are here, including the ones Phases 10–13 emit, so every write is
+All 30 catalogue types are here, including the ones Phases 10–13 emit, so every write is
 validated from the start. Payloads carry ids, states and hours, never money, days or reasons
 (every participant reads the activity feed, and D130 keeps prices sealed among members).
 Which event carries which §9.1.4–9.1.5 input is listed in `docs/plans/phase-09.md`.
@@ -124,6 +124,25 @@ class MemberReplaced(_Event):
     slot_label: str = Field(min_length=1, max_length=120)
 
 
+class DisputeEvent(_Event):
+    """Phase 12 (D283): which dispute, its category and milestone; never the claim, a statement,
+    an outcome's money or the admin's reason."""
+
+    dispute_id: uuid.UUID
+    category: Literal["MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"]
+    milestone_id: uuid.UUID | None = None
+
+
+class ProjectPaused(_Event):
+    """on_hold / resumed: the blocking dispute (D266)."""
+
+    dispute_id: uuid.UUID
+
+
+class ProjectCancelled(_Event):
+    by: Literal["CLIENT", "ADMIN", "SYSTEM"]
+
+
 SCHEMAS: dict[str, type[_Event]] = {
     "checkin.posted": CheckinPosted,
     "checkin.missed": CheckinMissed,
@@ -147,6 +166,14 @@ SCHEMAS: dict[str, type[_Event]] = {
     "split.objected": SplitEvent,
     "member.left": MemberLeft,
     "member.replaced": MemberReplaced,
+    "dispute.opened": DisputeEvent,
+    "dispute.statement": DisputeEvent,
+    "dispute.under_review": DisputeEvent,
+    "dispute.withdrawn": DisputeEvent,
+    "dispute.resolved": DisputeEvent,
+    "project.on_hold": ProjectPaused,
+    "project.resumed": ProjectPaused,
+    "project.cancelled": ProjectCancelled,
 }
 
 if set(SCHEMAS) != set(ACTIVITY_TYPES):  # import-time guard: the catalogue and schemas agree

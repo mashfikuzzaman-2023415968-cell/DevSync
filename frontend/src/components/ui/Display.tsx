@@ -196,7 +196,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
                 // -my-3/py-3: a 44 px tap target on touch screens without changing the line.
                 <Link
                   to={c.to}
-                  className="-my-3 inline-block rounded-sm py-3 hover:text-text hover:underline"
+                  className="-my-3 inline-block min-w-11 rounded-sm py-3 text-center hover:text-text hover:underline lg:min-w-0"
                 >
                   {c.label}
                 </Link>

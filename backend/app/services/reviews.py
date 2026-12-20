@@ -267,6 +267,35 @@ async def open_window(
     return True
 
 
+async def release_team(
+    db: AsyncSession, project: Project, team_status: TeamStatus
+) -> tuple[list[TeamMember], int]:
+    """Release a finished project's team (completion, or a cancellation once its last dispute is
+    decided, D276): ACTIVE members COMPLETED, the team `team_status`, their CONFIRMED
+    reservations RELEASED. Returns the members and the number of reservations released."""
+    team = await team_of(db, project.id)
+    members = await _members(db, team, (MemberStatus.ACTIVE,))
+    if team is not None and team.status in (TeamStatus.ACTIVE, TeamStatus.PENDING):
+        team.status = team_status
+    for member in members:
+        member.status = MemberStatus.COMPLETED
+    developer_ids = [m.developer_id for m in members]
+    released = 0
+    if developer_ids:
+        result = await db.execute(
+            update(AvailabilityReservation)
+            .where(
+                AvailabilityReservation.project_id == project.id,
+                AvailabilityReservation.developer_id.in_(developer_ids),
+                AvailabilityReservation.status == ReservationStatus.CONFIRMED,
+            )
+            .values(status=ReservationStatus.RELEASED)
+        )
+        released = int(getattr(result, "rowcount", 0) or 0)
+    await db.flush()
+    return members, released
+
+
 async def complete(
     db: AsyncSession, project: Project, *, now: datetime, actor: uuid.UUID | None, cause: Cause
 ) -> bool:
@@ -284,26 +313,8 @@ async def complete(
     project.completed_at = now
     project.reviews_revealed_at = now
     project.version += 1
-    team = await team_of(db, project.id)
-    members = await _members(db, team, (MemberStatus.ACTIVE,))
-    if team is not None and team.status == TeamStatus.ACTIVE:
-        team.status = TeamStatus.COMPLETED
-    for member in members:
-        member.status = MemberStatus.COMPLETED
+    members, released = await release_team(db, project, TeamStatus.COMPLETED)
     developer_ids = [m.developer_id for m in members]
-    released = 0
-    if developer_ids:
-        result = await db.execute(
-            update(AvailabilityReservation)
-            .where(
-                AvailabilityReservation.project_id == project.id,
-                AvailabilityReservation.developer_id.in_(developer_ids),
-                AvailabilityReservation.status == ReservationStatus.CONFIRMED,
-            )
-            .values(status=ReservationStatus.RELEASED)
-        )
-        released = int(getattr(result, "rowcount", 0) or 0)
-    await db.flush()
     submitted, expected = await counts(db, project.id)
     await write_audit(
         db, action="project.complete", entity_type="project", entity_id=project.id,

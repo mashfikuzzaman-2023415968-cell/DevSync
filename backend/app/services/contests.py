@@ -77,54 +77,68 @@ async def contest(ctx: Ctx, review_id: uuid.UUID, body: ContestIn) -> ContestOut
     """`POST /reviews/{id}/contest` (D226)."""
     authorize(ctx.principal, "review.contest")
     async with _system() as db:
-        review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
-        if review is None or review.reviewee_id != ctx.uid:
-            raise NotFoundError  # only the reviewee may know it exists (§14.5)
-        project = await db.get(Project, review.project_id)
-        if project is None:
-            raise NotFoundError
-        existing = await db.scalar(
-            select(ReviewContest.id).where(ReviewContest.review_id == review_id)
-        )
-        if existing is not None:
-            raise DomainError(code=ErrorCode.CONTEST_EXISTS)
-        _version, settings = await platform_settings.get_active(db)
-        if not reviews.can_contest(project, review, viewer_id=ctx.uid, now=ctx.now,
-                                   contest_days=settings.review.contest_days,
-                                   contested=False):  # fmt: skip
-            raise InvalidStateTransition(
-                review.status.value, [],
-                f"Reviews can be contested for {settings.review.contest_days} days after they "
-                "are revealed.",
-            )  # fmt: skip
-        await submissions.check_evidence(db, project.id, body.evidence_ids)
-        row = ReviewContest(review_id=review.id, project_id=project.id, opened_by=ctx.uid,
-                            reason=body.reason, evidence_ids=body.evidence_ids,
-                            created_at=ctx.now)  # fmt: skip
-        db.add(row)
-        _move(review, ReviewStatus.CONTESTED)
-        try:
-            await db.flush()
-        except IntegrityError as exc:  # a double click racing past the check
-            raise DomainError(code=ErrorCode.CONTEST_EXISTS) from exc
-        await write_audit(
-            db, action="review.contest", entity_type="review", entity_id=review.id,
-            actor_id=ctx.uid, actor_role=ctx.principal.role,
-            after={"contest_id": str(row.id), "evidence": len(body.evidence_ids)},
+        out, project_id = await file_contest(
+            db, review_id, opener_id=ctx.uid, actor_role=ctx.principal.role,
+            reason=body.reason, evidence_ids=body.evidence_ids, now=ctx.now,
         )  # fmt: skip
-        link = reviews.reviews_link(project.id)
-        await notifications.notify(
-            db, review.reviewer_id, NotificationType.REVIEW_CONTESTED,
-            title="A review you wrote was contested",
-            body=f"An admin will look at it. Until then it doesn't count. (“{project.title}”)",
-            link=link, at=ctx.now,
-        )  # fmt: skip
-        out = _out(row)
-        project_id = project.id
         await db.commit()
     queue_admin_notice(out.id)  # after the commit, so a request never waits on admins (D263)
     reviews.after_completion(project_id)  # re-run the update: the review drops out (D232)
     return out
+
+
+async def file_contest(
+    db: AsyncSession,
+    review_id: uuid.UUID,
+    *,
+    opener_id: uuid.UUID,
+    actor_role: str,
+    reason: str,
+    evidence_ids: list[uuid.UUID],
+    now: datetime,
+) -> tuple[ContestOut, uuid.UUID]:
+    """The contest itself, in the caller's SYSTEM transaction (Phase 12's UNFAIR_REVIEW dispute
+    files one with its claim, D269). The caller commits, then queues the admin notice and
+    `reviews.after_completion(project_id)`. Returns the contest and its project's id."""
+    review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
+    if review is None or review.reviewee_id != opener_id:
+        raise NotFoundError  # only the reviewee may know it exists (§14.5)
+    project = await db.get(Project, review.project_id)
+    if project is None:
+        raise NotFoundError
+    existing = await db.scalar(select(ReviewContest.id).where(ReviewContest.review_id == review_id))
+    if existing is not None:
+        raise DomainError(code=ErrorCode.CONTEST_EXISTS)
+    _version, settings = await platform_settings.get_active(db)
+    if not reviews.can_contest(project, review, viewer_id=opener_id, now=now,
+                               contest_days=settings.review.contest_days,
+                               contested=False):  # fmt: skip
+        raise InvalidStateTransition(
+            review.status.value, [],
+            f"Reviews can be contested for {settings.review.contest_days} days after they "
+            "are revealed.",
+        )  # fmt: skip
+    await submissions.check_evidence(db, project.id, evidence_ids)
+    row = ReviewContest(review_id=review.id, project_id=project.id, opened_by=opener_id,
+                        reason=reason, evidence_ids=evidence_ids, created_at=now)  # fmt: skip
+    db.add(row)
+    _move(review, ReviewStatus.CONTESTED)
+    try:
+        await db.flush()
+    except IntegrityError as exc:  # a double click racing past the check
+        raise DomainError(code=ErrorCode.CONTEST_EXISTS) from exc
+    await write_audit(
+        db, action="review.contest", entity_type="review", entity_id=review.id,
+        actor_id=opener_id, actor_role=actor_role,
+        after={"contest_id": str(row.id), "evidence": len(evidence_ids)},
+    )  # fmt: skip
+    await notifications.notify(
+        db, review.reviewer_id, NotificationType.REVIEW_CONTESTED,
+        title="A review you wrote was contested",
+        body=f"An admin will look at it. Until then it doesn't count. (“{project.title}”)",
+        link=reviews.reviews_link(project.id), at=now,
+    )  # fmt: skip
+    return _out(row), project.id
 
 
 def admin_contest_link(contest_id: uuid.UUID) -> str:
@@ -172,35 +186,57 @@ async def decide_contest(
 ) -> ReviewStatus:
     """An admin decides a contest: UPHELD removes the review (INVALIDATED), REJECTED restores
     it (ACTIVE). Phase 12 adds the route and step-up; this is the whole effect."""
-    if outcome is ContestStatus.OPEN:
-        raise DomainError("Choose upheld or rejected.", code=ErrorCode.VALIDATION_ERROR)
-    if len(reason.strip()) < MIN_REASON:
-        raise DomainError("Give a reason of at least 20 characters.",
-                          code=ErrorCode.VALIDATION_ERROR)  # fmt: skip
     async with _system() as db:
-        review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
-        row = await db.scalar(
-            select(ReviewContest).where(ReviewContest.review_id == review_id).with_for_update()
+        to, project_id = await decide_contest_in(
+            db, review_id, outcome, reason, actor_id=admin_id, actor_role="ADMIN", now=now
         )
-        if review is None or row is None:
-            raise NotFoundError
-        if row.status is not ContestStatus.OPEN:
-            raise InvalidStateTransition(row.status.value, [], "This contest was already decided.")
-        to = ReviewStatus.INVALIDATED if outcome is ContestStatus.UPHELD else ReviewStatus.ACTIVE
-        _move(review, to)
-        row.status, row.decided_by, row.decision_reason, row.decided_at = (
-            outcome, admin_id, reason.strip(), now,
-        )  # fmt: skip
-        await db.flush()
-        await write_audit(
-            db, action="review.contest_decide", entity_type="review", entity_id=review.id,
-            actor_id=admin_id, actor_role="ADMIN",
-            after={"outcome": outcome.value, "status": to.value},
-        )  # fmt: skip
-        project_id = review.project_id
         await db.commit()
     reviews.after_completion(project_id)
     return to
+
+
+def _check_reason(reason: str) -> None:
+    if len(reason.strip()) < MIN_REASON:
+        raise DomainError("Give a reason of at least 20 characters.",
+                          code=ErrorCode.VALIDATION_ERROR)  # fmt: skip
+
+
+async def decide_contest_in(
+    db: AsyncSession,
+    review_id: uuid.UUID,
+    outcome: ContestStatus,
+    reason: str,
+    *,
+    actor_id: uuid.UUID,
+    actor_role: str,
+    now: datetime,
+) -> tuple[ReviewStatus, uuid.UUID]:
+    """`decide_contest` in the caller's SYSTEM transaction (locks review → contest, D268's order).
+    The actor is the admin, or the reviewee whose withdrawn dispute filed it (D269). The caller
+    commits, then runs `reviews.after_completion(project_id)`."""
+    if outcome is ContestStatus.OPEN:
+        raise DomainError("Choose upheld or rejected.", code=ErrorCode.VALIDATION_ERROR)
+    _check_reason(reason)
+    review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
+    row = await db.scalar(
+        select(ReviewContest).where(ReviewContest.review_id == review_id).with_for_update()
+    )
+    if review is None or row is None:
+        raise NotFoundError
+    if row.status is not ContestStatus.OPEN:
+        raise InvalidStateTransition(row.status.value, [], "This contest was already decided.")
+    to = ReviewStatus.INVALIDATED if outcome is ContestStatus.UPHELD else ReviewStatus.ACTIVE
+    _move(review, to)
+    row.status, row.decided_by, row.decision_reason, row.decided_at = (
+        outcome, actor_id, reason.strip(), now,
+    )  # fmt: skip
+    await db.flush()
+    await write_audit(
+        db, action="review.contest_decide", entity_type="review", entity_id=review.id,
+        actor_id=actor_id, actor_role=actor_role,
+        after={"outcome": outcome.value, "status": to.value},
+    )  # fmt: skip
+    return to, review.project_id
 
 
 async def invalidate_review(
@@ -208,29 +244,45 @@ async def invalidate_review(
 ) -> None:
     """Phase 12's "remove review" outcome: the review stops counting (INVALIDATED), audited,
     and the project's reputation update re-runs. An open contest of it is upheld with it."""
-    if len(reason.strip()) < MIN_REASON:
-        raise DomainError("Give a reason of at least 20 characters.",
-                          code=ErrorCode.VALIDATION_ERROR)  # fmt: skip
     async with _system() as db:
-        review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
-        if review is None:
-            raise NotFoundError
-        if review.status is ReviewStatus.INVALIDATED:
-            return
-        _move(review, ReviewStatus.INVALIDATED)
-        row = await db.scalar(
-            select(ReviewContest).where(ReviewContest.review_id == review_id,
-                                        ReviewContest.status == ContestStatus.OPEN)
-        )  # fmt: skip
-        if row is not None:
-            row.status, row.decided_by, row.decision_reason, row.decided_at = (
-                ContestStatus.UPHELD, admin_id, reason.strip(), now,
-            )  # fmt: skip
-        await db.flush()
-        await write_audit(
-            db, action="review.invalidate", entity_type="review", entity_id=review.id,
-            actor_id=admin_id, actor_role="ADMIN", after={"status": "INVALIDATED"},
-        )  # fmt: skip
-        project_id = review.project_id
+        project_id = await invalidate_review_in(
+            db, review_id, reason, actor_id=admin_id, actor_role="ADMIN", now=now
+        )
         await db.commit()
-    reviews.after_completion(project_id)
+    if project_id is not None:
+        reviews.after_completion(project_id)
+
+
+async def invalidate_review_in(
+    db: AsyncSession,
+    review_id: uuid.UUID,
+    reason: str,
+    *,
+    actor_id: uuid.UUID,
+    actor_role: str,
+    now: datetime,
+) -> uuid.UUID | None:
+    """`invalidate_review` in the caller's SYSTEM transaction (locks review → contest). Returns
+    the project's id for the after-commit re-run, or None when it was already invalidated."""
+    _check_reason(reason)
+    review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
+    if review is None:
+        raise NotFoundError
+    if review.status is ReviewStatus.INVALIDATED:
+        return None
+    _move(review, ReviewStatus.INVALIDATED)
+    row = await db.scalar(
+        select(ReviewContest)
+        .where(ReviewContest.review_id == review_id, ReviewContest.status == ContestStatus.OPEN)
+        .with_for_update()
+    )
+    if row is not None:
+        row.status, row.decided_by, row.decision_reason, row.decided_at = (
+            ContestStatus.UPHELD, actor_id, reason.strip(), now,
+        )  # fmt: skip
+    await db.flush()
+    await write_audit(
+        db, action="review.invalidate", entity_type="review", entity_id=review.id,
+        actor_id=actor_id, actor_role=actor_role, after={"status": "INVALIDATED"},
+    )  # fmt: skip
+    return review.project_id

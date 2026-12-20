@@ -14,6 +14,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 import { api } from "@/api/client";
+import { disputeKeys } from "@/features/disputes/api";
 import type {
   ApprovalResult,
   ApproveBody,
@@ -70,6 +71,8 @@ function useRefresh(projectId?: string) {
       qc.invalidateQueries({ queryKey: moneyKeys.awaiting }),
       qc.invalidateQueries({ queryKey: ["earnings"] }),
       qc.invalidateQueries({ queryKey: ["projects", "mine"] }),
+      // A split objection opens a dispute: the Disputes tab, its count and client Disputes.
+      qc.invalidateQueries({ queryKey: disputeKeys.all }),
     ]);
   };
 }

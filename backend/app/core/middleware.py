@@ -102,7 +102,7 @@ class RequestIdMiddleware:
 # same paths get a larger `client_max_body_size` in Nginx.
 UPLOAD_PATHS = re.compile(
     r"^/api/v1/(?:me/portfolio/[^/]+/images|me/certificates|me/external-reviews"
-    r"|projects/[^/]+/files)$"
+    r"|projects/[^/]+/files|admin/question-bank/import(?:/preview)?)$"
 )
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
 

@@ -29,6 +29,8 @@ USER_SCOPED = {
     # Phase 11 reviews (D223): reviews, contests, ratings, trust, flags and client reputation.
     "client_reputation", "integrity_flags", "milestone_ratings", "review_contests",
     "review_expectations", "reviewer_trust", "reviews",
+    # Phase 12 (D266, D274, D280): statements, evidence, alerts resolved by an admin, simulations.
+    "dispute_statements", "platform_alerts", "simulation_runs",
 }  # fmt: skip
 
 REFERENCING_USERS = text(

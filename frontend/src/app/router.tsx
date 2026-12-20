@@ -314,6 +314,13 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/payments/ClientPaymentsPage")).default,
             }),
           },
+          {
+            path: "client/disputes",
+            handle: { title: "Disputes" },
+            lazy: async () => ({
+              Component: (await import("@/features/disputes/ClientDisputesPage")).default,
+            }),
+          },
           ...upcoming("/client/"),
         ],
       },
@@ -336,6 +343,14 @@ export const routes: RouteObject[] = [
             handle: { title: "Notifications" },
             lazy: async () => ({
               Component: (await import("@/features/notifications/NotificationsPage")).default,
+            }),
+          },
+          // A dispute for its parties, in every role's shell (D266): a member who left reads here.
+          {
+            path: "disputes/:disputeId",
+            handle: { title: "Dispute" },
+            lazy: async () => ({
+              Component: (await import("@/features/disputes/DisputePage")).default,
             }),
           },
           // The project workspace (D120, D160): one layout, a lazy route per tab.
@@ -433,6 +448,13 @@ export const routes: RouteObject[] = [
                 handle: { title: "Reviews" },
                 lazy: async () => ({
                   Component: (await import("@/features/reviews/ReviewsTab")).default,
+                }),
+              },
+              {
+                path: "disputes",
+                handle: { title: "Disputes" },
+                lazy: async () => ({
+                  Component: (await import("@/features/workspace/DisputesTab")).default,
                 }),
               },
               {

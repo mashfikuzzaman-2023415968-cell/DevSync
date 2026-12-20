@@ -77,7 +77,7 @@ test("admin sign-in requires TOTP @e2e", async ({ page, request, baseURL }) => {
   await page.keyboard.type(code.slice(1));
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
 });
 
 test("one correct sign-in is enough after a wrong password, even from a protected page @e2e", async ({

@@ -5,6 +5,8 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { useCreateBid } from "@/features/bids/api";
+import { disputeKeys } from "@/features/disputes/api";
+import { useObjectSplit } from "@/features/payments/api";
 import { meKey, startSession } from "@/features/auth/api";
 import { server } from "@/test/server";
 
@@ -64,5 +66,28 @@ describe("placing a bid", () => {
       } as never);
     });
     expect(qc.getQueryState(["projects", "recommended"])?.isInvalidated).toBe(true);
+  });
+
+  it("marks the project's disputes stale after a split objection (the tab shows the new case)", async () => {
+    server.use(
+      csrf(),
+      http.post("*/api/v1/splits/sp/object", () => HttpResponse.json({ split_id: "sp" })),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    qc.setQueryData(disputeKeys.project("p1"), { items: [], open_count: 0, next_cursor: null });
+    qc.setQueryData(disputeKeys.mine(null), { items: [], open_count: 0, next_cursor: null });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useObjectSplit("p1"), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({
+        splitId: "sp",
+        version: 2,
+        reason: "I wrote most of the requirements myself.",
+      });
+    });
+    expect(qc.getQueryState(disputeKeys.project("p1"))?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(disputeKeys.mine(null))?.isInvalidated).toBe(true);
   });
 });

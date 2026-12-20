@@ -107,6 +107,23 @@ async def upsert_flag(
     return flag.id, True
 
 
+async def self_dealers(client_id: uuid.UUID, developer_ids: Sequence[uuid.UUID]) -> set[uuid.UUID]:
+    """The bidders a CONFIRMED `SELF_DEALING` flag names together with this client (D273). Read
+    in a SYSTEM session: flags are admin-only. Open or dismissed flags exclude nobody."""
+    if not developer_ids:
+        return set()
+    async with open_session(DbContext.system(), job=True) as db:
+        rows = await db.scalars(
+            select(IntegrityFlag.subject_ids).where(
+                IntegrityFlag.rule == FlagRule.SELF_DEALING,
+                IntegrityFlag.status == FlagStatus.CONFIRMED,
+                IntegrityFlag.subject_ids.contains([client_id]),
+            )
+        )
+        named = {u for ids in rows for u in ids}
+    return named & set(developer_ids)
+
+
 async def _tell_admins(db: AsyncSession, new_flags: int, now: datetime) -> None:
     """§12 "Integrity flag": every active admin, in-app, once per run (D262)."""
     admins = await db.scalars(

@@ -20,7 +20,7 @@ def test_the_models_re_export_the_same_objects() -> None:
 
 
 def test_every_activity_type_has_a_schema_and_appears_once() -> None:
-    assert len(set(wt.ACTIVITY_TYPES)) == len(wt.ACTIVITY_TYPES) == 22
+    assert len(set(wt.ACTIVITY_TYPES)) == len(wt.ACTIVITY_TYPES) == 30  # Phase 12 adds 8 (D283)
     for kind in wt.ACTIVITY_TYPES:
         assert kind in activity.SCHEMAS, kind
 

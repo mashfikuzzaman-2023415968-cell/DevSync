@@ -2,9 +2,10 @@
  * validation messages; "Nobody yet" sends no assignee and an empty deadline sends none; edit
  * sends `If-Match` with the task's version and the milestone only when it changed; the server's
  * field errors land on their fields and anything else shows above the form. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import type { TaskDetail } from "@/api/types";
 import { Button } from "@/components/ui/Button";
@@ -63,7 +64,45 @@ function show(task?: TaskDetail) {
   );
 }
 
+/** The milestones arrive (or refetch) after the dialog is open, as on a slow workspace. */
+function LateMilestones() {
+  const [milestones, setMilestones] = useState(MILESTONES.slice(1));
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setMilestones(MILESTONES);
+        }}
+      >
+        Load milestones
+      </Button>
+      <TaskFormDialog
+        projectId={PID}
+        milestones={milestones}
+        members={MEMBERS}
+        open
+        onOpenChange={() => undefined}
+      />
+    </>
+  );
+}
+
 describe("TaskFormDialog", () => {
+  it("keeps what was typed when the milestones change under the open form", async () => {
+    const user = userEvent.setup();
+    server.use(csrf());
+    renderRoutes([{ path: "/", element: <LateMilestones /> }], "/");
+    const dialog = await screen.findByRole("dialog", { name: "New task" });
+    await user.type(within(dialog).getByLabelText(/Title/), "Stock list API");
+    await user.type(within(dialog).getByLabelText(/Estimate/), "8");
+    // The dialog is modal, so the change comes from outside it, as a query refetch would.
+    act(() => {
+      screen.getByRole("button", { name: "Load milestones", hidden: true }).click();
+    });
+    expect(within(dialog).getByLabelText(/Title/)).toHaveValue("Stock list API");
+    expect(within(dialog).getByLabelText(/Estimate/)).toHaveValue("8");
+  });
+
   it("checks the fields, then creates the task in To do with nobody assigned", async () => {
     const user = userEvent.setup();
     const sent: { url?: string; body?: unknown } = {};

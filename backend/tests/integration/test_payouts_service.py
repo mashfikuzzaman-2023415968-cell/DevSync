@@ -136,6 +136,7 @@ async def test_dispute_partial_after_unfreezing() -> None:
             project_id=w["pid"],
             milestone_id=w["m2"],
             opened_by=w["dev_a"],
+            respondent_id=w["client"],  # Phase 12 (D266): every case names its other side
             category=DisputeCategory.PAYMENT_SPLIT,
             claim="The split ignores my work.",
             requested_outcome="60/40 by hours",

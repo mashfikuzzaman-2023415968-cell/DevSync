@@ -36,7 +36,7 @@ test("client navigation and the admin area hidden from them @e2e", async ({ page
 test("admin shell after two-step sign-in @e2e", async ({ page, baseURL }) => {
   await apiSignIn(page, baseURL ?? "", "ADMIN", "Admin");
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { level: 1, name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Dashboard" })).toBeVisible();
   await expect((await mainNav(page)).getByRole("link", { name: "Audit log" })).toBeVisible();
 });
 

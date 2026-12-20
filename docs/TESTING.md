@@ -138,20 +138,20 @@ of each package are listed.
 | Package | Modules | Tests (files, static count) | Coverage |
 |---|---|---|---|
 | `app` | 1 | `security/test_role_assessment_api.py` (54), `security/test_rate_limits.py` (26), `unit/test_startup_refusal.py` (18), `api/test_app.py` (17), `api/test_http_hardening.py` (16), `unit/test_sms_sandbox.py` (15), … (4 more) | 99.2 % |
-| `app/algorithms` | 31 | `algorithms/test_role_blueprint.py` (37), `algorithms/test_bpso.py` (33), `algorithms/test_filtering.py` (32), `algorithms/test_reputation_equations.py` (30), `algorithms/test_payment_policy.py` (24), `algorithms/test_reputation_snapshot.py` (21), … (48 more) | 99.2 % |
+| `app/algorithms` | 32 | `algorithms/test_role_blueprint.py` (37), `algorithms/test_bpso.py` (33), `algorithms/test_filtering.py` (32), `algorithms/test_reputation_equations.py` (30), `algorithms/test_payment_policy.py` (24), `algorithms/test_reputation_snapshot.py` (21), … (50 more) | 99.1 % |
 | `app/api` | 1 | — | 95.6 % |
-| `app/api/v1` | 34 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), `algorithms/test_reputation_snapshot.py` (21), … (62 more) | 97.0 % |
-| `app/core` | 31 | `integration/test_role_assessment_db.py` (112), `security/test_role_assessment_api.py` (54), `security/test_login_sessions.py` (32), `security/test_rate_limits.py` (26), `integration/test_ledger_db.py` (25), `security/test_profiles_files.py` (24), … (73 more) | 96.7 % |
-| `app/db` | 4 | `integration/test_role_assessment_db.py` (112), `integration/test_ledger_db.py` (25), `integration/test_reviews_db.py` (23), `integration/test_rls.py` (15), `integration/test_rls_workspace.py` (15), `integration/test_rls_profiles.py` (14), … (32 more) | 98.1 % |
+| `app/api/v1` | 45 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), `algorithms/test_reputation_snapshot.py` (21), … (77 more) | 97.7 % |
+| `app/core` | 33 | `integration/test_role_assessment_db.py` (112), `security/test_role_assessment_api.py` (54), `security/test_login_sessions.py` (32), `security/test_rate_limits.py` (26), `integration/test_ledger_db.py` (25), `security/test_profiles_files.py` (24), … (89 more) | 96.2 % |
+| `app/db` | 4 | `integration/test_role_assessment_db.py` (112), `integration/test_ledger_db.py` (25), `integration/test_reviews_db.py` (23), `integration/test_disputes_db.py` (17), `integration/test_rls.py` (15), `integration/test_rls_workspace.py` (15), … (42 more) | 97.7 % |
 | `app/integrations` | 2 | `unit/test_sms_sandbox.py` (15), `unit/test_captcha_email_totp.py` (14), `unit/test_sms.py` (10), `unit/test_notification_catalogue.py` (5), `api/test_sms_sandbox_api.py` (4), `jobs/test_email_jobs.py` (4) | 91.9 % |
-| `app/jobs` | 13 | `security/test_tasks_api.py` (20), `unit/test_captcha_email_totp.py` (14), `security/test_bid_rules.py` (12), `jobs/test_bidding_deadline.py` (11), `jobs/test_bid_notices.py` (10), `security/test_checkins_api.py` (9), … (11 more) | 91.2 % |
-| `app/models` | 11 | `integration/test_role_assessment_db.py` (112), `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `unit/test_uploads.py` (38), `algorithms/test_reputation_equations.py` (30), `integration/test_ledger_db.py` (25), … (60 more) | 100.0 % |
-| `app/repositories` | 6 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `security/test_bidding_followups.py` (25), `security/test_profiles_files.py` (24), `integration/test_rls.py` (15), `integration/test_rls_profiles.py` (14), … (7 more) | 97.9 % |
-| `app/schemas` | 28 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), `algorithms/test_reputation_snapshot.py` (21), … (76 more) | 99.1 % |
-| `app/services` | 56 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `integration/test_ledger_db.py` (25), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), … (85 more) | 90.8 % |
-| `app/services/auth` | 6 | `security/test_login_sessions.py` (32), `security/test_registration_verification.py` (17), `unit/test_captcha_email_totp.py` (14), `unit/test_schemas_common.py` (10), `api/test_demo_signin_api.py` (9) | 94.4 % |
-| `app/services/testing` | 2 | `security/test_role_assessment_api.py` (54), `api/test_demo_signin_api.py` (9), `unit/test_seed_stage2.py` (6), `unit/test_question_bank_seed.py` (3), `api/test_seed_router.py` (2), `perf/test_ledger_verify_perf.py` (1), … (1 more) | 86.0 % |
-| `app/uploads` | 6 | `unit/test_uploads.py` (38), `security/test_project_files_api.py` (12), `unit/test_errors.py` (8), `jobs/test_profile_jobs.py` (5), `unit/test_client_errors.py` (5) | 100.0 % |
+| `app/jobs` | 15 | `security/test_tasks_api.py` (20), `unit/test_captcha_email_totp.py` (14), `security/test_bid_rules.py` (12), `jobs/test_bidding_deadline.py` (11), `jobs/test_bid_notices.py` (10), `security/test_checkins_api.py` (9), … (16 more) | 90.6 % |
+| `app/models` | 12 | `integration/test_role_assessment_db.py` (112), `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `unit/test_uploads.py` (38), `algorithms/test_reputation_equations.py` (30), `integration/test_ledger_db.py` (25), … (72 more) | 100.0 % |
+| `app/repositories` | 6 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `security/test_bidding_followups.py` (25), `security/test_profiles_files.py` (24), `integration/test_rls.py` (15), `integration/test_rls_profiles.py` (14), … (8 more) | 97.9 % |
+| `app/schemas` | 41 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), `algorithms/test_reputation_snapshot.py` (21), … (91 more) | 99.3 % |
+| `app/services` | 72 | `security/test_role_assessment_api.py` (54), `security/test_projects.py` (42), `algorithms/test_reputation_equations.py` (30), `integration/test_ledger_db.py` (25), `security/test_profiles_files.py` (24), `integration/test_reviews_db.py` (23), … (107 more) | 89.0 % |
+| `app/services/auth` | 6 | `security/test_login_sessions.py` (32), `security/test_registration_verification.py` (17), `unit/test_captcha_email_totp.py` (14), `unit/test_schemas_common.py` (10), `api/test_demo_signin_api.py` (9), `security/test_alert_sources.py` (3) | 94.2 % |
+| `app/services/testing` | 2 | `security/test_role_assessment_api.py` (54), `api/test_demo_signin_api.py` (9), `unit/test_seed_stage2.py` (6), `unit/test_question_bank_seed.py` (3), `api/test_seed_router.py` (2), `perf/test_ledger_verify_perf.py` (1), … (1 more) | 86.5 % |
+| `app/uploads` | 6 | `unit/test_uploads.py` (38), `security/test_project_files_api.py` (12), `unit/test_errors.py` (8), `jobs/test_profile_jobs.py` (5), `unit/test_client_errors.py` (5), `security/test_me_data_api.py` (3) | 100.0 % |
 
 ### Frontend (`frontend/src` → Vitest)
 
@@ -162,34 +162,35 @@ phase threshold on statements, branches, functions and lines.
 
 | Area | Modules reached | Tests that import them (static count) |
 |---|---|---|
-| `frontend/src/api` | 2 | `projects.test.tsx` (57), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), `money.test.tsx` (21), `assessment.test.tsx` (20), `home.test.tsx` (18), … (16 more) |
-| `frontend/src/app` | 7 | `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `app.test.ts` (6), `prefetch.test.ts` (5) |
-| `frontend/src/components` | 55 | `projects.test.tsx` (57), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), … (40 more) |
+| `frontend/src/api` | 2 | `projects.test.tsx` (58), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), `money.test.tsx` (21), `assessment.test.tsx` (20), `home.test.tsx` (18), … (35 more) |
+| `frontend/src/app` | 7 | `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `app.test.ts` (6), `prefetch.test.ts` (6) |
+| `frontend/src/components` | 59 | `projects.test.tsx` (58), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), … (60 more) |
 | `frontend/src/content` | 2 | `landing.test.tsx` (13), `sample.test.ts` (2) |
-| `frontend/src/design` | 4 | `projects.test.tsx` (57), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `money.test.tsx` (21), … (28 more) |
-| `frontend/src/features/account` | 1 | `profile.test.tsx` (26), `pages.test.tsx` (15), `settings.test.tsx` (9) |
-| `frontend/src/features/admin` | 5 | `pages.test.tsx` (15), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `LoginPage.test.tsx` (7) |
-| `frontend/src/features/analytics` | 2 | `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `prefetch.test.ts` (5), `analytics.test.tsx` (4) |
+| `frontend/src/design` | 4 | `projects.test.tsx` (58), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `money.test.tsx` (21), … (46 more) |
+| `frontend/src/features/account` | 2 | `profile.test.tsx` (26), `pages.test.tsx` (15), `settings.test.tsx` (9), `yourData.test.tsx` (4) |
+| `frontend/src/features/admin` | 24 | `pages.test.tsx` (15), `disputes.test.tsx` (11), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `content.test.tsx` (7), `flags.test.tsx` (7), … (14 more) |
+| `frontend/src/features/analytics` | 2 | `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `prefetch.test.ts` (6), `analytics.test.tsx` (4) |
 | `frontend/src/features/assessment` | 9 | `marketplace.test.tsx` (26), `assessment.test.tsx` (20) |
 | `frontend/src/features/auth` | 13 | `marketplace.test.tsx` (26), `profile.test.tsx` (26), `assessment.test.tsx` (20), `pages.test.tsx` (15), `taskDrawer.test.tsx` (12), `files.test.tsx` (11), … (15 more) |
 | `frontend/src/features/bids` | 8 | `marketplace.test.tsx` (26), `bids.test.tsx` (18), `formation.test.tsx` (18), `home.test.tsx` (18), `pages.test.tsx` (15), `guards.test.tsx` (8), … (5 more) |
 | `frontend/src/features/challenges` | 2 | `profile.test.tsx` (26) |
+| `frontend/src/features/disputes` | 7 | `disputes.test.tsx` (11), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `prefetch.test.ts` (6), … (4 more) |
 | `frontend/src/features/formation` | 2 | `bids.test.tsx` (18), `formation.test.tsx` (18) |
 | `frontend/src/features/home` | 4 | `home.test.tsx` (18), `pages.test.tsx` (15), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), … (1 more) |
 | `frontend/src/features/landing` | 22 | `profile.test.tsx` (26), `pages.test.tsx` (15), `landing.test.tsx` (13), `public.test.tsx` (8), `reputation.test.tsx` (5) |
 | `frontend/src/features/marketplace` | 4 | `marketplace.test.tsx` (26), `home.test.tsx` (18), `pages.test.tsx` (15), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `public.test.tsx` (8), … (3 more) |
 | `frontend/src/features/notifications` | 3 | `preferences.test.tsx` (6), `notifications.test.tsx` (4) |
-| `frontend/src/features/payments` | 9 | `actions.test.tsx` (22), `money.test.tsx` (21), `home.test.tsx` (18), `team.test.tsx` (16), `pages.test.tsx` (15), `monitoring.test.tsx` (9), … (7 more) |
+| `frontend/src/features/payments` | 9 | `actions.test.tsx` (22), `money.test.tsx` (21), `home.test.tsx` (18), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), … (5 more) |
 | `frontend/src/features/postmortem` | 1 | `postmortem.test.tsx` (6), `reviews.test.tsx` (6) |
-| `frontend/src/features/profile` | 10 | `projects.test.tsx` (57), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `plan-features.test.tsx` (22), `home.test.tsx` (18), `pages.test.tsx` (15), … (7 more) |
-| `frontend/src/features/projects` | 11 | `projects.test.tsx` (57), `plan-features.test.tsx` (22), `home.test.tsx` (18), `pages.test.tsx` (15), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), … (4 more) |
+| `frontend/src/features/profile` | 10 | `projects.test.tsx` (58), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `plan-features.test.tsx` (22), `home.test.tsx` (18), `pages.test.tsx` (15), … (7 more) |
+| `frontend/src/features/projects` | 11 | `projects.test.tsx` (58), `plan-features.test.tsx` (22), `home.test.tsx` (18), `pages.test.tsx` (15), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), … (6 more) |
 | `frontend/src/features/public` | 2 | `public.test.tsx` (8) |
-| `frontend/src/features/reputation` | 2 | `reputation.test.tsx` (22), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `prefetch.test.ts` (5) |
+| `frontend/src/features/reputation` | 2 | `reputation.test.tsx` (22), `guards.test.tsx` (8), `sessionEnded.test.tsx` (8), `shell.test.tsx` (7), `LoginPage.test.tsx` (7), `prefetch.test.ts` (6) |
 | `frontend/src/features/reviews` | 5 | `postmortem.test.tsx` (6), `reviews.test.tsx` (6) |
 | `frontend/src/features/sandbox` | 3 | `SmsSandboxPage.test.tsx` (11), `QuickSignIn.test.tsx` (7) |
-| `frontend/src/features/team` | 5 | `money.test.tsx` (21), `home.test.tsx` (18), `team.test.tsx` (16), `pages.test.tsx` (15), `files.test.tsx` (11), `monitoring.test.tsx` (9), … (12 more) |
-| `frontend/src/features/workspace` | 22 | `projects.test.tsx` (57), `money.test.tsx` (21), `home.test.tsx` (18), `pages.test.tsx` (15), `taskDrawer.test.tsx` (12), `files.test.tsx` (11), … (14 more) |
-| `frontend/src/lib` | 15 | `projects.test.tsx` (57), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), … (44 more) |
+| `frontend/src/features/team` | 5 | `money.test.tsx` (21), `home.test.tsx` (18), `team.test.tsx` (16), `pages.test.tsx` (15), `files.test.tsx` (11), `monitoring.test.tsx` (9), … (13 more) |
+| `frontend/src/features/workspace` | 23 | `projects.test.tsx` (58), `money.test.tsx` (21), `home.test.tsx` (18), `pages.test.tsx` (15), `taskDrawer.test.tsx` (12), `disputes.test.tsx` (11), … (16 more) |
+| `frontend/src/lib` | 15 | `projects.test.tsx` (58), `marketplace.test.tsx` (26), `profile.test.tsx` (26), `actions.test.tsx` (22), `plan-features.test.tsx` (22), `reputation.test.tsx` (22), … (64 more) |
 
 ### Modules without tests of their own (reviewed exceptions)
 
@@ -200,7 +201,6 @@ covered nor listed here.
 |---|---|
 | `app/api/deps.py` | FastAPI dependencies (session, CSRF-safe acting context, rate-limit keys) run on every API request; tests/security/test_authz_matrix.py drives every route × role through them. |
 | `app/api/v1/auth.py` | Route layer of the auth services; covered end to end by tests/security/test_login_sessions.py, test_registration_verification.py and test_admin_totp.py. |
-| `app/api/v1/me.py` | Account reads used by tests/security/test_registration_verification.py (status, verification flags) and the profile suites. |
 | `app/core/metrics.py` | Prometheus middleware; tests/api/test_app.py asserts /metrics is served with route templates and tests/edge/test_edge.py that Nginx blocks it from outside. |
 | `app/db/base.py` | Declarative base, naming conventions and column mixins — no behaviour of its own; every model and migration test (tests/integration/test_foundation_db.py) loads it. |
 | `app/jobs/worker.py` | RQ worker entry point (queues, connection, signal handling); the jobs suite runs tasks with a SimpleWorker, and the stack's worker container is exercised by the gate's E2E run. |

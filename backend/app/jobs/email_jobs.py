@@ -27,6 +27,7 @@ from app.integrations.email import build_message, send_via_smtp
 from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
+from app.services import disputes as disputes_svc
 from app.services import repair as repair_svc
 from app.services import reviews as reviews_svc
 from app.services import splits as splits_svc
@@ -144,6 +145,8 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
     team_counts["splits_agreed"] = await splits_svc.agree_by_silence(now)
     # Phase 11 (D224): closed review windows reveal their reviews and complete the project.
     team_counts["projects_completed"] = await reviews_svc.expire_windows(now)
+    # Phase 12 (§11 "dispute evidence windows", D266): EVIDENCE → UNDER_REVIEW at the deadline.
+    team_counts["disputes_under_review"] = await disputes_svc.expire_windows(now)
     async with open_session(DbContext.system(), job=True) as db:
         sessions = await db.execute(
             delete(Session).where(Session.expires_at < now - SESSION_RETENTION)

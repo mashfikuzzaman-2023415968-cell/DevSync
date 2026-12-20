@@ -63,6 +63,29 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>After several failed sign-in attempts your account is locked "
         'for $minutes minutes. If this wasn\'t you, <a href="$link">reset your password</a>.</p>',
     ),
+    # Phase 12 (D275): account emails, always sent; a suspended person can't sign in to read
+    # a notification.
+    "account_suspended": EmailTemplate(
+        subject="Your DevSync account is suspended",
+        text="Hi $name,\n\nAn administrator suspended your DevSync account, so you can't sign "
+        "in for now. The reason given: $reason",
+        html="<p>Hi $name,</p><p>An administrator suspended your DevSync account, so you can't "
+        "sign in for now.</p><p>The reason given: $reason</p>",
+    ),
+    "account_restored": EmailTemplate(
+        subject="Your DevSync account is active again",
+        text="Hi $name,\n\nAn administrator restored your DevSync account. You can sign in again.",
+        html="<p>Hi $name,</p><p>An administrator restored your DevSync account. You can sign in "
+        "again.</p>",
+    ),
+    "admin_invite": EmailTemplate(
+        subject="You're invited to administer DevSync",
+        text="Hi $name,\n\nAn administrator added you as a DevSync admin. Set your password "
+        "within 24 hours, then set up your authenticator app when you first sign in: $link",
+        html="<p>Hi $name,</p><p>An administrator added you as a DevSync admin. Set your "
+        "password within 24 hours, then set up your authenticator app when you first sign "
+        'in.</p><p><a href="$link">Set your password</a></p>',
+    ),
     "new_device": EmailTemplate(
         subject="New sign-in to your DevSync account",
         text="Hi $name,\n\nYour account was signed in to from a new device ($device). "
@@ -195,6 +218,21 @@ TEMPLATES: dict[str, EmailTemplate] = {
         "See the payments: $link",
         html="<p>Hi $name,</p><p>The team was paid $paid for “$milestone” on “$project”. "
         '$detail</p><p><a href="$link">See the payments</a></p>',
+    ),
+    "dispute_statement": EmailTemplate(
+        subject="A new statement in the dispute on “$project”",
+        text="Hi $name,\n\nThe other side added a statement to the dispute on “$project”. "
+        "Read it and answer before the evidence window closes: $link",
+        html="<p>Hi $name,</p><p>The other side added a statement to the dispute on “$project”. "
+        "Read it and answer before the evidence window closes.</p>"
+        '<p><a href="$link">Open the dispute</a></p>',
+    ),
+    "dispute_resolved": EmailTemplate(
+        subject="The dispute on “$project” was decided",
+        text="Hi $name,\n\nAn admin decided the dispute on “$project”. The decision and its "
+        "reason: $link",
+        html="<p>Hi $name,</p><p>An admin decided the dispute on “$project”.</p>"
+        '<p><a href="$link">Read the decision and its reason</a></p>',
     ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",

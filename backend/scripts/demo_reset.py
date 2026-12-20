@@ -23,7 +23,7 @@ PRESERVED = ("question_bank",)
 # switched off by name in `reset`).
 APPEND_ONLY = (
     "audit_log", "activity_events", "ledger_transactions", "ledger_entries", "reviews",
-    "milestone_ratings",
+    "milestone_ratings", "dispute_statements", "dispute_evidence",
 )  # fmt: skip
 # The whole ledger goes (D194). The PLATFORM and EXTERNAL accounts belong to no user, and the
 # alerts and verify runs reference none, so they are named here: otherwise old balances would
@@ -50,6 +50,8 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE ledger_entries DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE reviews DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE milestone_ratings DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_statements DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_evidence DISABLE TRIGGER USER"))
     conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     conn.execute(
         text(
@@ -64,6 +66,8 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE ledger_entries ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE reviews ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE milestone_ratings ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_statements ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_evidence ENABLE TRIGGER USER"))
     conn.execute(text("INSERT INTO accounts (owner_type) VALUES ('PLATFORM'), ('EXTERNAL')"))
     conn.execute(
         text(
