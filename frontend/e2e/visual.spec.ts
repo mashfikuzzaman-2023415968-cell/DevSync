@@ -135,6 +135,15 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/settings");
       // The email and the device list change on every run.
       await snap(page, `settings-${scheme}-${String(width)}`, ["[data-volatile]"]);
+      // Coding E2E runs add an active "Brackets <tag>" skill each (e2e/coding.ts); hide them.
+      await page.route("**/api/v1/skills", async (route) => {
+        const answer = await route.fetch();
+        const skills = (await answer.json()) as { name: string }[];
+        await route.fulfill({
+          response: answer,
+          json: skills.filter((s) => !/^Brackets \d{7}$/.test(s.name)),
+        });
+      });
       await page.goto("/dev/profile");
       await page.getByLabel("Headline").waitFor();
       await snap(page, `developer-profile-${scheme}-${String(width)}`);
