@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import acting, app_settings, require
+from app.core import draining
 from app.core.authz import Principal
 from app.core.csrf import origin_allowed
 from app.core.errors import ErrorCode, ForbiddenError
@@ -130,7 +131,7 @@ async def _stream(
             yield _event(item)
         began = last_beat = time.monotonic()
         while time.monotonic() - began < max_seconds:
-            if await request.is_disconnected():
+            if draining.is_draining() or await request.is_disconnected():
                 return
             message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=WAIT_SECONDS)
             if message is not None and message.get("type") == "message":

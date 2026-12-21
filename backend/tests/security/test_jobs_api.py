@@ -5,20 +5,27 @@
   event; a reconnect with `Last-Event-ID` resumes after it; a finished job streams its state and
   closes at once;
 - a foreign Origin or a cross-site `Sec-Fetch-Site` is refused (403), anonymous is 401;
-- a user's fourth concurrent stream is refused (429) and closed streams give their slot back.
+- a user's fourth concurrent stream is refused (429) and closed streams give their slot back;
+- a stream ends when its worker drains (Phase 13 gate p13e).
 """
 
 from __future__ import annotations
 
 import json
 import uuid
+from datetime import UTC, datetime
+from types import SimpleNamespace
 from typing import Any
 
+import anyio
 import pytest
 import redis
 from sqlalchemy import create_engine, text
 
+from app.api.v1 import jobs as jobs_api
+from app.core import draining
 from app.core.job_events import ALLOWED_KEYS, MAX_STREAMS_PER_USER, events_key
+from app.schemas.jobs import JobOut
 from tests.helpers import Api, stack_settings
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -168,3 +175,36 @@ def test_fourth_concurrent_stream_is_refused_and_slots_come_back(api: Api, migra
     assert int(r.get(key) or 0) == MAX_STREAMS_PER_USER - 1  # closed stream gave it back
     r.delete(key)
     r.close()
+
+
+class _HereRequest:
+    """A browser that is still connected."""
+
+    async def is_disconnected(self) -> bool:
+        return False
+
+
+async def test_a_stream_ends_when_its_worker_drains(migrated: str) -> None:
+    """Phase 13 gate p13e: open streams held a recycling worker for `graceful_timeout`. A
+    connected stream of a running job now ends within one poll once its worker drains, and
+    gives its slot back (the browser reconnects to a live worker)."""
+    user = uuid.uuid4()
+    job = JobOut(id=uuid.uuid4(), type="formation.run", status="RUNNING", progress=10,
+                 error_code=None, created_at=datetime.now(UTC), started_at=None,
+                 finished_at=None)  # fmt: skip
+    key = f"sse:concurrent:{user}"
+    store = _redis()
+    store.delete(key)
+    principal = SimpleNamespace(user_id=user, role="CLIENT")
+    events = jobs_api._stream(_HereRequest(), principal, job, 0)  # type: ignore[arg-type]
+    assert (await events.__anext__()).startswith("retry:")
+    assert (await events.__anext__()).startswith("event: status")
+    assert int(store.get(key) or 0) == 1
+    draining.begin()
+    try:
+        with anyio.fail_after(3):  # one POLL_SECONDS loop, never the 30-minute limit
+            async for _ in events:
+                pass
+    finally:
+        draining.reset()
+    assert int(store.get(key) or 0) == 0
