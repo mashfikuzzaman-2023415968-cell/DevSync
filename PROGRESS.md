@@ -318,6 +318,11 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-21T06:36:59+00:00 | phase 13 | FAIL (step 13) | backend 3725 / frontend 1005 tests |
+| 2026-12-21T04:30:58+00:00 | phase 13 | FAIL (step 9) | backend - / frontend - tests |
+| 2026-12-21T03:16:18+00:00 | phase 13 | FAIL (step 11) | backend 3725 / frontend - tests |
+| 2026-12-21T01:58:01+00:00 | phase 13 | FAIL (step 11) | backend 3723 / frontend - tests |
+| 2026-12-21T00:30:11+00:00 | phase 13 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-20T21:33:26+00:00 | phase 12 | PASS | backend 3144 / frontend 885 tests |
 | 2026-12-19T16:08:34+00:00 | phase 12 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-19T15:06:54+00:00 | phase 12 | FAIL (step 5) | backend - / frontend - tests |
@@ -468,6 +473,7 @@
 | 2026-10-17T04:28:22+00:00 | phase 0 | FAIL (step 3) | backend - / frontend 52 tests |
 
 ## Known issues
+- **API workers can restart at the same moment (found by the Phase 13 gate, run p13e, 2026-12-21).** Gate step 13 failed once: `e2e/phase5.spec.ts:64` waited more than 5 s for `/api/v1/me`. Both gunicorn workers reached `max_requests` within 4 s (06:20:43 and 06:20:47 UTC) and drained together; a worker draining waits up to `graceful_timeout` (20 s) for open notification streams (SSE, which end only after `SSE_MAX_SECONDS`), so for a few seconds no worker answered. The same spec then passed 24/24. It is a real production gap as well as a flake. Options: end SSE streams when their worker begins shutting down, or recycle workers one at a time. Not fixed yet: Taeen decides before the next Phase 13 gate run.
 - **`make up` can fail on Raisa's WSL laptop with npm ECONNRESET inside the Docker build (2026-12-01).** Build the images with `docker build --network=host` (backend `--target runtime` and `--target dev`, nginx), then start compose without `--build`.
 - This laptop runs Apache on port 80: for `make up`, set `HTTP_PORT=8080` in `.env` or stop Apache.
 - `make certs` produced a self-signed certificate; install mkcert before Demo 1 (D3). Still open on 2026-10-27: `make demo-preflight` warns, and browsers will show a certificate warning until `mkcert -install && make certs FORCE=1` (then restart nginx).
