@@ -1,7 +1,8 @@
 # DevSync progress
 
 ## Current state
-- **Phase 14 (fair work and client trust) is designed, not started (2026-12-21).** Taeen added it
+- **Phase 14 (fair work and client trust) is designed; Steps 0–3 are done and the plan is next
+  (2026-12-21).** Taeen added it
   (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
   Dispute Resolution Policy, in full. Spec §25 and §17 Phase 14; decisions D366–D395; the source
   briefs in `docs/policy/briefs/`. The old Phases 14 and 15 are now 15 and 16. Builder: Salwa, on
@@ -511,6 +512,16 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-21 — Salwa (with Claude Code), Phase 14 preparation
+- **Done:** Steps 0–3 of the Phase 14 start prompt. `phase-14` holds `phase-13` up to `570f4cc`;
+  unit tests 1,953 passed, Vitest 1,005 passed; the dev database is at `0020_integrations`; the
+  stage 2 demo data is as the prompt describes. Decisions D396–D410; `docs/sprints/sprint-12.md`.
+- **Found:** `make ledger-report` uses the development stack, so while the demo runs it reports the
+  dev database and restarts the API with development settings. Run the demo's report with the demo
+  compose files until the target is fixed (Phase 14, item 1).
+- **Not run:** the full backend suite and the E2E.
+- **Next:** the Phase 14 plan in Plan Mode, then Salwa's approval. No code yet.
+- **Blockers:** the Phase 14 gate waits for the `phase-13` tag.
 ### 2026-12-21 — Taeen (with Claude Code), Phase 12 gate PASS
 - Full gate run p12r passed every step (step 9 took 3010 s of 3600 s; step 13 117×3 in
   Chromium; DAST 0 high/medium/low). Earlier runs had stopped because of a forced power off,

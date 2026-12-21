@@ -4720,3 +4720,84 @@ content rules; (8) evidence integrity, retention, export; (9) notifications, see
 `phase14_checks`, security review, documents. The E2E is `e2e/phase14.spec.ts` on Chromium, once
 (Phase 14 isn't a demo phase). `phase14_checks` runs Phase 13's checks, then §25.16's list,
 including the ten policy scenarios.
+
+Decisions D396 onward were made by Claude Code with Salwa, by Salwa's instruction for this phase
+("decide, record, report"; it overrides CLAUDE.md's "ask, don't guess" for Phase 14 only).
+
+**D396 · A milestone's share is taken from the agreed base, not from the grown budget (adjusts
+D372).** §25.5.4 lets a change order raise `budget_paisa` and also says no other milestone's amount
+changes. Both hold only if shares are taken from `budget_paisa` minus the sum of
+`fixed_gross_paisa`. `milestone_gross` does that and every money path calls it. Rejected: shares of
+the grown budget (every unfunded milestone would silently cost more); a second stored budget column
+(two numbers that can disagree).
+
+**D397 · A change order in the reward and in progress.** The [PCS] reward compares a price with the
+market value of a share of the project. A change order has share 0, so it earns no reward and
+carries no penalty: its price was agreed separately. For progress and the budget risk the service
+passes weights in proportion to each milestone's gross (whole basis points, summing to 10 000);
+without a change order they equal the shares. No formula of §9 changes. Rejected: weight 0 in
+progress (a project would read 100 % with paid work still open).
+
+**D398 · `review_guard()` is replaced, not left alone (adjusts §25.1).** The trigger names the
+columns it protects, so new columns would be editable. It now also protects `scores_version` and
+`would_work_again`, and lets the four `comment_hidden*` columns change once, false to true.
+Rejected: a second trigger (two places to keep in step).
+
+**D399 · The user agent of an acceptance goes into the audit entry's `after`.** The audit log has an
+IP column and none for the user agent. Rejected: a new column on a hash-chained table (it would
+change what the chain covers).
+
+**D400 · The new settings are version 8, in `platform_settings_v8.json`.** The start prompt names the
+v2 file, but seven versions exist and published versions are history. Rejected: editing v2.
+
+**D401 · A refunded predecessor also makes the next milestone ready (adjusts D375).** §25.3.2 lists
+APPROVED, AUTO_APPROVED and PAID. The money code already treats REFUNDED as done, so the client can
+fund the next milestone then. Without `ready_at` that milestone would have no funding record and no
+Payment dispute could be opened about it. Rejected: two meanings of "ready".
+
+**D402 · One canonical hash for records; the preview hash stays as it is.** `core/canonical.py` hashes
+agreements, policies and case records. D291's preview hash uses another form, is never stored as
+evidence and has a pinned test, so it is not moved.
+
+**D403 · `ACCOUNT_SUSPENDED` is 403, and one allow-list in one place.** It was 401, which signs the
+browser out. A suspended session now loads, and the session middleware refuses every method and
+path that is not on the restricted-mode list, before any route runs. Rejected: a check per service
+(one forgotten call would open a route); a check per router (new routers would start open).
+
+**D404 · Policy documents survive `make demo-reset` without their author.** `created_by` refers to
+`users`, whose TRUNCATE cascades. The table joins `PRESERVED`, as `question_bank` did. Rejected:
+reloading the texts on every reset (published documents must not be rewritten).
+
+**D405 · A budget raise in team repair creates an agreement version.** Team repair can raise the
+budget (D127), which changes amounts in the agreement. The raise writes a new version with
+the client's acceptance and its reason. After the start it is ACCEPTED at once, because it only adds
+money for the team, and the members are told; before the start it is PROPOSED and the members
+accept it. An edit that changes no agreement term creates no version. Rejected: refusing the raise
+(repair would stop); leaving the agreement with an old amount.
+
+**D406 · A termination decision ignores its own case and pauses the project until it runs.**
+Cancelling is refused while any dispute is open, and the deciding case is open. The termination
+outcome leaves out its own case only; other open cases and milestones waiting for the client still
+refuse it at preview, by name. From the decision until it runs the project is ON_HOLD, so nothing is
+funded or submitted during the appeal window. Rejected: cancelling at once (D384 holds money).
+
+**D407 · A held outcome that can't run is never dropped.** It is checked again when it is due. If the
+facts no longer allow it, the case keeps its state, the escrow stays frozen, a critical alert
+`OUTCOME_NOT_EXECUTED` is raised once and the job tries again. Rejected: marking it done; running a
+part of it.
+
+**D408 · The stored stars are what everyone sees.** The Bayesian display depends on the platform mean,
+which moves when others are reviewed. Pages, cards and filters all read `display_stars`, refreshed on
+events and every night, so a filter never disagrees with the card. A change caused only by the mean
+writes a history row "Platform average updated" (adds one template to §25.3.3). Rejected: computing
+it on read (one more query per card, and filters could disagree).
+
+**D409 · The old decision route is for old cases only.** `POST /admin/disputes/{id}/resolve` answers
+only `process_version = 1`; `/decision` answers only version 2; each refuses the other with 409.
+Rejected: one route for both (a new case could skip the checklist and the appeal window).
+
+**D410 · Deleting the account doesn't escape a ban.** Digests are stored when a ban becomes FINAL, but
+deletion clears the email and phone first. If a ban is active at deletion, its digests are stored in
+the same transaction and removed if the ban is lifted or overturned. An appeal already filed is
+still decided. Rejected: refusing deletion during a ban (deletion is never gated); no digests (a
+banned person could delete and register again).
