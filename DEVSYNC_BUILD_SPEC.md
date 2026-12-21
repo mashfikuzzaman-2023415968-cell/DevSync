@@ -2793,7 +2793,7 @@ when a table it would drop holds rows, like earlier migrations.
   the same transaction.
 - **Dispute** (replaces §8's dispute line for cases opened from Phase 14):
   ```
-  OPEN ─▶ NEGOTIATION ─(3 working days, or the opener escalates)─▶ EVIDENCE ─(3 working days,
+  OPEN ─▶ NEGOTIATION ─(3 working days, or a party escalates)─▶ EVIDENCE ─(3 working days,
        │        │                                                   or all parties posted)─▶ UNDER_REVIEW
        │        └─(a settlement offer accepted)─▶ SETTLED                                        │ decision
        └─▶ EVIDENCE (categories without Stage 1)                                                 ▼
@@ -2801,6 +2801,7 @@ when a table it would drop holds rows, like earlier migrations.
   APPEAL_WINDOW ─(no appeal, or every party accepted the decision)─▶ RESOLVED
   APPEAL_WINDOW ─(appeal filed)─▶ APPEALED ─(confirmed / modified / reversed)─▶ RESOLVED
                                            └─(returned)─▶ UNDER_REVIEW (new investigator; next decision is final)
+  UNDER_REVIEW ─(final decision after a return)─▶ RESOLVED (no appeal window; held parts execute at once)
   SETTLED | RESOLVED | WITHDRAWN ─(nothing pending; admin closes)─▶ CLOSED
   ```
   OPEN exists only inside the opening transaction (as today). Cases with `process_version = 1`
@@ -2848,7 +2849,9 @@ argument).
   that cites unmet criteria (§25.5.3) closes that submission without a record; the next submission
   starts a new period. A change request made after the review period counts LATE for that
   submission.
-- **Disputed**: while a dispute about the milestone is not yet RESOLVED/SETTLED/WITHDRAWN/CLOSED,
+- **Disputed** (release records only: a funding record is a plain fact, since nothing is held
+  while a milestone is unfunded, and a dispute about late funding doesn't change it): while a
+  dispute about the milestone is not yet RESOLVED/SETTLED/WITHDRAWN/CLOSED,
   or its escrow is frozen, the record is DISPUTED and is excluded from on-time/late (policy 12.3,
   brief A). Afterwards: if the decision record's `finding_against` is CLIENT or BOTH and its
   outcome releases money to the developers → LATE ("Paid after a dispute decision"); otherwise →
@@ -2936,7 +2939,11 @@ date).
    violations may result in warnings, restrictions, suspension, or other appropriate action,
    subject to the policy and applicable law." (policy 13.1 word for word) followed by "I also
    accept the Terms of use and have read the Privacy notice.", with links to the three documents
-   that open in a sheet without losing the form;
+   that open in a sheet without losing the form. Policy 13.1 asks users to open and read the policy
+   first, so this box is enabled only after the policy has been opened in the sheet or on its page
+   during this form (keyboard and screen-reader friendly; no forced scrolling; a hint says "Open the
+   policy to continue"). The server can't verify reading: the record is the unchecked-then-ticked
+   box, the versions and the text hash;
 2. the role acknowledgement, with its four items listed above it — developer: delivery
    responsibilities, confidentiality obligations, payment rights and conditions, intellectual
    property obligations; client: payment responsibilities, providing clear requirements, reviewing
@@ -2949,7 +2956,8 @@ and `role_ack_keys`. Admins accept the policy with the administrator acknowledge
 `create_admin.py` and at first sign-in.
 
 **25.4.3 Existing and returning users.** A signed-in user without an acceptance of every current
-document sees the **acceptance screen** (the same boxes, the summary of changes for an update)
+document sees the **acceptance screen** (the same boxes with the same "open first" rule, the
+summary of changes for an update)
 before anything else; the only other routes open to them are the never-gated list. Seeds write
 acceptances for seeded users.
 
@@ -2966,11 +2974,12 @@ acceptance of the previous version still counts for gating). Earlier acceptances
 editing, publishing and cancelling projects; placing or editing a bid; accepting an invitation;
 accepting an agreement; starting and funding; submitting and deciding milestones; proposing or
 answering a plan change; posting tasks, comments, discussion posts and check-ins; writing reviews
-and responses; opening a dispute, an appeal or a report; and every admin write. **Never gated:**
+and responses; opening a dispute or a report; and every admin write. **Never gated:**
 sign-in and sign-out, every GET, the policy pages and downloads, accepting policies, notifications
 and preferences, account settings, data export, account deletion, withdrawing a bid or a dispute,
-statements, information answers, settlement responses and appeals in a case already open about the
-user. Refusal: 403 `POLICY_ACCEPTANCE_REQUIRED` with the documents to accept; the frontend opens
+statements, information answers, settlement responses and "Accept the decision" in a case already
+open about the user, and filing or withdrawing an appeal of a decision or sanction about the user
+(policy 2.5 is a right, not a feature). Refusal: 403 `POLICY_ACCEPTANCE_REQUIRED` with the documents to accept; the frontend opens
 the acceptance sheet and retries the action once.
 
 **25.4.6 Where policies are reachable** (policy 13.4): registration, the footer, the signed-in help
@@ -3002,7 +3011,7 @@ date; downloads), the agreement page and the dispute form.
 | Portfolio use | `portfolio_use` | ALLOWED, ALLOWED_AFTER_PUBLIC_LAUNCH, NOT_ALLOWED |
 | Pre-existing developer tools | fixed text | stay the developer's property |
 | Confidentiality | `confidentiality`, `return_or_delete_on_end`, `confidentiality_notes` | fixed text: confidentiality never prevents giving evidence to DevSync or exercising lawful rights (policy 7.2) |
-| Termination | `notice_days` + fixed text | client cancellation (§8), a developer leaving with `notice_days` notice, removal requests and team repair (exist); approved work is paid, unstarted work refunded |
+| Termination | `notice_days` + fixed text | client cancellation (§8), a member leaving (exists), removal requests and team repair (exist); approved work is paid, unstarted work refunded. `notice_days` is the notice a member is asked to give: leaving stays immediate (nobody can be made to keep working, policy 3.1.10); the leave dialog shows "Your agreement asks for N days' notice" and lets the member post a planned last day in the discussion first; a leave without notice is a recorded fact a client or lead may cite in a Member left case, never an automatic penalty |
 | Replacement of a developer | fixed text | the removal request and team repair (exist) |
 | Dispute procedure | fixed text | §25.6 and the legal boundary (§25.0 item 8) |
 | Anything else | `extra_terms` | ≤ 2000, plain text; "can't override the policy or the law" under the field |
@@ -3069,13 +3078,14 @@ milestones; no new money table; part of the dispute evidence (kind `PAYMENTS`).
 |---|---|---|---|---|---|
 | Deliverable (`MILESTONE_QUALITY`, relabelled "Deliverable") | client → lead | a SUBMITTED milestone | yes | that milestone's escrow (as today) | release full or partial %, refund, revisions, extension, termination, sanctions |
 | Payment (`PAYMENT`) | lead → client | a CHANGES_REQUESTED milestone (unfair rejection), or a SUBMITTED one past its review period (the form says auto-approval pauses while the case is open) | yes | that milestone's escrow | release full or partial %, uphold the change request, revisions, sanctions |
+| Payment, funding (`PAYMENT` with a ready milestone) | lead → client | a ready milestone still unfunded after `ready_at + funding_days` (policy 6.4 "a milestone payment is delayed") | yes | none (nothing is funded) | direction to fund by a date, termination (approved work paid, unstarted refunded), sanctions |
 | Team payment split (`PAYMENT_SPLIT`) | member → lead | as today | yes | as today | as today |
 | Unfair review (`UNFAIR_REVIEW`) | reviewee → reviewer | as today (the contest) | no | none | as today |
 | Member left (`MEMBER_LEFT`) | client or lead → member | as today | no | as today | as today |
 | Scope (`SCOPE`) | lead ↔ client | IN_PROGRESS or ON_HOLD | yes | none | require a plan change before more work, extension, sanctions |
 | Deadline (`DEADLINE`) | client → lead | IN_PROGRESS | yes | none | extension, revised plan, warning, termination, removal (existing) |
 | Communication (`COMMUNICATION`) | any participant → another | IN_PROGRESS or ON_HOLD | yes | none | directions, warning, restriction |
-| Abandonment (`ABANDONMENT`) | lead → client, or client/lead → member | IN_PROGRESS/ON_HOLD with no activity by the respondent for ≥ 7 days (§25.6.2) | no | none | release ready payments, termination (approved work paid, unstarted refunded), removal and team repair, split adjustment, sanctions |
+| Abandonment (`ABANDONMENT`) | lead → client; client → any member, the lead included; lead → another member | IN_PROGRESS/ON_HOLD with no activity by the respondent for ≥ 7 days (§25.6.2) | no | none | release ready payments, termination (approved work paid, unstarted refunded), removal and team repair, split adjustment, sanctions |
 | Intellectual property (`INTELLECTUAL_PROPERTY`) | any participant → another | from IN_PROGRESS until 180 days after COMPLETED/CANCELLED | no | none | finding, directions, sanctions |
 | Confidentiality (`CONFIDENTIALITY`) | same | same | no | none | finding, directions, sanctions |
 | Misconduct (`MISCONDUCT`) | a participant → another participant of the same project; or an admin, from a report or escalated from a case (§25.6.6) | from IN_PROGRESS until 180 days after the end | no | none | protective restriction at once, then sanctions |
@@ -3085,7 +3095,7 @@ milestones; no new money table; part of the dispute evidence (kind `PAYMENTS`).
 Only categories that hold money freeze anything, and only the disputed milestone's escrow (policy
 6.3–6.4; D266 unchanged); none pauses a project except as Phase 12 already does.
 
-**25.6.2 Abandonment activity.** A client is inactive when, for ≥ 7 days, they took no action on the
+**25.6.2 Abandonment activity** (`dispute.abandonment_days` = 7). A client is inactive when, for ≥ 7 days, they took no action on the
 project (approve, request changes, fund, answer a question, post) while something waited on them
 (a SUBMITTED milestone, an unfunded ready milestone, an open question). A member is inactive when,
 for ≥ 7 days, they made no task move, comment, post, check-in or submission. The service checks it
@@ -3097,8 +3107,9 @@ when opening (409 `NOT_INACTIVE` with the last activity date otherwise).
    references to agreement terms and criteria); either party may make a **settlement offer** from
    the category's allowed outcomes with a preview; the other accepts (step-up not needed; the
    outcome runs through the same engine in one SYSTEM transaction, the accepting party as actor and
-   both parties in the audit entry, state SETTLED, no appeal) or declines. The opener may escalate
-   early; otherwise the stage ends at its deadline. Skipped for categories marked "no", and for any
+   both parties in the audit entry, state SETTLED, no appeal) or declines. Either party may
+   escalate early (policy 9.3: "either party may open a formal dispute"); otherwise the stage ends
+   at its deadline. Skipped for categories marked "no", and for any
    case whose opener ticks "This involves threats, harassment, fraud or a security risk" (the case
    goes straight to the formal stage and raises a high alert for admins).
 2. **Stage 2, Formal case** (`EVIDENCE`, `dispute.evidence_working_days` = 3, replacing the 72 h
@@ -3139,8 +3150,8 @@ when opening (409 `NOT_INACTIVE` with the last activity date otherwise).
    combinations are validated server-side. **Templates** (`core/decision_templates.py`): one per
    row of policy 10.2 and the two examples of policy 14.4 word for word; they prefill text only;
    evidence and the checklist must still be done by hand.
-   - **Holding:** money outcomes, review removal and bans are recorded and previewed at decision
-     time and **executed** when the appeal window ends with no appeal, when every party presses
+   - **Holding:** money outcomes, review removal and bans (a ban acts as a suspension meanwhile
+     and becomes FINAL then, §25.2) are recorded and previewed at decision time and **executed** when the appeal window ends with no appeal, when every party presses
      "Accept the decision", or when the appeal is decided (the escrow stays frozen meanwhile;
      `held_outcome`, `held_until`). Directions that keep work moving (revisions, extensions,
      revised scope) and warnings and restrictions apply at once; a **protective** restriction or
@@ -3173,6 +3184,22 @@ and the report's evidence, without the reporter's identity, are the record), and
 opened it can't investigate, decide or review its appeal. Conduct outside any shared project goes
 from the report straight to a sanction (§25.8), which is appealable.
 
+**25.6.7 Dispute dashboard** (policy 14.1–14.3; admin 43 cards and the 49 queue header;
+`GET /admin/disputes/overview`, admins only, computed on read): **total**; **open** (every state
+before RESOLVED, SETTLED, WITHDRAWN and CLOSED); **pending responses** (NEGOTIATION or EVIDENCE
+cases where a party hasn't posted yet, plus OPEN information requests); **under investigation**
+(UNDER_REVIEW); **awaiting appeal** (APPEAL_WINDOW and APPEALED); **resolved** (RESOLVED, SETTLED,
+CLOSED; in the last 30 days and all time); **average and median resolution time** (opening to
+RESOLVED or SETTLED, last 90 days, in days with one decimal); plus unassigned, senior review and
+overdue (stage deadline passed) counts. Queue filters: stage, category, mine, unassigned, senior
+review, overdue. **Case view** (policy 14.2): case id, project id and title, the client, the
+developer side (lead and the members concerned), category, amount involved (the disputed
+milestone's escrow amount, or "None"; admins only), description and dated events, every statement
+and offer, evidence files and the snapshot, the agreement version in force at opening and any later
+one, the payment timeline and milestone history, notes, assignment history, stage and deadline, and
+the decision history (decision records and appeals). Every admin action of policy 14.3 is a button
+on this view and writes an audit entry.
+
 ### 25.7 Admin independence and sanctions
 
 **25.7.1 Senior admins.** `users.admin_senior`. The first admin (`create_admin.py`) is senior; a
@@ -3193,16 +3220,23 @@ and explained but shown to no one else and affects no score. D272's flag "sancti
 suspend/restore now create and lift sanctions through this one service.
 
 **25.7.3 Sanction appeals** (policy 9.1 "account-related"): the user may appeal a FORMAL_WARNING,
-RESTRICTION, SUSPENSION or BAN within 7 days (§25.2 appeal rules, reviewer = an eligible senior
-admin other than the one who issued it). A ban becomes FINAL after its window or its appeal; then
+RESTRICTION, SUSPENSION or BAN within `dispute.appeal_days` (7) of being notified (§25.2 appeal
+rules, reviewer = an eligible senior admin other than the one who issued it). A sanction issued in
+a dispute decision is appealed with that decision (part SANCTION, one appeal), never twice;
+`POST /me/sanctions/{id}/appeal` is for sanctions from a report, a flag or a direct admin action. A ban becomes FINAL after its window or its appeal; then
 the verified email and phone digests go to `banned_identities` and registration with them is
 refused with a neutral message ("We can't create an account with these details. Contact support.").
 
 **25.7.4 Restricted mode.** A SUSPENDED user can sign in (the login response says so) and reach
-only: their account summary, their sanctions and appeals (file and follow), the policies, data
-export, account deletion and sign-out. Every other route returns 403 `ACCOUNT_SUSPENDED` from one
-allow-list (tested route by route). After a ban is FINAL, only export, deletion, the policies and
-sign-out remain.
+only: their account summary, their notifications, their sanctions and appeals (file and follow),
+the policies, data export, account deletion, sign-out, and **taking part in a dispute already open
+about them** (read the case, statements, information answers, settlement responses, "Accept the
+decision", appeals; principle 7 and policy 9.3 "a reasonable opportunity to respond", so a
+protective suspension never silences a respondent). Every other route returns 403
+`ACCOUNT_SUSPENDED` from one allow-list (tested route by route). After a ban is FINAL, only export,
+deletion, the policies, sign-out and taking part in a case still open remain. A RESTRICTION with
+the scope OPENING_CASES never blocks a HARASSMENT_OR_THREAT report or taking part in a case already
+open.
 
 ### 25.8 Reports
 
@@ -3255,8 +3289,8 @@ existing integrity flags.
 | Questions | the discussion routes gain `kind` on create and `due_at`/`answered_at` in responses |
 | Payments | `GET /projects/{id}/payments/timeline` |
 | Client trust | `GET /clients/{id}/profile` · `GET /clients/{id}/reviews` · `GET /clients/{id}/payment-records` · `GET /clients/{id}/reputation/history` · `POST /reviews/{id}/response` · `PUT /me/search-preferences` · search parameters (§25.3.7) |
-| Disputes | `POST /disputes` (new fields) · `POST /disputes/{id}/escalate` · `POST/GET /disputes/{id}/offers` · `POST /offers/{id}/accept` · `/decline` · `/withdraw` · `POST /disputes/{id}/accept-decision` · `POST /disputes/{id}/appeals` · `GET /disputes/{id}/appeals` · `POST /appeals/{id}/withdraw` |
-| Admin disputes | `GET /admin/disputes/overview` · `POST /admin/disputes/{id}/claim` · `/assign` · `/recuse` · `/senior-review` · `POST /admin/disputes/{id}/info-requests` · `POST/GET /admin/disputes/{id}/notes` · `GET /admin/disputes/{id}/manifest` · `POST /admin/disputes/{id}/verify` · `POST /admin/disputes/{id}/decision` (decision record) · `POST /admin/disputes/{id}/escalate-misconduct` · `POST /admin/disputes/{id}/close` · `POST /admin/disputes/{id}/export` · `GET /admin/decision-templates` · `GET /admin/appeals` · `POST /admin/appeals/{id}/claim` · `POST /admin/appeals/{id}/decision` |
+| Disputes | `POST /disputes` (new fields) · `GET /disputes/{id}` (the party view gains stage, deadline, offers, information requests addressed to the viewer, decision records and appeals) · `POST /disputes/{id}/statements` (gains `kind`: NEGOTIATION in Stage 1, STATEMENT, INFO_ANSWER with `info_request_id`; and `refs`) · `POST /disputes/{id}/escalate` (either party) · `POST/GET /disputes/{id}/offers` · `POST /offers/{id}/accept` · `/decline` · `/withdraw` · `POST /disputes/{id}/accept-decision` · `POST /disputes/{id}/appeals` · `GET /disputes/{id}/appeals` · `POST /appeals/{id}/withdraw` |
+| Admin disputes | `GET /admin/disputes/overview` · `POST /admin/disputes/{id}/claim` · `/assign` · `/recuse` · `/senior-review` · `POST /admin/disputes/{id}/info-requests` · `POST/GET /admin/disputes/{id}/notes` · `GET /admin/disputes/{id}/manifest` · `POST /admin/disputes/{id}/verify` · `POST /admin/disputes/{id}/decision` (decision record) · `POST /admin/disputes/{id}/escalate-misconduct` · `POST /admin/disputes/{id}/close` · `POST /admin/disputes/{id}/export` · `GET /admin/retention/upcoming` (the 30-day dry-run list) · `GET /admin/decision-templates` · `GET /admin/appeals` · `POST /admin/appeals/{id}/claim` · `POST /admin/appeals/{id}/decision` |
 | Sanctions | `GET /me/sanctions` · `POST /me/sanctions/{id}/appeal` · `GET/POST /admin/users/{id}/sanctions` · `POST /admin/sanctions/{id}/lift` · `POST /admin/users/{id}/senior` |
 | Reports | `POST /reports` · `GET /me/reports` · `GET /admin/reports` · `GET /admin/reports/{id}` · `POST /admin/reports/{id}/action` · `POST /admin/reviews/{id}/hide-comment` · `POST /admin/review-responses/{id}/hide` (both only with a report id) |
 | Test-only | the seed routes §16 needs (each with its own API test, D264) |
@@ -3269,8 +3303,13 @@ offers 5/case/day; information answers 20/case/day; plan changes 5/project/day; 
 
 Errors: `POLICY_ACCEPTANCE_REQUIRED` 403, `POLICY_VERSION_OUTDATED` 409, `AGREEMENT_NOT_ACCEPTED`
 409, `REVISION_LIMIT_REACHED` 409, `NOT_INACTIVE` 409, `RESTRICTED` 403, `ACCOUNT_SUSPENDED` 403,
-`CONFLICT_OF_INTEREST` 403, `NO_ELIGIBLE_REVIEWER` 409, `APPEAL_WINDOW_CLOSED` 409,
-`CONTENT_REJECTED` 422 (with what to remove).
+`CONFLICT_OF_INTEREST` 403, `NO_ELIGIBLE_REVIEWER` 409 (a `senior-review` referral or an assignment
+when no eligible senior admin exists; the case stays where it is and the critical alert is raised;
+a party's appeal is never refused for this, it waits), `APPEAL_WINDOW_CLOSED` 409,
+`CONTENT_REJECTED` 422 (with what to remove). Other refusals reuse the existing codes:
+`INVALID_STATE` (wrong stage, an offer or plan change already pending, a closed case),
+`VALIDATION_ERROR` (checklist incomplete, an outcome the category doesn't allow, an invalid
+combination), `PREVIEW_STALE` (D291), `LIMIT_REACHED`, `STEP_UP_REQUIRED`.
 
 ### 25.11 Security (replaces §14.13 row 14; adds §14.15 rows)
 
@@ -3359,6 +3398,7 @@ Beyond the usual (invalid input, boundaries, permission failures for every route
   (each rule), canonical hashing (key order), `content_checks` (each pattern and false
   positives), templates (each matrix row exists).
 - **Policy:** registration with an outdated version (409) and without either box (422); the
+  policy box disabled until the policy is opened (Vitest); the
   acceptance screen at sign-in; the gate on every gated route and off on every never-gated route
   (one test table); material update before and after `effective_at`; history kept; download
   header and hash.
@@ -3369,13 +3409,16 @@ Beyond the usual (invalid input, boundaries, permission failures for every route
   unchanged, ledger verify passes.
 - **Disputes:** each category's opener, respondent, timing and stage path; Stage 1 skipped where
   required; offers (accept once under concurrency, idempotent; lapse); working-day deadlines;
-  claim, conflict refusals, recusal; information requests; checklist enforcement; decision record
+  either party escalating; a Payment case about late funding; claim, conflict refusals, recusal;
+  information requests; checklist enforcement; the overview counts on a seeded mix; decision record
   validation; held outcomes executed exactly once by window end, by both accepting, or by the
   appeal; appeals (eligibility, none eligible → waits + alert, confirm/modify/reverse/return, one
   round); close; manifest verify detects a changed row; evidence views audited; old cases keep
   their path.
 - **Sanctions and reports:** each kind and scope enforced; expiry; ban only by a senior and final
-  after its window; banned identity refused; restricted mode allow-list route by route; reporter
+  after its window; banned identity refused; restricted mode allow-list route by route, including a
+  suspended respondent answering an information request and appealing; a sanction from a decision
+  appealable only with the decision; appeals never refused by the policy gate; reporter
   never visible to the target (every schema); hide keeps the stars.
 - **Client trust:** summary equals the pure function on seeded histories; history only on change;
   would work again hidden below 3 and never per review; filters (each, combined, new clients on

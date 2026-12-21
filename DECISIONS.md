@@ -4527,8 +4527,11 @@ acceptance at least as high as its latest material version in force). Tests neve
 version that becomes current on the real clock (it would force every user in the shared test
 database to re-accept): they schedule versions ten years ahead and use a frozen clock. One helper gates the actions listed in
 §25.4.5 and never the rights listed there (reading, export, deletion, sign-out, withdrawing,
-taking part in an open case). Rejected: gating every route (would block data rights); one
-combined checkbox for every document (policy 13.2 asks for role-specific acknowledgements).
+taking part in an open case, and filing an appeal of a decision or sanction about the user).
+The policy box is enabled only after the policy was opened in the form (policy 13.1 "open … read";
+no forced scrolling). Rejected: gating every route (would block data rights); one combined
+checkbox for every document (policy 13.2 asks for role-specific acknowledgements); requiring a
+scroll to the end (inaccessible and proves nothing).
 
 **D370 · The project agreement.** Every policy 5.1/6.1/7.1/7.2 field maps to project data, a new
 project or milestone column, or fixed policy text (§25.5.1). Versions are immutable and hashed;
@@ -4537,7 +4540,9 @@ needs the client and every active member (409 naming who hasn't). After the star
 changes only through an approved plan change or a dispute outcome. Projects that started earlier
 get a legacy version built from their data with no invented acceptances and are never re-blocked.
 IP defaults to "the client owns each milestone's work once it is paid"; pre-existing developer
-tools stay the developer's; portfolio use is the client's choice of three. Rejected: a free-text
+tools stay the developer's; portfolio use is the client's choice of three. `notice_days` is the
+notice a member is asked to give; leaving stays immediate (nobody can be made to keep working) and
+a leave without notice is a fact a Member left case may cite, never an automatic penalty. Rejected: a free-text
 contract (can't be enforced or cited); asking old projects to re-accept (would stop live work).
 
 **D371 · Acceptance criteria and the revision limit.** Every milestone has 1–10 deliverables and 1–10
@@ -4600,8 +4605,9 @@ developer's defaults if they wish. They only narrow one developer's results; no 
 from receiving bids.
 
 **D379 · Dispute categories.** The policy's ten map onto DevSync: Deliverable (today's
-MILESTONE_QUALITY, relabelled), Payment (new: the lead against an unfair change request or a client
-who doesn't decide in time), Scope, Deadline, Communication, Abandonment (both directions, with an
+MILESTONE_QUALITY, relabelled), Payment (new: the lead against an unfair change request, a client
+who doesn't decide in time, or a ready milestone left unfunded past its funding period; a funding
+record stays a plain fact and is not marked disputed), Scope, Deadline, Communication, Abandonment (both directions, with an
 inactivity rule), Intellectual property, Confidentiality, Misconduct (new; between participants
 of a shared project, or opened by an admin from a report or another case, with the respondent as
 the only party so a reporter stays anonymous), plus the existing team
@@ -4614,7 +4620,9 @@ dispute.
 **D380 · Five stages and working days.** Direct resolution (3 working days, skipped for abandonment,
 IP, confidentiality, misconduct, member left, unfair review, or when the opener reports threats,
 fraud or a security risk), formal case (3 working days, replacing the 72 h constant for new cases),
-investigation, decision, appeal (7 calendar days). Working days are Sunday–Thursday in Asia/Dhaka
+investigation, decision, appeal (7 calendar days). Either party may escalate from direct
+resolution early (policy 9.3). After an appeal returns a case, the next decision goes straight to
+RESOLVED and its held parts run at once. Working days are Sunday–Thursday in Asia/Dhaka
 minus an admin-edited holiday list, computed by a pure function. Every period is shown as a service
 target, not a legal deadline. Old cases keep their path.
 
@@ -4656,8 +4664,11 @@ final; its notice repeats that external remedies remain open. The seeds have two
 (senior only). Each records the six proportionality factors, the reason and the policy sections,
 and is explained to the user. D275's suspend/restore and D272's flag sanction go through this one
 service. A suspended user can sign in to a restricted mode (sanctions, appeals, policies, export,
-deletion, sign-out) so they can appeal and use their data rights; this changes D275's "refused at
-sign-in". Rejected: suspension without sign-in (the user couldn't appeal or export).
+deletion, sign-out, and taking part in a dispute already open about them) so they can appeal,
+answer a case and use their data rights; this changes D275's "refused at sign-in". OPENING_CASES
+never blocks a threat or harassment report. A sanction issued in a decision is appealed with the
+decision, never separately. Rejected: suspension without sign-in (the user couldn't appeal or
+export); locking a suspended respondent out of their case (one-sided decisions).
 
 **D387 · Bans and banned identities.** A ban acts as a suspension until its appeal window or appeal
 ends, then becomes final and the verified email and phone are stored as keyed HMAC digests; new
@@ -4684,7 +4695,8 @@ own payouts, and added to dispute evidence. No new money table.
 **D391 · The dispute dashboard.** Overview cards (total, open, awaiting a response, under
 investigation, awaiting an appeal decision, resolved in 30 days, median and mean time to
 resolution), queue filters (stage, category, mine, unassigned, senior review, overdue) and a case
-view with everything policy 14.2 lists.
+view with everything policy 14.2 lists (defined in §25.6.7, including the amount involved, shown to
+admins only).
 
 **D392 · Defaults.** Review period 5 days, funding period 3 days, response time 48 h, revisions 2,
 notice 2 days, review responses within 30 days, percentages from 3 records or answers, 3 working
