@@ -13,14 +13,14 @@ import base64
 import binascii
 import json
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import case, func, select
 
 from app.core import task_queue
 from app.core.authz import authorize
-from app.core.clock import dhaka_day_start
+from app.core.clock import dhaka_day_after, dhaka_day_start
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.money_types import AccountOwnerType, LedgerKind
 from app.db.context import DbContext
@@ -125,7 +125,7 @@ async def transactions(
         if date_from:
             q = q.where(LedgerTransaction.at >= dhaka_day_start(date_from))
         if date_to:
-            q = q.where(LedgerTransaction.at < dhaka_day_start(date_to + timedelta(days=1)))
+            q = q.where(LedgerTransaction.at < dhaka_day_after(date_to))
         if cursor:
             at, tid = _decode(cursor)
             t = LedgerTransaction

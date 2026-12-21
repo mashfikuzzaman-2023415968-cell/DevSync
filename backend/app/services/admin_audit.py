@@ -13,14 +13,14 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from sqlalchemy import func, select
 
 from app.core.audit import verify_chain
 from app.core.authz import authorize
-from app.core.clock import dhaka_day_start
+from app.core.clock import dhaka_day_after, dhaka_day_start
 from app.core.csv_safe import rows_to_csv
 from app.core.logging import redact
 from app.db.context import DbContext
@@ -67,7 +67,7 @@ def _where(f: AuditFilters) -> list[Any]:
     if f.date_from:
         cond.append(AuditLog.at >= dhaka_day_start(f.date_from))
     if f.date_to:
-        cond.append(AuditLog.at < dhaka_day_start(f.date_to + timedelta(days=1)))
+        cond.append(AuditLog.at < dhaka_day_after(f.date_to))
     return cond
 
 

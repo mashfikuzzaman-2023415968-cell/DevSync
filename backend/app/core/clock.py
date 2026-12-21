@@ -5,7 +5,7 @@ All times are UTC (`timestamptz`); conversion to Asia/Dhaka happens only for dis
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 DISPLAY_TZ = ZoneInfo("Asia/Dhaka")
@@ -75,5 +75,14 @@ def to_display(at: datetime) -> datetime:
 def dhaka_day_start(day: date) -> datetime:
     """The UTC instant at which `day` starts in Asia/Dhaka: admin date filters are whole days
     as people there read them (D278). `from=day` is `>= dhaka_day_start(day)`; `to=day`
-    includes that day, so it is `< dhaka_day_start(day + 1 day)`."""
-    return datetime.combine(day, time.min, tzinfo=DISPLAY_TZ).astimezone(UTC)
+    includes that day, so it is `< dhaka_day_after(day)`. Day 0001-01-01 starts before year 1
+    in UTC, so it becomes EARLIEST (through `utc_bound`) instead of a 500."""
+    return utc_bound(datetime.combine(day, time.min, tzinfo=DISPLAY_TZ))
+
+
+def dhaka_day_after(day: date) -> datetime:
+    """The UTC instant at which the day after `day` starts in Asia/Dhaka: the exclusive end of a
+    `to=day` filter. There is no day after 9999-12-31, so that one ends at LATEST."""
+    if day == date.max:
+        return LATEST
+    return dhaka_day_start(day + timedelta(days=1))

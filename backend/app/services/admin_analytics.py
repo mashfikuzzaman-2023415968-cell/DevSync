@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import asdict
-from datetime import date, timedelta
+from datetime import date
 from typing import Any
 
 from sqlalchemy import desc, insert, select, update
@@ -21,7 +21,7 @@ from app.algorithms.e3 import e3_compare
 from app.algorithms.fitness import Problem
 from app.core import task_queue
 from app.core.authz import authorize
-from app.core.clock import dhaka_day_start
+from app.core.clock import dhaka_day_after, dhaka_day_start
 from app.core.errors import DomainError, ErrorCode
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -71,7 +71,7 @@ async def fairness(ctx: Ctx, date_from: date, date_to: date) -> FairnessAnalytic
     days = (date_to - date_from).days + 1
     async with _system() as db:
         snap, counts, costs, baseline = await fairness_between(
-            db, dhaka_day_start(date_from), dhaka_day_start(date_to + timedelta(days=1)), days
+            db, dhaka_day_start(date_from), dhaka_day_after(date_to), days
         )
     places = list(counts.values())
     selections = [
