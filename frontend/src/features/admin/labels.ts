@@ -113,6 +113,7 @@ export const ALERT_TYPE_LABELS: Record<string, string> = {
   "ledger.platform_sum": "Platform totals don’t add up",
   "ledger.negative": "A balance went below zero",
   "dispute.unresolved": "A dispute has been open more than 7 days",
+  "dispute.serious": "A dispute reports threats, fraud or a security risk",
   "approvals.spike": "Many automatic approvals in 24 hours",
   "auth.failed_logins": "An account was locked after failed sign-ins",
   "job.failed": "A background job failed",

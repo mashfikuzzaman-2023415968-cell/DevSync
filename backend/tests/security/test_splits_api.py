@@ -258,16 +258,16 @@ def test_the_clients_dispute_freezes_the_milestone(
         "claim": "The screens don't match the agreed designs.",
         "requested_outcome": "Rework",
     }
-    early = api.post(f"{BASE}/disputes", json=body)
+    early = api.post(f"{BASE}/__test__/disputes/old", json=body)
     assert (early.status_code, _code(early)) == (409, "INVALID_STATE")  # not in review yet
     sub = submit(api2, mid).json()
-    assert api2.post(f"{BASE}/disputes", json=body).status_code == 403  # a member
+    assert api2.post(f"{BASE}/__test__/disputes/old", json=body).status_code == 403  # a member
     # Phase 12 (D266): every category opens. A review dispute names a review and a "member left"
     # dispute names the member, so the client's milestone body is refused for those two.
     for category in ("UNFAIR_REVIEW", "MEMBER_LEFT"):
-        r = api.post(f"{BASE}/disputes", json={**body, "category": category})
+        r = api.post(f"{BASE}/__test__/disputes/old", json={**body, "category": category})
         assert r.status_code == 422, category
-    r = api.post(f"{BASE}/disputes", json=body)
+    r = api.post(f"{BASE}/__test__/disputes/old", json=body)
     assert r.status_code == 201, r.text
     dispute = r.json()
     assert (dispute["category"], dispute["status"], dispute["opened_by_you"]) == (
@@ -276,7 +276,7 @@ def test_the_clients_dispute_freezes_the_milestone(
         True,
     )
     # OTHER on the same milestone is a valid category now, but one case per milestone (D266).
-    other = api.post(f"{BASE}/disputes", json={**body, "category": "OTHER"})
+    other = api.post(f"{BASE}/__test__/disputes/old", json={**body, "category": "OTHER"})
     assert (other.status_code, _code(other)) == (409, "INVALID_STATE")
     rows = _sql(
         migration_url,
@@ -297,7 +297,9 @@ def test_the_clients_dispute_freezes_the_milestone(
     api2.sign_in_as("ADMIN")
     assert api2.get(f"{BASE}/disputes/{dispute['id']}").status_code == 404  # admins use /admin
     assert api2.get(f"{BASE}/admin/disputes/{dispute['id']}").status_code == 200
-    assert api2.post(f"{BASE}/disputes", json=body).status_code == 403  # admins never write
+    assert (
+        api2.post(f"{BASE}/__test__/disputes/old", json=body).status_code == 403
+    )  # admins never write
 
 
 def test_five_disputes_a_day(api: Api) -> None:
@@ -309,6 +311,6 @@ def test_five_disputes_a_day(api: Api) -> None:
         "requested_outcome": "Rework",
     }
     for _ in range(5):
-        assert api.post(f"{BASE}/disputes", json=body).status_code == 404
-    r = api.post(f"{BASE}/disputes", json=body)
+        assert api.post(f"{BASE}/__test__/disputes/old", json=body).status_code == 404
+    r = api.post(f"{BASE}/__test__/disputes/old", json=body)
     assert r.status_code == 429

@@ -48,7 +48,7 @@ def test_money_reads_never_write(
     pid, mid = live["pid"], live["design"]["milestone_id"]
     assert submit(api2, mid).status_code == 201
     dispute = api.post(
-        f"{BASE}/disputes",
+        f"{BASE}/__test__/disputes/old",
         json={"category": "MILESTONE_QUALITY", "milestone_id": mid,
               "claim": "The screens don't match the agreed designs.",
               "requested_outcome": "Rework"},

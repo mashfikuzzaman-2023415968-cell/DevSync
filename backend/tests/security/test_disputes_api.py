@@ -35,7 +35,7 @@ REASON = "Most of the screens were delivered; two were missing their filters."
 
 
 def _open(api: Api, **body: Any) -> Any:
-    return api.post(f"{BASE}/disputes", json={"claim": CLAIM, "requested_outcome": "A refund",
+    return api.post(f"{BASE}/__test__/disputes/old", json={"claim": CLAIM, "requested_outcome": "A refund",
                                               **body})  # fmt: skip
 
 
@@ -228,7 +228,7 @@ def test_fr_dis_1_a_dispute_about_the_project_closes_with_a_reason_only(
     live: dict[str, Any],  # noqa: F811 - the shared fixture
     migration_url: str,
 ) -> None:
-    opened = api2.post(f"{BASE}/disputes", json={
+    opened = api2.post(f"{BASE}/__test__/disputes/old", json={
         "category": "OTHER", "project_id": live["pid"], "claim": CLAIM,
         "requested_outcome": "An admin's view"})  # fmt: skip
     assert opened.status_code == 201, opened.text
@@ -257,6 +257,6 @@ def test_fr_dis_1_a_dispute_about_the_project_closes_with_a_reason_only(
     mine = api2.get(f"{BASE}/me/disputes").json()["items"]
     assert any(i["id"] == did and i["status"] == "RESOLVED" for i in mine)
     # An admin never opens a dispute (D266).
-    assert api3.post(f"{BASE}/disputes", json={
+    assert api3.post(f"{BASE}/__test__/disputes/old", json={
         "category": "OTHER", "project_id": live["pid"], "claim": CLAIM,
         "requested_outcome": "x"}).status_code == 403  # fmt: skip

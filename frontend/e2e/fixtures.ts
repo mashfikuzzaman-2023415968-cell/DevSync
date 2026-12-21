@@ -204,9 +204,13 @@ export async function fillAgreement(page: Page, names: string[]): Promise<void> 
     const entry = page.getByRole("button", { name }).filter({ hasText: /Needs a|Complete/ });
     await entry.click();
     await page.getByRole("button", { name: "Add deliverable" }).click();
-    await page.getByLabel("Deliverable 1").fill(agreed.deliverables[0] ?? "");
+    await page
+      .getByRole("textbox", { name: "Deliverable 1", exact: true })
+      .fill(agreed.deliverables[0] ?? "");
     await page.getByRole("button", { name: "Add criterion" }).click();
-    await page.getByLabel("Criterion 1").fill(agreed.acceptance_criteria[0] ?? "");
+    await page
+      .getByRole("textbox", { name: "Criterion 1", exact: true })
+      .fill(agreed.acceptance_criteria[0] ?? "");
     await expect(entry).toContainText("Complete");
   }
 }

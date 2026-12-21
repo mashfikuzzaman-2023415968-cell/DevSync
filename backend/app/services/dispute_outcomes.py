@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import weeks
@@ -244,6 +244,8 @@ class Plan:
     refund: int = 0
     paid_by_user: dict[str, int] = field(default_factory=dict)
     rerun_project: uuid.UUID | None = None
+    repair: Any | None = None  # the search for a replacement, queued after the commit
+    new_cases: list[uuid.UUID] = field(default_factory=list)  # an ended project's open work
 
     def change(self, entity: str, before: str, after: str) -> None:
         if before != after:
@@ -558,7 +560,7 @@ async def _after(
     if d.origin == DisputeOrigin.CANCELLATION.value and project.status == ProjectStatus.CANCELLED:
         left = await db.scalar(select(func.count()).select_from(Dispute).where(
             Dispute.project_id == project.id, Dispute.origin == DisputeOrigin.CANCELLATION.value,
-            Dispute.status.in_(list(OPEN_DISPUTES))))  # fmt: skip
+            Dispute.id != d.id, Dispute.status.in_(list(OPEN_DISPUTES))))  # fmt: skip
         if not left:  # D276: the team is released once the last cancellation case is decided
             await reviews.release_team(db, project, TeamStatus.CANCELLED)
     if (
@@ -707,7 +709,8 @@ async def _detail(db: AsyncSession, ctx: Ctx, case: Case) -> AdminDisputeDetail:
         AdminStatement(
             id=s.id, author=authors.get(s.author_id, "Deleted user"),
             side=disputes.side_of(d, s.author_id),
-            body=s.body, file_ids=list(s.file_ids), created_at=s.created_at,
+            body=s.body, file_ids=list(s.file_ids), kind=s.kind,
+            terms=list(s.refs.get("terms", [])), created_at=s.created_at,
         )
         for s in rows
     ]  # fmt: skip
@@ -767,7 +770,7 @@ async def admin_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> DisputeE
 
 async def admin_list(
     ctx: Ctx, *, status: str | None = None, category: str | None = None,
-    q: str | None = None, cursor: str | None = None,
+    show: str | None = None, q: str | None = None, cursor: str | None = None,
 ) -> AdminDisputeList:  # fmt: skip
     """`GET /admin/disputes`: open cases first by default (decide the oldest first)."""
     authorize(ctx.principal, "admin.dispute.read")
@@ -779,6 +782,8 @@ async def admin_list(
             cond.append(Dispute.status == DisputeStatus(status))
         if category:
             cond.append(Dispute.category == DisputeCategory(category))
+        if show:
+            cond.append(_shown(ctx, show))
         if q:
             cond.append(Project.title.ilike(f"%{_like(q)}%", escape="\\"))
         base = select(Dispute).join(Project, Project.id == Dispute.project_id).where(*cond)
@@ -796,19 +801,36 @@ async def admin_list(
         )).all()  # fmt: skip
         more = len(rows) > PAGE
         rows = rows[:PAGE]
-        names = await display_names(db, [r[0].opened_by for r in rows])
+        names = await display_names(
+            db, [u for r in rows for u in (r[0].opened_by, r[0].assigned_to) if u is not None]
+        )
         items = [AdminDisputeItem(
             id=d.id, project_id=d.project_id, project_title=title, milestone_name=mname,
             category=d.category.value, status=d.status.value,
             origin=d.origin,
             opener=names.get(d.opened_by, "Deleted user"), amount_paisa=amount,
             evidence_deadline=d.evidence_deadline, created_at=d.created_at,
+            stage_deadline=d.stage_deadline, senior_review=d.senior_review,
+            assigned_to=names.get(d.assigned_to) if d.assigned_to is not None else None,
         ) for d, title, mname, amount in rows]  # fmt: skip
         last = rows[-1][0] if rows else None
         return AdminDisputeList(
             items=items, total=int(total or 0),
             next_cursor=disputes.cursor_for(last.created_at, last.id) if more and last else None,
         )  # fmt: skip
+
+
+def _shown(ctx: Ctx, show: str) -> Any:
+    """The queue's own filters (§25.6.7), over cases that are still open."""
+    from app.services import dispute_views  # noqa: PLC0415 - it reads through this module
+
+    open_ = Dispute.status.in_(list(OPEN_DISPUTES))
+    return {
+        "MINE": and_(open_, Dispute.assigned_to == ctx.uid),
+        "UNASSIGNED": dispute_views.unassigned(),
+        "SENIOR_REVIEW": and_(open_, Dispute.senior_review),
+        "OVERDUE": dispute_views.overdue(ctx.now),
+    }[show]
 
 
 def _like(text: str) -> str:

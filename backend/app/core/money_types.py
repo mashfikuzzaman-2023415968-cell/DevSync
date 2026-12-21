@@ -160,6 +160,20 @@ OPEN_DISPUTES = frozenset(
 )
 
 
+# The categories that can hold a milestone's money. Only these count as "the case about this
+# milestone" (one open at a time, plan changes wait for it, a payment record is disputed): any other
+# case may name a milestone for context, and must never block a claim on its money (D426).
+HOLDING_DISPUTES = frozenset(
+    {
+        DisputeCategory.MILESTONE_QUALITY,
+        DisputeCategory.PAYMENT_SPLIT,
+        DisputeCategory.MEMBER_LEFT,
+        DisputeCategory.OTHER,
+        DisputeCategory.PAYMENT,
+    }
+)
+
+
 class DisputeOrigin(enum.StrEnum):
     """Who started it (D266, D276): a party, or a cancellation during IN_PROGRESS."""
 

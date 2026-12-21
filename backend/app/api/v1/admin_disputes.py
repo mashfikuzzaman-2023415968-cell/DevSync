@@ -5,13 +5,14 @@ admin who is a party to the case gets 403."""
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, Path, Query
 
 from app.api.deps import acting, only_query, rate_limit
 from app.core.money_types import DisputeCategory, DisputeStatus
 from app.schemas.common import error_responses
+from app.schemas.dispute_views import AdminCaseDetail
 from app.schemas.disputes import (
     EX_RESOLVE_IN,
     AdminDisputeDetail,
@@ -22,6 +23,7 @@ from app.schemas.disputes import (
     ResolveIn,
 )
 from app.services import dispute_outcomes as svc
+from app.services import dispute_views
 from app.services.context import Ctx
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -103,31 +105,38 @@ def _ok(example: object, *errors: int) -> dict[int | str, dict[str, object]]:
     ),
     dependencies=[
         Depends(rate_limit("admin")),
-        Depends(only_query("status", "category", "q", "cursor")),
+        Depends(only_query("status", "category", "show", "q", "cursor")),
     ],
 )
-async def list_disputes(
+async def list_disputes(  # noqa: PLR0917 - query parameters, passed by name
     ctx: Reader,
     status: Annotated[DisputeStatus | None, Query()] = None,
     category: Annotated[DisputeCategory | None, Query()] = None,
+    show: Annotated[
+        Literal["MINE", "UNASSIGNED", "SENIOR_REVIEW", "OVERDUE"] | None,
+        Query(description="Open cases that need something"),
+    ] = None,
     q: Annotated[str | None, Query(max_length=100, description="Project title")] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AdminDisputeList:
     """Oldest first, so the longest-waiting case is decided first. `status=OPEN` is every case
     not yet decided or withdrawn."""
-    return await svc.admin_list(ctx, status=status, category=category, q=q, cursor=cursor)
+    return await svc.admin_list(
+        ctx, status=status, category=category, show=show, q=q, cursor=cursor
+    )
 
 
 @router.get(
     "/disputes/{dispute_id}",
     summary="A dispute case",
-    response_model=AdminDisputeDetail,
-    responses=_ok(EX_DETAIL, 401, 403, 404, 422, 429),
+    response_model=AdminCaseDetail,
+    responses=_ok({**EX_DETAIL, "process": None}, 401, 403, 404, 422, 429),
     dependencies=[Depends(rate_limit("admin"))],
 )
-async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> AdminDisputeDetail:
-    """The whole case: claim, statements, evidence tabs, the outcomes this case allows."""
-    return await svc.admin_detail(ctx, dispute_id)
+async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> AdminCaseDetail:
+    """The whole case (policy 14.2): claim, statements, offers, evidence, decisions, appeals, notes
+    and assignments, the outcomes it allows, and what you may do next."""
+    return await dispute_views.admin_case(ctx, dispute_id)
 
 
 @router.get(

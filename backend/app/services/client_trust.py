@@ -28,10 +28,10 @@ from app.algorithms.trust import weighted_mean
 from app.core import task_queue
 from app.core.fair_work_types import FindingAgainst
 from app.core.money_types import (
+    HOLDING_DISPUTES,
     OPEN_DISPUTES,
     DisputeCategory,
     DisputeOrigin,
-    DisputeStatus,
     EscrowStatus,
     SubmissionDecision,
 )
@@ -141,7 +141,11 @@ async def _facts(
         rounds[s.milestone_id].append(s)
     cases: dict[uuid.UUID, list[Dispute]] = defaultdict(list)
     for d in await db.scalars(
-        select(Dispute).where(Dispute.project_id.in_(ids), Dispute.milestone_id.is_not(None))
+        select(Dispute).where(
+            Dispute.project_id.in_(ids),
+            Dispute.milestone_id.is_not(None),
+            Dispute.category.in_(HOLDING_DISPUTES),
+        )
     ):
         if d.milestone_id is not None:
             cases[d.milestone_id].append(d)
@@ -262,7 +266,7 @@ async def _dispute_rate(db: AsyncSession, client_id: uuid.UUID, milestones: int)
     n = await db.scalar(
         select(func.count()).select_from(Dispute).join(Project, Project.id == Dispute.project_id)
         .where(Project.client_id == client_id, Dispute.milestone_id.is_not(None),
-               Dispute.opened_by != client_id, Dispute.status != DisputeStatus.WITHDRAWN)
+               Dispute.opened_by != client_id, Dispute.withdrawn_at.is_(None))
     )  # fmt: skip
     return min(Decimal(1), Decimal(n or 0) / milestones).quantize(Q4)
 

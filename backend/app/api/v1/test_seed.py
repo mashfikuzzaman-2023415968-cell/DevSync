@@ -18,24 +18,28 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, EmailStr, Field, StrictInt
 from redis.asyncio import Redis
 
-from app.api.deps import app_settings, loop_redis, redis_client
-from app.core.clock import get_clock
+from app.api.deps import acting, app_settings, loop_redis, redis_client
+from app.core.clock import get_clock, utc_bound
 from app.core.config import Settings
 from app.core.errors import DomainError, ErrorCode
 from app.core.review_types import FlagRule
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.schemas.common import StrictRequest
+from app.schemas.money import DisputeOut
 from app.services import (
     checkins,
     client_trust,
+    dispute_decisions,
+    dispute_stages,
     github_sync,
     integrity,
     monitoring,
     platform_settings,
     reputation_update,
 )
-from app.services.testing import coding_jobs, role_attempts, seed
+from app.services.context import Ctx
+from app.services.testing import coding_jobs, old_disputes, role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
 
@@ -418,6 +422,37 @@ async def refresh_client_trust(user_id: uuid.UUID, body: AsOfRequest) -> Respons
     async with open_session(DbContext.system(), job=True) as db:
         _version, settings = await platform_settings.get_active(db)
         await client_trust.refresh(db, user_id, settings, body.as_of or get_clock().now())
+        await db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/disputes/old", status_code=201)
+async def open_old_dispute(
+    body: old_disputes.DisputeIn, ctx: Annotated[Ctx, Depends(acting("dispute.open"))]
+) -> DisputeOut:
+    """A case that keeps the process of before Phase 14 (D409), opened by the signed-in person."""
+    return await old_disputes.open_dispute(ctx, body)
+
+
+@router.post("/disputes/advance")
+async def advance_disputes(body: AsOfRequest) -> dict[str, int]:
+    """`disputes.advance` at a given time."""
+    now = utc_bound(body.as_of) if body.as_of is not None else get_clock().now()
+    return {**await dispute_stages.advance_due(now), **await dispute_decisions.finish_due(now)}
+
+
+class StageDeadlineIn(StrictRequest):
+    deadline: datetime
+
+
+@router.post("/disputes/{dispute_id:uuid}/stage-deadline", status_code=204)
+async def set_stage_deadline(dispute_id: uuid.UUID, body: StageDeadlineIn) -> Response:
+    """Move the end of one case's current stage, so a test needn't move every case's clock."""
+    async with open_session(DbContext.system(), job=True) as db:
+        d = await dispute_stages.load(db, dispute_id, lock=True)
+        d.stage_deadline = utc_bound(body.deadline)
+        if d.held_until is not None:
+            d.held_until = d.stage_deadline
         await db.commit()
     return Response(status_code=204)
 

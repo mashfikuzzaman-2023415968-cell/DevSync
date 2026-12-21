@@ -657,6 +657,6 @@ CREATE INDEX ix_disputes_linked ON disputes (linked_dispute_id);
 CREATE INDEX ix_disputes_status_held_until ON disputes (status, held_until);
 CREATE INDEX ix_disputes_status_stage_deadline ON disputes (status, stage_deadline);
 DROP INDEX uq_disputes_open_milestone;
-CREATE UNIQUE INDEX uq_disputes_open_milestone ON disputes (milestone_id) WHERE milestone_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW', 'NEGOTIATION', 'APPEAL_WINDOW', 'APPEALED');
+CREATE UNIQUE INDEX uq_disputes_open_milestone ON disputes (milestone_id) WHERE milestone_id IS NOT NULL AND category IN ('MILESTONE_QUALITY', 'PAYMENT_SPLIT', 'MEMBER_LEFT', 'OTHER', 'PAYMENT') AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW', 'NEGOTIATION', 'APPEAL_WINDOW', 'APPEALED');
 DROP INDEX uq_disputes_open_review;
 CREATE UNIQUE INDEX uq_disputes_open_review ON disputes (review_id) WHERE review_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW', 'NEGOTIATION', 'APPEAL_WINDOW', 'APPEALED');

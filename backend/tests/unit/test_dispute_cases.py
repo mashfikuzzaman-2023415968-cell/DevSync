@@ -181,3 +181,24 @@ def test_what_waits_for_the_appeal() -> None:
     at_once = {O.REQUEST_REVISION, O.UPHOLD_CHANGES, O.EXTENSION, O.REVISED_SCOPE, O.FUND_BY,
                O.HANDOVER, O.NO_ACTION}  # fmt: skip
     assert {o for o in O if not dc.is_held(o)} == at_once
+
+
+@pytest.mark.parametrize("category", list(C))
+def test_an_opener_asks_only_for_what_the_category_can_give(category: C) -> None:
+    asked = set(dc.wishes(category)) - {w.value for w in dc.Wish}
+    possible: set[str] = set()
+    flags = ("frozen", "submission_disputed", "changes_requested", "milestone_open",
+             "awaiting_funding", "split_open", "project_running", "against_member")  # fmt: skip
+    for values in product((False, True), repeat=len(flags)):
+        state = dc.CaseState(category, **dict(zip(flags, values, strict=True)))
+        both = dc.CaseState(
+            category, milestone_disputed=state.frozen, **dict(zip(flags, values, strict=True))
+        )
+        possible |= {o.value for o in (*dc.outcomes(state), *dc.outcomes(both))}
+    assert asked <= possible
+    assert dc.wishes(category)[-1] == "OTHER"
+    assert len(set(dc.wishes(category))) == len(dc.wishes(category))
+
+
+def test_only_categories_that_can_hold_money_count_as_the_milestones_case() -> None:
+    assert {C.MILESTONE_QUALITY, C.PAYMENT, C.PAYMENT_SPLIT, C.MEMBER_LEFT, C.OTHER} == dc.CAN_HOLD

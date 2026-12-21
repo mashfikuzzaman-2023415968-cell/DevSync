@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.algorithms.splits import SplitError, suggest_shares, validate_shares
 from app.core.audit import write_audit
 from app.core.authz import authorize
+from app.core.clock import to_display
 from app.core.errors import (
     DomainError,
     ErrorCode,
@@ -50,7 +51,7 @@ from app.models.projects import (
     ProjectStatus,
 )
 from app.models.workspace import ActivityEvent, Task, TaskStatus
-from app.schemas.money import DisputeOut, ObjectIn, SplitIn, SplitOut, SplitShareOut
+from app.schemas.money import ObjectIn, SplitIn, SplitOut, SplitShareOut
 from app.services import activity, github_evidence, money_notify, monitoring, platform_settings
 from app.services import workspace as wsp
 from app.services.context import Ctx
@@ -455,26 +456,44 @@ async def _object(
     row: ContributionSplit,
     *,
     claim: str,
-    requested_outcome: str,
 ) -> Dispute:
-    from app.services import disputes  # noqa: PLC0415 - disputes imports this module
+    from app.services import (  # noqa: PLC0415 - they import this module
+        dispute_opening,
+        disputes,
+        platform_settings,
+    )
 
+    _version, settings = await platform_settings.get_active(db)
+    milestone = locked.milestones[row.milestone_id]
+    if locked.project.status is not ProjectStatus.IN_PROGRESS:
+        raise InvalidStateTransition(
+            locked.project.status.value, [], "The project isn't in progress."
+        )
+    existing = await disputes.open_case_on(db, milestone_id=milestone.id)
+    if existing is not None:
+        raise disputes._already_open(existing)
+    lead = await disputes._lead(db, locked.project.id)
+    if lead is None:
+        raise InvalidStateTransition("NONE", [], "This team has no lead at the moment.")
     row.status = SplitStatus.DISPUTED
     row.deadline_at = None
     row.version += 1
     await db.flush()
-    dispute = await disputes.open_hold(
-        db,
-        project=locked.project,
-        milestone=locked.milestones[row.milestone_id],
-        escrow=locked.escrows[row.milestone_id],
-        category=DisputeCategory.PAYMENT_SPLIT,
-        claim=claim,
-        requested_outcome=requested_outcome,
-        opened_by=ctx.uid,
-        actor_role="DEVELOPER",
-        now=ctx.now,
-    )
+    await dispute_opening.hold(
+        db, milestone, locked.escrows[row.milestone_id], DisputeCategory.PAYMENT_SPLIT,
+        actor=ctx.uid, now=ctx.now,
+    )  # fmt: skip
+    dispute = await dispute_opening.start(
+        db, locked.project,
+        dispute_opening.NewCase(
+            category=DisputeCategory.PAYMENT_SPLIT, claim=claim, wish="NEW_SPLIT",
+            opened_by=ctx.uid, respondent_id=lead, actor_role="DEVELOPER",
+            milestone_id=milestone.id,
+            events=[{"date": to_display(ctx.now).date().isoformat(),
+                     "text": "Objected to the split the lead proposed."}],
+        ),
+        now=ctx.now, settings=settings,
+    )  # fmt: skip
     activity.record_system(
         db, project_id=row.project_id, type="split.objected", entity_type="SPLIT",
         entity_id=row.id, actor_id=ctx.uid, subject_id=ctx.uid,
@@ -484,12 +503,10 @@ async def _object(
         db, action="split.object", entity_type="split", entity_id=row.id, actor_id=ctx.uid,
         actor_role="DEVELOPER", after={"dispute_id": str(dispute.id)},
     )  # fmt: skip
-    milestone = locked.milestones[row.milestone_id]
     told = await money_notify.split_objection(
         db, locked.project, locked.team, milestone, objector=ctx.uid, now=ctx.now
     )
-    await disputes.tell_parties_opened(db, locked.project, dispute, now=ctx.now,
-                                       already_told=told)  # fmt: skip
+    await dispute_opening.tell_opened(db, locked.project, dispute, now=ctx.now, already_told=told)
     return dispute
 
 
@@ -504,38 +521,12 @@ async def object_split(
         _check_version(row, if_match)
         if me.is_lead:
             raise ForbiddenError("The lead proposes; propose again instead of objecting.")
-        dispute = await _object(db, ctx, locked, row, claim=body.reason,
-                                requested_outcome="A different split")  # fmt: skip
+        dispute = await _object(db, ctx, locked, row, claim=body.reason)
         milestone_id, project_id, dispute_id = row.milestone_id, row.project_id, dispute.id
         await db.commit()
     money_notify.queue_admin_notice(dispute_id)
     await monitoring.mark_dirty(project_id, ctx.now)
     return await get_split(ctx, milestone_id)
-
-
-async def object_by_milestone(
-    ctx: Ctx, milestone_id: uuid.UUID, *, claim: str, requested_outcome: str
-) -> DisputeOut:
-    """`POST /disputes` with PAYMENT_SPLIT (D212): the same objection, found by milestone."""
-    from app.services.disputes import _out  # noqa: PLC0415 - import cycle
-
-    async with _system_session() as db:
-        split_id = await db.scalar(
-            select(ContributionSplit.id).where(ContributionSplit.milestone_id == milestone_id)
-        )
-        if split_id is None:
-            raise InvalidStateTransition("NONE", [], "There is no proposed split to object to.")
-        locked, row, me = await _load_member_split(db, ctx.uid, split_id)
-        if me.is_lead:
-            raise ForbiddenError("The lead proposes; propose again instead of objecting.")
-        dispute = await _object(db, ctx, locked, row, claim=claim,
-                                requested_outcome=requested_outcome)  # fmt: skip
-        out = _out(dispute, ctx.uid)
-        project_id = row.project_id
-        await db.commit()
-    money_notify.queue_admin_notice(out.id)
-    await monitoring.mark_dirty(project_id, ctx.now)
-    return out
 
 
 async def withdraw_on_team_change(

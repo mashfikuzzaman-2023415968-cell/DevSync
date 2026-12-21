@@ -38,6 +38,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.fair_work_types import StatementKind, sql_in
 from app.core.money_types import (  # re-exported: services import them from here
+    HOLDING_DISPUTES,
     OPEN_DISPUTES,
     AccountOwnerType,
     AlertSeverity,
@@ -425,6 +426,7 @@ class Payout(UUIDPrimaryKey, Timestamps, Base):
 
 # The partial unique indexes' states, from the constant the services use, in the enum's order.
 OPEN_DISPUTES_SQL = ", ".join(f"'{s.value}'" for s in DisputeStatus if s in OPEN_DISPUTES)
+HOLDING_DISPUTES_SQL = ", ".join(f"'{c.value}'" for c in DisputeCategory if c in HOLDING_DISPUTES)
 
 
 class Dispute(UUIDPrimaryKey, Timestamps, Base):
@@ -463,7 +465,7 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
         server_default=DisputeStatus.OPEN.value,
     )
     evidence_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decision_reason: Mapped[str | None] = mapped_column(Text)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -482,7 +484,7 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
     task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
     linked_dispute_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("disputes.id"))
     # The money part of a decision, waiting for the appeal window or the appeal (D384).
-    held_outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    held_outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     held_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -560,7 +562,8 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
             "milestone_id",
             unique=True,
             postgresql_where=text(  # forbidden-ok: constant DDL predicate
-                f"milestone_id IS NOT NULL AND status IN ({OPEN_DISPUTES_SQL})"
+                f"milestone_id IS NOT NULL AND category IN ({HOLDING_DISPUTES_SQL}) "
+                f"AND status IN ({OPEN_DISPUTES_SQL})"
             ),
         ),
         Index(

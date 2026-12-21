@@ -6,6 +6,7 @@ provide the inputs (who is calling, from where) and enforce per-route limits.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
 from typing import Annotated
@@ -104,6 +105,24 @@ def rate_limit(scope: str, *key_parts: str) -> Callable[[Request, AsyncSession],
         if p is not None:
             parts.append(str(p.user_id))
         await RateLimiter(get_redis()).hit(scope, hash_key(*parts), rules)
+
+    return dependency
+
+
+async def hit_case(request: Request, db: AsyncSession, scope: str, case_id: uuid.UUID) -> None:
+    """Count this request in `scope` for one person and one case (§25.10)."""
+    limits = (await active_settings(db)).ratelimit
+    rules = [Rule(r.limit, r.window_seconds) for r in getattr(limits, scope)]
+    p = principal_of(request)
+    who = str(p.user_id) if p is not None else client_ip(request.scope)
+    await RateLimiter(get_redis()).hit(scope, hash_key(who, str(case_id)), rules)
+
+
+def case_limit(scope: str) -> Callable[[Request, AsyncSession, uuid.UUID], Awaitable[None]]:
+    """Dependency: `hit_case` for the route's `dispute_id`."""
+
+    async def dependency(request: Request, db: DbSession, dispute_id: uuid.UUID) -> None:
+        await hit_case(request, db, scope, dispute_id)
 
     return dependency
 

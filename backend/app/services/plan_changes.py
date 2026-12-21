@@ -29,7 +29,7 @@ from app.core.errors import (
     NotFoundError,
 )
 from app.core.fair_work_types import AgreementRole, PlanChangeKind
-from app.core.money_types import OPEN_DISPUTES
+from app.core.money_types import HOLDING_DISPUTES, OPEN_DISPUTES
 from app.core.settings_cache import active_settings
 from app.core.workdays import add_working_days
 from app.db.context import DbContext
@@ -128,7 +128,11 @@ async def _held(db: AsyncSession, milestone_id: uuid.UUID) -> bool:
         await db.scalar(
             select(func.count())
             .select_from(Dispute)
-            .where(Dispute.milestone_id == milestone_id, Dispute.status.in_(OPEN_DISPUTES))
+            .where(
+                Dispute.milestone_id == milestone_id,
+                Dispute.category.in_(HOLDING_DISPUTES),
+                Dispute.status.in_(OPEN_DISPUTES),
+            )
         )
     )
 
@@ -526,6 +530,23 @@ async def _apply(
         extra = int(r.changes["duration_days"])
         await _add_order(db, ctx, locked, milestone, r)
         project.budget_paisa += r.extra_paisa
+    await _lengthen(db, project, extra)
+    await _baseline(db, project, created_by=r.proposed_by, agreed=True, reason="Plan change")
+    agreement = await agreements.write_version(
+        db, project, actor=r.proposed_by, now=ctx.now, accepted=True,
+        reason="A plan change both sides approved.",
+    )  # fmt: skip
+    if agreement is None or r.proposed_by is None:  # an approved change always changes a term
+        raise RuntimeError("a plan change left the agreement as it was")
+    lead = await _lead(db, locked.team)
+    for uid, role in ((project.client_id, AgreementRole.CLIENT), (lead, AgreementRole.MEMBER)):
+        if uid is not None:
+            await agreements.record_acceptance(db, agreement, uid, role, ctx.now)
+    r.agreement_version = agreement.version
+
+
+async def _lengthen(db: AsyncSession, project: Project, extra: int) -> None:
+    """The project's deadline, `extra` days later, and the hours kept for its members."""
     if project.deadline_days + extra > MAX_DEADLINE:
         raise _bad("extra_days", f"A project can't be longer than {MAX_DEADLINE} days.")
     project.deadline_days += extra
@@ -540,18 +561,24 @@ async def _apply(
             .values(to_date=project.start_date + timedelta(days=project.deadline_days))
         )
     await db.flush()
-    await _baseline(db, project, r)
+
+
+async def extend_by_dispute(
+    db: AsyncSession, project: Project, milestone: Milestone, days: int, *,
+    actor: uuid.UUID, now: datetime, settled: bool,
+) -> int:  # fmt: skip
+    """More time for a milestone, by an admin's decision or a settlement (§25.6.3): the plan, its
+    baseline and a new agreement version. Returns that version. The caller holds the locks."""
+    milestone.duration_days += days
+    await _lengthen(db, project, days)
+    reason = "A settlement both sides accepted." if settled else "A dispute decision."
+    await _baseline(db, project, created_by=actor, agreed=settled, reason=reason)
     agreement = await agreements.write_version(
-        db, project, actor=r.proposed_by, now=ctx.now, accepted=True,
-        reason="A plan change both sides approved.",
-    )  # fmt: skip
-    if agreement is None or r.proposed_by is None:  # an approved change always changes a term
-        raise RuntimeError("a plan change left the agreement as it was")
-    lead = await _lead(db, locked.team)
-    for uid, role in ((project.client_id, AgreementRole.CLIENT), (lead, AgreementRole.MEMBER)):
-        if uid is not None:
-            await agreements.record_acceptance(db, agreement, uid, role, ctx.now)
-    r.agreement_version = agreement.version
+        db, project, actor=actor, now=now, accepted=True, reason=reason
+    )
+    if agreement is None:
+        raise RuntimeError("more time left the agreement as it was")
+    return agreement.version
 
 
 async def _add_order(
@@ -587,7 +614,9 @@ async def _add_order(
     await money_notify.waiting_for_funding(db, project, waiting)
 
 
-async def _baseline(db: AsyncSession, project: Project, r: PlanChangeRequest) -> None:
+async def _baseline(
+    db: AsyncSession, project: Project, *, created_by: uuid.UUID | None, agreed: bool, reason: str
+) -> None:
     """The plan both sides now work to (§7.3), next to the earlier ones."""
     milestones, result = await agreements.plan(db, project.id)
     last = await db.scalar(
@@ -597,10 +626,10 @@ async def _baseline(db: AsyncSession, project: Project, r: PlanChangeRequest) ->
         project_id=project.id,
         version=int(last or 0) + 1,
         cpm=cpm_to_json(result, {str(m.id): m.name for m in milestones}),
-        reason="Plan change",
-        created_by=r.proposed_by,
-        approved_by_client=True,
-        approved_by_lead=True,
+        reason=reason,
+        created_by=created_by,
+        approved_by_client=agreed,
+        approved_by_lead=agreed,
     )
     db.add(baseline)
     await db.flush()

@@ -1529,7 +1529,7 @@ async def _start_notices(db: AsyncSession, project: Project, active: list[TeamMe
 # ------------------------------------------------------------------- leave and removal
 
 
-async def _depart(
+async def depart(
     db: AsyncSession,
     project: Project,
     team: Team,
@@ -1649,7 +1649,7 @@ async def leave(ctx: Ctx, member_id: uuid.UUID, body: LeaveIn) -> ActionOut:
             raise InvalidStateTransition(
                 member.status.value, [], "Only an active member can leave a live project."
             )
-        proposal = await _depart(
+        proposal = await depart(
             db,
             project,
             team,
@@ -1824,7 +1824,7 @@ async def decide_removal(
         if approve:
             if member.status != MemberStatus.ACTIVE:
                 raise InvalidStateTransition(member.status.value, [], "The member already left.")
-            proposal = await _depart(
+            proposal = await depart(
                 db,
                 project,
                 team,

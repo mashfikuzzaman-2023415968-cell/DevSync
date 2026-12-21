@@ -206,7 +206,7 @@ def test_a_quality_dispute_tells_the_team(
     client, members = _client(migration_url, live["pid"]), _members(migration_url, live["pid"])
     submit(api2, mid)
     r = api.post(
-        f"{BASE}/disputes",
+        f"{BASE}/__test__/disputes/old",
         json={"category": "MILESTONE_QUALITY", "milestone_id": mid,
               "claim": "Nothing works as described in the brief.", "requested_outcome": "Rework"},
     )  # fmt: skip

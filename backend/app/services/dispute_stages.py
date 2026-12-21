@@ -17,6 +17,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import dispute_cases as rules
+from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import DisputeSide, authorize
 from app.core.clock import display_time
@@ -77,6 +78,25 @@ def refuse(d: Dispute, message: str) -> InvalidStateTransition:
     return InvalidStateTransition(d.status.value, rules.ACTIONS[d.status], message)
 
 
+async def first_time(db: AsyncSession, ctx: Ctx, key: str | None, path: str) -> bool:
+    """Whether this `Idempotency-Key` is new. A repeat changes nothing and reads the case again."""
+    if key is None:
+        return True
+    stored = await idempotency.begin(
+        db, user_id=ctx.uid, key=idempotency.parse_key(key), now=ctx.now,
+        fingerprint=idempotency.request_fingerprint("POST", path, {}),
+    )  # fmt: skip
+    if stored is not None:
+        await db.rollback()
+    return stored is None
+
+
+async def finished(db: AsyncSession, ctx: Ctx, key: str | None) -> None:
+    if key is not None:
+        await idempotency.complete(db, user_id=ctx.uid, key=idempotency.parse_key(key),
+                                   status_code=200, body={})  # fmt: skip
+
+
 async def load(db: AsyncSession, dispute_id: uuid.UUID, *, lock: bool = False) -> Dispute:
     q = select(Dispute).where(Dispute.id == dispute_id)
     d = await db.scalar(
@@ -117,6 +137,18 @@ async def enter(
             data={"dispute_id": d.id, "category": d.category.value,
                   "milestone_id": d.milestone_id}, at=now,
         )  # fmt: skip
+
+
+async def withdraw(db: AsyncSession, d: Dispute, now: datetime) -> None:
+    """The opener's withdrawal; `disputes.withdraw_in` gives back what the case held and leaves the
+    audit entry, the activity and the notices."""
+    if S.WITHDRAWN not in rules.MOVES[d.status]:
+        raise refuse(d, "A case can be withdrawn until its investigation starts.")
+    d.status = S.WITHDRAWN
+    d.withdrawn_at = now
+    d.stage_deadline = None
+    await _lapse_offers(db, d.id, now)
+    await db.flush()
 
 
 async def _lapse_offers(db: AsyncSession, dispute_id: uuid.UUID, now: datetime) -> None:
@@ -168,13 +200,15 @@ async def to_formal(
     )  # fmt: skip
 
 
-async def escalate(ctx: Ctx, dispute_id: uuid.UUID) -> uuid.UUID:
+async def escalate(ctx: Ctx, dispute_id: uuid.UUID, key: str | None = None) -> uuid.UUID:
     """`POST /disputes/{id}/escalate`: either party may ask for the formal stage early (policy
     9.3)."""
     authorize(ctx.principal, "dispute.statement")
     from app.services import platform_settings  # noqa: PLC0415 - keeps this module importable first
 
     async with _system() as db:
+        if not await first_time(db, ctx, key, f"/disputes/{dispute_id}/escalate"):
+            return dispute_id
         d = await load(db, dispute_id, lock=True)
         side = side_of(d, ctx.uid)
         if side is None:
@@ -185,6 +219,7 @@ async def escalate(ctx: Ctx, dispute_id: uuid.UUID) -> uuid.UUID:
         _version, settings = await platform_settings.get_active(db)
         await to_formal(db, d, now=ctx.now, settings=settings, cause="PARTY",
                         actor=(ctx.uid, ctx.principal.role))  # fmt: skip
+        await finished(db, ctx, key)
         await db.commit()
     return dispute_id
 

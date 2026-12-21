@@ -366,10 +366,10 @@ def _check_pending(locked: Locked, milestone: Milestone, sub: MilestoneSubmissio
         raise InvalidStateTransition(sub.decision.value, [], "This submission was already decided.")
 
 
-def _check_unmet(milestone: Milestone, body: ChangesIn) -> None:
+def check_unmet(milestone: Milestone, unmet: list[UnmetCriterion]) -> None:
     """Each criterion once, and only this milestone's (§25.5.3)."""
     known = {c["id"] for c in milestone.acceptance_criteria}
-    ids = [u.criterion_id for u in body.unmet_criteria]
+    ids = [u.criterion_id for u in unmet]
     if len(set(ids)) != len(ids) or not set(ids) <= known:
         raise DomainError(
             "Choose this milestone's acceptance criteria, once each.",
@@ -389,7 +389,7 @@ async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -
                 code=ErrorCode.REVISION_LIMIT_REACHED,
                 extra={"revisions_included": milestone.revisions_included},
             )
-        _check_unmet(milestone, body)
+        check_unmet(milestone, body.unmet_criteria)
         sub.unmet_criteria = [
             {"criterion_id": u.criterion_id, "explanation": u.explanation}
             for u in body.unmet_criteria

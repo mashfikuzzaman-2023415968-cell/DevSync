@@ -10,6 +10,7 @@ from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
+from app.core.money_types import HOLDING_DISPUTES
 from app.core.money_types import DisputeCategory as C
 from app.core.money_types import DisputeOutcome as O
 from app.core.money_types import DisputeStatus as S
@@ -29,6 +30,7 @@ R = Role
 TEAM = frozenset({R.LEAD, R.MEMBER})
 ANYONE = frozenset({R.CLIENT, R.LEAD, R.MEMBER})
 RUNNING = frozenset({"IN_PROGRESS", "ON_HOLD"})
+CAN_HOLD = HOLDING_DISPUTES
 ENDED = frozenset({"REVIEW_WINDOW", "COMPLETED", "CANCELLED"})
 
 
@@ -173,6 +175,42 @@ def overdue(
     if status is S.UNDER_REVIEW:
         return in_review_since is not None and now - in_review_since > timedelta(days=review_days)
     return False
+
+
+# ------------------------------------------------------------------------------------- wishes
+
+
+class Wish(enum.StrEnum):
+    """What an opener can ask for besides an outcome: what an admin can do that isn't one of the
+    case's own outcomes, or anything else in words. A person asks for "a measure", never for a named
+    sanction: which one fits is the admin's finding (D426)."""
+
+    DIRECTIONS = "DIRECTIONS"
+    MEASURE = "MEASURE"
+    OTHER = "OTHER"
+
+
+_CONDUCT = (Wish.DIRECTIONS.value, Wish.MEASURE.value)
+_WISHES: dict[C, tuple[str, ...]] = {
+    C.MILESTONE_QUALITY: (O.REQUEST_REVISION, O.PARTIAL, O.REFUND, O.TERMINATION),
+    C.PAYMENT: (O.RELEASE_FULL, O.PARTIAL, O.FUND_BY, O.TERMINATION),
+    C.PAYMENT_SPLIT: (O.NEW_SPLIT,),
+    C.UNFAIR_REVIEW: (O.REMOVE_REVIEW,),
+    C.MEMBER_LEFT: (O.RELEASE_FULL, O.PARTIAL, O.REFUND, O.NEW_SPLIT),
+    C.SCOPE: (O.REVISED_SCOPE, O.EXTENSION),
+    C.DEADLINE: (O.EXTENSION, O.HANDOVER, O.TERMINATION),
+    C.COMMUNICATION: _CONDUCT,
+    C.ABANDONMENT: (O.HANDOVER, O.TERMINATION),
+    C.INTELLECTUAL_PROPERTY: _CONDUCT,
+    C.CONFIDENTIALITY: _CONDUCT,
+    C.MISCONDUCT: _CONDUCT,
+    C.OTHER: (O.RELEASE_FULL, O.PARTIAL, O.REFUND, O.REQUEST_REVISION),
+}
+
+
+def wishes(category: C) -> tuple[str, ...]:
+    """What the opening form offers. It binds nobody: the decision follows the findings."""
+    return (*(str(w) for w in _WISHES[category]), Wish.OTHER.value)
 
 
 # ----------------------------------------------------------------------------------- outcomes

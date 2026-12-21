@@ -35,7 +35,7 @@ def test_the_review_window_route_skips_settled_and_refuses_disputed_milestones(
 ) -> None:
     mid = live["design"]["milestone_id"]
     assert submit(api2, mid).status_code == 201
-    opened = api.post(f"{BASE}/disputes", json={
+    opened = api.post(f"{BASE}/__test__/disputes/old", json={
         "category": "MILESTONE_QUALITY", "milestone_id": mid, "claim": CLAIM,
         "requested_outcome": "A refund"})  # fmt: skip
     assert opened.status_code == 201, opened.text

@@ -49,6 +49,10 @@ class ErrorCode(StrEnum):
     AGREEMENT_NOT_ACCEPTED = "AGREEMENT_NOT_ACCEPTED"  # §25.5.2
     REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"  # §25.5.3
     CONTENT_REJECTED = "CONTENT_REJECTED"  # §25.3.5: private information or a credential
+    NOT_INACTIVE = "NOT_INACTIVE"  # §25.6.2: the person an abandonment case names was active
+    CONFLICT_OF_INTEREST = "CONFLICT_OF_INTEREST"  # §25.6.3: this admin has a stake in the case
+    NO_ELIGIBLE_REVIEWER = "NO_ELIGIBLE_REVIEWER"  # §25.7: nobody without a stake may take it
+    APPEAL_WINDOW_CLOSED = "APPEAL_WINDOW_CLOSED"  # §25.6.3 stage 5
     CSRF_FAILED = "CSRF_FAILED"
     CAPTCHA_FAILED = "CAPTCHA_FAILED"
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
@@ -133,6 +137,10 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.AGREEMENT_NOT_ACCEPTED: 409,
     ErrorCode.REVISION_LIMIT_REACHED: 409,
     ErrorCode.CONTENT_REJECTED: 422,
+    ErrorCode.NOT_INACTIVE: 409,
+    ErrorCode.CONFLICT_OF_INTEREST: 403,
+    ErrorCode.NO_ELIGIBLE_REVIEWER: 409,
+    ErrorCode.APPEAL_WINDOW_CLOSED: 409,
     ErrorCode.TOKEN_INVALID: 400,
     ErrorCode.ALREADY_VERIFIED: 409,
     ErrorCode.PASSWORD_REJECTED: 422,
@@ -209,6 +217,10 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.REVISION_LIMIT_REACHED: "All the revisions this milestone includes are used. Approve "
     "the work, open a dispute if it doesn't meet the agreed criteria, or propose a plan change.",
     ErrorCode.CONTENT_REJECTED: "Remove the private information or credentials from this text.",
+    ErrorCode.NOT_INACTIVE: "This person has been active in the project recently.",
+    ErrorCode.CONFLICT_OF_INTEREST: "You have a link to this case, so another admin handles it.",
+    ErrorCode.NO_ELIGIBLE_REVIEWER: "No admin without a link to this case can take it.",
+    ErrorCode.APPEAL_WINDOW_CLOSED: "The time to appeal this decision has ended.",
     ErrorCode.TOKEN_INVALID: "This link or code is invalid or has expired.",
     ErrorCode.ALREADY_VERIFIED: "This is already verified.",
     ErrorCode.NOT_REQUIRED: "You don't need a role assessment for this role.",

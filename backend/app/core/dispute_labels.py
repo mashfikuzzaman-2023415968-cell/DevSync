@@ -5,6 +5,7 @@ that label belongs to `money_labels.WALLET_LINE_LABELS` (one owner, D268)."""
 
 from __future__ import annotations
 
+from app.core.dispute_cases import Wish
 from app.core.money_types import (
     DisputeCategory,
     DisputeOrigin,
@@ -95,3 +96,9 @@ if (
     or set(ORIGIN_LABELS) != set(DisputeOrigin)
 ):  # import-time guard: every value has its words
     raise RuntimeError("a dispute value has no label")
+
+WISH_LABELS: dict[Wish, str] = {
+    Wish.DIRECTIONS: "Clear directions for both sides",
+    Wish.MEASURE: "A warning or another measure",
+    Wish.OTHER: "Something else",
+}

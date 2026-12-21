@@ -148,7 +148,7 @@ def test_a_disputed_milestone_never_auto_approves(
     mid = live["design"]["milestone_id"]
     sub = submit(api2, mid).json()
     r = api.post(
-        f"{BASE}/disputes",
+        f"{BASE}/__test__/disputes/old",
         json={
             "category": "MILESTONE_QUALITY",
             "milestone_id": mid,

@@ -20,6 +20,7 @@ import pytest
 
 from app.core.config import Environment, Settings
 from app.main import create_app
+from app.schemas.dispute_process import CHECKS
 from tests.agreements import UNMET
 from tests.helpers import POLICY_VERSIONS, STRONG_PASSWORD, Api
 
@@ -271,6 +272,34 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/disputes/{dispute_id}/evidence/{kind}"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/disputes/{dispute_id}/statements"): ({CLIENT, DEV}, "auth", True),
     ("POST", "/api/v1/disputes/{dispute_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/escalate"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/offers"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/offers/preview"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/offers"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/accept"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/decline"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/accept-decision"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/appeals"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/appeals"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/appeals/{appeal_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/admin/disputes/overview"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/decision-templates"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/appeals"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/info-requests"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/notes"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/escalate-misconduct"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/close"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/notes"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/claim"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/disputes"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/disputes/{dispute_id}"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}"): ({ADMIN}, HIDDEN, True),
@@ -391,6 +420,16 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/question-bank/{question_id}/retire"): ({ADMIN}, HIDDEN, True),
 }
 
+REASON_20 = "A reason of more than twenty characters."
+DECISION_RECORD = {
+    "summary": REASON_20,
+    "evidence_considered": [{"kind": "SNAPSHOT", "ref": "SUBMISSIONS"}],
+    "policy_sections": ["9.5"],
+    "checklist": dict.fromkeys(CHECKS, True),
+    "findings": REASON_20,
+    "finding_against": "NONE",
+    "explanation": "The records show what was agreed and what was delivered for this milestone.",
+}
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/invitations/{invitation_id}/accept"): {"agreement_version": 1},
     ("PATCH", "/api/v1/projects/{project_id}/agreement"): {
@@ -453,10 +492,49 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("POST", "/api/v1/splits/{split_id}/object"): {"reason": "Not fair at all, I did most."},
     ("POST", "/api/v1/disputes"): {
-        "category": "MILESTONE_QUALITY",
-        "milestone_id": str(uuid.uuid4()),
-        "claim": "The delivered work is not what we agreed.",
-        "requested_outcome": "Rework",
+        "category": "SCOPE",
+        "project_id": str(uuid.uuid4()),
+        "description": "The client asks for work that isn't in the agreed deliverables.",
+        "events": [{"date": "2026-01-05", "text": "The request in the discussion"}],
+        "requested_outcome": "REVISED_SCOPE",
+    },
+    ("POST", "/api/v1/disputes/{dispute_id}/offers/preview"): {"outcome": {"kind": "REFUND"}},
+    ("POST", "/api/v1/disputes/{dispute_id}/offers"): {
+        "outcome": {"kind": "REFUND"},
+        "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/disputes/{dispute_id}/appeals"): {
+        "parts": ["OUTCOME"],
+        "grounds": "The decision leaves out the change request that lists both screens.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): {"admin_id": str(uuid.uuid4())},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): {"reason": REASON_20},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): {"reason": REASON_20},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/info-requests"): {
+        "addressed_to": str(uuid.uuid4()),
+        "question": REASON_20,
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/notes"): {"body": "A note."},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision/preview"): {
+        "outcome": {"kind": "REFUND"}
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision"): {
+        **DECISION_RECORD,
+        "outcome": {"kind": "REFUND"},
+        "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/escalate-misconduct"): {
+        "respondent_id": str(uuid.uuid4()),
+        "item": {"kind": "SNAPSHOT", "ref": "SUBMISSIONS"},
+        "description": "The file's dates don't fit the submission it is said to come from.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/close"): {"note": "Done."},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision/preview"): {"outcome": {"kind": "REFUND"}},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision"): {
+        **DECISION_RECORD,
+        "result": "CONFIRMED",
     },
     ("POST", "/api/v1/disputes/{dispute_id}/statements"): {"body": "My side of it."},
     ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): {
