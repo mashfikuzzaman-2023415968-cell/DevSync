@@ -50,30 +50,34 @@ export function NotificationPreferencesCard() {
             {q.data.items.map((row) => (
               <li key={row.category} className="py-3">
                 <p className="mb-1 text-body-sm font-medium text-text">{row.label}</p>
-                <div className="grid gap-x-6 sm:grid-cols-2">
-                  <Switch
-                    label="In DevSync"
-                    aria-label={`${row.label}: in DevSync`}
-                    checked={row.in_app}
-                    onCheckedChange={(on) => {
-                      change(row, { in_app: on });
-                    }}
-                  />
-                  {row.email_available ? (
+                {row.always_on ? (
+                  <p className="text-caption text-text-muted">Always sent, by email too.</p>
+                ) : (
+                  <div className="grid gap-x-6 sm:grid-cols-2">
                     <Switch
-                      label="By email"
-                      aria-label={`${row.label}: by email`}
-                      checked={row.email}
+                      label="In DevSync"
+                      aria-label={`${row.label}: in DevSync`}
+                      checked={row.in_app}
                       onCheckedChange={(on) => {
-                        change(row, { email: on });
+                        change(row, { in_app: on });
                       }}
                     />
-                  ) : (
-                    <p className="flex min-h-11 items-center text-caption text-text-muted">
-                      No email for this one
-                    </p>
-                  )}
-                </div>
+                    {row.email_available ? (
+                      <Switch
+                        label="By email"
+                        aria-label={`${row.label}: by email`}
+                        checked={row.email}
+                        onCheckedChange={(on) => {
+                          change(row, { email: on });
+                        }}
+                      />
+                    ) : (
+                      <p className="flex min-h-11 items-center text-caption text-text-muted">
+                        No email for this one
+                      </p>
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

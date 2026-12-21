@@ -33,7 +33,14 @@ test("register, verify phone and email, land on the role home @e2e", async ({
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mobile number").fill(phone);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel(/I agree to the terms/).check();
+  // The policy box opens up once the policy was opened (§25.4.2).
+  const policyBox = page.getByRole("checkbox", { name: /I have read and understood/ });
+  await expect(policyBox).toBeDisabled();
+  await page.getByRole("button", { name: /Read the rights and dispute policy/ }).click();
+  await expect(page.getByRole("dialog").getByText("Purpose and scope")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await policyBox.check();
+  await page.getByRole("checkbox", { name: /As a developer, I acknowledge/ }).check();
   await page.waitForTimeout(2100); // public forms reject submissions faster than 2 s (bot check)
   await page.getByRole("button", { name: /Create account|Checking/ }).click();
   await expect(page).toHaveURL(/\/verify$/);

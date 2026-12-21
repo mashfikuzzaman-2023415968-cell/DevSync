@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import select
 
-from app.core.notification_types import CATEGORIES, NotificationType, category
+from app.core.notification_types import ALWAYS_SENT, CATEGORIES, NotificationType, category
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.workspace import NotificationPreference
@@ -29,6 +29,8 @@ async def switches(user_id: uuid.UUID, kind: NotificationType | str) -> Switches
     """The recipient's switches for the type's category, defaults filled in."""
     cat = category(kind)
     info = CATEGORIES[cat]
+    if NotificationType(kind) in ALWAYS_SENT:  # D416
+        return Switches(in_app=True, email=info.email_available)
     async with open_session(DbContext.system(), job=True) as db:
         row = await db.scalar(
             select(NotificationPreference).where(

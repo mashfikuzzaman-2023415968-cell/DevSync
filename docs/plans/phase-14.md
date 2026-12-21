@@ -319,7 +319,7 @@ No text names a reporter, and history reasons and third-party notices hold no pe
 
 | Control | Built as | Test |
 |---|---|---|
-| Policy gate | `require_current_policy(ctx)` in the services; route table (D415) | `test_policy_gate.py`: every GATED route refuses, every FREE route works, every route is listed |
+| Policy gate | `require_current_policy(ctx)`, called once by `acting()` for every write (D422, was: in each service); route table (D415) | `test_policy_gate.py`: every GATED route refuses, every FREE route works, every route is listed |
 | Restricted mode | allow-list in `core/restricted.py`, enforced in `SessionMiddleware` | `test_restricted_mode.py` enumerates every route; a suspended respondent answers and appeals |
 | Restrictions | `require_not_restricted(ctx, scope)` | each scope on its routes; a threat report always passes |
 | Step-up | existing `require_step_up` | `test_step_up_routes.py` over §25.10's list |

@@ -42,6 +42,8 @@ class SeedUserRequest(StrictRequest):
     display_name: str = Field(default="Test User", max_length=80)
     verified: bool = True
     with_totp: bool = True
+    accept_policies: bool = True
+    senior: bool = False
 
 
 class SeedUserResponse(BaseModel):
@@ -68,6 +70,8 @@ async def seed_user(
         verified=body.verified,
         with_totp=body.with_totp,
         swap_taken_phone=True,
+        accept_policies=body.accept_policies,
+        senior=body.senior,
     )
     return SeedUserResponse(**result)
 

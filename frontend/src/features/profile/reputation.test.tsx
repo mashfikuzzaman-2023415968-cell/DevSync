@@ -33,6 +33,7 @@ const ME = {
   payment_verified: true,
   totp_enabled: false,
   totp_verified: false,
+  policies_accepted: true,
   created_at: "2026-10-01T00:00:00Z",
 };
 

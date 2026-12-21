@@ -60,6 +60,8 @@ TASKS: dict[str, TaskSpec] = {
     # D319: idempotent per project. The client itself waits and retries when GitHub is slow (D358);
     # these retries are for a crash of our own.
     "github.sync": TaskSpec("app.jobs.github_jobs.sync_job", "default", 120, 3),
+    # Phase 14 (§25.4.4): idempotent per user and version.
+    "policy.notify": TaskSpec("app.jobs.policy_jobs.notify_job", "low", 600, 1),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

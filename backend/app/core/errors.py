@@ -44,6 +44,8 @@ class ErrorCode(StrEnum):
     TIMEOUT = "TIMEOUT"
     INTERNAL_ERROR = "INTERNAL_ERROR"
     INVALID_SETTINGS = "INVALID_SETTINGS"
+    POLICY_VERSION_OUTDATED = "POLICY_VERSION_OUTDATED"  # §25.4.2
+    POLICY_ACCEPTANCE_REQUIRED = "POLICY_ACCEPTANCE_REQUIRED"  # §25.4.5
     CSRF_FAILED = "CSRF_FAILED"
     CAPTCHA_FAILED = "CAPTCHA_FAILED"
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
@@ -123,6 +125,8 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.PREVIEW_STALE: 409,
     ErrorCode.PRECONDITION_REQUIRED: 428,
     ErrorCode.LAST_ADMIN: 403,
+    ErrorCode.POLICY_VERSION_OUTDATED: 409,
+    ErrorCode.POLICY_ACCEPTANCE_REQUIRED: 403,
     ErrorCode.TOKEN_INVALID: 400,
     ErrorCode.ALREADY_VERIFIED: 409,
     ErrorCode.PASSWORD_REJECTED: 422,
@@ -192,6 +196,9 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.PREVIEW_STALE: "The case changed since the preview. Check the new preview.",
     ErrorCode.PRECONDITION_REQUIRED: "Send the version you edited (If-Match) so no change is lost.",
     ErrorCode.LAST_ADMIN: "The last active admin can't be suspended or deleted.",
+    ErrorCode.POLICY_VERSION_OUTDATED: "A policy changed while this page was open. Read the "
+    "current version and accept it.",
+    ErrorCode.POLICY_ACCEPTANCE_REQUIRED: "Read and accept the current policies to do this.",
     ErrorCode.TOKEN_INVALID: "This link or code is invalid or has expired.",
     ErrorCode.ALREADY_VERIFIED: "This is already verified.",
     ErrorCode.NOT_REQUIRED: "You don't need a role assessment for this role.",

@@ -49,7 +49,7 @@ from app.models.profiles import (
 from app.models.projects import Project, ProjectStatus
 from app.models.reputation import ReputationHistory, ReputationSnapshot, ReputationSource
 from app.services import bids as bids_svc
-from app.services import formation_runner, platform_settings, reputation_engine
+from app.services import formation_runner, platform_settings, policies, reputation_engine
 from app.services.auth.common import totp_key
 
 
@@ -69,10 +69,13 @@ async def create_user(
     with_totp: bool,
     actor: str = "test-seed",
     swap_taken_phone: bool = False,
+    accept_policies: bool = True,
+    senior: bool = False,
 ) -> dict[str, Any]:
     """Create a user (ACTIVE when `verified`); admins get TOTP + recovery codes. With
     `swap_taken_phone` (the test router only), a phone number already in use is replaced by a
-    free one and the number used is returned."""
+    free one and the number used is returned. The user has accepted the current policies unless
+    `accept_policies` is off; `senior` makes an admin a senior admin (§25.11)."""
     now = get_clock().now()
     password_hash = await hash_password_async(password)  # before the transaction opens
     async with open_session(DbContext.system(), job=True) as db:
@@ -89,9 +92,12 @@ async def create_user(
             display_name=display_name,
             email_verified_at=now if verified else None,
             phone_verified_at=now if verified and phone else None,
+            admin_senior=senior,
         )
         db.add(user)
         await db.flush()
+        if accept_policies:
+            await policies.record_current(db, user_id=user.id, role=role)
         result: dict[str, Any] = {
             "user_id": str(user.id),
             "phone": phone,

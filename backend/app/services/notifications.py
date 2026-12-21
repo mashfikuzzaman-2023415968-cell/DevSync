@@ -299,6 +299,7 @@ async def get_preferences(ctx: Ctx) -> Preferences:
                 in_app=row.in_app if row is not None else info.in_app,
                 email=(row.email if row is not None else info.email) and info.email_available,
                 email_available=info.email_available,
+                always_on=info.always_on,
             )
         )
     return Preferences(items=items)
@@ -318,6 +319,12 @@ async def put_preferences(ctx: Ctx, body: PreferencesUpdate) -> Preferences:
                 fields={"items": f"{cat.value} is listed twice"},
             )
         seen.add(cat.value)
+        if CATEGORIES[cat].always_on and not (item.in_app and item.email):
+            raise DomainError(
+                "These notifications are always sent.",
+                code=ErrorCode.VALIDATION_ERROR,
+                fields={"items": f"{cat.value} can't be switched off"},
+            )
         if item.email and not CATEGORIES[cat].email_available:
             raise DomainError(
                 "This kind of notification has no email.",

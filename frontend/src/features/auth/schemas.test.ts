@@ -6,7 +6,6 @@ const valid = {
   email: "nadia@example.com",
   phone: "+880 1712-345678",
   password: "correct horse 42!",
-  accept_terms: true as const,
 };
 
 describe("auth form schemas mirror the backend limits", () => {
@@ -25,7 +24,6 @@ describe("auth form schemas mirror the backend limits", () => {
     ["password", "   short    "],
     ["password", "short"],
     ["password", "x".repeat(129)],
-    ["accept_terms", false],
   ])("rejects %s=%s", (field, value) => {
     const result = registerSchema.safeParse({ ...valid, [field]: value });
     expect(result.success).toBe(false);

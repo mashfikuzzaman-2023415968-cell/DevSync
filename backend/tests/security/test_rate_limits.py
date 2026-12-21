@@ -38,7 +38,14 @@ from PIL import Image
 
 from app.core import clock
 from app.main import create_app
-from tests.helpers import STRONG_PASSWORD, Api, stack_settings, unique_email, unique_phone
+from tests.helpers import (
+    POLICY_VERSIONS,
+    STRONG_PASSWORD,
+    Api,
+    stack_settings,
+    unique_email,
+    unique_phone,
+)
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -92,6 +99,8 @@ TESTED_SCOPES = {
     "review": "test_review_limit_is_per_user",
     # Phase 13: per project, whoever presses it.
     "github_sync": "tests/security/test_github_api.py::test_one_manual_sync_per_ten_minutes",
+    # Phase 14 (§25.10).
+    "policy_acceptance": "test_policy_acceptance_limit_is_per_user",
     # Phase 12: two data exports a day; the third is 429.
     "data_export": (
         "tests/security/test_me_data_api.py::test_an_export_holds_your_data_only_and_expires"
@@ -167,7 +176,9 @@ def _register(api: Api, email: str | None = None, phone: str | None = None) -> A
             "phone": phone or unique_phone(),
             "password": STRONG_PASSWORD,
             "role": "DEVELOPER",
-            "accept_terms": True,
+            "accept_policy": True,
+            "accept_role": True,
+            "policy_versions": POLICY_VERSIONS,
             "captcha": "test-bypass",
         },
     )
@@ -478,6 +489,25 @@ def test_project_create_limit_is_per_day_per_user(api: Api, api2: Api) -> None:
     assert api2.post("/api/v1/projects", json=PROJECT).status_code == 201
     _age("project_create", DAY)
     assert api.post("/api/v1/projects", json=PROJECT).status_code == 201
+
+
+def test_policy_acceptance_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Accepting the policies: 10/hour, keyed by user (accepting again changes nothing)."""
+    api.sign_in_as("CLIENT")
+    api2.sign_in_as("CLIENT")
+    _clear()
+
+    def accept(client: Api = api) -> Any:
+        return client.post(
+            "/api/v1/me/policy-acceptances",
+            json={"versions": POLICY_VERSIONS, "accept_policy": True, "accept_role": True},
+        )
+
+    assert set(_fill(accept, 10)) == {200}
+    _assert_limited(accept(), HOUR)
+    assert accept(api2).status_code == 200
+    _age("policy_acceptance", HOUR)
+    assert accept().status_code == 200
 
 
 def test_coding_run_limit_is_per_user(api: Api, api2: Api) -> None:

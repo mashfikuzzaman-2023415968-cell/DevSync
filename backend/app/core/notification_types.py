@@ -35,6 +35,7 @@ class Category(StrEnum):
     FUNDING = "funding"
     REVIEWS = "reviews"
     REPUTATION = "reputation"
+    POLICIES = "policies"
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class CategoryInfo:
     in_app: bool  # default
     email: bool  # default
     email_available: bool  # §12 has an email for this row (mentions: opt-in, D153)
+    always_on: bool = False  # can't be switched off (D416)
 
 
 CATEGORIES: dict[Category, CategoryInfo] = {
@@ -89,6 +91,8 @@ CATEGORIES: dict[Category, CategoryInfo] = {
         "Review window opened, reviews revealed or contested", True, False, False
     ),
     Category.REPUTATION: CategoryInfo("Your reputation was updated", True, False, False),
+    # Phase 14 (§25.13).
+    Category.POLICIES: CategoryInfo("Policy updates", True, True, True, always_on=True),
 }
 
 
@@ -161,6 +165,8 @@ class NotificationType(StrEnum):
     REVIEW_CONTESTED = "REVIEW_CONTESTED"
     REPUTATION_UPDATED = "REPUTATION_UPDATED"
     INTEGRITY_FLAG = "INTEGRITY_FLAG"
+    # Phase 14: policies
+    POLICY_UPDATED = "POLICY_UPDATED"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -226,10 +232,17 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.REPUTATION_UPDATED: Category.REPUTATION,
     # §12 "Integrity flag / platform alert": admins, in-app.
     NotificationType.INTEGRITY_FLAG: Category.PLATFORM_ALERTS,
+    NotificationType.POLICY_UPDATED: Category.POLICIES,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row
     raise RuntimeError("a notification type has no §12 category")
+
+# D416: a person must learn about these whatever their switches say. A type in a category that is
+# always on counts too, so a category can mix switchable and fixed types.
+ALWAYS_SENT: frozenset[NotificationType] = frozenset(
+    kind for kind, cat in CATEGORY_OF.items() if CATEGORIES[cat].always_on
+)
 
 # Account and security emails (§12 row 1): always sent, never switchable (D163).
 ACCOUNT_TEMPLATES = frozenset(
@@ -257,6 +270,7 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "dispute_opened": NotificationType.DISPUTE_OPENED,
     "dispute_statement": NotificationType.DISPUTE_STATEMENT,
     "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
+    "policy_updated": NotificationType.POLICY_UPDATED,
 }
 
 

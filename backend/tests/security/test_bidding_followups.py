@@ -18,7 +18,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from app.repositories import bids as bids_repository
-from tests.helpers import Api, SeededUser
+from tests.helpers import POLICY_VERSIONS, Api, SeededUser
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -614,7 +614,9 @@ def test_registration_still_refuses_reserved_domains(api: Api) -> None:
             "phone": "+8801712345678",
             "password": "a long passphrase 42!",
             "role": "CLIENT",
-            "accept_terms": True,
+            "accept_policy": True,
+            "accept_role": True,
+            "policy_versions": POLICY_VERSIONS,
             "captcha": "test-bypass",
         },
     )

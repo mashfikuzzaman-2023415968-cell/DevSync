@@ -33,6 +33,7 @@ const COLUMNS = [
   {
     title: "Legal",
     links: [
+      { label: "Rights and dispute policy", to: "/policies/rights" },
       { label: "Privacy", to: "/privacy" },
       { label: "Terms of use", to: "/terms" },
     ],

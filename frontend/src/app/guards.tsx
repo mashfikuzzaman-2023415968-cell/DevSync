@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/api/client";
 import { useMe } from "@/features/auth/api";
@@ -9,6 +9,7 @@ import { roleHome } from "@/lib/redirects";
 import { signedOutReason } from "@/lib/sessionNotice";
 
 const Loading = PageSkeleton;
+const PolicyGate = lazy(() => import("@/features/policies/PolicyGate"));
 
 /** Route guard (spec §13.4): signed out → login with return_to; PENDING → /verify;
  * wrong role → /403; admins without TOTP → /admin/setup-2fa. The server re-checks
@@ -20,7 +21,8 @@ export function RequireAuth({
 }: {
   roles?: readonly string[];
   allowPending?: boolean;
-  children: ReactNode;
+  /** Without children the matched child route renders. */
+  children?: ReactNode;
 }) {
   const me = useMe();
   const location = useLocation();
@@ -44,7 +46,28 @@ export function RequireAuth({
   ) {
     return <Navigate to="/admin/setup-2fa" replace />;
   }
-  return <>{children}</>;
+  if (!me.data.policies_accepted && !WITHOUT_POLICIES.test(location.pathname))
+    return <AcceptFirst />;
+  return (
+    <>
+      {children ?? <Outlet />}
+      <Suspense fallback={null}>
+        <PolicyGate />
+      </Suspense>
+    </>
+  );
+}
+
+/** Open to someone who hasn't accepted the current policies (§25.4.3): their account and its
+ * data, notifications and their own dispute. */
+const WITHOUT_POLICIES =
+  /^\/(policies\/accept|settings|notifications|disputes\/[^/]+|admin\/setup-2fa)$/;
+
+function AcceptFirst() {
+  const { pathname, search } = useLocation();
+  return (
+    <Navigate to={`/policies/accept?return_to=${encodeURIComponent(pathname + search)}`} replace />
+  );
 }
 
 function AccountError({ onRetry }: { onRetry: () => void }) {
@@ -78,9 +101,11 @@ export function AdminArea() {
     return <Navigate to={me.data ? roleHome(me.data.role, me.data.status) : "/login"} replace />;
   if (!me.data.totp_verified) return <Navigate to="/admin/setup-2fa" replace />;
   if (!check.data) return <Navigate to="/403" replace />;
+  if (!me.data.policies_accepted) return <AcceptFirst />;
   return (
     <Suspense fallback={<Loading />}>
       <AdminApp />
+      <PolicyGate />
     </Suspense>
   );
 }

@@ -4866,3 +4866,21 @@ database default is already 2. (3) The three tests that migrate the shared test 
 older version first run the demo reset, since 0021 refuses to go back while its records exist.
 (4) The gate's Phase 14 step calls `scripts/phase14_check.py`, which item 9 writes: until then the
 Phase 14 gate fails, on purpose. Rejected: a step that passes with nothing behind it.
+
+**D422 · How the policy item was built (D415's gate and small choices).** (1) The gate runs in one
+place: `acting()`, which every write outside sign-in uses, checks the acceptance after the
+authorization and looks the route up in `core/policy_gate.py`. The plan put a call in each service.
+Reason: a forgotten call can't open a hole, and a write in neither table is gated. (2) Free beyond
+§25.4.5's list, because they protect the person, cost nothing or only undo: previews, bid
+eligibility, contesting a flagged review, deleting one's own comments, posts and files, verifying a payment method,
+wallet deposits, declining, leaving, profile and skill tests. (3) The server sends the words beside
+the boxes and hashes the same constants, so the stored hash always matches what was on the screen.
+(4) Version 1 is always in force, and a published later version may be accepted before its date, so
+nobody is stopped on the day it starts. (5) Publishing needs a changed text, a summary of changes
+and a date not before the previous version's; one draft per document at a time. (6) One extra
+route, `GET /admin/policies/{id}`, and the edited version's time in the save, so two admins can't
+overwrite each other (409). (7) `/me` says whether the policies are accepted; the app then opens the
+acceptance screen first, or a sheet over the current page when an action is refused, and sends that
+action once more. (8) "Policies" is in the account menu, because the app has no help menu. Rejected:
+checks in the browser only (the server refuses either way) and a banner instead of the screen
+(people would meet the refusal in the middle of their work).

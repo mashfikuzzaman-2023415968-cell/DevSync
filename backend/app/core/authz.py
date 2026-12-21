@@ -664,6 +664,13 @@ def _client_analytics_read(p: Principal, _r: Any) -> None:
     _require_role(p, "CLIENT")
 
 
+@policy("policy.accept")
+def _policy_accept(p: Principal, _r: Any) -> None:
+    """Reading one's own policy status and accepting: any signed-in account (§25.4.5)."""
+    if p.status not in ("PENDING", "ACTIVE"):
+        raise AuthError
+
+
 # --------------------------------------------------------------------------- Phase 12 admin areas
 # Every admin action is named `admin.<area>.<verb>` so an anonymous caller or any other role gets
 # 404 (§14.17, D270). Step-up and "not their own case" are checked in the services.
@@ -673,6 +680,7 @@ for _action in (
     "admin.contest.read", "admin.contest.decide", "admin.project.read", "admin.project.cancel",
     "admin.dashboard.read", "admin.alert.read", "admin.alert.resolve",
     "admin.settings.read", "admin.settings.update", "admin.audit.read",
+    "admin.policy.read", "admin.policy.update",
     "admin.reputation.read", "admin.reputation.recalculate", "admin.payments.read",
     "admin.payments.verify", "admin.analytics.read", "admin.analytics.simulate",
     "admin.content.read", "admin.content.update", "admin.coding.read", "admin.coding.review",

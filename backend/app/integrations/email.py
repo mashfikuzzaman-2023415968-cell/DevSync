@@ -238,6 +238,13 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>An admin decided the dispute on “$project”.</p>"
         '<p><a href="$link">Read the decision and its reason</a></p>',
     ),
+    "policy_updated": EmailTemplate(
+        subject="Updated policy: review and accept by $date",
+        text="Hi $name,\n\n$policy has a new version. What changed: $summary\n\n"
+        "Read it and accept it by $date: $link",
+        html="<p>Hi $name,</p><p>$policy has a new version.</p><p>What changed: $summary</p>"
+        '<p><a href="$link">Read it and accept it</a> by $date.</p>',
+    ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",
         text="Hi $name,\n\nA dispute was opened about “$milestone” on “$project”. The money "

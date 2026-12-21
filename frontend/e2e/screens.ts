@@ -15,6 +15,7 @@ export const PUBLIC_SCREENS: Screen[] = [
   { name: "forgot-password", path: "/forgot-password" },
   { name: "reset-password", path: "/reset-password?token=example" },
   { name: "projects", path: "/projects" },
+  { name: "rights-policy", path: "/policies/rights" },
   { name: "privacy", path: "/privacy" },
   { name: "terms", path: "/terms" },
   { name: "not-found", path: "/no/such/page" },
@@ -40,4 +41,5 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   { name: "client-teams-empty", path: "/client/teams", role: "CLIENT" },
   { name: "notifications-empty", path: "/notifications", role: "DEVELOPER" },
   { name: "admin-home", path: "/admin", role: "ADMIN" },
+  { name: "admin-policies", path: "/admin/policies", role: "ADMIN" },
 ];

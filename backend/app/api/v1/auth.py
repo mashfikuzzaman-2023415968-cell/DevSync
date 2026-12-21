@@ -144,10 +144,12 @@ async def get_csrf(request: Request, settings: SettingsDep) -> Response:
         202: {
             "content": {"application/json": {"example": {"message": registration.UNIFORM_MESSAGE}}}
         },
-        **error_responses(403, 422, 429),
+        **error_responses(403, 409, 422, 429),
     },
 )
-async def register(body: RegisterRequest, db: DbSession, settings: SettingsDep) -> AcceptedResponse:
+async def register(
+    body: RegisterRequest, request: Request, db: DbSession, settings: SettingsDep
+) -> AcceptedResponse:
     """Uniform answer whether or not the email/phone already exists (no enumeration)."""
     deps = _deps(db, settings)
     await captcha.verify(
@@ -157,6 +159,8 @@ async def register(body: RegisterRequest, db: DbSession, settings: SettingsDep) 
     await registration.register(
         deps, now(), display_name=body.display_name, email=str(body.email),
         phone=body.phone, password=body.password, role=body.role,
+        versions=body.policy_versions, ip=client_ip(request.scope),
+        user_agent=request.headers.get("user-agent"),
     )  # fmt: skip
     return AcceptedResponse(message=registration.UNIFORM_MESSAGE)
 

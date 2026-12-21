@@ -21,6 +21,7 @@ const ME = {
   payment_verified: false,
   totp_enabled: false,
   totp_verified: false,
+  policies_accepted: true,
   created_at: "2026-10-01T00:00:00Z",
 };
 
@@ -56,6 +57,9 @@ function render(...handlers: Parameters<typeof server.use>) {
     http.get("*/api/v1/auth/csrf", () => new HttpResponse(null, { status: 204 })),
     http.get("*/api/v1/me", () => HttpResponse.json(ME)),
     http.get("*/api/v1/auth/sessions", () => HttpResponse.json(SESSIONS)),
+    http.get("*/api/v1/me/policy-status", () =>
+      HttpResponse.json({ satisfied: true, required: [], upcoming: [], acceptances: [] }),
+    ),
     http.get("*/api/v1/notification-preferences", () => HttpResponse.json({ items: [] })),
   );
   return renderRoutes(

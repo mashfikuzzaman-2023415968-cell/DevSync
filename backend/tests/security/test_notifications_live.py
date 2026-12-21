@@ -114,7 +114,7 @@ def test_preferences_list_every_row_with_its_defaults(api: Api, w: dict[str, Any
     rows = {i["category"]: i for i in r.json()["items"]}
     # Phase 9's 13 rows, the platform alerts row, Phase 10's six money rows (D190, D192) and
     # Phase 11's reviews and reputation rows.
-    assert len(rows) == 22
+    assert len(rows) == 23
     for money in ("milestone_review", "milestone_decision", "payments", "disputes"):
         assert (rows[money]["in_app"], rows[money]["email"]) == (True, True), money
     for in_app_only in ("splits", "funding"):
@@ -125,7 +125,10 @@ def test_preferences_list_every_row_with_its_defaults(api: Api, w: dict[str, Any
         "in_app": True,
         "email": False,
         "email_available": True,
+        "always_on": False,
     }
+    # D416: only the notices nobody may switch off.
+    assert {c for c, row in rows.items() if row["always_on"]} == {"policies"}
     assert (rows["blockers"]["email"], rows["blockers"]["email_available"]) == (False, False)
     assert rows["critical_risk"]["email"] is True
 

@@ -12,6 +12,10 @@ describe("redirect validator (mirrors backend/app/core/redirects.py)", () => {
     "/verify",
     "/w/p1/tasks",
     "/client?tab=x",
+    "/disputes/d1",
+    "/policies/rights?version=2",
+    "/terms",
+    "/privacy",
   ])("accepts %s", (path) => {
     expect(isSafePath(path)).toBe(true);
   });
@@ -28,6 +32,8 @@ describe("redirect validator (mirrors backend/app/core/redirects.py)", () => {
     "/p",
     "/w",
     "/p/a/b",
+    "/disputes",
+    "/policies/other",
     "",
     "client",
     "/" + "a".repeat(600),

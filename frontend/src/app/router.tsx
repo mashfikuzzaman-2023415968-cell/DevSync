@@ -103,14 +103,21 @@ const publicPages: RouteObject[] = [
     lazy: async () => ({ Component: (await import("@/features/sandbox/SmsSandboxPage")).default }),
   },
   {
+    path: "policies/rights",
+    handle: { title: "Rights and dispute policy" },
+    lazy: async () => ({
+      Component: (await import("@/features/policies/PolicyPage")).RightsPolicyPage,
+    }),
+  },
+  {
     path: "privacy",
-    handle: { title: "Privacy" },
-    lazy: async () => ({ Component: (await import("@/features/legal/LegalPage")).PrivacyPage }),
+    handle: { title: "Privacy notice" },
+    lazy: async () => ({ Component: (await import("@/features/policies/PolicyPage")).PrivacyPage }),
   },
   {
     path: "terms",
     handle: { title: "Terms of use" },
-    lazy: async () => ({ Component: (await import("@/features/legal/LegalPage")).TermsPage }),
+    lazy: async () => ({ Component: (await import("@/features/policies/PolicyPage")).TermsPage }),
   },
 ];
 
@@ -145,6 +152,19 @@ export const routes: RouteObject[] = [
       ...publicPages,
       ...auth,
       ...devTools,
+      {
+        path: "policies/accept",
+        handle: { title: "Accept the policies" },
+        element: <RequireAuth />,
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/policies/AcceptPage")).default,
+            }),
+          },
+        ],
+      },
       {
         element: (
           <RequireAuth roles={["DEVELOPER"]}>

@@ -19,12 +19,15 @@ from app.core.authz import Principal, authorize
 from app.core.clock import get_clock
 from app.core.config import Settings
 from app.core.errors import DomainError, ErrorCode
+from app.core.metrics import route_template
+from app.core.policy_gate import is_gated
 from app.core.ratelimit import RateLimiter, Rule, hash_key
 from app.core.redis import get_redis
 from app.core.sessions import SessionData
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
+from app.services import policies
 from app.services.context import Ctx
 
 
@@ -105,15 +108,21 @@ def rate_limit(scope: str, *key_parts: str) -> Callable[[Request, AsyncSession],
     return dependency
 
 
-def acting(action: str) -> Callable[[Request, AsyncSession], Ctx]:
-    """Dependency: authorize `action` and return the service context (session, clock, caller)."""
+def acting(action: str) -> Callable[[Request, AsyncSession], Awaitable[Ctx]]:
+    """Dependency: authorize `action` and return the service context (session, clock, caller).
 
-    def dependency(request: Request, db: DbSession) -> Ctx:
+    A write that `core/policy_gate.py` doesn't list as free then needs the current policies
+    accepted (§25.4.5, D422), after the authorization so a hidden route stays hidden."""
+
+    async def dependency(request: Request, db: DbSession) -> Ctx:
         p = principal_of(request)
         authorize(p, action)
         if p is None:  # authorize() already raised; this narrows the type
             raise RuntimeError("unreachable")
-        return Ctx(db=db, settings=app_settings(request), principal=p, now=now())
+        ctx = Ctx(db=db, settings=app_settings(request), principal=p, now=now())
+        if is_gated(request.method, route_template(request.scope)):
+            await policies.require_current_policy(ctx)
+        return ctx
 
     return dependency
 

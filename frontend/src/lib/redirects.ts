@@ -5,8 +5,17 @@
  */
 // Known route shapes, matched segment by segment (no backtracking-prone patterns).
 const SEGMENT = /^[A-Za-z0-9._~-]+$/;
-const EXACT = new Set(["/", "/projects", "/verify", "/settings", "/notifications"]);
-const ONE_MORE = new Set(["p", "d"]); // /p/:id, /d/:id
+const EXACT = new Set([
+  "/",
+  "/projects",
+  "/verify",
+  "/settings",
+  "/notifications",
+  "/policies/rights",
+  "/terms",
+  "/privacy",
+]);
+const ONE_MORE = new Set(["p", "d", "disputes"]); // /p/:id, /d/:id, /disputes/:id
 const ANY_MORE = new Set(["client", "dev", "admin"]); // /client, /client/…
 const AT_LEAST_ONE_MORE = new Set(["w"]); // /w/:projectId/…
 

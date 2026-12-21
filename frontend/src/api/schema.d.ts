@@ -997,6 +997,88 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/policies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every version of every policy */
+    get: operations["list_versions_api_v1_admin_policies_get"];
+    put?: never;
+    /**
+     * Start a draft
+     * @description Copied from the latest version. 409 while the document already has a draft.
+     */
+    post: operations["create_draft_api_v1_admin_policies_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/policies/{document_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One version with its text */
+    get: operations["get_version_api_v1_admin_policies__document_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Save a draft
+     * @description 409 for a published version, or when another admin saved the draft first.
+     */
+    patch: operations["save_draft_api_v1_admin_policies__document_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/admin/policies/{document_id}/legal-review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record the legal review
+     * @description Step-up required; recorded once per version.
+     */
+    post: operations["legal_review_api_v1_admin_policies__document_id__legal_review_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/policies/{document_id}/publish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish a draft
+     * @description Step-up required. A material change needs the notice period and a new acceptance.
+     */
+    post: operations["publish_api_v1_admin_policies__document_id__publish_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/projects": {
     parameters: {
       query?: never;
@@ -3337,6 +3419,44 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/policy-acceptances": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept the policies
+     * @description The versions that were on the page: 409 `POLICY_VERSION_OUTDATED` when one isn't current
+     *     any more. A published version may be accepted before it takes effect.
+     */
+    post: operations["accept_policies_api_v1_me_policy_acceptances_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/policy-status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What I accepted and what I still have to */
+    get: operations["policy_status_api_v1_me_policy_status_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/portfolio": {
     parameters: {
       query?: never;
@@ -3754,6 +3874,80 @@ export interface paths {
     put?: never;
     /** Mark one read */
     post: operations["mark_read_api_v1_notifications__notification_id__read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/policies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Current policies and the words to accept
+     * @description The current version of each document, and the text of the acceptance boxes per role.
+     */
+    get: operations["list_policies_api_v1_policies_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/policies/{kind}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A policy's current version */
+    get: operations["current_policy_api_v1_policies__kind__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/policies/{kind}/versions/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One published version of a policy
+     * @description Older versions stay readable for ever.
+     */
+    get: operations["policy_version_api_v1_policies__kind__versions__version__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/policies/{kind}/versions/{version}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Download a policy as plain text */
+    get: operations["download_policy_api_v1_policies__kind__versions__version__download_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5140,6 +5334,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AcceptanceOut */
+    AcceptanceOut: {
+      /**
+       * Accepted At
+       * Format: date-time
+       */
+      accepted_at: string;
+      kind: components["schemas"]["PolicyKind"];
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "CLIENT" | "DEVELOPER" | "ADMIN";
+      /** Title */
+      title: string;
+      /** Version */
+      version: number;
+    };
+    /**
+     * AcceptanceText
+     * @description The words of the two boxes for one role: what the server hashes into the acceptance.
+     */
+    AcceptanceText: {
+      /** Acknowledgement */
+      acknowledgement: string;
+      /** Items */
+      items: components["schemas"]["RoleItem"][];
+      /** Policy */
+      policy: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "CLIENT" | "DEVELOPER" | "ADMIN";
+    };
     /**
      * AcceptedResponse
      * @description Uniform 202 answer that never reveals whether an account exists.
@@ -5368,6 +5597,98 @@ export interface components {
       next_cursor: string | null;
       /** Total */
       total: number;
+    };
+    /** AdminPolicyList */
+    AdminPolicyList: {
+      /** Items */
+      items: components["schemas"]["AdminPolicyRow"][];
+      /**
+       * Min Notice Days
+       * @description Least notice before a material change takes effect
+       */
+      min_notice_days: number;
+    };
+    /** AdminPolicyOut */
+    AdminPolicyOut: {
+      /**
+       * Accepted Count
+       * @description Active users who accepted this version
+       */
+      accepted_count: number;
+      /** Current */
+      current: boolean;
+      /** Effective At */
+      effective_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["PolicyKind"];
+      legal_review: components["schemas"]["LegalReview"];
+      /** Legal Review Note */
+      legal_review_note: string | null;
+      /** Legal Reviewed At */
+      legal_reviewed_at: string | null;
+      /** Material */
+      material: boolean;
+      /** Published At */
+      published_at: string | null;
+      /** Sections */
+      sections: components["schemas"]["Section"][];
+      /** Sha256 */
+      sha256: string;
+      status: components["schemas"]["PolicyStatus"];
+      /** Summary Of Changes */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: number;
+    };
+    /** AdminPolicyRow */
+    AdminPolicyRow: {
+      /**
+       * Accepted Count
+       * @description Active users who accepted this version
+       */
+      accepted_count: number;
+      /** Current */
+      current: boolean;
+      /** Effective At */
+      effective_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["PolicyKind"];
+      legal_review: components["schemas"]["LegalReview"];
+      /** Legal Review Note */
+      legal_review_note: string | null;
+      /** Legal Reviewed At */
+      legal_reviewed_at: string | null;
+      /** Material */
+      material: boolean;
+      /** Published At */
+      published_at: string | null;
+      status: components["schemas"]["PolicyStatus"];
+      /** Summary Of Changes */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Version */
+      version: number;
     };
     /** AdminProjectDetail */
     AdminProjectDetail: {
@@ -6914,7 +7235,8 @@ export interface components {
       | "disputes"
       | "funding"
       | "reviews"
-      | "reputation";
+      | "reputation"
+      | "policies";
     /**
      * CertificateOut
      * @description A certificate and its verification status.
@@ -8790,6 +9112,8 @@ export interface components {
       | "TIMEOUT"
       | "INTERNAL_ERROR"
       | "INVALID_SETTINGS"
+      | "POLICY_VERSION_OUTDATED"
+      | "POLICY_ACCEPTANCE_REQUIRED"
       | "CSRF_FAILED"
       | "CAPTCHA_FAILED"
       | "INVALID_CREDENTIALS"
@@ -9880,6 +10204,29 @@ export interface components {
       entries: components["schemas"]["LedgerLine"][];
       transaction: components["schemas"]["LedgerTxn"];
     };
+    /**
+     * LegalReview
+     * @enum {string}
+     */
+    LegalReview: "PENDING" | "REVIEWED";
+    /** LegalReviewIn */
+    LegalReviewIn: {
+      /**
+       * Note
+       * @description Who reviewed it, and when
+       */
+      note: string;
+    };
+    /** ListBlock */
+    ListBlock: {
+      /** Items */
+      items: string[];
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "ul" | "ol";
+    };
     /** LoggedChange */
     LoggedChange: {
       /**
@@ -9960,6 +10307,11 @@ export interface components {
       phone_e164: string | null;
       /** Phone Verified */
       phone_verified: boolean;
+      /**
+       * Policies Accepted
+       * @description Every current policy is accepted (§25.4.5)
+       */
+      policies_accepted: boolean;
       /**
        * Role
        * @enum {string}
@@ -10866,6 +11218,108 @@ export interface components {
       /** Team Size */
       team_size?: number | null;
     };
+    /** PolicyAcceptIn */
+    PolicyAcceptIn: {
+      /**
+       * Accept Policy
+       * @constant
+       */
+      accept_policy: true;
+      /**
+       * Accept Role
+       * @constant
+       */
+      accept_role: true;
+      versions: components["schemas"]["PolicyVersions"];
+    };
+    /** PolicyDocumentOut */
+    PolicyDocumentOut: {
+      /** Current */
+      current: boolean;
+      /**
+       * Effective At
+       * Format: date-time
+       */
+      effective_at: string;
+      kind: components["schemas"]["PolicyKind"];
+      legal_review: components["schemas"]["LegalReview"];
+      /** Legal Reviewed At */
+      legal_reviewed_at: string | null;
+      /** Material */
+      material: boolean;
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string;
+      /** Sections */
+      sections: components["schemas"]["Section"][];
+      /** Sha256 */
+      sha256: string;
+      /** Summary Of Changes */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /** Version */
+      version: number;
+      /**
+       * Versions
+       * @description Every published version, newest first
+       */
+      versions: number[];
+    };
+    /** PolicyDraftIn */
+    PolicyDraftIn: {
+      kind: components["schemas"]["PolicyKind"];
+    };
+    /** PolicyDue */
+    PolicyDue: {
+      /**
+       * Effective At
+       * Format: date-time
+       */
+      effective_at: string;
+      kind: components["schemas"]["PolicyKind"];
+      /** Summary Of Changes */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /** Version */
+      version: number;
+    };
+    /** PolicyEditIn */
+    PolicyEditIn: {
+      /** Sections */
+      sections: components["schemas"]["Section"][];
+      /**
+       * Summary Of Changes
+       * @default
+       */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       * @description `updated_at` of the draft that was edited; an older one is refused (409)
+       */
+      updated_at: string;
+    };
+    /**
+     * PolicyKind
+     * @enum {string}
+     */
+    PolicyKind: "RIGHTS_POLICY" | "TERMS_OF_USE" | "PRIVACY_NOTICE";
+    /**
+     * PolicyList
+     * @description The current version of each document and the acceptance words.
+     */
+    PolicyList: {
+      /** Acceptance */
+      acceptance: components["schemas"]["AcceptanceText"][];
+      /** Items */
+      items: components["schemas"]["PolicyVersionOut"][];
+    };
     /**
      * PolicyOut
      * @description The payment policy's details for one payout ("Policy details", §13.10): decimal strings.
@@ -10898,6 +11352,75 @@ export interface components {
       u: string;
       /** V Paisa */
       v_paisa: number | null;
+    };
+    /** PolicyPublishIn */
+    PolicyPublishIn: {
+      /**
+       * Effective At
+       * Format: date-time
+       */
+      effective_at: string;
+      /** Material */
+      material: boolean;
+    };
+    /**
+     * PolicyStatus
+     * @enum {string}
+     */
+    PolicyStatus: "DRAFT" | "PUBLISHED";
+    /**
+     * PolicyStatusOut
+     * @description `required`: to accept now. `upcoming`: published, takes effect later, not accepted yet.
+     */
+    PolicyStatusOut: {
+      /** Acceptances */
+      acceptances: components["schemas"]["AcceptanceOut"][];
+      /** Required */
+      required: components["schemas"]["PolicyDue"][];
+      /** Satisfied */
+      satisfied: boolean;
+      /** Upcoming */
+      upcoming: components["schemas"]["PolicyDue"][];
+    };
+    /**
+     * PolicyVersionOut
+     * @description One published version, without its text.
+     */
+    PolicyVersionOut: {
+      /** Current */
+      current: boolean;
+      /**
+       * Effective At
+       * Format: date-time
+       */
+      effective_at: string;
+      kind: components["schemas"]["PolicyKind"];
+      legal_review: components["schemas"]["LegalReview"];
+      /** Material */
+      material: boolean;
+      /**
+       * Published At
+       * Format: date-time
+       */
+      published_at: string;
+      /** Summary Of Changes */
+      summary_of_changes: string;
+      /** Title */
+      title: string;
+      /** Version */
+      version: number;
+    };
+    /**
+     * PolicyVersions
+     * @description The versions that were on the page.
+     */
+    PolicyVersions: {
+      /** Privacy Notice */
+      PRIVACY_NOTICE: number;
+      /** Rights Policy */
+      RIGHTS_POLICY: number;
+      /** Terms Of Use */
+      TERMS_OF_USE: number;
     };
     /**
      * PortfolioImageOut
@@ -11132,6 +11655,12 @@ export interface components {
      * @description One §12 row with the caller's switches (defaults where never changed).
      */
     PreferenceItem: {
+      /**
+       * Always On
+       * @description Always sent: it can't be switched off
+       * @default false
+       */
+      always_on: boolean;
       /** Category */
       category: string;
       /** Email */
@@ -11908,10 +12437,15 @@ export interface components {
      */
     RegisterRequest: {
       /**
-       * Accept Terms
+       * Accept Policy
        * @constant
        */
-      accept_terms: true;
+      accept_policy: true;
+      /**
+       * Accept Role
+       * @constant
+       */
+      accept_role: true;
       /** Captcha */
       captcha?: string | null;
       /** Display Name */
@@ -11928,6 +12462,8 @@ export interface components {
        * @description E.164, e.g. +8801712345678
        */
       phone: string;
+      /** @description The versions shown on the form */
+      policy_versions: components["schemas"]["PolicyVersions"];
       /**
        * Role
        * @enum {string}
@@ -12340,6 +12876,13 @@ export interface components {
       /** Items */
       items: components["schemas"]["ProjectRisk"][];
     };
+    /** RoleItem */
+    RoleItem: {
+      /** Key */
+      key: string;
+      /** Text */
+      text: string;
+    };
     /** RowProblem */
     RowProblem: {
       /** Errors */
@@ -12453,6 +12996,22 @@ export interface components {
        * @description Σ share planned to be done by today
        */
       planned_pct: number;
+    };
+    /**
+     * Section
+     * @description `id` is what a decision cites: a number ("5.3") or a word ("final").
+     */
+    Section: {
+      /** Blocks */
+      blocks: (
+        | components["schemas"]["TextBlock"]
+        | components["schemas"]["ListBlock"]
+        | components["schemas"]["TableBlock"]
+      )[];
+      /** Heading */
+      heading: string;
+      /** Id */
+      id: string;
     };
     /**
      * SessionContent
@@ -13541,6 +14100,18 @@ export interface components {
        */
       job_id: string;
     };
+    /** TableBlock */
+    TableBlock: {
+      /** Head */
+      head: string[];
+      /** Rows */
+      rows: string[][];
+      /**
+       * Type
+       * @constant
+       */
+      type: "table";
+    };
     /** TaskCard */
     TaskCard: {
       assignee: components["schemas"]["PersonRef"] | null;
@@ -14082,6 +14653,16 @@ export interface components {
     TestsIn: {
       /** Tests */
       tests: components["schemas"]["TestIn"][];
+    };
+    /** TextBlock */
+    TextBlock: {
+      /** Text */
+      text: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "p" | "note";
     };
     /** ThisWeek */
     ThisWeek: {
@@ -23879,6 +24460,1191 @@ export interface operations {
       };
     };
   };
+  list_versions_api_v1_admin_policies_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "accepted_count": 0,
+           *           "current": false,
+           *           "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *           "kind": "RIGHTS_POLICY",
+           *           "legal_review": "PENDING",
+           *           "material": true,
+           *           "status": "DRAFT",
+           *           "summary_of_changes": "",
+           *           "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *           "updated_at": "2026-12-21T06:00:00Z",
+           *           "version": 2
+           *         }
+           *       ],
+           *       "min_notice_days": 14
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyList"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_draft_api_v1_admin_policies_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "RIGHTS_POLICY"
+         *     }
+         */
+        "application/json": components["schemas"]["PolicyDraftIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_count": 0,
+           *       "current": false,
+           *       "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "status": "DRAFT",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "updated_at": "2026-12-21T06:00:00Z",
+           *       "version": 2
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_version_api_v1_admin_policies__document_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_count": 0,
+           *       "current": false,
+           *       "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "status": "DRAFT",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "updated_at": "2026-12-21T06:00:00Z",
+           *       "version": 2
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_draft_api_v1_admin_policies__document_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "sections": [
+         *         {
+         *           "blocks": [
+         *             {
+         *               "text": "Everyone may answer before a decision is made.",
+         *               "type": "p"
+         *             }
+         *           ],
+         *           "heading": "Right to a fair process",
+         *           "id": "2.5"
+         *         }
+         *       ],
+         *       "summary_of_changes": "Section 2.5 names the appeal period.",
+         *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+         *       "updated_at": "2026-12-21T06:00:00Z"
+         *     }
+         */
+        "application/json": components["schemas"]["PolicyEditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_count": 0,
+           *       "current": false,
+           *       "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "status": "DRAFT",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "updated_at": "2026-12-21T06:00:00Z",
+           *       "version": 2
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  legal_review_api_v1_admin_policies__document_id__legal_review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "note": "Reviewed by an advocate of the Dhaka bar on 4 January 2027."
+         *     }
+         */
+        "application/json": components["schemas"]["LegalReviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_count": 0,
+           *       "current": false,
+           *       "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "status": "DRAFT",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "updated_at": "2026-12-21T06:00:00Z",
+           *       "version": 2
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  publish_api_v1_admin_policies__document_id__publish_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "effective_at": "2027-01-10T00:00:00+06:00",
+         *       "material": true
+         *     }
+         */
+        "application/json": components["schemas"]["PolicyPublishIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_count": 0,
+           *       "current": false,
+           *       "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "status": "DRAFT",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "updated_at": "2026-12-21T06:00:00Z",
+           *       "version": 2
+           *     }
+           */
+          "application/json": components["schemas"]["AdminPolicyOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_projects_api_v1_admin_projects_get: {
     parameters: {
       query?: {
@@ -32987,6 +34753,24 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description The request is too large. */
       413: {
         headers: {
@@ -40902,6 +42686,7 @@ export interface operations {
            *       "payment_verified": false,
            *       "phone_e164": "+8801712345678",
            *       "phone_verified": true,
+           *       "policies_accepted": true,
            *       "role": "CLIENT",
            *       "status": "ACTIVE",
            *       "totp_enabled": false,
@@ -41032,6 +42817,7 @@ export interface operations {
            *       "payment_verified": false,
            *       "phone_e164": "+8801712345678",
            *       "phone_verified": true,
+           *       "policies_accepted": true,
            *       "role": "CLIENT",
            *       "status": "ACTIVE",
            *       "totp_enabled": false,
@@ -44861,6 +46647,345 @@ export interface operations {
            *       "error": {
            *         "code": "UNSUPPORTED_MEDIA_TYPE",
            *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  accept_policies_api_v1_me_policy_acceptances_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "accept_policy": true,
+         *       "accept_role": true,
+         *       "versions": {
+         *         "PRIVACY_NOTICE": 1,
+         *         "RIGHTS_POLICY": 1,
+         *         "TERMS_OF_USE": 1
+         *       }
+         *     }
+         */
+        "application/json": components["schemas"]["PolicyAcceptIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "acceptances": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "kind": "RIGHTS_POLICY",
+           *           "role": "CLIENT",
+           *           "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *           "version": 1
+           *         }
+           *       ],
+           *       "required": [],
+           *       "satisfied": true,
+           *       "upcoming": []
+           *     }
+           */
+          "application/json": components["schemas"]["PolicyStatusOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  policy_status_api_v1_me_policy_status_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "acceptances": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "kind": "RIGHTS_POLICY",
+           *           "role": "CLIENT",
+           *           "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *           "version": 1
+           *         }
+           *       ],
+           *       "required": [],
+           *       "satisfied": true,
+           *       "upcoming": []
+           *     }
+           */
+          "application/json": components["schemas"]["PolicyStatusOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -49266,6 +51391,438 @@ export interface operations {
            *       "error": {
            *         "code": "UNSUPPORTED_MEDIA_TYPE",
            *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_policies_api_v1_policies_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "acceptance": [
+           *         {
+           *           "acknowledgement": "As a client, I acknowledge:",
+           *           "items": [
+           *             {
+           *               "key": "payment",
+           *               "text": "My payment responsibilities."
+           *             }
+           *           ],
+           *           "policy": "I have read and understood the policy.",
+           *           "role": "CLIENT"
+           *         }
+           *       ],
+           *       "items": [
+           *         {
+           *           "current": true,
+           *           "effective_at": "2026-12-21T06:00:00Z",
+           *           "kind": "RIGHTS_POLICY",
+           *           "legal_review": "PENDING",
+           *           "material": true,
+           *           "published_at": "2026-12-21T06:00:00Z",
+           *           "summary_of_changes": "",
+           *           "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *           "version": 1
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["PolicyList"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  current_policy_api_v1_policies__kind__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components["schemas"]["PolicyKind"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "current": true,
+           *       "effective_at": "2026-12-21T06:00:00Z",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "published_at": "2026-12-21T06:00:00Z",
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "version": 1,
+           *       "versions": [
+           *         1
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["PolicyDocumentOut"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  policy_version_api_v1_policies__kind__versions__version__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components["schemas"]["PolicyKind"];
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "current": true,
+           *       "effective_at": "2026-12-21T06:00:00Z",
+           *       "kind": "RIGHTS_POLICY",
+           *       "legal_review": "PENDING",
+           *       "material": true,
+           *       "published_at": "2026-12-21T06:00:00Z",
+           *       "sections": [
+           *         {
+           *           "blocks": [
+           *             {
+           *               "text": "Everyone may answer before a decision is made.",
+           *               "type": "p"
+           *             }
+           *           ],
+           *           "heading": "Right to a fair process",
+           *           "id": "2.5"
+           *         }
+           *       ],
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "summary_of_changes": "",
+           *       "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+           *       "version": 1,
+           *       "versions": [
+           *         1
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["PolicyDocumentOut"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  download_policy_api_v1_policies__kind__versions__version__download_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components["schemas"]["PolicyKind"];
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A text file with the version, dates and SHA-256 at the top */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example Privacy notice
+           *     Version: 1
+           */
+          "text/plain": string;
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
            *         "request_id": "req_123"
            *       }
            *     }

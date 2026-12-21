@@ -148,6 +148,7 @@ describe("LoginPage", () => {
               phone_verified: true,
               totp_enabled: false,
               totp_verified: false,
+              policies_accepted: true,
               created_at: "2026-10-17T00:00:00Z",
             })
           : HttpResponse.json({ error: { code: "UNAUTHENTICATED" } }, { status: 401 }),

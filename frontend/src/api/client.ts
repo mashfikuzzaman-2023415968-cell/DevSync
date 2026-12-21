@@ -14,6 +14,7 @@
  *   maintenance page (spec §13.4, §13.5 #8).
  */
 import { readCookie } from "@/lib/cookies";
+import { askForAcceptance, POLICY_REQUIRED } from "@/lib/policyGate";
 import { noteSignedOut, reasonForCode } from "@/lib/sessionNotice";
 
 export const API_BASE = "/api/v1";
@@ -119,6 +120,9 @@ export function serialized<T>(queue: { tail: Promise<unknown> }, task: () => Pro
   return run;
 }
 
+const refusedForPolicy = (error: unknown) =>
+  error instanceof ApiError && error.code === POLICY_REQUIRED;
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -131,6 +135,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     if (error instanceof ApiError && error.code === "CSRF_FAILED" && UNSAFE.has(method)) {
       return withRetries<T>(path, method, options, true);
     }
+    // The current policies aren't accepted: ask in a sheet, then do what was asked, once.
+    if (refusedForPolicy(error) && (await askForAcceptance()))
+      return withRetries<T>(path, method, options, false);
     throw error;
   }
 }
@@ -220,6 +227,21 @@ async function send<T>(
 /** Multipart upload with progress (0–1). XMLHttpRequest because fetch can't report upload
  * progress; same CSRF, credentials and error envelope as `api`. */
 export async function upload<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  try {
+    return await sendForm<T>(path, form, onProgress, signal);
+  } catch (error) {
+    if (refusedForPolicy(error) && (await askForAcceptance()))
+      return sendForm<T>(path, form, onProgress, signal);
+    throw error;
+  }
+}
+
+async function sendForm<T>(
   path: string,
   form: FormData,
   onProgress?: (fraction: number) => void,

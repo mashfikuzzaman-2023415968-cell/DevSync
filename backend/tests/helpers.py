@@ -22,6 +22,8 @@ from app.main import create_app
 
 ORIGIN = "https://testserver"
 STRONG_PASSWORD = "correct horse battery staple 42!"
+# The versions a registration form shows. No test makes a later one current (§25.16).
+POLICY_VERSIONS = {"RIGHTS_POLICY": 1, "TERMS_OF_USE": 1, "PRIVACY_NOTICE": 1}
 
 
 def empty_for_downgrade(migration_url: str) -> None:
@@ -159,8 +161,11 @@ class Api:
         verified: bool = True,
         with_totp: bool = True,
         password: str = STRONG_PASSWORD,
+        accept_policies: bool = True,
+        senior: bool = False,
     ) -> SeededUser:
-        """Create a user via the test-only router."""
+        """Create a user via the test-only router; they accepted the current policies unless
+        `accept_policies` is off."""
         email = unique_email(role.lower())
         phone = None if role == "ADMIN" else unique_phone()
         r = self.post(
@@ -172,6 +177,8 @@ class Api:
                 "password": password,
                 "verified": verified,
                 "with_totp": with_totp,
+                "accept_policies": accept_policies,
+                "senior": senior,
             },
         )
         assert r.status_code == 200, r.text

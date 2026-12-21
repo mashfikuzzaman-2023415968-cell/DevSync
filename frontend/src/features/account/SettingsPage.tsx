@@ -29,6 +29,7 @@ import { applyFieldErrors, messageFor } from "@/features/auth/errors";
 import { PASSWORD_RULES } from "@/features/auth/PasswordRules";
 import { changePasswordSchema, profileSchema } from "@/features/auth/schemas";
 import { NotificationPreferencesCard } from "@/features/notifications/NotificationPreferencesCard";
+import { LegalCard } from "@/features/policies/LegalCard";
 import { ClientProfileCard } from "@/features/profile/ClientProfileCard";
 import { formatDateTime, formatRelative } from "@/lib/format";
 
@@ -285,6 +286,7 @@ export default function SettingsPage() {
           </div>
           <DevicesCard />
           <PasswordCard />
+          <LegalCard />
           <ExportCard />
           <DeleteAccountCard />
         </div>

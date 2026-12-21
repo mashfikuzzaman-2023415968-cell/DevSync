@@ -1,6 +1,81 @@
 {
   "components": {
     "schemas": {
+      "AcceptanceOut": {
+        "properties": {
+          "accepted_at": {
+            "format": "date-time",
+            "title": "Accepted At",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "role": {
+            "enum": [
+              "CLIENT",
+              "DEVELOPER",
+              "ADMIN"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "title",
+          "role",
+          "accepted_at"
+        ],
+        "title": "AcceptanceOut",
+        "type": "object"
+      },
+      "AcceptanceText": {
+        "description": "The words of the two boxes for one role: what the server hashes into the acceptance.",
+        "properties": {
+          "acknowledgement": {
+            "title": "Acknowledgement",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoleItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "policy": {
+            "title": "Policy",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "CLIENT",
+              "DEVELOPER",
+              "ADMIN"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "policy",
+          "acknowledgement",
+          "items"
+        ],
+        "title": "AcceptanceText",
+        "type": "object"
+      },
       "AcceptedResponse": {
         "description": "Uniform 202 answer that never reveals whether an account exists.",
         "properties": {
@@ -609,6 +684,271 @@
           "next_cursor"
         ],
         "title": "AdminDisputeList",
+        "type": "object"
+      },
+      "AdminPolicyList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPolicyRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "min_notice_days": {
+            "description": "Least notice before a material change takes effect",
+            "title": "Min Notice Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "min_notice_days"
+        ],
+        "title": "AdminPolicyList",
+        "type": "object"
+      },
+      "AdminPolicyOut": {
+        "properties": {
+          "accepted_count": {
+            "description": "Active users who accepted this version",
+            "minimum": 0.0,
+            "title": "Accepted Count",
+            "type": "integer"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "legal_review": {
+            "$ref": "#/components/schemas/LegalReview"
+          },
+          "legal_review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Review Note"
+          },
+          "legal_reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Reviewed At"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PolicyStatus"
+          },
+          "summary_of_changes": {
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "title",
+          "summary_of_changes",
+          "status",
+          "material",
+          "published_at",
+          "effective_at",
+          "current",
+          "legal_review",
+          "legal_review_note",
+          "legal_reviewed_at",
+          "accepted_count",
+          "updated_at",
+          "sections",
+          "sha256"
+        ],
+        "title": "AdminPolicyOut",
+        "type": "object"
+      },
+      "AdminPolicyRow": {
+        "properties": {
+          "accepted_count": {
+            "description": "Active users who accepted this version",
+            "minimum": 0.0,
+            "title": "Accepted Count",
+            "type": "integer"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "legal_review": {
+            "$ref": "#/components/schemas/LegalReview"
+          },
+          "legal_review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Review Note"
+          },
+          "legal_reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Reviewed At"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PolicyStatus"
+          },
+          "summary_of_changes": {
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "version",
+          "title",
+          "summary_of_changes",
+          "status",
+          "material",
+          "published_at",
+          "effective_at",
+          "current",
+          "legal_review",
+          "legal_review_note",
+          "legal_reviewed_at",
+          "accepted_count",
+          "updated_at"
+        ],
+        "title": "AdminPolicyRow",
         "type": "object"
       },
       "AdminProjectDetail": {
@@ -4294,7 +4634,8 @@
           "disputes",
           "funding",
           "reviews",
-          "reputation"
+          "reputation",
+          "policies"
         ],
         "title": "Category",
         "type": "string"
@@ -8969,6 +9310,8 @@
           "TIMEOUT",
           "INTERNAL_ERROR",
           "INVALID_SETTINGS",
+          "POLICY_VERSION_OUTDATED",
+          "POLICY_ACCEPTANCE_REQUIRED",
           "CSRF_FAILED",
           "CAPTCHA_FAILED",
           "INVALID_CREDENTIALS",
@@ -11714,6 +12057,61 @@
         "title": "LedgerTxnDetail",
         "type": "object"
       },
+      "LegalReview": {
+        "enum": [
+          "PENDING",
+          "REVIEWED"
+        ],
+        "title": "LegalReview",
+        "type": "string"
+      },
+      "LegalReviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "description": "Who reviewed it, and when",
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "LegalReviewIn",
+        "type": "object"
+      },
+      "ListBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "ul",
+              "ol"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "items"
+        ],
+        "title": "ListBlock",
+        "type": "object"
+      },
       "LoggedChange": {
         "properties": {
           "at": {
@@ -11896,6 +12294,11 @@
             "title": "Phone Verified",
             "type": "boolean"
           },
+          "policies_accepted": {
+            "description": "Every current policy is accepted (§25.4.5)",
+            "title": "Policies Accepted",
+            "type": "boolean"
+          },
           "role": {
             "enum": [
               "CLIENT",
@@ -11933,6 +12336,7 @@
           "phone_verified",
           "totp_enabled",
           "totp_verified",
+          "policies_accepted",
           "created_at"
         ],
         "title": "MeResponse",
@@ -14164,6 +14568,238 @@
         "title": "PlanPreviewIn",
         "type": "object"
       },
+      "PolicyAcceptIn": {
+        "additionalProperties": false,
+        "properties": {
+          "accept_policy": {
+            "const": true,
+            "title": "Accept Policy",
+            "type": "boolean"
+          },
+          "accept_role": {
+            "const": true,
+            "title": "Accept Role",
+            "type": "boolean"
+          },
+          "versions": {
+            "$ref": "#/components/schemas/PolicyVersions"
+          }
+        },
+        "required": [
+          "versions",
+          "accept_policy",
+          "accept_role"
+        ],
+        "title": "PolicyAcceptIn",
+        "type": "object"
+      },
+      "PolicyDocumentOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "legal_review": {
+            "$ref": "#/components/schemas/LegalReview"
+          },
+          "legal_reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Reviewed At"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "summary_of_changes": {
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "versions": {
+            "description": "Every published version, newest first",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "title",
+          "summary_of_changes",
+          "material",
+          "published_at",
+          "effective_at",
+          "current",
+          "legal_review",
+          "sections",
+          "sha256",
+          "legal_reviewed_at",
+          "versions"
+        ],
+        "title": "PolicyDocumentOut",
+        "type": "object"
+      },
+      "PolicyDraftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "PolicyDraftIn",
+        "type": "object"
+      },
+      "PolicyDue": {
+        "properties": {
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "summary_of_changes": {
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "title",
+          "summary_of_changes",
+          "effective_at"
+        ],
+        "title": "PolicyDue",
+        "type": "object"
+      },
+      "PolicyEditIn": {
+        "additionalProperties": false,
+        "properties": {
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/Section"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Sections",
+            "type": "array"
+          },
+          "summary_of_changes": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "description": "`updated_at` of the draft that was edited; an older one is refused (409)",
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "sections",
+          "updated_at"
+        ],
+        "title": "PolicyEditIn",
+        "type": "object"
+      },
+      "PolicyKind": {
+        "enum": [
+          "RIGHTS_POLICY",
+          "TERMS_OF_USE",
+          "PRIVACY_NOTICE"
+        ],
+        "title": "PolicyKind",
+        "type": "string"
+      },
+      "PolicyList": {
+        "description": "The current version of each document and the acceptance words.",
+        "properties": {
+          "acceptance": {
+            "items": {
+              "$ref": "#/components/schemas/AcceptanceText"
+            },
+            "title": "Acceptance",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyVersionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "acceptance"
+        ],
+        "title": "PolicyList",
+        "type": "object"
+      },
       "PolicyOut": {
         "description": "The payment policy's details for one payout (\"Policy details\", §13.10): decimal strings.",
         "properties": {
@@ -14259,6 +14895,157 @@
           "scaled"
         ],
         "title": "PolicyOut",
+        "type": "object"
+      },
+      "PolicyPublishIn": {
+        "additionalProperties": false,
+        "properties": {
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "material",
+          "effective_at"
+        ],
+        "title": "PolicyPublishIn",
+        "type": "object"
+      },
+      "PolicyStatus": {
+        "enum": [
+          "DRAFT",
+          "PUBLISHED"
+        ],
+        "title": "PolicyStatus",
+        "type": "string"
+      },
+      "PolicyStatusOut": {
+        "description": "`required`: to accept now. `upcoming`: published, takes effect later, not accepted yet.",
+        "properties": {
+          "acceptances": {
+            "items": {
+              "$ref": "#/components/schemas/AcceptanceOut"
+            },
+            "title": "Acceptances",
+            "type": "array"
+          },
+          "required": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyDue"
+            },
+            "title": "Required",
+            "type": "array"
+          },
+          "satisfied": {
+            "title": "Satisfied",
+            "type": "boolean"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/PolicyDue"
+            },
+            "title": "Upcoming",
+            "type": "array"
+          }
+        },
+        "required": [
+          "satisfied",
+          "required",
+          "upcoming",
+          "acceptances"
+        ],
+        "title": "PolicyStatusOut",
+        "type": "object"
+      },
+      "PolicyVersionOut": {
+        "description": "One published version, without its text.",
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "effective_at": {
+            "format": "date-time",
+            "title": "Effective At",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PolicyKind"
+          },
+          "legal_review": {
+            "$ref": "#/components/schemas/LegalReview"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "summary_of_changes": {
+            "title": "Summary Of Changes",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "version",
+          "title",
+          "summary_of_changes",
+          "material",
+          "published_at",
+          "effective_at",
+          "current",
+          "legal_review"
+        ],
+        "title": "PolicyVersionOut",
+        "type": "object"
+      },
+      "PolicyVersions": {
+        "additionalProperties": false,
+        "description": "The versions that were on the page.",
+        "properties": {
+          "PRIVACY_NOTICE": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Privacy Notice",
+            "type": "integer"
+          },
+          "RIGHTS_POLICY": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Rights Policy",
+            "type": "integer"
+          },
+          "TERMS_OF_USE": {
+            "maximum": 1000000.0,
+            "minimum": 1.0,
+            "title": "Terms Of Use",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "RIGHTS_POLICY",
+          "TERMS_OF_USE",
+          "PRIVACY_NOTICE"
+        ],
+        "title": "PolicyVersions",
         "type": "object"
       },
       "PortfolioImageOut": {
@@ -14842,6 +15629,12 @@
       "PreferenceItem": {
         "description": "One §12 row with the caller's switches (defaults where never changed).",
         "properties": {
+          "always_on": {
+            "default": false,
+            "description": "Always sent: it can't be switched off",
+            "title": "Always On",
+            "type": "boolean"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -14922,7 +15715,7 @@
             "items": {
               "$ref": "#/components/schemas/PreferenceSet"
             },
-            "maxItems": 22,
+            "maxItems": 23,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -16706,9 +17499,14 @@
         "additionalProperties": false,
         "description": "Self-registration (CLIENT or DEVELOPER only; admins are created by admins).",
         "properties": {
-          "accept_terms": {
+          "accept_policy": {
             "const": true,
-            "title": "Accept Terms",
+            "title": "Accept Policy",
+            "type": "boolean"
+          },
+          "accept_role": {
+            "const": true,
+            "title": "Accept Role",
             "type": "boolean"
           },
           "captcha": {
@@ -16746,6 +17544,10 @@
             "maxLength": 16,
             "title": "Phone",
             "type": "string"
+          },
+          "policy_versions": {
+            "$ref": "#/components/schemas/PolicyVersions",
+            "description": "The versions shown on the form"
           },
           "role": {
             "enum": [
@@ -16788,7 +17590,9 @@
           "phone",
           "password",
           "role",
-          "accept_terms"
+          "accept_policy",
+          "accept_role",
+          "policy_versions"
         ],
         "title": "RegisterRequest",
         "type": "object"
@@ -17827,6 +18631,24 @@
         "title": "RiskList",
         "type": "object"
       },
+      "RoleItem": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text"
+        ],
+        "title": "RoleItem",
+        "type": "object"
+      },
       "RowProblem": {
         "properties": {
           "errors": {
@@ -18145,6 +18967,49 @@
           "planned_pct"
         ],
         "title": "Schedule",
+        "type": "object"
+      },
+      "Section": {
+        "additionalProperties": false,
+        "description": "`id` is what a decision cites: a number (\"5.3\") or a word (\"final\").",
+        "properties": {
+          "blocks": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/TextBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/ListBlock"
+                },
+                {
+                  "$ref": "#/components/schemas/TableBlock"
+                }
+              ]
+            },
+            "maxItems": 50,
+            "title": "Blocks",
+            "type": "array"
+          },
+          "heading": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 20,
+            "pattern": "^([0-9]{1,3}(\\.[0-9]{1,3}){0,2}|[a-z]{1,20})$",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "blocks"
+        ],
+        "title": "Section",
         "type": "object"
       },
       "SessionContent": {
@@ -20653,6 +21518,47 @@
         "title": "SyncQueued",
         "type": "object"
       },
+      "TableBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "head": {
+            "items": {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Head",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "type": {
+            "const": "table",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "head",
+          "rows"
+        ],
+        "title": "TableBlock",
+        "type": "object"
+      },
       "TaskCard": {
         "properties": {
           "assignee": {
@@ -22096,6 +23002,31 @@
           "tests"
         ],
         "title": "TestsIn",
+        "type": "object"
+      },
+      "TextBlock": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "p",
+              "note"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "text"
+        ],
+        "title": "TextBlock",
         "type": "object"
       },
       "ThisWeek": {
@@ -33456,6 +34387,1194 @@
         ]
       }
     },
+    "/api/v1/admin/policies": {
+      "get": {
+        "operationId": "list_versions_api_v1_admin_policies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "accepted_count": 0,
+                      "current": false,
+                      "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                      "kind": "RIGHTS_POLICY",
+                      "legal_review": "PENDING",
+                      "material": true,
+                      "status": "DRAFT",
+                      "summary_of_changes": "",
+                      "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                      "updated_at": "2026-12-21T06:00:00Z",
+                      "version": 2
+                    }
+                  ],
+                  "min_notice_days": 14
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Every version of every policy",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Copied from the latest version. 409 while the document already has a draft.",
+        "operationId": "create_draft_api_v1_admin_policies_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "kind": "RIGHTS_POLICY"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PolicyDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted_count": 0,
+                  "current": false,
+                  "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "status": "DRAFT",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "updated_at": "2026-12-21T06:00:00Z",
+                  "version": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Start a draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/policies/{document_id}": {
+      "get": {
+        "operationId": "get_version_api_v1_admin_policies__document_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted_count": 0,
+                  "current": false,
+                  "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "status": "DRAFT",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "updated_at": "2026-12-21T06:00:00Z",
+                  "version": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "One version with its text",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "409 for a published version, or when another admin saved the draft first.",
+        "operationId": "save_draft_api_v1_admin_policies__document_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "sections": [
+                  {
+                    "blocks": [
+                      {
+                        "text": "Everyone may answer before a decision is made.",
+                        "type": "p"
+                      }
+                    ],
+                    "heading": "Right to a fair process",
+                    "id": "2.5"
+                  }
+                ],
+                "summary_of_changes": "Section 2.5 names the appeal period.",
+                "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                "updated_at": "2026-12-21T06:00:00Z"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PolicyEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted_count": 0,
+                  "current": false,
+                  "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "status": "DRAFT",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "updated_at": "2026-12-21T06:00:00Z",
+                  "version": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Save a draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/policies/{document_id}/legal-review": {
+      "post": {
+        "description": "Step-up required; recorded once per version.",
+        "operationId": "legal_review_api_v1_admin_policies__document_id__legal_review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "note": "Reviewed by an advocate of the Dhaka bar on 4 January 2027."
+              },
+              "schema": {
+                "$ref": "#/components/schemas/LegalReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted_count": 0,
+                  "current": false,
+                  "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "status": "DRAFT",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "updated_at": "2026-12-21T06:00:00Z",
+                  "version": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Record the legal review",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/policies/{document_id}/publish": {
+      "post": {
+        "description": "Step-up required. A material change needs the notice period and a new acceptance.",
+        "operationId": "publish_api_v1_admin_policies__document_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "effective_at": "2027-01-10T00:00:00+06:00",
+                "material": true
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PolicyPublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "accepted_count": 0,
+                  "current": false,
+                  "id": "5f0c2b7e-3d4a-4e8b-9c1d-2a3b4c5d6e7f",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "status": "DRAFT",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "updated_at": "2026-12-21T06:00:00Z",
+                  "version": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPolicyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Publish a draft",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/projects": {
       "get": {
         "description": "Newest first, 25 a page, with each project's open disputes.",
@@ -42940,6 +45059,23 @@
             },
             "description": "Your account can't do this."
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
           "413": {
             "content": {
               "application/json": {
@@ -51200,6 +53336,7 @@
                   "payment_verified": false,
                   "phone_e164": "+8801712345678",
                   "phone_verified": true,
+                  "policies_accepted": true,
                   "role": "CLIENT",
                   "status": "ACTIVE",
                   "totp_enabled": false,
@@ -51329,6 +53466,7 @@
                   "payment_verified": false,
                   "phone_e164": "+8801712345678",
                   "phone_verified": true,
+                  "policies_accepted": true,
                   "role": "CLIENT",
                   "status": "ACTIVE",
                   "totp_enabled": false,
@@ -55332,6 +57470,334 @@
         "summary": "Verify a (simulated) payment method",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/me/policy-acceptances": {
+      "post": {
+        "description": "The versions that were on the page: 409 `POLICY_VERSION_OUTDATED` when one isn't current\nany more. A published version may be accepted before it takes effect.",
+        "operationId": "accept_policies_api_v1_me_policy_acceptances_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "accept_policy": true,
+                "accept_role": true,
+                "versions": {
+                  "PRIVACY_NOTICE": 1,
+                  "RIGHTS_POLICY": 1,
+                  "TERMS_OF_USE": 1
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/PolicyAcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "acceptances": [
+                    {
+                      "accepted_at": "2026-12-21T06:00:00Z",
+                      "kind": "RIGHTS_POLICY",
+                      "role": "CLIENT",
+                      "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                      "version": 1
+                    }
+                  ],
+                  "required": [],
+                  "satisfied": true,
+                  "upcoming": []
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Accept the policies",
+        "tags": [
+          "policies"
+        ]
+      }
+    },
+    "/api/v1/me/policy-status": {
+      "get": {
+        "operationId": "policy_status_api_v1_me_policy_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "acceptances": [
+                    {
+                      "accepted_at": "2026-12-21T06:00:00Z",
+                      "kind": "RIGHTS_POLICY",
+                      "role": "CLIENT",
+                      "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                      "version": 1
+                    }
+                  ],
+                  "required": [],
+                  "satisfied": true,
+                  "upcoming": []
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "What I accepted and what I still have to",
+        "tags": [
+          "policies"
         ]
       }
     },
@@ -59979,6 +62445,465 @@
         "summary": "Mark one read",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/policies": {
+      "get": {
+        "description": "The current version of each document, and the text of the acceptance boxes per role.",
+        "operationId": "list_policies_api_v1_policies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "acceptance": [
+                    {
+                      "acknowledgement": "As a client, I acknowledge:",
+                      "items": [
+                        {
+                          "key": "payment",
+                          "text": "My payment responsibilities."
+                        }
+                      ],
+                      "policy": "I have read and understood the policy.",
+                      "role": "CLIENT"
+                    }
+                  ],
+                  "items": [
+                    {
+                      "current": true,
+                      "effective_at": "2026-12-21T06:00:00Z",
+                      "kind": "RIGHTS_POLICY",
+                      "legal_review": "PENDING",
+                      "material": true,
+                      "published_at": "2026-12-21T06:00:00Z",
+                      "summary_of_changes": "",
+                      "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                      "version": 1
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Current policies and the words to accept",
+        "tags": [
+          "policies"
+        ]
+      }
+    },
+    "/api/v1/policies/{kind}": {
+      "get": {
+        "operationId": "current_policy_api_v1_policies__kind__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PolicyKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "current": true,
+                  "effective_at": "2026-12-21T06:00:00Z",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "published_at": "2026-12-21T06:00:00Z",
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "version": 1,
+                  "versions": [
+                    1
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A policy's current version",
+        "tags": [
+          "policies"
+        ]
+      }
+    },
+    "/api/v1/policies/{kind}/versions/{version}": {
+      "get": {
+        "description": "Older versions stay readable for ever.",
+        "operationId": "policy_version_api_v1_policies__kind__versions__version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PolicyKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "current": true,
+                  "effective_at": "2026-12-21T06:00:00Z",
+                  "kind": "RIGHTS_POLICY",
+                  "legal_review": "PENDING",
+                  "material": true,
+                  "published_at": "2026-12-21T06:00:00Z",
+                  "sections": [
+                    {
+                      "blocks": [
+                        {
+                          "text": "Everyone may answer before a decision is made.",
+                          "type": "p"
+                        }
+                      ],
+                      "heading": "Right to a fair process",
+                      "id": "2.5"
+                    }
+                  ],
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "summary_of_changes": "",
+                  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+                  "version": 1,
+                  "versions": [
+                    1
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyDocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "One published version of a policy",
+        "tags": [
+          "policies"
+        ]
+      }
+    },
+    "/api/v1/policies/{kind}/versions/{version}/download": {
+      "get": {
+        "operationId": "download_policy_api_v1_policies__kind__versions__version__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PolicyKind"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 1000000,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "example": "Privacy notice\nVersion: 1",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A text file with the version, dates and SHA-256 at the top"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Download a policy as plain text",
+        "tags": [
+          "policies"
         ]
       }
     },

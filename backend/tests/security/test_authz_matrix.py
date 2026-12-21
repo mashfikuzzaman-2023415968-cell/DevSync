@@ -20,7 +20,7 @@ import pytest
 
 from app.core.config import Environment, Settings
 from app.main import create_app
-from tests.helpers import STRONG_PASSWORD, Api
+from tests.helpers import POLICY_VERSIONS, STRONG_PASSWORD, Api
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -64,6 +64,19 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/me/export"): (ACTIVE, "auth", False),
     ("POST", "/api/v1/me/delete"): (ACTIVE, "auth", False),
     ("GET", "/api/v1/admin/session"): ({ADMIN}, HIDDEN, False),
+    # Phase 14 policies (§25.4): public documents, one's own acceptances, the admin screen.
+    ("GET", "/api/v1/policies"): (EVERYONE, "", False),
+    ("GET", "/api/v1/policies/{kind}"): (EVERYONE, "", True),
+    ("GET", "/api/v1/policies/{kind}/versions/{version}"): (EVERYONE, "", True),
+    ("GET", "/api/v1/policies/{kind}/versions/{version}/download"): (EVERYONE, "", True),
+    ("GET", "/api/v1/me/policy-status"): (SIGNED_IN, "auth", False),
+    ("POST", "/api/v1/me/policy-acceptances"): (SIGNED_IN, "auth", False),
+    ("GET", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/policies/{document_id}"): ({ADMIN}, HIDDEN, True),
+    ("PATCH", "/api/v1/admin/policies/{document_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/policies/{document_id}/publish"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/policies/{document_id}/legal-review"): ({ADMIN}, HIDDEN, True),
     # Phase 3: profiles, evidence, files, skill tests
     ("GET", "/api/v1/skills"): (ACTIVE, "auth", False),
     ("PUT", "/api/v1/me/skills"): ({DEV}, "auth", False),
@@ -358,6 +371,12 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
 
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("PUT", "/api/v1/projects/{project_id}/github"): {"repo_url": None},
+    ("POST", "/api/v1/me/policy-acceptances"): {
+        "versions": POLICY_VERSIONS,
+        "accept_policy": True,
+        "accept_role": True,
+    },
+    ("POST", "/api/v1/admin/policies"): {"kind": "NOPE"},  # no draft is left behind
     ("POST", "/api/v1/auth/otp/verify"): {"code": "123456"},
     ("POST", "/api/v1/auth/totp/confirm"): {"code": "123456"},
     ("POST", "/api/v1/auth/step-up"): {"code": "123456"},

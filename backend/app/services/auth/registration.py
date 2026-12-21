@@ -27,7 +27,8 @@ from app.core.sessions import SessionPolicy, SessionStore
 from app.integrations.sms import deliver_sms
 from app.models.identity import EmailTokenPurpose, OtpPurpose, User, UserStatus
 from app.repositories import users as repo
-from app.services import outbox
+from app.schemas.policies import PolicyVersions
+from app.services import outbox, policies
 from app.services.auth.common import (
     OTP_MAX_ATTEMPTS,
     OTP_RESEND_SECONDS,
@@ -62,8 +63,13 @@ async def register(
     phone: str,
     password: str,
     role: str,
+    versions: PolicyVersions,
+    ip: str | None = None,
+    user_agent: str | None = None,
 ) -> None:
-    """Create a PENDING account (or quietly notify the existing owner). Commits."""
+    """Create a PENDING account (or quietly notify the existing owner). Commits. The versions are
+    checked before the email is looked up, so an outdated page says nothing about an account."""
+    accepted = await policies.check_versions(deps.db, versions, now)
     reject_weak_password(password, [email, display_name, phone])
     password_hash = await hash_password_async(password)  # always hashed: uniform timing
     db = deps.db
@@ -89,6 +95,9 @@ async def register(
         return
 
     await act_as(db, user_id, role)
+    await policies.record(
+        db, user_id=user_id, role=role, versions=accepted, ip=ip, user_agent=user_agent
+    )
     await _issue_email_token(deps, user_id, display_name, email, now)
     code = await _issue_otp(deps, user_id, now)
     await write_audit(
