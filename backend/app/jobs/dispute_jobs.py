@@ -1,5 +1,6 @@
 """`disputes.advance` (spec §25.9, D393): everything in a case or a plan change that moves by the
-clock. For now: plan changes nobody answered in time."""
+clock: stages whose time has passed, questions nobody answered, and plan changes nobody
+answered."""
 
 from __future__ import annotations
 
@@ -8,12 +9,16 @@ from typing import Any
 
 from app.core.clock import get_clock
 from app.jobs.runs import run_recorded
-from app.services import plan_changes
+from app.services import dispute_stages, plan_changes
 
 
 async def advance() -> dict[str, Any]:
     """Safe to repeat: every step locks its row and checks the state again."""
-    return {"plan_changes_expired": await plan_changes.expire_due(get_clock().now())}
+    now = get_clock().now()
+    return {
+        **await dispute_stages.advance_due(now),
+        "plan_changes_expired": await plan_changes.expire_due(now),
+    }
 
 
 def advance_job() -> dict[str, Any]:

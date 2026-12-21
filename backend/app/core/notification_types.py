@@ -158,6 +158,18 @@ class NotificationType(StrEnum):
     DISPUTE_UNDER_REVIEW = "DISPUTE_UNDER_REVIEW"
     DISPUTE_WITHDRAWN = "DISPUTE_WITHDRAWN"
     DISPUTE_RESOLVED = "DISPUTE_RESOLVED"
+    # Phase 14 (§25.15): the five stages.
+    DISPUTE_FORMAL_STAGE = "DISPUTE_FORMAL_STAGE"
+    SETTLEMENT_OFFERED = "SETTLEMENT_OFFERED"
+    SETTLEMENT_ACCEPTED = "SETTLEMENT_ACCEPTED"
+    SETTLEMENT_DECLINED = "SETTLEMENT_DECLINED"
+    INFO_REQUESTED = "INFO_REQUESTED"
+    DISPUTE_DECISION = "DISPUTE_DECISION"
+    DECISION_ACCEPTED = "DECISION_ACCEPTED"
+    APPEAL_FILED = "APPEAL_FILED"
+    APPEAL_DECIDED = "APPEAL_DECIDED"
+    OUTCOME_EXECUTED = "OUTCOME_EXECUTED"
+    DISPUTE_CLOSED = "DISPUTE_CLOSED"
     PROJECT_ON_HOLD = "PROJECT_ON_HOLD"
     PROJECT_RESUMED = "PROJECT_RESUMED"
     # Phase 12 (D275, §12 "Certificate verified/rejected"): admins' decisions about people.
@@ -235,6 +247,17 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.DISPUTE_UNDER_REVIEW: Category.DISPUTES,
     NotificationType.DISPUTE_WITHDRAWN: Category.DISPUTES,
     NotificationType.DISPUTE_RESOLVED: Category.DISPUTES,
+    NotificationType.DISPUTE_FORMAL_STAGE: Category.DISPUTES,
+    NotificationType.SETTLEMENT_OFFERED: Category.DISPUTES,
+    NotificationType.SETTLEMENT_ACCEPTED: Category.DISPUTES,
+    NotificationType.SETTLEMENT_DECLINED: Category.DISPUTES,
+    NotificationType.INFO_REQUESTED: Category.DISPUTES,
+    NotificationType.DISPUTE_DECISION: Category.DISPUTES,
+    NotificationType.DECISION_ACCEPTED: Category.DISPUTES,
+    NotificationType.APPEAL_FILED: Category.DISPUTES,
+    NotificationType.APPEAL_DECIDED: Category.DISPUTES,
+    NotificationType.OUTCOME_EXECUTED: Category.DISPUTES,
+    NotificationType.DISPUTE_CLOSED: Category.DISPUTES,
     NotificationType.PROJECT_ON_HOLD: Category.DISPUTES,
     NotificationType.PROJECT_RESUMED: Category.DISPUTES,
     NotificationType.MEMBER_SUSPENDED: Category.TEAM,
@@ -266,7 +289,7 @@ if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type h
 # always on counts too, so a category can mix switchable and fixed types.
 ALWAYS_SENT: frozenset[NotificationType] = frozenset(
     kind for kind, cat in CATEGORY_OF.items() if CATEGORIES[cat].always_on
-)
+) | {NotificationType.DISPUTE_DECISION, NotificationType.APPEAL_DECIDED}
 
 # Account and security emails (§12 row 1): always sent, never switchable (D163).
 ACCOUNT_TEMPLATES = frozenset(
@@ -294,6 +317,7 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "dispute_opened": NotificationType.DISPUTE_OPENED,
     "dispute_statement": NotificationType.DISPUTE_STATEMENT,
     "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
+    "dispute_update": NotificationType.DISPUTE_FORMAL_STAGE,
     "policy_updated": NotificationType.POLICY_UPDATED,
     "agreement_changed": NotificationType.AGREEMENT_CHANGED,
     "plan_change": NotificationType.PLAN_CHANGE_PROPOSED,
