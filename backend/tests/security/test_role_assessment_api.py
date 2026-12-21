@@ -28,7 +28,7 @@ from sqlalchemy import create_engine, text
 from app.core.config import Environment
 from app.main import create_app
 from tests.conftest import make_settings
-from tests.helpers import ORIGIN, Api, SeededUser, stack_available, stack_settings
+from tests.helpers import ORIGIN, Api, SeededUser, stack_app, stack_available
 from tests.helpers import wait_for_next_totp_window as next_totp
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -53,7 +53,7 @@ def api3(migrated: str) -> Iterator[Api]:
     """A third independent browser (the admin, while `api` is the client and `api2` a developer)."""
     if not stack_available():
         pytest.skip("needs the test compose stack")
-    with TestClient(create_app(stack_settings()), base_url=ORIGIN) as c:
+    with TestClient(stack_app("api3"), base_url=ORIGIN) as c:
         yield Api(c)
 
 
