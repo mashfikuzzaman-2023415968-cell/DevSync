@@ -4480,3 +4480,231 @@ use pull requests only in splits the team agreed; or add GitHub sign-in in a lat
 nightly integrity scan read a table while `demo_reset.py` emptied it. The reset is one transaction, so
 a cancelled one changes nothing: it is tried up to five times, for a deadlock only. The risk existed
 before Phase 13 and could have hit a demo.
+
+## 2026-12-21 — Phase 14 (fair work and client trust; designed by Taeen with Claude Code, built by Salwa)
+
+These decisions were made by Taeen (team leader) before Phase 14 starts. They are binding for the
+builder; `DEVSYNC_BUILD_SPEC.md` §25 holds the full detail. Sources: Taeen's two briefs, kept word
+for word in `docs/policy/briefs/`. Salwa's own decisions follow from D396.
+
+**D366 · A new Phase 14, and the old Phases 14–15 become 15–16.** Phase 14 is now "Fair work and
+client trust" (§25): Taeen's Client Trust & Review System and the Worker & Client Rights,
+Responsibilities and Dispute Resolution Policy, both in full, in one phase. The old Phase 14
+(performance, scaling, hardening) is Phase 15 and the old Phase 15 (experiments, documents,
+deployment, demo) is Phase 16, with their contents unchanged. Demo phases become {5, 12, 16}
+(`DEMO_PHASES` in `phase_gate.py`), §14.13's rows move with their phases, and Demo 3 covers
+phases 13–16. The demos were moved later by the course (Demo 2 in January, Demo 3 after it; dates
+go into `PROGRESS.md` when confirmed), so nothing is cut for time. Entries before D366 and older
+plans, reviews and logs keep the old numbers: they are history; live documents use the new ones.
+Rejected: dropping the performance phase (the demo and §22 need its evidence); splitting the new
+feature across two phases (Taeen wants it whole).
+
+**D367 · The legal boundary is part of the product.** Administrators make platform decisions under
+the platform's rules, not court judgments; nothing waives a statutory right or stops anyone going to
+a court or competent authority; the law of Bangladesh prevails. The sentence of §25.0 item 8 appears
+in the policy, on every decision and appeal notice and in the user guides. The policy carries
+`legal_review = PENDING` and a visible "Proposed policy" banner until an admin records that a
+qualified Bangladeshi lawyer reviewed it (worker classification, payments and refunds, IP,
+termination, liability, privacy, dispute resolution, retention, lawful requests; §23 item 14).
+Payments stay simulated and the policy says so. Rejected: presenting the draft as final (the brief
+itself says it needs legal review first).
+
+**D368 · Policies are structured sections, not Markdown.** A policy is a list of sections with ids
+(`5.3`) and plain-text blocks (paragraph, list, table, note), validated by a schema and rendered by
+one React component. Section ids are what decision records cite. Downloads are plain-text files
+with version, dates and sha256 in the header. Rejected: Markdown (it needs a new renderer dependency
+and a sanitiser under the strict CSP); HTML (never rendered from data).
+
+**D369 · Acceptance is recorded, role-specific, and versioned.** `policy_acceptances` stores user,
+document, version, role, time, the hash of the checkbox text and the acknowledgement keys; the IP
+and user agent go to the audit entry written with it (the audit log already stores them, so no
+second copy). Registration replaces `accept_terms` with the policy's own checkbox sentence and the
+role acknowledgement (both unchecked), and sends the versions shown: an outdated one is 409.
+Existing users accept at their next sign-in (none has a stored acceptance today, and the policy's
+success criteria need everyone). Material changes give at least 14 days' notice and need
+re-acceptance from `effective_at`; minor ones only notify (a user satisfies a kind with an
+acceptance at least as high as its latest material version in force). Tests never publish a
+version that becomes current on the real clock (it would force every user in the shared test
+database to re-accept): they schedule versions ten years ahead and use a frozen clock. One helper gates the actions listed in
+§25.4.5 and never the rights listed there (reading, export, deletion, sign-out, withdrawing,
+taking part in an open case). Rejected: gating every route (would block data rights); one
+combined checkbox for every document (policy 13.2 asks for role-specific acknowledgements).
+
+**D370 · The project agreement.** Every policy 5.1/6.1/7.1/7.2 field maps to project data, a new
+project or milestone column, or fixed policy text (§25.5.1). Versions are immutable and hashed;
+the client accepts at publish; accepting an invitation accepts the version shown; "Start project"
+needs the client and every active member (409 naming who hasn't). After the start the agreement
+changes only through an approved plan change or a dispute outcome. Projects that started earlier
+get a legacy version built from their data with no invented acceptances and are never re-blocked.
+IP defaults to "the client owns each milestone's work once it is paid"; pre-existing developer
+tools stay the developer's; portfolio use is the client's choice of three. Rejected: a free-text
+contract (can't be enforced or cited); asking old projects to re-accept (would stop live work).
+
+**D371 · Acceptance criteria and the revision limit.** Every milestone has 1–10 deliverables and 1–10
+numbered acceptance criteria and 0–5 included revisions (default 2). "Request changes" must name
+the unmet criteria with an explanation each. At the limit the API refuses more change requests
+(409) and the client chooses: approve, open a Deliverable dispute, or propose a plan change. That
+enforces "no unlimited revisions" without trapping a client with defective work. Revisions ordered
+by a dispute decision don't count. Rejected: an override button for the client (it would make the
+limit meaningless).
+
+**D372 · Scope changes build on `plan_change_requests`.** §7.3's plan change agreement was deferred
+in Phase 9 (D141) and never built; it becomes the scope-change record (policy 5.2): EXTEND_MILESTONE
+(more work and days) or CHANGE_ORDER (a new milestone with a fixed price), approved by the other
+side within 3 working days. A change-order milestone has `fixed_gross_paisa`, `share_bp = 0` and
+sits outside the 10 000 bp sum, so no agreed amount moves; the budget grows by its price; one
+function gives every milestone's gross for every money path; ledger verify must pass. Extra days
+extend the deadline the [PCS] timeliness input uses, so developers aren't scored late for agreed
+extra work. Rejected: re-dividing shares (it would change amounts both sides already agreed).
+
+**D373 · Questions for the client.** A discussion thread can be a "Question for the client" (or, from
+the client, for the lead), due within the agreement's response time. Answer times are shown to both
+sides and are evidence; they feed no score automatically (communication is rated by people). This
+gives developer right 3.1.6 and client duty 4.2.5 a record without a new messaging system.
+
+**D374 · Developer → client reviews, version 2.** Payment reliability, communication, requirement
+clarity, fairness (1–5 each), overall experience (1–5), "would you work with this client again?"
+(yes/no), comment. Old reviews are immutable, so they are mapped when read (`clarity →
+requirement_clarity`, `timely_approvals → payment_reliability`, `fairness → fairness`) and only
+count where they have a category. "Would work again" is shown only as a percentage from 3 answers,
+never per review, to protect developers from retaliation. Blind reveal, the window and contests
+don't change.
+
+**D375 · Payment reliability comes from records.** A pure function classifies a funding record per
+milestone that became ready after the start (due `funding_days` after it became ready) and a
+release record per decided submission (due `review_days` after submission): On time, Late
+(including auto-approval and overdue), Pending, Disputed (excluded while open) and Resolved dispute
+(neutral). A disputed payment counts late only if the decision found the client responsible and
+released money to the developers (brief A, policy 12.3). The percentage shows from 3 records; no
+amounts are ever shown. D231's `on_time_approval_rate` now uses this function. Rejected: rating
+payment only by reviews (the brief asks for records); counting every dispute against the client
+(an allegation is not a finding).
+
+**D376 · The client trust summary, history and profile.** `client_reputation` gains category
+averages (trust-weighted as D231), would-work-again counts, payment counts, unresolved payment
+disputes and the stored star display; it is recomputed after each relevant event and nightly. A
+history row is written only when a displayed value changes, with a reason from fixed templates (no
+personal data). A new client profile page (screen 56) shows all of it with "How these numbers are
+made". It stays outside the [PCS] model: no worker equation, golden value or test changes.
+
+**D377 · Clients respond to reviews; content rules.** One public, immutable response per
+developer-to-client review, within 30 days of the reveal. It can't hide or delete the review. Reviews
+and responses are checked for credentials and private information before saving. An admin can hide
+a comment or response only from a report, with step-up and a reason; the stars stay. A negative
+review is never removed for being negative; removal stays the contest decision. Developers don't
+get responses: their public profile shows no review texts, and they already have contests.
+
+**D378 · Client filters in search.** Minimum stars, minimum completed projects, no unresolved payment
+disputes, and include new clients (on by default, so new clients aren't shut out). Saved as the
+developer's defaults if they wish. They only narrow one developer's results; no client is blocked
+from receiving bids.
+
+**D379 · Dispute categories.** The policy's ten map onto DevSync: Deliverable (today's
+MILESTONE_QUALITY, relabelled), Payment (new: the lead against an unfair change request or a client
+who doesn't decide in time), Scope, Deadline, Communication, Abandonment (both directions, with an
+inactivity rule), Intellectual property, Confidentiality, Misconduct (new; between participants
+of a shared project, or opened by an admin from a report or another case, with the respondent as
+the only party so a reporter stays anonymous), plus the existing team
+split, unfair review, member left and other. "Account-related" disputes are appeals of sanctions.
+Only Deliverable, Payment and the existing money categories freeze money, and only the disputed
+milestone's (policy 6.3–6.4). Every case has a person as respondent: approval and release are one
+ledger transaction, so "approved but unpaid" can't arise; payout shares go through the split
+dispute.
+
+**D380 · Five stages and working days.** Direct resolution (3 working days, skipped for abandonment,
+IP, confidentiality, misconduct, member left, unfair review, or when the opener reports threats,
+fraud or a security risk), formal case (3 working days, replacing the 72 h constant for new cases),
+investigation, decision, appeal (7 calendar days). Working days are Sunday–Thursday in Asia/Dhaka
+minus an admin-edited holiday list, computed by a pure function. Every period is shown as a service
+target, not a legal deadline. Old cases keep their path.
+
+**D381 · Settlement offers.** In direct resolution either party may offer an outcome the category
+allows, with a preview; acceptance applies it through the same engine as an admin decision in one
+transaction, ends the case as SETTLED and has no appeal (it was agreed). One open offer at a time;
+offers lapse when the stage ends.
+
+**D382 · Investigation.** An admin claims a case (or a senior admin assigns it) and declares no
+conflict (relationship, money, participation, other); a pure function also refuses parties,
+participants, the opener or reporter and, for appeals, the decider and investigator. The
+investigator can request information, keep private notes, refer for senior review and escalate a
+suspected fabrication to a linked misconduct case. The nine checks of policy 9.4 must all be ticked
+before a decision. Rejected: auto-assignment (we have two admins; claiming with a declaration is
+clearer and auditable).
+
+**D383 · Decision records and templates.** A decision is a hashed, append-only record with every
+part policy 9.5 lists (summary, terms cited, evidence, policy sections, findings and against whom,
+the outcome, explanation, appeal instructions). Templates for each row of policy 10.2 and the two
+examples of 14.4 only prefill text. Outcomes cover all of policy 9.5, including extensions, a
+required revised scope, handover and termination, and sanctions on the same form; at most one money
+outcome.
+
+**D384 · Money waits for the appeal window.** For cases opened from Phase 14, money outcomes, review
+removal and bans run when the 7-day window ends, when every party accepts the decision, or when the
+appeal is decided; the escrow stays frozen meanwhile. Directions that keep work moving, warnings,
+restrictions and protective measures apply at once. This supersedes D268's "applied at once" for new
+cases. Rejected: paying out and clawing back after an appeal (money already in a developer's wallet
+can't be taken back without breaking the ledger's rules).
+
+**D385 · Appeals and senior admins.** `users.admin_senior`; the first admin is senior; seniors grant
+it with step-up; the last senior can't lose it. Appeals go to an eligible senior admin who is neither
+the decider nor the investigator; if none exists the appeal waits and a critical alert is raised
+(fail closed). Confirm, modify, reverse, or return once for a new investigation whose decision is
+final; its notice repeats that external remedies remain open. The seeds have two admins.
+
+**D386 · Proportional sanctions and restricted mode.** Informal warning, formal warning, restriction
+(bidding, publishing, messaging, reviewing, opening cases; ≤ 90 days), suspension (≤ 90 days), ban
+(senior only). Each records the six proportionality factors, the reason and the policy sections,
+and is explained to the user. D275's suspend/restore and D272's flag sanction go through this one
+service. A suspended user can sign in to a restricted mode (sanctions, appeals, policies, export,
+deletion, sign-out) so they can appeal and use their data rights; this changes D275's "refused at
+sign-in". Rejected: suspension without sign-in (the user couldn't appeal or export).
+
+**D387 · Bans and banned identities.** A ban acts as a suspension until its appeal window or appeal
+ends, then becomes final and the verified email and phone are stored as keyed HMAC digests; new
+registrations with them are refused with a neutral message. No raw identifiers are kept.
+
+**D388 · Reports.** Anyone signed in can report a user or content they can see, in one category per
+policy Part 8 item. The reporter is acknowledged at once and told the outcome in general terms. The
+reported person never learns who reported (tested across every response). Threat reports come
+first and raise an alert. Admins act by hiding content, sanctioning, opening a misconduct case or
+no action, with a note.
+
+**D389 · Evidence integrity, access, retention and lawful requests.** Canonical-JSON sha256 on every
+case record, agreement and policy; a per-case manifest with "Verify"; append-only tables; evidence
+views audited once per admin per case per day. Case data is kept 5 years after closing (a setting,
+for the lawyer to confirm), then bodies are replaced with a note and hashes and decisions stay. A
+senior admin can export one case for a lawful request with step-up and a reason; the link lasts an
+hour.
+
+**D390 · The payment timeline.** A read-only timeline per project from the ledger and milestones
+(commitments, funding, submissions, approvals, releases, refunds, freezes, decisions, with
+transaction references), shown to the client and lead by milestone and to each member for their
+own payouts, and added to dispute evidence. No new money table.
+
+**D391 · The dispute dashboard.** Overview cards (total, open, awaiting a response, under
+investigation, awaiting an appeal decision, resolved in 30 days, median and mean time to
+resolution), queue filters (stage, category, mine, unassigned, senior review, overdue) and a case
+view with everything policy 14.2 lists.
+
+**D392 · Defaults.** Review period 5 days, funding period 3 days, response time 48 h, revisions 2,
+notice 2 days, review responses within 30 days, percentages from 3 records or answers, 3 working
+days per stage, appeals 7 days, abandonment after 7 days, IP and confidentiality cases up to 180
+days after the end, sanctions up to 90 days, 14 days' notice for policy changes, retention 5 years,
+an empty holiday list. All are §6.2 settings (§25.14).
+
+**D393 · Notifications and jobs.** One catalogue (D162) gains the rows of §25.15; jobs
+`client_trust.refresh`/`refresh_all`, `disputes.advance` (15 min), `sanctions.expire` (15 min),
+`retention.purge` (nightly), `case.export` (long-job registry, D305), `policy.notify`.
+
+**D394 · Migration 0021.** One migration `0021_fair_work` after `0020_integrations`: new tables with
+forced RLS, append-only triggers, enum values in an autocommit block (D38), the policy v1 documents,
+legacy agreements, `ready_at` backfill, `scores_version` default; a downgrade that refuses to drop
+tables holding rows.
+
+**D395 · Order of work and the gate.** (1) renumbering, migration, calendar, hashing; (2) policies and
+acceptance; (3) agreement, criteria, revisions, questions, plan changes; (4) client trust and the
+payment timeline; (5) disputes v2 and appeals; (6) sanctions and restricted mode; (7) reports and
+content rules; (8) evidence integrity, retention, export; (9) notifications, seeds, E2E, baselines,
+`phase14_checks`, security review, documents. The E2E is `e2e/phase14.spec.ts` on Chromium, once
+(Phase 14 isn't a demo phase). `phase14_checks` runs Phase 13's checks, then §25.16's list,
+including the ten policy scenarios.

@@ -72,7 +72,7 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR | Requirement (short) | Phase | Priority | Status | Notes |
 |---|---|---|---|---|---|
 | FR-AUTH-1 | Register as client or developer; admins created by admins | 1, 12 | Core | done | `make create-admin`; "Invite admin" on the Users page (D275) |
-| FR-AUTH-2 | Phone OTP, one account per phone | 1 | Core | done | SMS simulated (console/noop) until Phase 15 |
+| FR-AUTH-2 | Phone OTP, one account per phone | 1 | Core | done | SMS simulated (console/noop) until Phase 16 |
 | FR-AUTH-3 | Email verification link | 1 | Expected | done | |
 | FR-AUTH-4 | Password reset by email | 1 | Expected | done | Reset revokes all sessions |
 | FR-AUTH-5 | Admin two-factor login | 1 | Core | done | TOTP, recovery codes, step-up |
@@ -154,4 +154,4 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 
 Spec-only items not in the proposal (spec §1.4): data export and account deletion (Phase 12),
 notification inbox and preferences (Phase 9; notifications are already written since Phase 5),
-market simulator (Phase 6), experiments E1–E9 (Phase 15).
+market simulator (Phase 6), experiments E1–E9 (Phase 16).

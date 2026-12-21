@@ -36,7 +36,7 @@ Uploaded files live in the `uploads` volume (read-write for api/worker, read-onl
 base + production + demo overlays (`docker-compose.demo.yml`): production settings and
 validation, 2 API replicas behind nginx, 2 workers, the scheduler and Mailpit, with texts
 delivered to Mailpit (`SMS_PROVIDER=mailpit`, refused unless `SMTP_HOST=mailpit`). The
-production overlay is also exercised in Phase 14 (load and chaos) and Phase 15 (deployment).
+production overlay is also exercised in Phase 15 (load and chaos) and Phase 16 (deployment).
 
 ## 2. Request path
 

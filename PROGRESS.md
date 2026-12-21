@@ -1,6 +1,17 @@
 # DevSync progress
 
 ## Current state
+- **Phase 14 (fair work and client trust) is designed, not started (2026-12-21).** Taeen added it
+  (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
+  Dispute Resolution Policy, in full. Spec §25 and §17 Phase 14; decisions D366–D395; the source
+  briefs in `docs/policy/briefs/`. The old Phases 14 and 15 are now 15 and 16. Builder: Salwa, on
+  `phase-14` (branched from `phase-13` at `570f4cc`); she merges `origin/phase-13` at each session
+  start until Phase 13 is tagged, then `origin/main`. Her decisions start at D396. Phase 14's gate
+  runs only after `phase-13` is tagged. Demo dates moved later (Demo 2 in January, Demo 3 after);
+  record them here when confirmed.
+- **Phase 13's gate is stopped** after run p13e (steps 1–12 passed; step 13 failed once on the API
+  workers restarting together, see Known issues). Taeen decides the fix before the next run.
+
 - **Phase 13 (GitHub evidence, coding challenges, email hardening) is built, gate pending.** Owner:
   Salwa Baki, from 2026-12-19, on `phase-13` (branched from `origin/phase-12` at `eb521d2`, before
   Phase 12's gate). Plan `docs/plans/phase-13.md`; decisions D308–D364; review
@@ -312,7 +323,9 @@
 | 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
 | 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
 | 13 GitHub, coding challenges, email | Salwa | built, gate pending | — | — | — |
-| 14–15 | — | not started | — | — | — |
+| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa | designed, not started | — | — | — |
+| 15 Performance, scaling, hardening (was 14) | — | not started | — | — | — |
+| 16 Experiments, docs, deployment, demo (was 15) | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |

@@ -7,7 +7,7 @@
 - `mailpit`: the offline demo stack (`make demo-up`, production settings, no internet): each
   text is delivered as an email to the stack's local Mailpit, where the presenter reads the
   code. Production validation refuses it unless `SMTP_HOST` is that local catcher;
-- a real provider adapter is added at deployment (Phase 15).
+- a real provider adapter is added at deployment (Phase 16).
 """
 
 from __future__ import annotations
