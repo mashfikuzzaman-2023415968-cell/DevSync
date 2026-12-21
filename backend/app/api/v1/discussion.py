@@ -62,6 +62,17 @@ async def list_threads(
     return await svc.list_threads(ctx, project_id, cursor=cursor, limit=limit)
 
 
+@router.get(
+    "/projects/{project_id}/questions",
+    summary="The project's unanswered questions",
+    response_model=list[ThreadOut],
+    responses=_ok([{**EX_THREAD, "kind": "QUESTION"}], 401, 403, 404, 422, 429),
+)
+async def list_questions(project_id: uuid.UUID, ctx: Reader) -> list[ThreadOut]:
+    """The most urgent first, for the top of the workspace overview (at most 20)."""
+    return await svc.open_questions(ctx, project_id)
+
+
 @router.post(
     "/projects/{project_id}/threads",
     summary="Start a thread (participants)",

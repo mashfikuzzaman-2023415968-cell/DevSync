@@ -18,6 +18,8 @@ import {
   useRequestLeadChange,
 } from "@/features/team/api";
 import { memberStatus, score } from "@/features/team/teamText";
+import { useAgreement } from "@/features/agreement/api";
+import { formatDays } from "@/lib/format";
 import { useWorkspace } from "./context";
 
 export default function WorkspaceTeamPage() {
@@ -29,6 +31,7 @@ function TeamTab({ team }: { team: TeamView }) {
   const member = team.view === "member" ? team : null;
   const me = member ? member.members.find((m) => m.id === member.my_member_id) : undefined;
   const leave = useLeave(team.project_id);
+  const notice = useAgreement(team.project_id, null, Boolean(member)).data?.terms.notice_days ?? 0;
   const request = useRequestLeadChange(team.project_id);
   const decide = useDecideLeadChange(team.project_id);
   const declineLead = useDeclineLead(team.project_id);
@@ -120,7 +123,11 @@ function TeamTab({ team }: { team: TeamView }) {
               <ReasonDialog
                 trigger={<Button variant="destructive">Leave project</Button>}
                 title="Leave this project?"
-                description="Your place opens for a replacement and the client is told. This can’t be undone."
+                description={
+                  notice
+                    ? `Your place opens for a replacement and the client is told. This can’t be undone. Your agreement asks for ${formatDays(notice)}’ notice: you can post a planned last day in the discussion first.`
+                    : "Your place opens for a replacement and the client is told. This can’t be undone."
+                }
                 label="Reason"
                 actionLabel="Leave project"
                 destructive

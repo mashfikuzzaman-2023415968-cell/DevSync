@@ -10,6 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { Toaster } from "@/components/ui/Toaster";
+import { agreement } from "@/test/agreement";
 import { milestoneMoney, splitView } from "@/test/money";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
@@ -49,11 +50,16 @@ function show(node: React.ReactNode) {
 
 const inReview = (over = {}) =>
   milestoneMoney({
-    status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_open_dispute: true,
+    status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_request_changes: true,
+    can_open_dispute: true,
     submission: { id: "s1", round: 1, submitted_at: "2026-11-28T06:00:00Z",
                   auto_approve_at: "2026-12-05T06:00:00Z" },
     ...over,
   }); // prettier-ignore
+
+/** The agreement whose criteria a change request names (§25.5.3). */
+const agreed = () =>
+  http.get(`${API}/projects/${PID}/agreement`, () => HttpResponse.json(agreement()));
 
 // --------------------------------------------------------------------------- review panel
 
@@ -129,6 +135,7 @@ describe("ReviewPanel", () => {
     const user = userEvent.setup();
     let body: unknown;
     server.use(
+      agreed(),
       http.post(`${API}/submissions/s1/request-changes`, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({});
@@ -142,10 +149,31 @@ describe("ReviewPanel", () => {
     expect(within(dialog).getByText("Say what should change.")).toBeInTheDocument();
     expect(body).toBeUndefined();
     await user.click(within(dialog).getByRole("radio", { name: "It has bugs" }));
-    await user.type(within(dialog).getByRole("textbox"), "  The totals don't update.  ");
+    expect(within(dialog).getByText("Choose at least one criterion.")).toBeInTheDocument();
+    await user.type(
+      within(dialog).getByLabelText(/What should change/),
+      "  The totals don't update.  ",
+    );
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Stock totals update after a sale" }),
+    );
+    await user.type(within(dialog).getByLabelText(/What is missing/), "Too short");
+    await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
+    expect(within(dialog).getByText("Explain it in at least 20 characters.")).toBeInTheDocument();
+    expect(body).toBeUndefined();
+    await user.type(
+      within(dialog).getByLabelText(/What is missing/),
+      ", the total stays the same.",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
     await waitFor(() => {
-      expect(body).toEqual({ reason: "BUGS", comment: "The totals don't update." });
+      expect(body).toEqual({
+        reason: "BUGS",
+        comment: "The totals don't update.",
+        unmet_criteria: [
+          { criterion_id: "c1", explanation: "Too short, the total stays the same." },
+        ],
+      });
     });
     expect(await screen.findByText("Changes requested")).toBeInTheDocument();
     await waitFor(() => {
@@ -153,10 +181,35 @@ describe("ReviewPanel", () => {
     });
   });
 
+  it("counts the included revisions, and names the other ways at the limit", () => {
+    const { unmount } = show(
+      <ReviewPanel
+        projectId={PID}
+        milestone={inReview({ revision_count: 1, revisions_included: 3 })}
+      />,
+    );
+    expect(screen.getByText("1 of 3 included revisions used.")).toBeInTheDocument();
+    unmount();
+    show(
+      <ReviewPanel
+        projectId={PID}
+        milestone={inReview({ revision_count: 2, can_request_changes: false })}
+      />,
+    );
+    expect(screen.getByText("No included revisions are left")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Request changes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "propose a plan change" })).toHaveAttribute(
+      "href",
+      "/w/p/plan-changes",
+    );
+  });
+
   it("shows the server's field error and its general refusal on a change request", async () => {
     const user = userEvent.setup();
     let calls = 0;
     server.use(
+      agreed(),
       http.post(`${API}/submissions/s1/request-changes`, () => {
         calls += 1;
         return calls === 1
@@ -170,7 +223,11 @@ describe("ReviewPanel", () => {
     await user.click(screen.getByRole("button", { name: "Request changes" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: "Something else" }));
-    await user.type(within(dialog).getByRole("textbox"), "Please redo it.");
+    await user.type(within(dialog).getByLabelText(/What should change/), "Please redo it.");
+    await user.click(
+      await within(dialog).findByRole("checkbox", { name: "The low stock alert is sent once" }),
+    );
+    await user.type(within(dialog).getByLabelText(/What is missing/), "It is sent every hour now.");
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
     expect(await within(dialog).findByText("Too long.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
@@ -290,6 +347,36 @@ describe("FundButton", () => {
 });
 
 describe("SubmitButton", () => {
+  it("sends the third-party components and shows the server's word on them", async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/milestones/a/submissions`, async ({ request }) => {
+        bodies.push(await request.json());
+        return bodies.length === 1
+          ? refuse(422, "VALIDATION_ERROR", "Check the form.", {
+              fields: { third_party_components: "List them, or write “None”." },
+            })
+          : HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    show(<SubmitButton projectId={PID} milestone={milestoneMoney()} />);
+    await user.click(screen.getByRole("button", { name: "Submit milestone" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/What was delivered/), "Done.");
+    await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
+    expect(await within(dialog).findByText("List them, or write “None”.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Third-party components/), "None");
+    await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
+    await waitFor(() => {
+      expect(bodies[1]).toEqual({
+        description: "Done.",
+        evidence_ids: [],
+        third_party_components: "None",
+      });
+    });
+  });
+
   it("shows the server's field error and its general refusal", async () => {
     const user = userEvent.setup();
     let calls = 0;
@@ -306,7 +393,7 @@ describe("SubmitButton", () => {
     show(<SubmitButton projectId={PID} milestone={milestoneMoney()} />);
     await user.click(screen.getByRole("button", { name: "Submit milestone" }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByRole("textbox"), "Done.");
+    await user.type(within(dialog).getByLabelText(/What was delivered/), "Done.");
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
     expect(await within(dialog).findByText("Say a little more.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
@@ -337,19 +424,30 @@ describe("Rounds", () => {
     const round = (over: object) => ({
       id: "x", milestone_id: "a", round: 1, decision: "PENDING", description: "First cut.",
       evidence_ids: [], submitted_at: "2026-11-20T06:00:00Z", decided_at: null, auto: false,
-      rating: null, reason: null, comment: null, ...over,
+      rating: null, reason: null, comment: null, unmet_criteria: [],
+      third_party_components: null, ...over,
     }); // prettier-ignore
     server.use(
+      agreed(),
       http.get(`${API}/milestones/a/submissions`, () =>
         HttpResponse.json([
-          round({ id: "r2", round: 2, decision: "APPROVED", rating: 5, comment: "Great." }),
-          round({ id: "r1", decision: "CHANGES", reason: "BUGS", comment: "Totals are off." }),
+          round({
+            id: "r2", round: 2, decision: "APPROVED", rating: 5, comment: "Great.",
+            third_party_components: "Leaflet, BSD-2-Clause",
+          }), // prettier-ignore
+          round({
+            id: "r1", decision: "CHANGES", reason: "BUGS", comment: "Totals are off.",
+            unmet_criteria: [{ criterion_id: "c1", explanation: "The total stays the same." }],
+          }), // prettier-ignore
         ]),
       ),
     );
     show(<Rounds projectId={PID} milestoneId="a" />);
     expect(await screen.findByText("Round 2")).toBeInTheDocument();
     expect(screen.getByText("“Great.”")).toBeInTheDocument();
+    expect(screen.getByText(/Leaflet, BSD-2-Clause/)).toBeInTheDocument();
+    expect(await screen.findByText("Stock totals update after a sale:")).toBeInTheDocument();
+    expect(screen.getByText("The total stays the same.")).toBeInTheDocument();
     expect(
       screen.getByText(/Changes asked for: It has bugs\. Totals are off\./),
     ).toBeInTheDocument();

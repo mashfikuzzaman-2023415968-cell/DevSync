@@ -8,7 +8,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { expect, optionChosen, test } from "./test";
-import { apiSignIn, watchPage } from "./fixtures";
+import { apiSignIn, fillAgreement, ORDERING_SCOPE, watchPage } from "./fixtures";
 import { layoutProblems } from "./layout-checks";
 
 // §18.2: name, days, share %, predecessors.
@@ -73,7 +73,7 @@ test("a client plans the §18.2 project, sees the critical path, and publishes i
   await next(page);
 
   // 2 Requirements and deadline
-  await page.getByLabel("Requirements").fill("Ordering, payments (simulated), order tracking.");
+  await page.getByLabel("Requirements").fill(ORDERING_SCOPE);
   await page.getByLabel("Deadline (days)").fill("30");
   await next(page);
 
@@ -134,7 +134,14 @@ test("a client plans the §18.2 project, sees the critical path, and publishes i
   await page.getByLabel("Budget (৳)").fill("120000");
   await next(page);
 
-  // 6 Review: verify the (simulated) payment method, then publish.
+  // 6 Agreement: what each milestone delivers and how it is checked.
+  await fillAgreement(
+    page,
+    PLAN.map(([name]) => name),
+  );
+  await next(page);
+
+  // 7 Review: verify the (simulated) payment method, then publish.
   await expect(page.getByText("Review and publish")).toBeVisible();
   const publish = page.getByRole("button", { name: "Publish for bidding" });
   await expect(publish).toBeDisabled();

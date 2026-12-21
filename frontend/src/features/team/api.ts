@@ -82,10 +82,21 @@ export function useAnswerInvitation(projectId?: string) {
     action(
       qc,
       projectId,
-      ({ id, accept, reason }: { id: string; accept: boolean; reason?: string | undefined }) =>
+      ({
+        id,
+        accept,
+        reason,
+        version,
+      }: {
+        id: string;
+        accept: boolean;
+        reason?: string | undefined;
+        /** The agreement version on the screen: joining accepts it (§25.5.2). */
+        version?: number | null;
+      }) =>
         api<ActionResult>(`/invitations/${id}/${accept ? "accept" : "decline"}`, {
           method: "POST",
-          ...(accept ? {} : { body: reason ? { reason } : {} }),
+          body: accept ? { agreement_version: version ?? 1 } : reason ? { reason } : {},
         }),
     ),
   );

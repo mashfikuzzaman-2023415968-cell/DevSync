@@ -12,12 +12,12 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import task_queue
+from app.core.clock import display_time
 from app.core.logging import get_logger
 from app.core.money import format_taka
 from app.core.money_types import PayoutCase
@@ -30,7 +30,6 @@ from app.models.projects import Milestone, Project
 from app.services.notifications import EmailSpec, notify, notify_once
 
 log = get_logger(__name__)
-DHAKA = ZoneInfo("Asia/Dhaka")
 EARNINGS_LINK = "/dev/earnings"
 # "Sent once" for waiting-for-funding: any earlier notification for the milestone counts (D213).
 EVER = datetime(2000, 1, 1, tzinfo=UTC)
@@ -42,13 +41,6 @@ def milestone_link(project_id: uuid.UUID, milestone_id: uuid.UUID) -> str:
 
 def payments_link(project_id: uuid.UUID) -> str:
     return f"/w/{project_id}/payments"
-
-
-def _when(at: datetime) -> str:
-    """'12 Oct 2026, 3:00 PM' in Asia/Dhaka (emails and bodies show local time, §0.2)."""
-    local = at.astimezone(DHAKA)
-    hour = local.strftime("%I").lstrip("0") or "12"
-    return f"{local.day} {local.strftime('%b %Y')}, {hour}:{local.strftime('%M %p')}"
 
 
 async def team_developers(db: AsyncSession, team: Team) -> list[uuid.UUID]:
@@ -98,7 +90,7 @@ async def submitted(
     db: AsyncSession, project: Project, milestone: Milestone, sub: MilestoneSubmission
 ) -> None:
     """The lead submitted: the client reviews (in-app and email)."""
-    deadline = _when(sub.auto_approve_at) if sub.auto_approve_at else "the deadline"
+    deadline = display_time(sub.auto_approve_at) if sub.auto_approve_at else "the deadline"
     await notify(
         db, project.client_id, "MILESTONE_SUBMITTED",
         title=f"Milestone submitted: “{milestone.name}”",
@@ -120,7 +112,7 @@ async def auto_approval_soon(
     if sub.warned_at is not None or sub.auto_approve_at is None:
         return False
     sub.warned_at = now
-    deadline = _when(sub.auto_approve_at)
+    deadline = display_time(sub.auto_approve_at)
     return await notify(
         db, project.client_id, "AUTO_APPROVAL_SOON",
         title=f"“{milestone.name}” approves itself on {deadline}",
@@ -148,6 +140,26 @@ async def changes_requested(
             "detail": "The client's reason is on the milestone.",
         }),
         at=now,
+    )  # fmt: skip
+
+
+async def revision_limit(
+    db: AsyncSession, project: Project, team: Team, milestone: Milestone, now: datetime
+) -> None:
+    """The client and the lead learn that no included revision is left (§25.5.3)."""
+    lead = await db.scalar(
+        select(TeamMember.developer_id).where(
+            TeamMember.team_id == team.id,
+            TeamMember.is_lead.is_(True),
+            TeamMember.status == MemberStatus.ACTIVE,
+        )
+    )
+    await _each(
+        db, [project.client_id, *([lead] if lead else [])], "REVISION_LIMIT_REACHED",
+        title=f"No revisions left: “{milestone.name}”",
+        body=f"“{milestone.name}” has used all its included revisions. After the next submission "
+             "the client can approve it, open a dispute or propose a plan change.",
+        link=milestone_link(project.id, milestone.id), email=None, at=now,
     )  # fmt: skip
 
 

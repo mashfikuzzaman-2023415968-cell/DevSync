@@ -335,6 +335,17 @@ async def set_team_joined(project_id: uuid.UUID, joined_at: datetime) -> bool:
     return True
 
 
+async def accept_agreement_for_all(project_id: uuid.UUID) -> bool:
+    """The client and every member accept the current agreement (E2E, §25.5.2). False if none."""
+    from app.core.clock import get_clock  # noqa: PLC0415
+    from app.services import agreements  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        found = await agreements.accept_for_all(db, project_id, get_clock().now())
+        await db.commit()
+    return found
+
+
 async def set_invitation_expiry(invitation_id: uuid.UUID, expires_at: datetime) -> bool:
     """Move a sent invitation's expiry (E2E: countdown and expiry states, D133)."""
     from app.models.formation import Invitation  # noqa: PLC0415
@@ -437,7 +448,8 @@ async def finish_milestones(
             await act(client, "CLIENT", lambda ctx, g=gross, m=mid:
                       escrow_svc.fund_milestone(ctx, m, g, str(uuid.uuid4())))  # fmt: skip
         sub = await act(lead, "DEVELOPER", lambda ctx, m=mid: submissions_svc.submit(
-            ctx, m, SubmitIn(description="Delivered as agreed.")))  # fmt: skip
+            ctx, m, SubmitIn(description="Delivered as agreed.",
+                             third_party_components="None")))  # fmt: skip
         await act(client, "CLIENT", lambda ctx, s=sub.id: submissions_svc.approve(
             ctx, s, ApproveIn(rating=rating), str(uuid.uuid4())))  # fmt: skip
         moved += 1

@@ -2918,7 +2918,8 @@ export interface paths {
     put?: never;
     /**
      * Accept an invitation
-     * @description Join the team. Refused (409 `UNAVAILABLE`) when your free hours a week can't cover it.
+     * @description Join the team and accept the agreement version shown (409 `VERSION_CONFLICT` when a newer
+     *     one exists). Refused (409 `UNAVAILABLE`) when your free hours a week can't cover it.
      */
     post: operations["accept_api_v1_invitations__invitation_id__accept_post"];
     delete?: never;
@@ -3880,6 +3881,63 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plan-changes/{change_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a plan change (the other side)
+     * @description Changes the plan and writes the agreement's next version, accepted by both sides.
+     */
+    post: operations["approve_plan_change_api_v1_plan_changes__change_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plan-changes/{change_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a plan change (the other side)
+     * @description The agreement stays as it is.
+     */
+    post: operations["reject_plan_change_api_v1_plan_changes__change_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plan-changes/{change_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Withdraw a plan change (the side that proposed it) */
+    post: operations["withdraw_plan_change_api_v1_plan_changes__change_id__withdraw_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/policies": {
     parameters: {
       query?: never;
@@ -4062,6 +4120,89 @@ export interface paths {
     };
     /** The project's activity (evidence events), newest first */
     get: operations["activity_api_v1_projects__project_id__activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/agreement": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The project's current agreement
+     * @description The client, the members, admins, and a developer who can bid on the project or is invited.
+     *     A bidder isn't told who accepted it.
+     */
+    get: operations["read_agreement_api_v1_projects__project_id__agreement_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change the agreement while bidding is open (client)
+     * @description Writes a new version with the client's acceptance and tells the bidders. 422 when nothing
+     *     would change; 409 once bidding is over.
+     */
+    patch: operations["edit_agreement_api_v1_projects__project_id__agreement_patch"];
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/agreement/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept the current agreement (client and members)
+     * @description 409 `VERSION_CONFLICT` when a newer version exists. Accepting twice changes nothing.
+     */
+    post: operations["accept_agreement_api_v1_projects__project_id__agreement_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/agreement/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The agreement's versions and what changed
+     * @description Newest first. A bidder sees the current version only.
+     */
+    get: operations["agreement_versions_api_v1_projects__project_id__agreement_versions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/agreement/versions/{version}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One version of the agreement */
+    get: operations["agreement_version_api_v1_projects__project_id__agreement_versions__version__get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -4473,6 +4614,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{project_id}/payments/timeline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The project's payment timeline
+     * @description Every amount, submission, approval, payment, refund and freeze with its time and ledger
+     *     transaction. A member who isn't the lead sees only what was paid to them.
+     */
+    get: operations["payments_timeline_api_v1_projects__project_id__payments_timeline_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project_id}/plan": {
     parameters: {
       query?: never;
@@ -4487,6 +4649,31 @@ export interface paths {
     get: operations["get_plan_api_v1_projects__project_id__plan_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/plan-changes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The project's plan changes
+     * @description Newest first, for the client, the members and admins.
+     */
+    get: operations["list_plan_changes_api_v1_projects__project_id__plan_changes_get"];
+    put?: never;
+    /**
+     * Propose a plan change (client or lead)
+     * @description More work and time on a milestone, or a new milestone with its own price. The other side
+     *     has three working days; one request waits at a time and at most 5 are made a day.
+     */
+    post: operations["propose_plan_change_api_v1_projects__project_id__plan_changes_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4543,6 +4730,26 @@ export interface paths {
     put?: never;
     /** Publish a draft project for bidding */
     post: operations["publish_project_api_v1_projects__project_id__publish_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project_id}/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The project's unanswered questions
+     * @description The most urgent first, for the top of the workspace overview (at most 20).
+     */
+    get: operations["list_questions_api_v1_projects__project_id__questions_get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -5334,6 +5541,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * AcceptIn
+     * @description Joining accepts the project's agreement: the version on the screen (§25.5.2).
+     */
+    AcceptIn: {
+      /** Agreement Version */
+      agreement_version: number;
+    };
     /** AcceptanceOut */
     AcceptanceOut: {
       /**
@@ -6079,6 +6294,229 @@ export interface components {
        * Format: uuid
        */
       transaction_id: string;
+    };
+    /**
+     * AgreementAcceptIn
+     * @description The version on the screen; a newer one is a 409, so nobody accepts terms they didn't see.
+     */
+    AgreementAcceptIn: {
+      /** Version */
+      version: number;
+    };
+    /**
+     * AgreementEditIn
+     * @description Change the agreement while bidding is open: a new version, and the bidders are told.
+     */
+    AgreementEditIn: {
+      /** Client Provides */
+      client_provides?: string | null;
+      confidentiality?: components["schemas"]["Confidentiality"] | null;
+      /** Confidentiality Notes */
+      confidentiality_notes?: string | null;
+      /** Extra Terms */
+      extra_terms?: string | null;
+      /** Funding Days */
+      funding_days?: number | null;
+      ip_ownership?: components["schemas"]["IpOwnership"] | null;
+      /** Milestones */
+      milestones?: components["schemas"]["MilestoneTermsIn"][];
+      /** Notice Days */
+      notice_days?: number | null;
+      portfolio_use?: components["schemas"]["PortfolioUse"] | null;
+      /**
+       * Reason
+       * @description What changed and why.
+       */
+      reason: string;
+      /** Response Hours */
+      response_hours?: (24 | 48 | 72) | null;
+      /** Return Or Delete On End */
+      return_or_delete_on_end?: boolean | null;
+      /** Review Days */
+      review_days?: number | null;
+      /** Source Code Included */
+      source_code_included?: boolean | null;
+    };
+    /**
+     * AgreementItem
+     * @description One numbered deliverable (`d1`) or acceptance criterion (`c1`); an id is never reused.
+     */
+    AgreementItem: {
+      /** Id */
+      id: string;
+      /** Text */
+      text: string;
+    };
+    /** AgreementMilestone */
+    AgreementMilestone: {
+      /** Acceptance Criteria */
+      acceptance_criteria: components["schemas"]["AgreementItem"][];
+      /** Change Order */
+      change_order: boolean;
+      /** Deliverables */
+      deliverables: components["schemas"]["AgreementItem"][];
+      /** Description */
+      description: string;
+      /** Duration Days */
+      duration_days: number;
+      /**
+       * Finish Day
+       * @description Planned last day, counted from the start.
+       */
+      finish_day: number | null;
+      /** Gross Paisa */
+      gross_paisa: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Revisions Included */
+      revisions_included: number;
+      /** Share Bp */
+      share_bp: number;
+    };
+    /**
+     * AgreementOut
+     * @description One version of a project's agreement. `accepted_by` and `waiting_for` are empty for a
+     *     developer who only bids: who is in the team isn't theirs to see.
+     */
+    AgreementOut: {
+      /** Accepted At */
+      accepted_at: string | null;
+      /** Accepted By */
+      accepted_by: components["schemas"]["AgreementPerson"][];
+      /** Can Accept */
+      can_accept: boolean;
+      /** Can Edit */
+      can_edit: boolean;
+      /** Changed */
+      changed: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Current */
+      current: boolean;
+      /** Legacy */
+      legacy: boolean;
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Reason */
+      reason: string | null;
+      /** Sha256 */
+      sha256: string;
+      /** Standard Terms */
+      standard_terms: components["schemas"]["StandardTerm"][];
+      /** Status */
+      status: string;
+      terms: components["schemas"]["AgreementTerms"];
+      /** Version */
+      version: number;
+      /** Waiting For */
+      waiting_for: components["schemas"]["AgreementPerson"][];
+      /** You Accepted */
+      you_accepted: boolean;
+    };
+    /**
+     * AgreementPerson
+     * @description Someone who accepted, or still has to.
+     */
+    AgreementPerson: {
+      /** Accepted At */
+      accepted_at?: string | null;
+      /** Name */
+      name: string;
+      /** Role */
+      role: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** AgreementTerms */
+    AgreementTerms: {
+      /** Auto Approve Days */
+      auto_approve_days: number;
+      /** Budget Paisa */
+      budget_paisa: number;
+      /** Client Provides */
+      client_provides: string;
+      confidentiality: components["schemas"]["Confidentiality"];
+      /** Confidentiality Notes */
+      confidentiality_notes: string;
+      /** Deadline Days */
+      deadline_days: number;
+      /** Description */
+      description: string;
+      /** Extra Terms */
+      extra_terms: string;
+      /** Funding Days */
+      funding_days: number;
+      ip_ownership: components["schemas"]["IpOwnership"];
+      /** Milestones */
+      milestones: components["schemas"]["AgreementMilestone"][];
+      /** Notice Days */
+      notice_days: number;
+      /** Platform Fee Bp */
+      platform_fee_bp: number;
+      /** Policy Version */
+      policy_version: number;
+      portfolio_use: components["schemas"]["PortfolioUse"];
+      /** Response Hours */
+      response_hours: number;
+      /** Return Or Delete On End */
+      return_or_delete_on_end: boolean;
+      /** Review Days */
+      review_days: number;
+      /** Scope */
+      scope: string;
+      /** Source Code Included */
+      source_code_included: boolean;
+      /**
+       * Standard Terms
+       * @default 1
+       */
+      standard_terms: number;
+      /** Start Date */
+      start_date: string | null;
+      /** Title */
+      title: string;
+    };
+    /** AgreementVersionRow */
+    AgreementVersionRow: {
+      /** Accepted At */
+      accepted_at: string | null;
+      /**
+       * Changed
+       * @description What differs from the version before, in words.
+       */
+      changed: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Legacy */
+      legacy: boolean;
+      /** Reason */
+      reason: string | null;
+      /** Status */
+      status: string;
+      /** Version */
+      version: number;
+    };
+    /** AgreementVersions */
+    AgreementVersions: {
+      /** Items */
+      items: components["schemas"]["AgreementVersionRow"][];
     };
     /** AlertDetail */
     AlertDetail: {
@@ -7236,7 +7674,9 @@ export interface components {
       | "funding"
       | "reviews"
       | "reputation"
-      | "policies";
+      | "policies"
+      | "agreement"
+      | "questions";
     /**
      * CertificateOut
      * @description A certificate and its verification status.
@@ -7426,7 +7866,7 @@ export interface components {
     };
     /**
      * ChangesIn
-     * @description Request changes (the client): why, and what to change.
+     * @description Request changes (the client): why, which agreed criteria aren't met, and what to change.
      */
     ChangesIn: {
       /** Comment */
@@ -7436,6 +7876,8 @@ export interface components {
        * @enum {string}
        */
       reason: "MISUNDERSTOOD_REQUIREMENTS" | "BUGS" | "INCOMPLETE" | "DESIGN_QUALITY" | "OTHER";
+      /** Unmet Criteria */
+      unmet_criteria: components["schemas"]["UnmetCriterion"][];
     };
     /** CheckedTest */
     CheckedTest: {
@@ -7968,6 +8410,11 @@ export interface components {
       /** Weight Bp */
       weight_bp: number;
     };
+    /**
+     * Confidentiality
+     * @enum {string}
+     */
+    Confidentiality: "STANDARD" | "STRICT";
     /** ConfirmIn */
     ConfirmIn: {
       /** Reason */
@@ -8195,6 +8642,13 @@ export interface components {
       /** Message */
       message: string;
     };
+    /** CriterionIn */
+    CriterionIn: {
+      /** Id */
+      id?: string | null;
+      /** Text */
+      text: string;
+    };
     /** Dashboard */
     Dashboard: {
       /** Alerts */
@@ -8379,6 +8833,16 @@ export interface components {
       forfeit_paisa: number;
       /** Password */
       password: string;
+    };
+    /**
+     * DeliverableIn
+     * @description An item to keep (its id) or a new one (no id: the server gives the next number).
+     */
+    DeliverableIn: {
+      /** Id */
+      id?: string | null;
+      /** Text */
+      text: string;
     };
     /**
      * DependenciesReplace
@@ -9114,6 +9578,8 @@ export interface components {
       | "INVALID_SETTINGS"
       | "POLICY_VERSION_OUTDATED"
       | "POLICY_ACCEPTANCE_REQUIRED"
+      | "AGREEMENT_NOT_ACCEPTED"
+      | "REVISION_LIMIT_REACHED"
       | "CSRF_FAILED"
       | "CAPTCHA_FAILED"
       | "INVALID_CREDENTIALS"
@@ -10027,6 +10493,11 @@ export interface components {
       state: "UNSENT" | "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CLOSED";
     };
     /**
+     * IpOwnership
+     * @enum {string}
+     */
+    IpOwnership: "CLIENT_ON_FULL_PAYMENT" | "CLIENT_LICENCE_DEVELOPER_OWNS";
+    /**
      * JobOut
      * @description A job as its requester (or an admin) sees it. No payload, no internal references.
      */
@@ -10381,6 +10852,10 @@ export interface components {
      * @description A milestone in a whole-set replace; `id` is present for an existing milestone.
      */
     MilestoneIn: {
+      /** Acceptance Criteria */
+      acceptance_criteria?: string[];
+      /** Deliverables */
+      deliverables?: string[];
       /**
        * Description
        * @default
@@ -10392,6 +10867,11 @@ export interface components {
       id?: string | null;
       /** Name */
       name: string;
+      /**
+       * Revisions Included
+       * @description 0 to 5; the settings' default when left out.
+       */
+      revisions_included?: number | null;
       /** Share Bp */
       share_bp: number;
       /** Skill Ids */
@@ -10416,6 +10896,11 @@ export interface components {
        */
       can_open_dispute: boolean;
       /**
+       * Can Request Changes
+       * @default false
+       */
+      can_request_changes: boolean;
+      /**
        * Can Review
        * @default false
        */
@@ -10425,6 +10910,11 @@ export interface components {
        * @default false
        */
       can_submit: boolean;
+      /**
+       * Change Order
+       * @default false
+       */
+      change_order: boolean;
       /**
        * Escrow Status
        * @enum {string}
@@ -10468,6 +10958,11 @@ export interface components {
        * @default 0
        */
       revision_count: number;
+      /**
+       * Revisions Included
+       * @default 2
+       */
+      revisions_included: number;
       /** Share Bp */
       share_bp: number;
       /**
@@ -10494,6 +10989,10 @@ export interface components {
      * @description A stored milestone.
      */
     MilestoneOut: {
+      /** Acceptance Criteria */
+      acceptance_criteria: components["schemas"]["AgreementItem"][];
+      /** Deliverables */
+      deliverables: components["schemas"]["AgreementItem"][];
       /** Description */
       description: string;
       /** Duration Days */
@@ -10507,6 +11006,8 @@ export interface components {
       name: string;
       /** Position */
       position: number;
+      /** Revisions Included */
+      revisions_included: number;
       /** Share Bp */
       share_bp: number;
       /** Skill Ids */
@@ -10540,6 +11041,20 @@ export interface components {
       /** Revisions */
       revisions: number;
     };
+    /** MilestoneTermsIn */
+    MilestoneTermsIn: {
+      /** Acceptance Criteria */
+      acceptance_criteria?: components["schemas"]["CriterionIn"][] | null;
+      /** Deliverables */
+      deliverables?: components["schemas"]["DeliverableIn"][] | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Revisions Included */
+      revisions_included?: number | null;
+    };
     /** MilestoneWorked */
     MilestoneWorked: {
       /** Name */
@@ -10572,6 +11087,8 @@ export interface components {
      * @description An invitation on the developer's dashboard (screen 9).
      */
     MyInvitationOut: {
+      /** Agreement Version */
+      agreement_version: number | null;
       /** Days Needed */
       days_needed: number;
       /** Expires At */
@@ -10937,6 +11454,58 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /** PaymentEvent */
+    PaymentEvent: {
+      /** Agreement Version */
+      agreement_version?: number | null;
+      /** Amount Paisa */
+      amount_paisa?: number | null;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Dispute Id */
+      dispute_id?: string | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "AGREED"
+        | "FUNDED"
+        | "BONUS_FUNDED"
+        | "SUBMITTED"
+        | "CHANGES_REQUESTED"
+        | "APPROVED"
+        | "AUTO_APPROVED"
+        | "FROZEN"
+        | "DISPUTE_DECIDED"
+        | "RELEASED"
+        | "PAID_TO_YOU"
+        | "REWARD"
+        | "REFUNDED"
+        | "BONUS_RETURNED";
+      /** Milestone Id */
+      milestone_id?: string | null;
+      /** Milestone Name */
+      milestone_name?: string | null;
+      /** Round */
+      round?: number | null;
+      /**
+       * Transaction Ref
+       * @description The ledger transaction.
+       */
+      transaction_ref?: string | null;
+    };
+    /**
+     * PaymentTimeline
+     * @description Oldest first. A member sees only what was paid to them.
+     */
+    PaymentTimeline: {
+      /** Items */
+      items: components["schemas"]["PaymentEvent"][];
+    };
     /**
      * PaymentsForClient
      * @description The client's (and an admin's) view: also the wallet, and the start quote while the project
@@ -11152,6 +11721,127 @@ export interface components {
       id: string;
       /** Name */
       name: string;
+    };
+    /** PlanChangeAnswerIn */
+    PlanChangeAnswerIn: {
+      /** Note */
+      note?: string | null;
+    };
+    /**
+     * PlanChangeIn
+     * @description `EXTEND_MILESTONE`: `milestone_id` is the milestone that grows; `extra_days` and the added
+     *     items say by how much. `CHANGE_ORDER`: `milestone_id` is the milestone the new one follows, and
+     *     `name`, `duration_days`, `extra_paisa` and at least one deliverable and criterion are needed.
+     */
+    PlanChangeIn: {
+      /** Added Criteria */
+      added_criteria?: string[];
+      /** Added Deliverables */
+      added_deliverables?: string[];
+      /** Description */
+      description: string;
+      /** Duration Days */
+      duration_days?: number | null;
+      /**
+       * Extra Days
+       * @default 0
+       */
+      extra_days: number;
+      /**
+       * Extra Paisa
+       * @default 0
+       */
+      extra_paisa: number;
+      kind: components["schemas"]["PlanChangeKind"];
+      /**
+       * Milestone Id
+       * Format: uuid
+       */
+      milestone_id: string;
+      /** Name */
+      name?: string | null;
+      /** Revisions Included */
+      revisions_included?: number | null;
+    };
+    /**
+     * PlanChangeKind
+     * @enum {string}
+     */
+    PlanChangeKind: "EXTEND_MILESTONE" | "CHANGE_ORDER";
+    /** PlanChangeOut */
+    PlanChangeOut: {
+      /** Added Criteria */
+      added_criteria: components["schemas"]["AgreementItem"][];
+      /** Added Deliverables */
+      added_deliverables: components["schemas"]["AgreementItem"][];
+      /** Agreement Version */
+      agreement_version: number | null;
+      /** By Client */
+      by_client: boolean;
+      /** Can Answer */
+      can_answer: boolean;
+      /** Can Withdraw */
+      can_withdraw: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description: string;
+      /** Duration Days */
+      duration_days: number | null;
+      /** Extra Days */
+      extra_days: number;
+      /** Extra Paisa */
+      extra_paisa: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["PlanChangeKind"];
+      /**
+       * Milestone Id
+       * Format: uuid
+       */
+      milestone_id: string;
+      /** Milestone Name */
+      milestone_name: string;
+      /** Name */
+      name: string | null;
+      /** Proposed By */
+      proposed_by: string;
+      /**
+       * Respond By
+       * Format: date-time
+       */
+      respond_by: string;
+      /** Responded At */
+      responded_at: string | null;
+      /** Responded By */
+      responded_by: string | null;
+      /** Response Note */
+      response_note: string | null;
+      /** Revisions Included */
+      revisions_included: number | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "PENDING" | "APPROVED" | "REJECTED" | "WITHDRAWN" | "EXPIRED";
+    };
+    /** PlanChanges */
+    PlanChanges: {
+      /** Can Propose */
+      can_propose: boolean;
+      /** Items */
+      items: components["schemas"]["PlanChangeOut"][];
+      /**
+       * Why Not
+       * @description Why a new one can't be proposed now.
+       */
+      why_not: string | null;
     };
     /**
      * PlanEdge
@@ -11511,6 +12201,11 @@ export interface components {
       /** Ids */
       ids: string[];
     };
+    /**
+     * PortfolioUse
+     * @enum {string}
+     */
+    PortfolioUse: "ALLOWED" | "ALLOWED_AFTER_PUBLIC_LAUNCH" | "NOT_ALLOWED";
     /** PostCreate */
     PostCreate: {
       /** Body */
@@ -11837,7 +12532,8 @@ export interface components {
     };
     /**
      * ProjectCreate
-     * @description Create a DRAFT project (spec §10.2 POST /projects).
+     * @description Create a DRAFT project (spec §10.2 POST /projects); the agreement's terms are optional
+     *     until it is published (§25.5.2).
      */
     ProjectCreate: {
       /** Bidding Deadline */
@@ -11849,6 +12545,11 @@ export interface components {
       bonus_pool_paisa: number;
       /** Budget Paisa */
       budget_paisa: number;
+      /** Client Provides */
+      client_provides?: string | null;
+      confidentiality?: components["schemas"]["Confidentiality"] | null;
+      /** Confidentiality Notes */
+      confidentiality_notes?: string | null;
       /** Deadline Days */
       deadline_days: number;
       /**
@@ -11856,11 +12557,27 @@ export interface components {
        * @default
        */
       description: string;
+      /** Extra Terms */
+      extra_terms?: string | null;
+      /** Funding Days */
+      funding_days?: number | null;
+      ip_ownership?: components["schemas"]["IpOwnership"] | null;
+      /** Notice Days */
+      notice_days?: number | null;
+      portfolio_use?: components["schemas"]["PortfolioUse"] | null;
       /**
        * Requirements
        * @default
        */
       requirements: string;
+      /** Response Hours */
+      response_hours?: (24 | 48 | 72) | null;
+      /** Return Or Delete On End */
+      return_or_delete_on_end?: boolean | null;
+      /** Review Days */
+      review_days?: number | null;
+      /** Source Code Included */
+      source_code_included?: boolean | null;
       /** Start Date */
       start_date?: string | null;
       /**
@@ -12040,6 +12757,11 @@ export interface components {
        * Format: uuid
        */
       client_id: string;
+      /** Client Provides */
+      client_provides: string;
+      confidentiality: components["schemas"]["Confidentiality"];
+      /** Confidentiality Notes */
+      confidentiality_notes: string;
       /**
        * Created At
        * Format: date-time
@@ -12051,13 +12773,29 @@ export interface components {
       deadline_days: number;
       /** Description */
       description: string;
+      /** Extra Terms */
+      extra_terms: string;
+      /** Funding Days */
+      funding_days: number;
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      ip_ownership: components["schemas"]["IpOwnership"];
+      /** Notice Days */
+      notice_days: number;
+      portfolio_use: components["schemas"]["PortfolioUse"];
       /** Requirements */
       requirements: string;
+      /** Response Hours */
+      response_hours: number;
+      /** Return Or Delete On End */
+      return_or_delete_on_end: boolean;
+      /** Review Days */
+      review_days: number;
+      /** Source Code Included */
+      source_code_included: boolean;
       /** Start Date */
       start_date: string | null;
       /** Status */
@@ -12132,12 +12870,33 @@ export interface components {
       bonus_pool_paisa?: number | null;
       /** Budget Paisa */
       budget_paisa?: number | null;
+      /** Client Provides */
+      client_provides?: string | null;
+      confidentiality?: components["schemas"]["Confidentiality"] | null;
+      /** Confidentiality Notes */
+      confidentiality_notes?: string | null;
       /** Deadline Days */
       deadline_days?: number | null;
       /** Description */
       description?: string | null;
+      /** Extra Terms */
+      extra_terms?: string | null;
+      /** Funding Days */
+      funding_days?: number | null;
+      ip_ownership?: components["schemas"]["IpOwnership"] | null;
+      /** Notice Days */
+      notice_days?: number | null;
+      portfolio_use?: components["schemas"]["PortfolioUse"] | null;
       /** Requirements */
       requirements?: string | null;
+      /** Response Hours */
+      response_hours?: (24 | 48 | 72) | null;
+      /** Return Or Delete On End */
+      return_or_delete_on_end?: boolean | null;
+      /** Review Days */
+      review_days?: number | null;
+      /** Source Code Included */
+      source_code_included?: boolean | null;
       /** Start Date */
       start_date?: string | null;
       /** Summary */
@@ -13864,6 +14623,15 @@ export interface components {
       /** Suggested Bp */
       suggested_bp: number;
     };
+    /** StandardTerm */
+    StandardTerm: {
+      /** Heading */
+      heading: string;
+      /** Key */
+      key: string;
+      /** Text */
+      text: string;
+    };
     /**
      * StartQuote
      * @description The start's charge for a TEAM_PENDING project (client only, D199): the first milestones,
@@ -14047,8 +14815,12 @@ export interface components {
        * Format: date-time
        */
       submitted_at: string;
+      /** Third Party Components */
+      third_party_components: string | null;
       /** Unfinished Tasks */
       unfinished_tasks: number;
+      /** Unmet Criteria */
+      unmet_criteria: components["schemas"]["UnmetCriterion"][];
     };
     /**
      * SubmitIn
@@ -14060,6 +14832,11 @@ export interface components {
       description: string;
       /** Evidence Ids */
       evidence_ids?: string[];
+      /**
+       * Third Party Components
+       * @description Third-party components and their licences; needed with the last milestone.
+       */
+      third_party_components?: string | null;
     };
     /** SyncOut */
     SyncOut: {
@@ -14697,24 +15474,44 @@ export interface components {
     ThreadCreate: {
       /** Body */
       body: string;
+      /**
+       * @description QUESTION: for the client, or from the client for the team; due within the agreement's response time.
+       * @default GENERAL
+       */
+      kind: components["schemas"]["ThreadKind"];
       /** Mention Ids */
       mention_ids?: string[];
       /** Title */
       title: string;
     };
+    /**
+     * ThreadKind
+     * @enum {string}
+     */
+    ThreadKind: "GENERAL" | "QUESTION";
     /** ThreadOut */
     ThreadOut: {
+      /** Answered At */
+      answered_at: string | null;
       /**
        * Created At
        * Format: date-time
        */
       created_at: string;
       created_by: components["schemas"]["PersonRef"];
+      /** Due At */
+      due_at: string | null;
+      /**
+       * For Client
+       * @description A question the client answers (else the team).
+       */
+      for_client: boolean;
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      kind: components["schemas"]["ThreadKind"];
       /**
        * Last Post At
        * Format: date-time
@@ -14788,6 +15585,16 @@ export interface components {
       pull_requests: number;
       /** Reviews */
       reviews: number;
+    };
+    /**
+     * UnmetCriterion
+     * @description One acceptance criterion the work doesn't meet yet, and how (§25.5.3).
+     */
+    UnmetCriterion: {
+      /** Criterion Id */
+      criterion_id: string;
+      /** Explanation */
+      explanation: string;
     };
     /** UnreadCount */
     UnreadCount: {
@@ -41489,7 +42296,11 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AcceptIn"];
+      };
+    };
     responses: {
       /** @description Successful Response */
       200: {
@@ -41504,6 +42315,24 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["ActionOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
         };
       };
       /** @description Please sign in to continue. */
@@ -51436,6 +52265,665 @@ export interface operations {
       };
     };
   };
+  approve_plan_change_api_v1_plan_changes__change_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description A UUID; a repeat returns the first answer. */
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        change_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChangeAnswerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "added_criteria": [
+           *         {
+           *           "id": "c4",
+           *           "text": "A bKash payment completes in the test account."
+           *         }
+           *       ],
+           *       "added_deliverables": [
+           *         {
+           *           "id": "d3",
+           *           "text": "bKash payment option"
+           *         }
+           *       ],
+           *       "by_client": true,
+           *       "can_answer": false,
+           *       "can_withdraw": true,
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "description": "Add bKash next to card payments at checkout.",
+           *       "extra_days": 4,
+           *       "extra_paisa": 0,
+           *       "id": "5b1c7f2e-3d4a-4e6b-9c8d-7a6b5c4d3e2f",
+           *       "kind": "EXTEND_MILESTONE",
+           *       "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *       "milestone_name": "Checkout",
+           *       "proposed_by": "Nadia Rahman",
+           *       "respond_by": "2026-12-24T06:00:00Z",
+           *       "status": "APPROVED"
+           *     }
+           */
+          "application/json": components["schemas"]["PlanChangeOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reject_plan_change_api_v1_plan_changes__change_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description A UUID; a repeat returns the first answer. */
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        change_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChangeAnswerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "added_criteria": [
+           *         {
+           *           "id": "c4",
+           *           "text": "A bKash payment completes in the test account."
+           *         }
+           *       ],
+           *       "added_deliverables": [
+           *         {
+           *           "id": "d3",
+           *           "text": "bKash payment option"
+           *         }
+           *       ],
+           *       "by_client": true,
+           *       "can_answer": false,
+           *       "can_withdraw": true,
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "description": "Add bKash next to card payments at checkout.",
+           *       "extra_days": 4,
+           *       "extra_paisa": 0,
+           *       "id": "5b1c7f2e-3d4a-4e6b-9c8d-7a6b5c4d3e2f",
+           *       "kind": "EXTEND_MILESTONE",
+           *       "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *       "milestone_name": "Checkout",
+           *       "proposed_by": "Nadia Rahman",
+           *       "respond_by": "2026-12-24T06:00:00Z",
+           *       "status": "APPROVED"
+           *     }
+           */
+          "application/json": components["schemas"]["PlanChangeOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  withdraw_plan_change_api_v1_plan_changes__change_id__withdraw_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description A UUID; a repeat returns the first answer. */
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        change_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "added_criteria": [
+           *         {
+           *           "id": "c4",
+           *           "text": "A bKash payment completes in the test account."
+           *         }
+           *       ],
+           *       "added_deliverables": [
+           *         {
+           *           "id": "d3",
+           *           "text": "bKash payment option"
+           *         }
+           *       ],
+           *       "by_client": true,
+           *       "can_answer": false,
+           *       "can_withdraw": true,
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "description": "Add bKash next to card payments at checkout.",
+           *       "extra_days": 4,
+           *       "extra_paisa": 0,
+           *       "id": "5b1c7f2e-3d4a-4e6b-9c8d-7a6b5c4d3e2f",
+           *       "kind": "EXTEND_MILESTONE",
+           *       "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *       "milestone_name": "Checkout",
+           *       "proposed_by": "Nadia Rahman",
+           *       "respond_by": "2026-12-24T06:00:00Z",
+           *       "status": "APPROVED"
+           *     }
+           */
+          "application/json": components["schemas"]["PlanChangeOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_policies_api_v1_policies_get: {
     parameters: {
       query?: never;
@@ -53470,6 +54958,1112 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  read_agreement_api_v1_projects__project_id__agreement_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_by": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "name": "Nadia Rahman",
+           *           "role": "CLIENT",
+           *           "user_id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d"
+           *         }
+           *       ],
+           *       "can_accept": false,
+           *       "can_edit": true,
+           *       "changed": [],
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "current": true,
+           *       "legacy": false,
+           *       "project_id": "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c",
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "standard_terms": [
+           *         {
+           *           "heading": "Refunds",
+           *           "key": "refunds",
+           *           "text": "Approved work stays paid."
+           *         }
+           *       ],
+           *       "status": "PROPOSED",
+           *       "terms": {
+           *         "auto_approve_days": 7,
+           *         "budget_paisa": 12000000,
+           *         "client_provides": "Menu photos and the payment test account.",
+           *         "confidentiality": "STANDARD",
+           *         "confidentiality_notes": "",
+           *         "deadline_days": 30,
+           *         "description": "Menu, cart, checkout and an admin dashboard.",
+           *         "extra_terms": "",
+           *         "funding_days": 3,
+           *         "ip_ownership": "CLIENT_ON_FULL_PAYMENT",
+           *         "milestones": [
+           *           {
+           *             "acceptance_criteria": [
+           *               {
+           *                 "id": "c1",
+           *                 "text": "A card payment completes in the test account."
+           *               }
+           *             ],
+           *             "change_order": false,
+           *             "deliverables": [
+           *               {
+           *                 "id": "d1",
+           *                 "text": "Checkout page"
+           *               }
+           *             ],
+           *             "description": "Cart and payment.",
+           *             "duration_days": 7,
+           *             "finish_day": 7,
+           *             "gross_paisa": 3000000,
+           *             "id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *             "name": "Checkout",
+           *             "revisions_included": 2,
+           *             "share_bp": 2500
+           *           }
+           *         ],
+           *         "notice_days": 2,
+           *         "platform_fee_bp": 500,
+           *         "policy_version": 1,
+           *         "portfolio_use": "ALLOWED",
+           *         "response_hours": 48,
+           *         "return_or_delete_on_end": true,
+           *         "review_days": 5,
+           *         "scope": "A web app where customers order and pay, and staff follow each order.",
+           *         "source_code_included": true,
+           *         "standard_terms": 1,
+           *         "start_date": "2027-01-04",
+           *         "title": "Online ordering system"
+           *       },
+           *       "version": 1,
+           *       "waiting_for": [],
+           *       "you_accepted": true
+           *     }
+           */
+          "application/json": components["schemas"]["AgreementOut"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  edit_agreement_api_v1_projects__project_id__agreement_patch: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Project version */
+        "If-Match"?: number | null;
+      };
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgreementEditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_by": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "name": "Nadia Rahman",
+           *           "role": "CLIENT",
+           *           "user_id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d"
+           *         }
+           *       ],
+           *       "can_accept": false,
+           *       "can_edit": true,
+           *       "changed": [],
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "current": true,
+           *       "legacy": false,
+           *       "project_id": "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c",
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "standard_terms": [
+           *         {
+           *           "heading": "Refunds",
+           *           "key": "refunds",
+           *           "text": "Approved work stays paid."
+           *         }
+           *       ],
+           *       "status": "PROPOSED",
+           *       "terms": {
+           *         "auto_approve_days": 7,
+           *         "budget_paisa": 12000000,
+           *         "client_provides": "Menu photos and the payment test account.",
+           *         "confidentiality": "STANDARD",
+           *         "confidentiality_notes": "",
+           *         "deadline_days": 30,
+           *         "description": "Menu, cart, checkout and an admin dashboard.",
+           *         "extra_terms": "",
+           *         "funding_days": 3,
+           *         "ip_ownership": "CLIENT_ON_FULL_PAYMENT",
+           *         "milestones": [
+           *           {
+           *             "acceptance_criteria": [
+           *               {
+           *                 "id": "c1",
+           *                 "text": "A card payment completes in the test account."
+           *               }
+           *             ],
+           *             "change_order": false,
+           *             "deliverables": [
+           *               {
+           *                 "id": "d1",
+           *                 "text": "Checkout page"
+           *               }
+           *             ],
+           *             "description": "Cart and payment.",
+           *             "duration_days": 7,
+           *             "finish_day": 7,
+           *             "gross_paisa": 3000000,
+           *             "id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *             "name": "Checkout",
+           *             "revisions_included": 2,
+           *             "share_bp": 2500
+           *           }
+           *         ],
+           *         "notice_days": 2,
+           *         "platform_fee_bp": 500,
+           *         "policy_version": 1,
+           *         "portfolio_use": "ALLOWED",
+           *         "response_hours": 48,
+           *         "return_or_delete_on_end": true,
+           *         "review_days": 5,
+           *         "scope": "A web app where customers order and pay, and staff follow each order.",
+           *         "source_code_included": true,
+           *         "standard_terms": 1,
+           *         "start_date": "2027-01-04",
+           *         "title": "Online ordering system"
+           *       },
+           *       "version": 1,
+           *       "waiting_for": [],
+           *       "you_accepted": true
+           *     }
+           */
+          "application/json": components["schemas"]["AgreementOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  accept_agreement_api_v1_projects__project_id__agreement_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AgreementAcceptIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_by": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "name": "Nadia Rahman",
+           *           "role": "CLIENT",
+           *           "user_id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d"
+           *         }
+           *       ],
+           *       "can_accept": false,
+           *       "can_edit": true,
+           *       "changed": [],
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "current": true,
+           *       "legacy": false,
+           *       "project_id": "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c",
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "standard_terms": [
+           *         {
+           *           "heading": "Refunds",
+           *           "key": "refunds",
+           *           "text": "Approved work stays paid."
+           *         }
+           *       ],
+           *       "status": "PROPOSED",
+           *       "terms": {
+           *         "auto_approve_days": 7,
+           *         "budget_paisa": 12000000,
+           *         "client_provides": "Menu photos and the payment test account.",
+           *         "confidentiality": "STANDARD",
+           *         "confidentiality_notes": "",
+           *         "deadline_days": 30,
+           *         "description": "Menu, cart, checkout and an admin dashboard.",
+           *         "extra_terms": "",
+           *         "funding_days": 3,
+           *         "ip_ownership": "CLIENT_ON_FULL_PAYMENT",
+           *         "milestones": [
+           *           {
+           *             "acceptance_criteria": [
+           *               {
+           *                 "id": "c1",
+           *                 "text": "A card payment completes in the test account."
+           *               }
+           *             ],
+           *             "change_order": false,
+           *             "deliverables": [
+           *               {
+           *                 "id": "d1",
+           *                 "text": "Checkout page"
+           *               }
+           *             ],
+           *             "description": "Cart and payment.",
+           *             "duration_days": 7,
+           *             "finish_day": 7,
+           *             "gross_paisa": 3000000,
+           *             "id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *             "name": "Checkout",
+           *             "revisions_included": 2,
+           *             "share_bp": 2500
+           *           }
+           *         ],
+           *         "notice_days": 2,
+           *         "platform_fee_bp": 500,
+           *         "policy_version": 1,
+           *         "portfolio_use": "ALLOWED",
+           *         "response_hours": 48,
+           *         "return_or_delete_on_end": true,
+           *         "review_days": 5,
+           *         "scope": "A web app where customers order and pay, and staff follow each order.",
+           *         "source_code_included": true,
+           *         "standard_terms": 1,
+           *         "start_date": "2027-01-04",
+           *         "title": "Online ordering system"
+           *       },
+           *       "version": 1,
+           *       "waiting_for": [],
+           *       "you_accepted": true
+           *     }
+           */
+          "application/json": components["schemas"]["AgreementOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  agreement_versions_api_v1_projects__project_id__agreement_versions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "changed": [
+           *             "Review time"
+           *           ],
+           *           "created_at": "2026-12-22T06:00:00Z",
+           *           "legacy": false,
+           *           "reason": "Longer review time.",
+           *           "status": "PROPOSED",
+           *           "version": 2
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["AgreementVersions"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  agreement_version_api_v1_projects__project_id__agreement_versions__version__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+        version: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "accepted_by": [
+           *         {
+           *           "accepted_at": "2026-12-21T06:00:00Z",
+           *           "name": "Nadia Rahman",
+           *           "role": "CLIENT",
+           *           "user_id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d"
+           *         }
+           *       ],
+           *       "can_accept": false,
+           *       "can_edit": true,
+           *       "changed": [],
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "current": true,
+           *       "legacy": false,
+           *       "project_id": "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c",
+           *       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "standard_terms": [
+           *         {
+           *           "heading": "Refunds",
+           *           "key": "refunds",
+           *           "text": "Approved work stays paid."
+           *         }
+           *       ],
+           *       "status": "PROPOSED",
+           *       "terms": {
+           *         "auto_approve_days": 7,
+           *         "budget_paisa": 12000000,
+           *         "client_provides": "Menu photos and the payment test account.",
+           *         "confidentiality": "STANDARD",
+           *         "confidentiality_notes": "",
+           *         "deadline_days": 30,
+           *         "description": "Menu, cart, checkout and an admin dashboard.",
+           *         "extra_terms": "",
+           *         "funding_days": 3,
+           *         "ip_ownership": "CLIENT_ON_FULL_PAYMENT",
+           *         "milestones": [
+           *           {
+           *             "acceptance_criteria": [
+           *               {
+           *                 "id": "c1",
+           *                 "text": "A card payment completes in the test account."
+           *               }
+           *             ],
+           *             "change_order": false,
+           *             "deliverables": [
+           *               {
+           *                 "id": "d1",
+           *                 "text": "Checkout page"
+           *               }
+           *             ],
+           *             "description": "Cart and payment.",
+           *             "duration_days": 7,
+           *             "finish_day": 7,
+           *             "gross_paisa": 3000000,
+           *             "id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *             "name": "Checkout",
+           *             "revisions_included": 2,
+           *             "share_bp": 2500
+           *           }
+           *         ],
+           *         "notice_days": 2,
+           *         "platform_fee_bp": 500,
+           *         "policy_version": 1,
+           *         "portfolio_use": "ALLOWED",
+           *         "response_hours": 48,
+           *         "return_or_delete_on_end": true,
+           *         "review_days": 5,
+           *         "scope": "A web app where customers order and pay, and staff follow each order.",
+           *         "source_code_included": true,
+           *         "standard_terms": 1,
+           *         "start_date": "2027-01-04",
+           *         "title": "Online ordering system"
+           *       },
+           *       "version": 1,
+           *       "waiting_for": [],
+           *       "you_accepted": true
+           *     }
+           */
+          "application/json": components["schemas"]["AgreementOut"];
         };
       };
       /** @description Please sign in to continue. */
@@ -58542,6 +61136,150 @@ export interface operations {
       };
     };
   };
+  payments_timeline_api_v1_projects__project_id__payments_timeline_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "amount_paisa": 3000000,
+           *           "at": "2026-12-06T09:00:00Z",
+           *           "kind": "FUNDED",
+           *           "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *           "milestone_name": "Checkout",
+           *           "transaction_ref": "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["PaymentTimeline"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   get_plan_api_v1_projects__project_id__plan_get: {
     parameters: {
       query?: never;
@@ -58660,6 +61398,389 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_plan_changes_api_v1_projects__project_id__plan_changes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_propose": false,
+           *       "items": [
+           *         {
+           *           "added_criteria": [
+           *             {
+           *               "id": "c4",
+           *               "text": "A bKash payment completes in the test account."
+           *             }
+           *           ],
+           *           "added_deliverables": [
+           *             {
+           *               "id": "d3",
+           *               "text": "bKash payment option"
+           *             }
+           *           ],
+           *           "by_client": true,
+           *           "can_answer": false,
+           *           "can_withdraw": true,
+           *           "created_at": "2026-12-21T06:00:00Z",
+           *           "description": "Add bKash next to card payments at checkout.",
+           *           "extra_days": 4,
+           *           "extra_paisa": 0,
+           *           "id": "5b1c7f2e-3d4a-4e6b-9c8d-7a6b5c4d3e2f",
+           *           "kind": "EXTEND_MILESTONE",
+           *           "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *           "milestone_name": "Checkout",
+           *           "proposed_by": "Nadia Rahman",
+           *           "respond_by": "2026-12-24T06:00:00Z",
+           *           "status": "PENDING"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["PlanChanges"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  propose_plan_change_api_v1_projects__project_id__plan_changes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanChangeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "added_criteria": [
+           *         {
+           *           "id": "c4",
+           *           "text": "A bKash payment completes in the test account."
+           *         }
+           *       ],
+           *       "added_deliverables": [
+           *         {
+           *           "id": "d3",
+           *           "text": "bKash payment option"
+           *         }
+           *       ],
+           *       "by_client": true,
+           *       "can_answer": false,
+           *       "can_withdraw": true,
+           *       "created_at": "2026-12-21T06:00:00Z",
+           *       "description": "Add bKash next to card payments at checkout.",
+           *       "extra_days": 4,
+           *       "extra_paisa": 0,
+           *       "id": "5b1c7f2e-3d4a-4e6b-9c8d-7a6b5c4d3e2f",
+           *       "kind": "EXTEND_MILESTONE",
+           *       "milestone_id": "3c2b1a09-8f7e-4d6c-b5a4-1e2d3c4b5a60",
+           *       "milestone_name": "Checkout",
+           *       "proposed_by": "Nadia Rahman",
+           *       "respond_by": "2026-12-24T06:00:00Z",
+           *       "status": "PENDING"
+           *     }
+           */
+          "application/json": components["schemas"]["PlanChangeOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -59296,6 +62417,153 @@ export interface operations {
            *       "error": {
            *         "code": "UNSUPPORTED_MEDIA_TYPE",
            *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_questions_api_v1_projects__project_id__questions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        project_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example [
+           *       {
+           *         "created_at": "2026-11-23T06:00:00Z",
+           *         "created_by": {
+           *           "id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d",
+           *           "name": "Nusrat Jahan"
+           *         },
+           *         "for_client": false,
+           *         "id": "8e9f0a1b-2c3d-4e5f-9a6b-7c8d9e0f1a2b",
+           *         "kind": "QUESTION",
+           *         "last_post_at": "2026-11-23T07:00:00Z",
+           *         "post_count": 3,
+           *         "title": "Release checklist"
+           *       }
+           *     ]
+           */
+          "application/json": components["schemas"]["ThreadOut"][];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -62056,7 +65324,9 @@ export interface operations {
            *             "id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d",
            *             "name": "Nusrat Jahan"
            *           },
+           *           "for_client": false,
            *           "id": "8e9f0a1b-2c3d-4e5f-9a6b-7c8d9e0f1a2b",
+           *           "kind": "GENERAL",
            *           "last_post_at": "2026-11-23T07:00:00Z",
            *           "post_count": 3,
            *           "title": "Release checklist"
@@ -62223,7 +65493,9 @@ export interface operations {
            *         "id": "5f0c6c1e-2a43-4d9b-9a53-0a1f5a1b2c3d",
            *         "name": "Nusrat Jahan"
            *       },
+           *       "for_client": false,
            *       "id": "8e9f0a1b-2c3d-4e5f-9a6b-7c8d9e0f1a2b",
+           *       "kind": "GENERAL",
            *       "last_post_at": "2026-11-23T07:00:00Z",
            *       "post_count": 3,
            *       "title": "Release checklist"

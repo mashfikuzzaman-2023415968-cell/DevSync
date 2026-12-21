@@ -183,6 +183,62 @@ export const ORDERING_PLAN: [string, number, number, string[]][] = [
   ["Testing & launch", 4, 2000, ["Integration"]],
 ];
 
+/** The scope of work both sides agree to: at least 50 characters (§25.5.1). */
+export const ORDERING_SCOPE = "Online ordering, simulated payments and order tracking for staff.";
+
+/** What a milestone of the ordering project delivers and how it is checked (§25.5.1). */
+export function agreedFor(name: string) {
+  return {
+    deliverables: [`${name}, handed over with notes`],
+    acceptance_criteria: [`${name}: every agreed screen and rule works`],
+    revisions_included: 2,
+  };
+}
+
+/** The wizard's Agreement step on screen: one deliverable and one criterion per milestone. */
+export async function fillAgreement(page: Page, names: string[]): Promise<void> {
+  await expect(page.getByRole("heading", { name: "What each milestone delivers" })).toBeVisible();
+  for (const name of names) {
+    const agreed = agreedFor(name);
+    // One milestone is open at a time, so the numbered fields are unique.
+    const entry = page.getByRole("button", { name }).filter({ hasText: /Needs a|Complete/ });
+    await entry.click();
+    await page.getByRole("button", { name: "Add deliverable" }).click();
+    await page.getByLabel("Deliverable 1").fill(agreed.deliverables[0] ?? "");
+    await page.getByRole("button", { name: "Add criterion" }).click();
+    await page.getByLabel("Criterion 1").fill(agreed.acceptance_criteria[0] ?? "");
+    await expect(entry).toContainText("Complete");
+  }
+}
+
+/** Accept the signed-in developer's pending invitation, with the agreement version it shows. */
+export async function acceptInvitation(
+  page: Page,
+  baseURL: string,
+  projectId: string,
+): Promise<void> {
+  const mine = (await (await page.request.get("/api/v1/me/invitations")).json()) as {
+    invitations: { id: string; project_id: string; state: string; agreement_version: number }[];
+  };
+  const inv = mine.invitations.find((i) => i.project_id === projectId && i.state === "PENDING");
+  if (!inv) throw new Error("no pending invitation");
+  const r = await page.request.post(`/api/v1/invitations/${inv.id}/accept`, {
+    headers: await csrfHeaders(page.request, baseURL),
+    data: { agreement_version: inv.agreement_version },
+  });
+  if (!r.ok()) throw new Error(`accept → ${String(r.status())} ${await r.text()}`);
+}
+
+/** One unmet criterion of a milestone, as a change request names it (§25.5.3). */
+export async function unmetCriterion(page: Page, projectId: string, milestoneId: string) {
+  const a = (await (await page.request.get(`/api/v1/projects/${projectId}/agreement`)).json()) as {
+    terms: { milestones: { id: string; acceptance_criteria: { id: string }[] }[] };
+  };
+  const id = a.terms.milestones.find((m) => m.id === milestoneId)?.acceptance_criteria[0]?.id;
+  if (!id) throw new Error("no agreed criterion");
+  return [{ criterion_id: id, explanation: "The menu totals stay the same after a change." }];
+}
+
 /** Build the §18.2 project for the signed-in client through the API (a deterministic draft with
  * a fixed start date, optionally published). Returns the project id. */
 export async function createOrderingProject(
@@ -204,7 +260,7 @@ export async function createOrderingProject(
         title,
         summary: "Customers order online; staff track orders.",
         description: "",
-        requirements: "Ordering, simulated payments and order tracking.",
+        requirements: ORDERING_SCOPE,
         budget_paisa: 12_000_000,
         bonus_pool_paisa: 0,
         deadline_days: 30,
@@ -235,6 +291,7 @@ export async function createOrderingProject(
           duration_days: days,
           share_bp: share,
           skill_ids: [],
+          ...agreedFor(name),
         })),
       },
     })

@@ -57,11 +57,13 @@ from app.algorithms.weeks import DHAKA
 from app.core.authz import Principal
 from app.core.clock import get_clock
 from app.core.config import Settings, get_settings
+from app.core.fair_work_types import AgreementRole
 from app.core.money_types import PayoutCase
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs import bidding_jobs
+from app.models.agreements import ProjectAgreement
 from app.models.bidding import Bid, BidStatus
 from app.models.formation import (
     FormationRun,
@@ -96,9 +98,19 @@ from app.models.workspace import CommentTarget, ForecastSnapshot, Risk, RiskStat
 from app.schemas.checkins import CheckinCreate
 from app.schemas.comments import CommentCreate
 from app.schemas.formation import FormationRunCreate
-from app.schemas.money import ApproveIn, ChangesIn, ObjectIn, ShareIn, SplitIn, StartIn, SubmitIn
+from app.schemas.money import (
+    ApproveIn,
+    ChangesIn,
+    ObjectIn,
+    ShareIn,
+    SplitIn,
+    StartIn,
+    SubmitIn,
+    UnmetCriterion,
+)
 from app.schemas.tasks import TaskCreate, TaskMove
-from app.schemas.team import ChooseLeadIn, DeclineIn
+from app.schemas.team import AcceptIn, ChooseLeadIn, DeclineIn
+from app.services import agreements as agreements_svc
 from app.services import bids as bids_svc
 from app.services import checkins as checkins_svc
 from app.services import comments as comments_svc
@@ -621,7 +633,53 @@ async def _seed_project(
         await _add_plan(db, project.id, MILESTONES)
         pid = project.id
         await db.commit()
+    await _agree(pid)
     return pid, slot_ids
+
+
+def _agreed(milestone: str) -> dict[str, Any]:
+    """What the agreement says about a seeded milestone (§25.5.1)."""
+    return {
+        "deliverables": [{"id": "d1", "text": f"{milestone}: finished work, ready to review"}],
+        "acceptance_criteria": [
+            {"id": "c1", "text": "Everything this milestone names works in the review environment."}
+        ],
+    }
+
+
+async def _agree(project_id: uuid.UUID, at: datetime | None = None) -> None:
+    """The agreement's version 1 with the client's acceptance, as publishing writes it: these
+    projects go straight into the tables."""
+    now = at or get_clock().now()
+    async with open_session(DbContext.system(), job=True) as db:
+        project = await db.get(Project, project_id)
+        if project is None:
+            raise SystemExit("seed assertion failed: a project vanished before its agreement")
+        if len(project.requirements) < agreements_svc.MIN_SCOPE:
+            raise SystemExit(f"seed assertion failed: {project.title!r} describes too little work")
+        project.platform_fee_bp = (await active_settings(db)).pay.platform_fee_bp
+        await db.flush()
+        agreement = await agreements_svc.write_version(
+            db, project, actor=project.client_id, now=now
+        )
+        if agreement is not None:
+            await agreements_svc.record_acceptance(
+                db, agreement, project.client_id, AgreementRole.CLIENT, now
+            )
+        await db.commit()
+
+
+async def _accept(ctx: Ctx, invitation: uuid.UUID) -> Any:
+    """Join, accepting the agreement as it is now."""
+    async with open_session(DbContext.system(), job=True) as db:
+        version = await db.scalar(
+            select(ProjectAgreement.version)
+            .join(Team, Team.project_id == ProjectAgreement.project_id)
+            .join(TeamMember, TeamMember.team_id == Team.id)
+            .join(Invitation, Invitation.team_member_id == TeamMember.id)
+            .where(Invitation.id == invitation, agreements_svc.CURRENT)
+        )
+    return await team_svc.accept(ctx, invitation, AcceptIn(agreement_version=version))
 
 
 async def _add_plan(
@@ -631,8 +689,9 @@ async def _add_plan(
     milestones: list[Milestone] = []
     for pos, (mname, days, share, _preds) in enumerate(plan):
         m = Milestone(
-            project_id=project_id, name=mname, duration_days=days, share_bp=share, position=pos
-        )
+            project_id=project_id, name=mname, duration_days=days, share_bp=share, position=pos,
+            **_agreed(mname),
+        )  # fmt: skip
         db.add(m)
         await db.flush()
         milestones.append(m)
@@ -824,7 +883,7 @@ async def _seed_repair_demo(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UU
             client_id=rahim,
             title=REPAIR_DEMO,
             summary="Patients book clinic appointments online; reception confirms them.",
-            requirements="Booking calendar, reminders and a reception view.",
+            requirements="A booking calendar for patients, email reminders and a reception view.",
             budget_paisa=12_000_000,
             deadline_days=30,
             team_size=len(REPAIR_SLOTS),
@@ -855,6 +914,7 @@ async def _seed_repair_demo(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UU
                 db.add(MilestoneSkill(milestone_id=m.id, skill_id=skills[name]))
         pid = project.id
         await db.commit()
+    await _agree(pid)
     for slug, slot_name, days, price in REPAIR_BIDS:
         async with _as(ids[slug], "DEVELOPER") as db:
             db.add(
@@ -926,7 +986,7 @@ async def _seed_repair_demo(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UU
                 f"seed-demo STAGE=2: {by_id.get(dev_id)} declined the {REPAIR_DECLINES_SLOT} place"
             )
         else:
-            await _as_ctx(dev_id, "DEVELOPER", lambda ctx, i=inv_id: team_svc.accept(ctx, i))
+            await _as_ctx(dev_id, "DEVELOPER", lambda ctx, i=inv_id: _accept(ctx, i))
     async with open_session(DbContext.system(), job=True) as db:
         proposal_id = await db.scalar(
             select(RepairProposal.id)
@@ -971,7 +1031,7 @@ async def _seed_too_few(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID])
             client_id=rahim,
             title="Mobile companion app",
             summary="A mobile companion for the ordering system.",
-            requirements="React Native screens and an API client.",
+            requirements="React Native ordering screens and an API client for the back end.",
             budget_paisa=8_000_000,
             deadline_days=25,
             team_size=3,
@@ -987,11 +1047,13 @@ async def _seed_too_few(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID])
         db.add(slot)
         await db.flush()
         m = Milestone(
-            project_id=project.id, name="Build", duration_days=20, share_bp=10_000, position=0
-        )
+            project_id=project.id, name="Build", duration_days=20, share_bp=10_000, position=0,
+            **_agreed("Build"),
+        )  # fmt: skip
         db.add(m)
         pid, sid = project.id, slot.id
         await db.commit()
+    await _agree(pid)
     # A single eligible bid, far short of the team of three.
     async with _as(ids["arif"], "DEVELOPER") as db:
         db.add(
@@ -1057,6 +1119,7 @@ async def _seed_market(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID]) 
             await db.commit()
     for pid in created:
         await role_assessments.ensure_links_as_system(pid)
+        await _agree(pid)
     return created
 
 
@@ -1321,7 +1384,9 @@ async def _fund(rahim: uuid.UUID, pid: uuid.UUID, name: str, at: datetime) -> No
 async def _submit(lead: uuid.UUID, milestone: uuid.UUID, at: datetime, text: str) -> uuid.UUID:
     out = await _as_ctx_at(
         lead, "DEVELOPER", at,
-        lambda ctx: submissions_svc.submit(ctx, milestone, SubmitIn(description=text)),
+        lambda ctx: submissions_svc.submit(ctx, milestone, SubmitIn(
+            description=text, third_party_components="Open-source packages in the lock files.",
+        )),
     )  # fmt: skip
     return uuid.UUID(str(out.id))
 
@@ -1399,6 +1464,7 @@ async def _inventory_team(
         pid = project.id
         milestones = {m.name: m.id for m in rows}
         await db.commit()
+    await _agree(pid, eve - timedelta(hours=2))
     # Nadia is a newcomer: like any newcomer bidding, she passes the slot's role assessment first
     # (a real attempt, §4.4), so her bid is eligible and counts towards the slot's median (D219).
     await role_assessments.ensure_links_as_system(pid)  # blueprints, as at publish
@@ -1472,7 +1538,7 @@ async def _inventory_team(
     }:
         raise SystemExit("seed assertion failed: the Inventory formation didn't pick D154's team")
     for inv_id, dev_id in invitations:
-        await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: team_svc.accept(ctx, i))
+        await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: _accept(ctx, i))
     async with open_session(DbContext.system(), job=True) as db:
         lead = await db.scalar(
             select(TeamMember.id)
@@ -1685,7 +1751,12 @@ async def _seed_inventory(
             rahim, "CLIENT", _at(start, 7, 15),
             lambda ctx: submissions_svc.request_changes(
                 ctx, ui_sub,
-                ChangesIn(reason="DESIGN_QUALITY", comment="The alert needs more contrast."),
+                ChangesIn(
+                    reason="DESIGN_QUALITY", comment="The alert needs more contrast.",
+                    unmet_criteria=[UnmetCriterion(
+                        criterion_id="c1", explanation="The low-stock alert is hard to read.",
+                    )],
+                ),
             ),
         )  # fmt: skip
     if until(8):  # Day 8: resubmitted, the split agreed by silence, approved; the dashboard starts
@@ -1927,7 +1998,7 @@ async def _p11_team(
         project = Project(
             client_id=client, title=title,
             summary=f"{title} for a small Bangladeshi business.",
-            requirements="Small, tested and handed over with notes.",
+            requirements="A small web app: designed, built, tested and handed over with notes.",
             budget_paisa=4_000_000, deadline_days=16, team_size=len(team),
             status=ProjectStatus.BIDDING, start_date=start,
             bidding_deadline=datetime.now(UTC) + timedelta(days=1),
@@ -1949,6 +2020,7 @@ async def _p11_team(
                 db.add(MilestoneSkill(milestone_id=m.id, skill_id=skills[name]))
         pid, milestones = project.id, {m.name: m.id for m in rows}
         await db.commit()
+    await _agree(pid, eve - timedelta(hours=2))
     await role_assessments.ensure_links_as_system(pid)
     for k, (skill, uid) in enumerate(team):
         # A pass is reused on later bids for the same role (the platform refuses a retake).
@@ -1997,7 +2069,7 @@ async def _p11_team(
     if {d for _i, d in invitations} != {uid for _s, uid in team}:
         raise SystemExit(f"seed assertion failed: {title!r} formed another team")
     for inv_id, dev_id in invitations:
-        await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: team_svc.accept(ctx, i))
+        await _as_ctx_at(dev_id, "DEVELOPER", eve, lambda ctx, i=inv_id: _accept(ctx, i))
     lead_uid = team[0][1]
     async with open_session(DbContext.system(), job=True) as db:
         lead = await db.scalar(select(TeamMember.id).join(Team, Team.id == TeamMember.team_id)

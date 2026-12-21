@@ -33,7 +33,7 @@ import {
   projectTitle,
   proposeSplit,
 } from "../disputeFlow";
-import { apiSignIn, csrfHeaders } from "../fixtures";
+import { apiSignIn, csrfHeaders, unmetCriterion } from "../fixtures";
 import { signInAsBidder, startedProject } from "../stateful-screens";
 import { expect, test } from "../test";
 
@@ -204,6 +204,7 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   const firstSub = await submit();
   await post(page, base, `/api/v1/submissions/${String(firstSub?.id)}/request-changes`, {
     reason: "BUGS", comment: "The menu totals don’t update.",
+    unmet_criteria: await unmetCriterion(page, projectId, firstId),
   }); // prettier-ignore
   const second = await submit();
   await page.goto(`/w/${projectId}/milestones`);

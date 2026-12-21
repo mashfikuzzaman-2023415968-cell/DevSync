@@ -451,6 +451,16 @@ export default function ProjectBidPage() {
               />
             ) : (
               <div className="mt-4 flex flex-col gap-4">
+                <p className="text-body-sm text-text-muted">
+                  Your bid is on the terms of the{" "}
+                  <Link
+                    to={`/projects/${id}/agreement`}
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    project agreement
+                  </Link>
+                  : deliverables, review times and who owns the work.
+                </p>
                 <FormField label="Role">
                   {(a11y) => (
                     <Select

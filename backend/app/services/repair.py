@@ -58,8 +58,9 @@ from app.models.projects import (
 from app.repositories import projects as projrepo
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.schemas.repair import ChooseIn, RaiseBudgetIn, RepairOut
+from app.services import agreements, platform_settings, reputation_read
 from app.services import bids as bids_svc
-from app.services import platform_settings, reputation_read
+from app.services import escrow as escrow_svc
 from app.services.context import Ctx
 from app.services.notifications import notify
 
@@ -169,7 +170,7 @@ async def build_repair_snapshot(
     terms = bids_svc.Terms(
         p0=float(params.get("min_performance", terms.p0)),
         c0=float(params.get("min_competency", terms.c0)),
-        budget_paisa=project.budget_paisa,
+        budget_paisa=await escrow_svc.base_budget(db, project),
         slot_counts=terms.slot_counts,
     )
     today = to_display(now).date()
@@ -579,7 +580,7 @@ async def raise_budget(
                 "Raise the budget only when team repair says it is too low.",
                 code=ErrorCode.INVALID_STATE,
             )
-        fee = settings.pay.platform_fee_bp
+        fee = escrow_svc.fee_of(project, settings.pay.platform_fee_bp)
         # The shortfall is against C (after the fee); the budget needed before the fee is larger.
         needed = project.budget_paisa + -(-shortfall * 10_000 // (10_000 - fee))
         if body.budget_paisa < needed:
@@ -600,6 +601,11 @@ async def raise_budget(
         departed = await db.get(TeamMember, p.departed_member_id)
         if departed is None:  # found or locked above; fail closed
             raise NotFoundError
+        await db.flush()
+        await agreements.after_client_change(
+            db, project, client_id=ctx.uid, now=ctx.now,
+            reason="The client raised the budget to find a replacement.",
+        )  # fmt: skip
         new = await open_repair(db, project, team, departed, now=ctx.now, settings=settings)
         await write_audit(
             db,

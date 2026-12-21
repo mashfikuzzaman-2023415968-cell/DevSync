@@ -47,6 +47,7 @@ from schemathesis.specs.openapi.checks import negative_data_rejection, positive_
 
 from app.core.config import Environment
 from app.main import create_app
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import ORIGIN, Api, SeededUser, stack_available, stack_settings
 
 pytestmark = pytest.mark.fuzz
@@ -371,6 +372,7 @@ class BidLifecycle(RuleBasedStateMachine):
             body={
                 "title": "Online ordering system",
                 "summary": "Order and track restaurant orders.",
+                "requirements": SCOPE,
                 "budget_paisa": budget,
                 "deadline_days": deadline,
                 "team_size": 2,
@@ -390,12 +392,14 @@ class BidLifecycle(RuleBasedStateMachine):
                         "duration_days": 5,
                         "share_bp": 6000,
                         "skill_ids": [self.skill_id],
+                        **AGREED,
                     },
                     {
                         "name": "Build",
                         "duration_days": 10,
                         "share_bp": 4000,
                         "skill_ids": [self.skill_id],
+                        **AGREED,
                     },
                 ]
             },

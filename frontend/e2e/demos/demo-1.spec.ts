@@ -28,8 +28,10 @@ import {
   addSkillEvidence,
   apiSignIn,
   csrfHeaders,
+  fillAgreement,
   lastLink,
   lastSms,
+  ORDERING_SCOPE,
   PASSWORD,
   seedUser,
   signIn,
@@ -220,9 +222,7 @@ test("Demo 1 — accounts, planning, profiles, sealed bidding and filtering @dem
   await page.getByLabel("Project title").fill(TITLE);
   await page.getByLabel("One-line summary").fill("Customers order online; staff track orders.");
   await next(page);
-  await page
-    .getByLabel("Requirements", { exact: true })
-    .fill("Ordering, payments (simulated), order tracking.");
+  await page.getByLabel("Requirements", { exact: true }).fill(ORDERING_SCOPE);
   await page.getByLabel("Deadline (days)").fill("30");
   await next(page);
   for (let i = 1; i < SLOTS.length; i += 1) {
@@ -268,6 +268,12 @@ test("Demo 1 — accounts, planning, profiles, sealed bidding and filtering @dem
   await expect(page.getByText("Duration 24 days")).toBeVisible({ timeout: 10_000 });
   await next(page);
   await page.getByLabel("Budget (৳)").fill("120000");
+  await next(page);
+  await fillAgreement(
+    page,
+    PLAN.map(([name]) => name),
+  );
+  await shots.take("wizard-agreement", "Wizard: what each milestone delivers and the terms");
   await next(page);
   await expect(page.getByText("Review and publish")).toBeVisible();
   const publish = page.getByRole("button", { name: "Publish for bidding" });

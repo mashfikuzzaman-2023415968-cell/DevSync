@@ -31,7 +31,7 @@ from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import authorize
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
-from app.core.money import apply_basis_points
+from app.core.money import apply_basis_points, milestone_gross
 from app.core.money_types import EscrowStatus, LedgerKind, PaymentStage
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -79,11 +79,37 @@ class Amounts:
     amount: int  # A, held in escrow for the team
 
 
-def amounts(budget_paisa: int, share_bp: int, fee_bp: int) -> Amounts:
-    """§9.12.1's funding rule with the current budget (D184)."""
-    gross = apply_basis_points(budget_paisa, share_bp)
+def amounts(gross: int, fee_bp: int) -> Amounts:
+    """§9.12.1's funding rule: the fee comes out of what the client pays (D184)."""
     fee = apply_basis_points(gross, fee_bp)
     return Amounts(gross, fee, gross - fee)
+
+
+def gross_of(project: Project, milestones: Iterable[Milestone]) -> dict[uuid.UUID, int]:
+    """What the client pays for each of the project's milestones. Every money path reads it here
+    (D372, D396): all of the milestones are needed, because a change order's price is not part
+    of the budget the shares were agreed on."""
+    rows = list(milestones)
+    extra = change_orders(rows)
+    return {
+        m.id: milestone_gross(project.budget_paisa, extra, m.share_bp, m.fixed_gross_paisa)
+        for m in rows
+    }
+
+
+def change_orders(milestones: Iterable[Milestone]) -> int:
+    return sum(m.fixed_gross_paisa or 0 for m in milestones)
+
+
+async def base_budget(db: AsyncSession, project: Project) -> int:
+    """The budget the team was formed on, without the change orders added since (D396)."""
+    return project.budget_paisa - change_orders(await _milestones(db, project.id, lock=False))
+
+
+def fee_of(project: Project, current_fee_bp: int) -> int:
+    """The fee frozen in the project's agreement (§25.5.1); the setting before it was published
+    and for projects older than agreements."""
+    return current_fee_bp if project.platform_fee_bp is None else project.platform_fee_bp
 
 
 def bonus_pool_amount(budget_paisa: int, pool_bp: int) -> int:
@@ -213,10 +239,11 @@ async def _fund_one(
 
 
 async def activate_ready(
-    db: AsyncSession, project: Project, start: date
+    db: AsyncSession, project: Project, start: date, now: datetime
 ) -> tuple[list[Milestone], list[Milestone]]:
     """§8: FUNDED milestones whose predecessors are done become ACTIVE from `start` (Asia/Dhaka).
-    Returns (activated, ready but unfunded). Runs in the caller's transaction, after its locks."""
+    Returns (activated, ready but unfunded). `ready_at` starts the client's funding time (§25.3.2,
+    D401), once. Runs in the caller's transaction, after its locks."""
     milestones = await _milestones(db, project.id, lock=False)
     status = {m.id: m.status for m in milestones}
     preds = await _predecessors(db, project.id)
@@ -230,6 +257,7 @@ async def activate_ready(
             activated.append(m)
         elif m.status == MilestoneStatus.PLANNED and is_ready(m, pred_statuses):
             waiting.append(m)
+            m.ready_at = m.ready_at or now
     for m in activated:
         await write_audit(
             db,
@@ -264,13 +292,12 @@ async def start_quote(db: AsyncSession, project: Project) -> StartQuote:
     milestones = await _milestones(db, project.id, lock=False)
     preds = await _predecessors(db, project.id)
     roots = sorted((m for m in milestones if not preds.get(m.id)), key=lambda m: (m.position, m.id))
+    gross = gross_of(project, milestones)
+    fee_bp = fee_of(project, values.pay.platform_fee_bp)
     return StartQuote(
-        lines=[
-            (m, amounts(project.budget_paisa, m.share_bp, values.pay.platform_fee_bp))
-            for m in roots
-        ],
+        lines=[(m, amounts(gross[m.id], fee_bp)) for m in roots],
         bonus_pool_paisa=bonus_pool_amount(project.budget_paisa, values.pay.bonus_pool_bp),
-        fee_bp=values.pay.platform_fee_bp,
+        fee_bp=fee_bp,
     )
 
 
@@ -393,13 +420,16 @@ async def fund_milestone(
                 esc.status.value, [], "This milestone is already funded or past funding."
             )
         _version, values = await platform_settings.get_active(db)
-        a = amounts(project.budget_paisa, milestone.share_bp, values.pay.platform_fee_bp)
+        a = amounts(
+            gross_of(project, milestones)[milestone.id],
+            fee_of(project, values.pay.platform_fee_bp),
+        )
         _check_amount(expected_gross_paisa, a.gross, "amount")
         await _check_wallet(db, project.client_id, a.gross)
         await _fund_one(
             db, project, milestone, esc, a, now=ctx.now, actor=ctx.uid, actor_role="CLIENT"
         )
-        await activate_ready(db, project, _dhaka_today(ctx.now))
+        await activate_ready(db, project, _dhaka_today(ctx.now), ctx.now)
         out = _escrow_out(milestone, esc)
         await idempotency.complete(
             db, user_id=ctx.uid, key=key, status_code=200, body=out.model_dump(mode="json")
@@ -485,7 +515,9 @@ async def project_money(db: AsyncSession, project: Project) -> ProjectMoney:
     }
     preds = await _predecessors(db, project.id)
     status = {m.id: m.status for m in milestones}
-    out = ProjectMoney(project=project, fee_bp=values.pay.platform_fee_bp, milestones=[])
+    fee_bp = fee_of(project, values.pay.platform_fee_bp)
+    gross = gross_of(project, milestones)
+    out = ProjectMoney(project=project, fee_bp=fee_bp, milestones=[])
     live = project.status == ProjectStatus.IN_PROGRESS
     for m in milestones:
         esc = escrows.get(m.id)
@@ -500,7 +532,7 @@ async def project_money(db: AsyncSession, project: Project) -> ProjectMoney:
             MilestoneMoney(
                 milestone=m,
                 escrow=esc,
-                quote=amounts(project.budget_paisa, m.share_bp, values.pay.platform_fee_bp),
+                quote=amounts(gross[m.id], fee_bp),
                 stage=payment_stage(esc, m),
                 waiting_for_funding=waiting,
                 pending_submission=pending.get(m.id),

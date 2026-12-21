@@ -230,6 +230,14 @@ async def team_joined(project_id: uuid.UUID, body: JoinedRequest) -> Response:
     return Response(status_code=204)
 
 
+@router.post("/projects/{project_id}/agreement/accept-all", status_code=204)
+async def agreement_accept_all(project_id: uuid.UUID) -> Response:
+    """The client and every member accept the current agreement (E2E, §25.5.2)."""
+    if not await seed.accept_agreement_for_all(project_id):
+        raise HTTPException(status_code=404)
+    return Response(status_code=204)
+
+
 @router.post("/formation-runs/{run_id}/execute")
 async def execute_formation_run(run_id: uuid.UUID) -> dict[str, str]:
     """Execute a queued team formation run now (E2E: the test stack runs no worker)."""

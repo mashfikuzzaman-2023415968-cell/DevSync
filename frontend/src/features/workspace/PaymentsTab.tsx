@@ -14,12 +14,16 @@ import { PayoutBreakdown } from "@/components/PayoutBreakdown";
 import { Button } from "@/components/ui/Button";
 import { Card, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState } from "@/components/ui/Feedback";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { usePayments } from "@/features/payments/api";
 import { milestoneLabel } from "@/features/payments/labels";
 import { formatBp } from "@/features/payments/parse";
+import { PaymentTimeline } from "@/features/payments/PaymentTimeline";
 import { SplitPanel } from "@/features/payments/SplitPanel";
 import { formatMoney } from "@/lib/format";
 import { useWorkspace } from "./context";
+
+type PaymentsView = "milestones" | "timeline";
 
 /** Milestones whose split is still being worked out (the panel loads only for these). */
 const SPLIT_LIVE = new Set([
@@ -97,7 +101,9 @@ function MilestoneMoneyCard({
           {milestoneLabel(m.status, m.waiting_for_funding)}
         </span>
         <span className="ml-auto text-body-sm tabular text-text-muted">
-          {formatBp(m.share_bp)}% of the budget
+          {m.change_order
+            ? "Change order at its own price"
+            : `${formatBp(m.share_bp)}% of the budget`}
         </span>
       </div>
       <EscrowTimeline stage={m.payment_stage} />
@@ -123,7 +129,8 @@ function MilestoneMoneyCard({
 export default function PaymentsTab() {
   const ws = useWorkspace();
   const payments = usePayments(ws.projectId);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const view: PaymentsView = params.get("view") === "timeline" ? "timeline" : "milestones";
   const focusId = params.get("milestone");
   const focused = useRef<string | null>(null);
   useEffect(() => {
@@ -168,14 +175,34 @@ export default function PaymentsTab() {
           </Button>
         </div>
       ) : null}
-      <h2 className="text-h4 font-semibold text-text">Milestones</h2>
-      <ul className="space-y-3">
-        {p.milestones.map((m) => (
-          <li key={m.milestone_id}>
-            <MilestoneMoneyCard m={m} p={p} projectId={ws.projectId} showSplit={ws.started} />
-          </li>
-        ))}
-      </ul>
+      <SegmentedControl<PaymentsView>
+        label="Payments view"
+        value={view}
+        onChange={(v) => {
+          setParams(v === "timeline" ? { view: v } : {}, { replace: true });
+        }}
+        segments={[
+          { value: "milestones", label: "Milestones" },
+          { value: "timeline", label: "Timeline" },
+        ]}
+      />
+      {view === "timeline" ? (
+        <>
+          <h2 className="sr-only">Payment timeline</h2>
+          <PaymentTimeline projectId={ws.projectId} />
+        </>
+      ) : (
+        <>
+          <h2 className="sr-only">Milestones</h2>
+          <ul className="space-y-3">
+            {p.milestones.map((m) => (
+              <li key={m.milestone_id}>
+                <MilestoneMoneyCard m={m} p={p} projectId={ws.projectId} showSplit={ws.started} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

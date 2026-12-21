@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api
 from tests.security.test_bidding_followups import _bid, _developer, _publish, _skill, _sql
 
@@ -37,6 +38,7 @@ def _project(api: Api, *, title: str, skill_index: int = 0, **extra: Any) -> str
     body = {
         "title": title,
         "summary": "Order and track restaurant orders.",
+        "requirements": SCOPE,
         "description": "A web app for a restaurant to take and track orders.",
         "budget_paisa": 12_000_000,
         "deadline_days": 30,
@@ -51,8 +53,20 @@ def _project(api: Api, *, title: str, skill_index: int = 0, **extra: Any) -> str
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     ).json()

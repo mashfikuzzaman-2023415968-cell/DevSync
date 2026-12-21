@@ -4884,3 +4884,29 @@ acceptance screen first, or a sheet over the current page when an action is refu
 action once more. (8) "Policies" is in the account menu, because the app has no help menu. Rejected:
 checks in the browser only (the server refuses either way) and a banner instead of the screen
 (people would meet the refusal in the middle of their work).
+
+**D423 · How the agreement item was built (D370–D373, D390, D396's details).** (1) Two routes beyond
+the plan: `PATCH /projects/{id}/agreement` for edits while bidding (a reason is required and every
+bidder is told), and `GET /projects/{id}/questions` for the unanswered questions, most urgent first.
+(2) Accepting an invitation accepts the agreement, so the request carries the version on the screen;
+an older one is a 409 `VERSION_CONFLICT`. (3) An agreement is ACCEPTED only when every place in the
+team is filled and everyone accepted: a new member has to accept too. (4) Publishing and the
+bidding-terms changes run as SYSTEM acting for the client, so the project and its agreement are
+written in one transaction. (5) Each agreement keeps the platform fee and the automatic-approval days
+it was made with, and names its version of the standard terms, which are pinned by hash. (6) No
+AGREEMENT_PROPOSED notice: at publication there is nobody to tell yet. (7) A plan change always moves
+the deadline by its days, and the members' reserved hours follow it. A change order pays exactly its
+price: no reward, penalty or refund from a payment policy (shown as "Fixed price"); team repair
+counts only the original budget; without a change order the progress weights stay the exact shares.
+(8) A submitted, finished or disputed milestone can't be extended; a change order can follow it.
+(9) The limit of five plan changes per project and day is counted from the records in the service
+(409 `LIMIT_REACHED`), because the rate limiter counts per person. (10) Migration 0021 lets SYSTEM
+insert milestones, dependencies and plan baselines: an approved change is written for both sides, and
+until now only the client could insert them. (11) The last milestone's submission lists third-party
+components and licences; "None" is an answer. (12) Any member's post answers a client's question, and
+the client's post answers the team's; a trigger records the time. (13) The lead's payment timeline
+leaves out refunds and rewards that a payment policy caused, because they would show a teammate's
+rating result (D220). (14) The Agreement tab opens before the start, Plan changes with it. (15) A
+wizard draft may keep short requirements; the Agreement step asks for 50 characters before Review.
+Rejected: accepting without a version (people could accept terms they never saw), and a change order
+as a share of the budget (it would change every other milestone's price).

@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 from app.services import team as team_svc
+from tests.agreements import accept_invitation
 from tests.helpers import Api, SeededUser
 from tests.helpers import wait_for_next_totp_window as next_totp
 from tests.security.formation_world import BASE, UNKNOWN, _code, _sql
@@ -58,7 +59,7 @@ def accept_all(api2: Api, world: dict[str, Any], run: dict[str, Any]) -> None:
     for bid in run["team_bids"]:
         as_dev(api2, bidder_of(world, bid))
         inv = my_invitation(api2, world["pid"])
-        r = api2.post(f"{BASE}/invitations/{inv['id']}/accept")
+        r = accept_invitation(api2, inv)
         assert r.status_code == 200, r.text
 
 
@@ -112,11 +113,14 @@ def test_FR_INV_2_answer_rules(  # noqa: N802
     inv = my_invitation(api2, world["pid"])
     # Someone else's invitation is 404; an unknown one too.
     as_dev(api2, second)
-    assert api2.post(f"{BASE}/invitations/{inv['id']}/accept").status_code == 404
-    assert api2.post(f"{BASE}/invitations/{UNKNOWN}/accept").status_code == 404
+    assert accept_invitation(api2, inv).status_code == 404
+    assert (
+        api2.post(f"{BASE}/invitations/{UNKNOWN}/accept", json={"agreement_version": 1}).status_code
+        == 404
+    )
     as_dev(api2, first)
-    assert api2.post(f"{BASE}/invitations/{inv['id']}/accept").status_code == 200
-    again = api2.post(f"{BASE}/invitations/{inv['id']}/accept")
+    assert accept_invitation(api2, inv).status_code == 200
+    again = accept_invitation(api2, inv)
     assert (again.status_code, _code(again)) == (409, "INVALID_STATE")
     late = api2.post(f"{BASE}/invitations/{inv['id']}/decline", json={})
     assert late.status_code == 409  # decline after accept
@@ -130,7 +134,7 @@ def test_FR_INV_2_answer_rules(  # noqa: N802
         ).status_code
         == 204
     )
-    r = api2.post(f"{BASE}/invitations/{other['id']}/accept")
+    r = accept_invitation(api2, other)
     assert (r.status_code, _code(r)) == (409, "INVALID_STATE")
     counts = api.post(f"{BASE}/__test__/lifecycle/expire").json()
     assert counts["invitations_expired"] >= 1
@@ -167,7 +171,7 @@ def test_an_unsent_invitation_cannot_be_answered_and_is_sent_by_the_job(
         "m.id = i.team_member_id WHERE m.bid_id = :b",
         b=run["team_bids"][0],
     )[0][0]
-    r = api2.post(f"{BASE}/invitations/{inv_id}/accept")
+    r = api2.post(f"{BASE}/invitations/{inv_id}/accept", json={"agreement_version": 1})
     assert (r.status_code, _code(r)) == (409, "INVALID_STATE")
     counts = api.post(f"{BASE}/__test__/lifecycle/expire").json()
     assert counts["invitations_sent"] == 2 and counts["invitations_expired"] == 0  # noqa: PT018
@@ -204,7 +208,7 @@ def test_FR_INV_3_accept_rechecks_free_hours_at_the_boundary(  # noqa: N802
     r = api2.patch(f"{BASE}/me/developer-profile", json={"hours_per_week": 10 + hours - 1})
     assert r.status_code == 200, r.text
     inv = my_invitation(api2, world["pid"])
-    r = api2.post(f"{BASE}/invitations/{inv['id']}/accept")
+    r = accept_invitation(api2, inv)
     assert (r.status_code, _code(r)) == (409, "UNAVAILABLE")
     assert r.json()["error"]["free_hours"] == hours - 1
     client_view = team(api, world["pid"])
@@ -212,7 +216,7 @@ def test_FR_INV_3_accept_rechecks_free_hours_at_the_boundary(  # noqa: N802
     assert me["fully_booked"] is True
     r = api2.patch(f"{BASE}/me/developer-profile", json={"hours_per_week": 10 + hours})
     assert r.status_code == 200, r.text
-    assert api2.post(f"{BASE}/invitations/{inv['id']}/accept").status_code == 200
+    assert accept_invitation(api2, inv).status_code == 200
     res = _sql(
         migration_url,
         "SELECT status::text FROM availability_reservations WHERE "
@@ -232,12 +236,7 @@ def test_FR_INV_4_decline_opens_a_repair_the_client_can_follow(  # noqa: N802
     run = confirmed(api, world)
     keep, leave_bid = run["team_bids"]
     as_dev(api2, bidder_of(world, keep))
-    assert (
-        api2.post(
-            f"{BASE}/invitations/{my_invitation(api2, world['pid'])['id']}/accept"
-        ).status_code
-        == 200
-    )
+    assert accept_invitation(api2, my_invitation(api2, world["pid"])).status_code == 200
     as_dev(api2, bidder_of(world, leave_bid))
     inv = my_invitation(api2, world["pid"])
     assert (
@@ -281,7 +280,7 @@ def test_FR_INV_4_decline_opens_a_repair_the_client_can_follow(  # noqa: N802
     as_dev(api2, replacement)
     inv = my_invitation(api2, world["pid"])
     assert inv["is_replacement"] is True
-    assert api2.post(f"{BASE}/invitations/{inv['id']}/accept").status_code == 200
+    assert accept_invitation(api2, inv).status_code == 200
     view = team(api, world["pid"])
     active = [m for m in view["members"] if m["status"] == "ACTIVE"]
     assert len(active) == 2
@@ -564,7 +563,7 @@ def test_cancelling_a_pending_team_releases_everything(
 ) -> None:
     run = confirmed(api, world)
     as_dev(api2, bidder_of(world, run["team_bids"][0]))
-    api2.post(f"{BASE}/invitations/{my_invitation(api2, world['pid'])['id']}/accept")
+    accept_invitation(api2, my_invitation(api2, world["pid"]))
     r = api.post(f"{BASE}/projects/{world['pid']}/cancel", json={"reason": "Plans changed."})
     assert r.status_code == 200, r.text
     rows = _sql(

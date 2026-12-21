@@ -9,6 +9,7 @@ mode. Floats are never accepted.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import (
     ROUND_FLOOR,
     ROUND_HALF_EVEN,
@@ -55,6 +56,36 @@ def apply_basis_points(amount_paisa: int, bp: int) -> int:
     if not 0 <= bp <= BASIS_POINTS:
         raise ValueError("basis points must be within 0..10000")
     return (amount_paisa * bp) // BASIS_POINTS
+
+
+def milestone_gross(
+    budget_paisa: int, change_orders_paisa: int, share_bp: int, fixed_gross_paisa: int | None
+) -> int:
+    """What the client pays for one milestone (D372, D396): a change order's own price, or the
+    share of the budget as it was agreed, without the change orders added to it since."""
+    if fixed_gross_paisa is not None:
+        return fixed_gross_paisa
+    if not 0 <= change_orders_paisa <= budget_paisa:
+        raise ValueError("change orders are part of the budget")
+    return apply_basis_points(budget_paisa - change_orders_paisa, share_bp)
+
+
+def gross_weights_bp(grosses: Sequence[int]) -> list[int]:
+    """Each amount's part of the total in whole basis points that sum to 10 000 (largest
+    remainder, earlier first on a tie); all zero when there is no money (D397)."""
+    if any(g < 0 for g in grosses):
+        raise ValueError("amounts must be non-negative")
+    total = sum(grosses)
+    if total == 0:
+        return [0] * len(grosses)
+    weights = [g * BASIS_POINTS // total for g in grosses]
+    left = BASIS_POINTS - sum(weights)
+    by_remainder = sorted(
+        range(len(grosses)), key=lambda i: (-(grosses[i] * BASIS_POINTS % total), i)
+    )
+    for i in by_remainder[:left]:
+        weights[i] += 1
+    return weights
 
 
 MINUS = "−"  # "−", the same sign the frontend shows (D199)

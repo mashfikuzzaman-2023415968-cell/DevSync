@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from sqlalchemy import create_engine, text
 
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -49,6 +50,7 @@ def _create_draft(api: Api, **over: Any) -> dict[str, Any]:
     body = {
         "title": "Online ordering system",
         "summary": "Order and track restaurant orders.",
+        "requirements": SCOPE,
         "budget_paisa": 12_000_000,
         "deadline_days": 30,
         "team_size": 2,
@@ -64,8 +66,20 @@ def _add_two_milestones(api: Api, pid: str, sid: str) -> list[dict[str, Any]]:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )
@@ -319,8 +333,20 @@ def _ready_to_publish(api: Api) -> str:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )
@@ -353,7 +379,7 @@ def test_publish_rejects_incomplete_shares(api: Api) -> None:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Only", "duration_days": 3, "share_bp": 5000, "skill_ids": [sid]}
+                {"name": "Only", "duration_days": 3, "share_bp": 5000, "skill_ids": [sid], **AGREED}
             ]
         },
     )
@@ -371,7 +397,7 @@ def test_publish_without_slots_rejected(api: Api) -> None:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "One", "duration_days": 3, "share_bp": 10000, "skill_ids": [sid]}
+                {"name": "One", "duration_days": 3, "share_bp": 10000, "skill_ids": [sid], **AGREED}
             ]
         },
     )
@@ -390,8 +416,20 @@ def test_publish_over_deadline_needs_acknowledgement(api: Api) -> None:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )

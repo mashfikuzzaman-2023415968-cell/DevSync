@@ -31,6 +31,7 @@ from hypothesis.stateful import RuleBasedStateMachine, invariant, rule, run_stat
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.services import ledger_verify
+from tests.agreements import NO_COMPONENTS, UNMET
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _job
 from tests.security.money_world import key
@@ -83,7 +84,8 @@ class MoneyLifecycle(RuleBasedStateMachine):
         expected = m["status"] in ("ACTIVE", "CHANGES_REQUESTED") and m["escrow_status"] in (
             "FUNDED", "FROZEN")  # fmt: skip
         r = self.lead.post(f"{BASE}/milestones/{mid}/submissions",
-                           json={"description": "Delivered for review."})  # fmt: skip
+                           json={"description": "Delivered for review.",
+                                 "third_party_components": NO_COMPONENTS})  # fmt: skip
         _no_server_error(r)
         assert (r.status_code == 201) == expected, (m["status"], m["escrow_status"], r.text)
 
@@ -95,7 +97,7 @@ class MoneyLifecycle(RuleBasedStateMachine):
         if pending is None:
             return  # nothing to review: covered by the API tests' 409s
         if changes:
-            body = {"reason": "BUGS", "comment": "Please fix the totals."}
+            body = {"reason": "BUGS", "comment": "Please fix the totals.", "unmet_criteria": UNMET}
             r = self.client.post(f"{BASE}/submissions/{pending['id']}/request-changes",
                                  json=body)  # fmt: skip
             _no_server_error(r)

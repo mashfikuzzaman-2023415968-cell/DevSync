@@ -46,6 +46,8 @@ class ErrorCode(StrEnum):
     INVALID_SETTINGS = "INVALID_SETTINGS"
     POLICY_VERSION_OUTDATED = "POLICY_VERSION_OUTDATED"  # §25.4.2
     POLICY_ACCEPTANCE_REQUIRED = "POLICY_ACCEPTANCE_REQUIRED"  # §25.4.5
+    AGREEMENT_NOT_ACCEPTED = "AGREEMENT_NOT_ACCEPTED"  # §25.5.2
+    REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"  # §25.5.3
     CSRF_FAILED = "CSRF_FAILED"
     CAPTCHA_FAILED = "CAPTCHA_FAILED"
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
@@ -127,6 +129,8 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.LAST_ADMIN: 403,
     ErrorCode.POLICY_VERSION_OUTDATED: 409,
     ErrorCode.POLICY_ACCEPTANCE_REQUIRED: 403,
+    ErrorCode.AGREEMENT_NOT_ACCEPTED: 409,
+    ErrorCode.REVISION_LIMIT_REACHED: 409,
     ErrorCode.TOKEN_INVALID: 400,
     ErrorCode.ALREADY_VERIFIED: 409,
     ErrorCode.PASSWORD_REJECTED: 422,
@@ -199,6 +203,9 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.POLICY_VERSION_OUTDATED: "A policy changed while this page was open. Read the "
     "current version and accept it.",
     ErrorCode.POLICY_ACCEPTANCE_REQUIRED: "Read and accept the current policies to do this.",
+    ErrorCode.AGREEMENT_NOT_ACCEPTED: "Everyone in the team must accept the agreement first.",
+    ErrorCode.REVISION_LIMIT_REACHED: "All the revisions this milestone includes are used. Approve "
+    "the work, open a dispute if it doesn't meet the agreed criteria, or propose a plan change.",
     ErrorCode.TOKEN_INVALID: "This link or code is invalid or has expired.",
     ErrorCode.ALREADY_VERIFIED: "This is already verified.",
     ErrorCode.NOT_REQUIRED: "You don't need a role assessment for this role.",

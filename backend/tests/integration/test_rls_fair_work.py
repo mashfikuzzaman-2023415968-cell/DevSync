@@ -46,7 +46,13 @@ from app.models.fair_work import (
 from app.models.identity import UserRole
 from app.models.money import Dispute, DisputeEvidence, DisputeStatement
 from app.models.policies import PolicyAcceptance, PolicyDocument
-from app.models.projects import Project, ProjectStatus
+from app.models.projects import (
+    Milestone,
+    MilestoneDependency,
+    PlanBaseline,
+    Project,
+    ProjectStatus,
+)
 from app.models.reviews import Review, ReviewExpectation, ReviewKind
 from tests.helpers import empty_for_downgrade, stack_available
 from tests.integration.test_rls_bids import as_user, make_bidding_project, make_user
@@ -267,6 +273,35 @@ async def test_only_system_writes() -> None:
                 update(model).where(model.id == rid).values(status=model.status)
             )
             assert done.rowcount == 0, name
+
+
+async def test_an_approved_plan_change_is_written_by_system_only() -> None:
+    """The change-order milestone, its dependency and the baseline (D423): SYSTEM inserts them
+    for both sides; a developer, or a client of another project, can't."""
+    client, dev = await make_user("CLIENT"), await make_user("DEVELOPER")
+    stranger = await make_user("CLIENT")
+    pid, _slot = await make_bidding_project(client)
+
+    def order() -> Milestone:
+        return Milestone(project_id=pid, name="Extra", duration_days=2, share_bp=0, position=90)
+
+    def baseline() -> PlanBaseline:
+        return PlanBaseline(project_id=pid, version=90, cpm={}, reason="Plan change",
+                            created_by=client, approved_by_client=True,
+                            approved_by_lead=True)  # fmt: skip
+
+    for uid, role in ((dev, "DEVELOPER"), (stranger, "CLIENT")):
+        for build in (order, baseline):
+            async with as_user(uid, role) as db:
+                db.add(build())
+                with pytest.raises(DbErrors):
+                    await db.flush()
+    async with system() as db:
+        first, second = order(), order()
+        db.add_all([first, second, baseline()])
+        await db.flush()
+        db.add(MilestoneDependency(project_id=pid, predecessor_id=first.id, successor_id=second.id))
+        await db.commit()
 
 
 async def test_a_person_accepts_for_themselves_only() -> None:

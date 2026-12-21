@@ -387,6 +387,14 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/disputes/DisputePage")).default,
             }),
           },
+          // The agreement for bidders, invited developers and the client (screen 58, §25.5.2).
+          {
+            path: "projects/:projectId/agreement",
+            handle: { title: "Project agreement" },
+            lazy: async () => ({
+              Component: (await import("@/features/agreement/AgreementPage")).default,
+            }),
+          },
           // The project workspace (D120, D160): one layout, a lazy route per tab.
           {
             path: "w/:projectId",
@@ -475,6 +483,20 @@ export const routes: RouteObject[] = [
                 handle: { title: "Team" },
                 lazy: async () => ({
                   Component: (await import("@/features/workspace/WorkspaceTeamPage")).default,
+                }),
+              },
+              {
+                path: "agreement",
+                handle: { title: "Agreement" },
+                lazy: async () => ({
+                  Component: (await import("@/features/agreement/AgreementTab")).default,
+                }),
+              },
+              {
+                path: "plan-changes",
+                handle: { title: "Plan changes" },
+                lazy: async () => ({
+                  Component: (await import("@/features/agreement/PlanChangesTab")).default,
                 }),
               },
               {

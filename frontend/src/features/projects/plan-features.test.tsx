@@ -11,6 +11,7 @@ import { Gantt } from "@/components/Gantt";
 import { afterFee, bpOf, bpPercent } from "@/lib/money";
 import { server } from "@/test/server";
 import { Probe, renderRoutes } from "@/test/render";
+import { DEFAULT_TERMS } from "@/features/agreement/terms";
 import CreateProjectPage from "./CreateProjectPage";
 import { bonusPctProblem } from "./schemas";
 
@@ -279,7 +280,8 @@ const draftProject = {
   title: "Ordering system",
   summary: "",
   description: "",
-  requirements: "",
+  requirements: "React and FastAPI for a restaurant’s online orders and their tracking.",
+  ...DEFAULT_TERMS,
   status: "DRAFT",
   start_date: "2026-11-02",
   deadline_days: 30,
@@ -300,6 +302,9 @@ const milestone = (id: string, name: string, position: number, share: number) =>
   name,
   description: "",
   duration_days: 5,
+  deliverables: [{ id: `${id}-d`, text: "Working screens" }],
+  acceptance_criteria: [{ id: `${id}-c`, text: "Each screen saves its data" }],
+  revisions_included: 2,
   share_bp: share,
   position,
   status: "PLANNED",
@@ -381,7 +386,8 @@ describe("CreateProjectPage — budget step", () => {
         expect.objectContaining({ budget_paisa: 12_000_000, bonus_pool_paisa: 1_500_000 }),
       );
     });
-    expect(await screen.findByText("Review and publish")).toBeInTheDocument();
+    // Then the agreement step, already complete in this draft (§25.5.2).
+    expect(await screen.findByText("What each milestone delivers")).toBeInTheDocument();
   });
 
   it("saves no bonus when the pool is switched off again", async () => {
@@ -430,7 +436,7 @@ describe("CreateProjectPage — review step", () => {
 
   it("shows the generated plan as a Gantt or a table, with the critical path", async () => {
     const user = userEvent.setup();
-    wizardAt("/client/projects/new?draft=p1&step=6", { project: ready, ...twoMilestones });
+    wizardAt("/client/projects/new?draft=p1&step=7", { project: ready, ...twoMilestones });
     expect(await screen.findByText("Review and publish")).toBeInTheDocument();
     expect(await screen.findByText("Duration 24 days")).toBeInTheDocument();
     expect(screen.getByText("5 critical milestones")).toBeInTheDocument();
@@ -445,7 +451,7 @@ describe("CreateProjectPage — review step", () => {
 
   it("warns about a loop and blocks publishing", async () => {
     wizardAt(
-      "/client/projects/new?draft=p1&step=6",
+      "/client/projects/new?draft=p1&step=7",
       { project: ready, ...twoMilestones },
       {
         ...PREVIEW,
@@ -465,7 +471,7 @@ describe("CreateProjectPage — review step", () => {
 
   it("warns when the shares don't total 100% and blocks publishing", async () => {
     wizardAt(
-      "/client/projects/new?draft=p1&step=6",
+      "/client/projects/new?draft=p1&step=7",
       { project: ready, ...twoMilestones },
       { ...PREVIEW, total_share_bp: 9990 },
     );
@@ -477,7 +483,7 @@ describe("CreateProjectPage — review step", () => {
   it("offers a retry when the schedule check fails", async () => {
     const user = userEvent.setup();
     let calls = 0;
-    wizardAt("/client/projects/new?draft=p1&step=6", { project: ready, ...twoMilestones });
+    wizardAt("/client/projects/new?draft=p1&step=7", { project: ready, ...twoMilestones });
     server.use(
       http.post(`${API}/projects/p1/plan/preview`, () => {
         calls += 1;

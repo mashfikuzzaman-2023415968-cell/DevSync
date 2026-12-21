@@ -20,6 +20,7 @@ import pytest
 
 from app.core.config import Environment, Settings
 from app.main import create_app
+from tests.agreements import UNMET
 from tests.helpers import POLICY_VERSIONS, STRONG_PASSWORD, Api
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -172,6 +173,7 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("PATCH", "/api/v1/comments/{comment_id}"): ({CLIENT, DEV}, "auth", True),
     ("DELETE", "/api/v1/comments/{comment_id}"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/threads"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/questions"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/projects/{project_id}/threads"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/threads/{thread_id}/posts"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/threads/{thread_id}/posts"): ({CLIENT, DEV}, "auth", True),
@@ -357,6 +359,18 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/projects/{project_id}/post-mortem"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/clients/{client_id}/reputation"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/me/client-analytics"): ({CLIENT}, "auth", False),
+    # Phase 14 (§25.5): agreements, plan changes and the payment timeline; the project decides.
+    ("GET", "/api/v1/projects/{project_id}/agreement"): (ACTIVE, "auth", True),
+    ("PATCH", "/api/v1/projects/{project_id}/agreement"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/agreement/versions"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/agreement/versions/{version}"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/agreement/accept"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/plan-changes"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/plan-changes"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/approve"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/reject"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/payments/timeline"): (ACTIVE, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -370,6 +384,20 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
 }
 
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
+    ("POST", "/api/v1/invitations/{invitation_id}/accept"): {"agreement_version": 1},
+    ("PATCH", "/api/v1/projects/{project_id}/agreement"): {
+        "reason": "A longer review time.",
+        "review_days": 6,
+    },
+    ("POST", "/api/v1/projects/{project_id}/agreement/accept"): {"version": 1},
+    ("POST", "/api/v1/projects/{project_id}/plan-changes"): {
+        "kind": "EXTEND_MILESTONE",
+        "milestone_id": str(uuid.uuid4()),
+        "description": "The payment provider needs an extra review.",
+        "extra_days": 2,
+    },
+    ("POST", "/api/v1/plan-changes/{change_id}/approve"): {},
+    ("POST", "/api/v1/plan-changes/{change_id}/reject"): {},
     ("PUT", "/api/v1/projects/{project_id}/github"): {"repo_url": None},
     ("POST", "/api/v1/me/policy-acceptances"): {
         "versions": POLICY_VERSIONS,
@@ -474,6 +502,7 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",
+        "unmet_criteria": UNMET,
     },
     ("POST", "/api/v1/reviews/{review_id}/contest"): {
         "reason": "The delay was caused by the client's late answers.",

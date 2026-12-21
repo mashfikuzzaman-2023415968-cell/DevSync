@@ -7,7 +7,7 @@
   `dispute_notes` allow one change: the retention purge of a closed case (§25.9).
 - RLS ENABLE + FORCE on every new table; SYSTEM writes, except a person's own policy acceptance.
 - Functions extended in place: `review_guard` (D398), `submission_guard`, `file_access`,
-  `dispute_references_file`, `record_activity`.
+  `dispute_references_file`, `record_activity`, `thread_last_post`.
 - Backfills: the three version 1 policies, agreements for published projects (a project already
   past TEAM_PENDING gets a `legacy` one without invented acceptances), acceptance criteria,
   `ready_at` (D401), `process_version = 1` for existing disputes, the first senior admin,
@@ -102,6 +102,13 @@ APPEND_ONLY = (
 )  # fmt: skip
 PURGEABLE = {"dispute_statements": "body", "dispute_evidence": "snapshot", "dispute_notes": "body"}
 OLD_ACTIVITY_END = "'project.cancelled'"
+LAST_POST = "last_post_at = greatest(last_post_at, NEW.created_at)"
+ANSWER = (
+    "answered_at = CASE WHEN kind = 'QUESTION' AND answered_at IS NULL AND EXISTS ("
+    "SELECT 1 FROM projects p WHERE p.id = NEW.project_id "
+    "AND (p.client_id = NEW.author_id) <> (p.client_id = created_by)) "
+    "THEN NEW.created_at ELSE answered_at END"
+)
 NEW_ACTIVITY = (
     "'agreement.accepted', 'agreement.changed', 'plan_change.proposed', 'plan_change.decided', "
     "'question.asked', 'question.answered', 'dispute.formal', 'dispute.settled', "
@@ -297,9 +304,12 @@ SWAPS: tuple[tuple[str, str, str], ...] = (
     ),
     ("record_activity(uuid, text, text, uuid, uuid, jsonb, timestamptz)",
      OLD_ACTIVITY_END, f"{OLD_ACTIVITY_END}, {NEW_ACTIVITY}"),
+    # §25.5.5: the first post from the other side answers a question, in the post's transaction.
+    ("thread_last_post()", LAST_POST, f"{LAST_POST}, {ANSWER}"),
 )  # fmt: skip
 
 SYSTEM = "is_system()"
+PLAN_INSERTS = ("milestones", "milestone_dependencies", "plan_baselines")
 ADMIN = f"is_admin() OR {SYSTEM}"
 READS = {
     "policy_documents": f"status = 'PUBLISHED' OR {ADMIN}",
@@ -483,6 +493,13 @@ def _policies_and_grants() -> None:
         f"CREATE POLICY system_update ON plan_change_requests FOR UPDATE TO {DML_ROLES} "
         f"USING ({SYSTEM}) WITH CHECK ({SYSTEM})"
     )
+    # An approved plan change writes the change-order milestone, its dependency and the new
+    # baseline for both sides (D423); until now only the client inserted these rows.
+    for table in PLAN_INSERTS:
+        _sql(
+            f"CREATE POLICY system_insert ON {table} FOR INSERT TO {DML_ROLES} "
+            f"WITH CHECK ({SYSTEM})"
+        )
 
 
 # ------------------------------------------------------------------------------------ backfills
@@ -815,6 +832,8 @@ def _down_plan_changes() -> None:
     _sql("DROP INDEX IF EXISTS uq_plan_change_requests_pending")
     _sql("DROP INDEX IF EXISTS ix_plan_change_requests_due")
     _rebuild_enum("plan_change_status", "plan_change_requests", "status", "PENDING")
+    for table in PLAN_INSERTS:
+        _sql(f"DROP POLICY system_insert ON {table}")
     for policy in ("read_rows", "system_insert", "system_update"):
         _sql(f"DROP POLICY {policy} ON plan_change_requests")
     _sql(

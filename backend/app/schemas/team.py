@@ -129,6 +129,12 @@ class TeamForClient(_TeamBase):
 # ------------------------------------------------------------------------------- requests
 
 
+class AcceptIn(StrictRequest):
+    """Joining accepts the project's agreement: the version on the screen (§25.5.2)."""
+
+    agreement_version: int = Field(ge=1, le=100_000)
+
+
 class DeclineIn(StrictRequest):
     reason: str | None = Field(default=None, max_length=500)
 
@@ -174,6 +180,7 @@ class MyInvitationOut(BaseModel):
     expires_at: datetime | None
     responded_at: datetime | None
     is_replacement: bool
+    agreement_version: int | None  # the version accepting it accepts
 
 
 class MyMembershipOut(BaseModel):

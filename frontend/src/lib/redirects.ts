@@ -23,6 +23,7 @@ function matchesKnownRoute(path: string): boolean {
   if (EXACT.has(path)) return true;
   const [head = "", ...rest] = path.slice(1).split("/");
   if (!rest.every((seg) => SEGMENT.test(seg))) return false;
+  if (head === "projects") return rest.length === 2 && rest[1] === "agreement";
   if (ONE_MORE.has(head)) return rest.length === 1;
   if (ANY_MORE.has(head)) return true;
   if (AT_LEAST_ONE_MORE.has(head)) return rest.length >= 1;

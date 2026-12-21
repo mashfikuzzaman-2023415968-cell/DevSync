@@ -517,6 +517,39 @@ def _earnings_read(p: Principal, _r: Any) -> None:
     _require_role(p, "DEVELOPER")
 
 
+@policy("agreement.read")
+def _agreement_read(p: Principal, _r: Any) -> None:
+    """A project's agreement: its participants, admins, and developers who can bid on it or are
+    invited (decided per project by row-level security, §25.5.2)."""
+    _require_active(p)
+
+
+@policy("agreement.accept")
+def _agreement_accept(p: Principal, _r: Any) -> None:
+    """Accepting it: the client and the ACTIVE members (decided per project)."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("agreement.edit")
+def _agreement_edit(p: Principal, _r: Any) -> None:
+    """Changing its terms while bidding is open: the project's client (decided per project)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("plan_change.propose")
+def _plan_change_propose(p: Principal, _r: Any) -> None:
+    """Proposing a plan change: the client or the lead (decided per project, D372)."""
+    _agreement_accept(p, None)
+
+
+@policy("plan_change.answer")
+def _plan_change_answer(p: Principal, _r: Any) -> None:
+    """Answering or withdrawing one: the client or the lead (decided per project, D372)."""
+    _agreement_accept(p, None)
+
+
 @policy("escrow.fund")
 def _escrow_fund(p: Principal, _r: Any) -> None:
     """Funding a milestone: the project's client (decided per project, D184)."""

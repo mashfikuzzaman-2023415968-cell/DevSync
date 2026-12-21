@@ -36,6 +36,8 @@ class Category(StrEnum):
     REVIEWS = "reviews"
     REPUTATION = "reputation"
     POLICIES = "policies"
+    AGREEMENT = "agreement"
+    QUESTIONS = "questions"
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,10 @@ CATEGORIES: dict[Category, CategoryInfo] = {
     Category.REPUTATION: CategoryInfo("Your reputation was updated", True, False, False),
     # Phase 14 (§25.13).
     Category.POLICIES: CategoryInfo("Policy updates", True, True, True, always_on=True),
+    Category.AGREEMENT: CategoryInfo(
+        "Changes to the project agreement and plan changes", True, True, True
+    ),
+    Category.QUESTIONS: CategoryInfo("A question for you with a due time", True, True, True),
 }
 
 
@@ -167,6 +173,14 @@ class NotificationType(StrEnum):
     INTEGRITY_FLAG = "INTEGRITY_FLAG"
     # Phase 14: policies
     POLICY_UPDATED = "POLICY_UPDATED"
+    AGREEMENT_CHANGED = "AGREEMENT_CHANGED"
+    AGREEMENT_ACCEPTED = "AGREEMENT_ACCEPTED"
+    PLAN_CHANGE_PROPOSED = "PLAN_CHANGE_PROPOSED"
+    PLAN_CHANGE_APPROVED = "PLAN_CHANGE_APPROVED"
+    PLAN_CHANGE_REJECTED = "PLAN_CHANGE_REJECTED"
+    PLAN_CHANGE_EXPIRED = "PLAN_CHANGE_EXPIRED"
+    QUESTION_ASKED = "QUESTION_ASKED"
+    REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -233,6 +247,14 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     # §12 "Integrity flag / platform alert": admins, in-app.
     NotificationType.INTEGRITY_FLAG: Category.PLATFORM_ALERTS,
     NotificationType.POLICY_UPDATED: Category.POLICIES,
+    NotificationType.AGREEMENT_CHANGED: Category.AGREEMENT,
+    NotificationType.AGREEMENT_ACCEPTED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_PROPOSED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_APPROVED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_REJECTED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_EXPIRED: Category.AGREEMENT,
+    NotificationType.QUESTION_ASKED: Category.QUESTIONS,
+    NotificationType.REVISION_LIMIT_REACHED: Category.MILESTONE_DECISION,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row
@@ -271,6 +293,9 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "dispute_statement": NotificationType.DISPUTE_STATEMENT,
     "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
     "policy_updated": NotificationType.POLICY_UPDATED,
+    "agreement_changed": NotificationType.AGREEMENT_CHANGED,
+    "plan_change": NotificationType.PLAN_CHANGE_PROPOSED,
+    "question_asked": NotificationType.QUESTION_ASKED,
 }
 
 

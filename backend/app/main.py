@@ -40,6 +40,7 @@ from app.api.v1 import (
     admin_projects,
     admin_settings,
     admin_users,
+    agreements,
     auth,
     bids,
     captcha,
@@ -274,6 +275,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_projects,
         admin_settings,
         admin_policies,
+        agreements,
         policies,
         reviews,
     ):

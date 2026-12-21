@@ -981,7 +981,7 @@ async def withdraw_in(
     if project.status == ProjectStatus.IN_PROGRESS:
         from app.algorithms import weeks  # noqa: PLC0415
 
-        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now))
+        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now), now)
     for uid in parties(d):
         if uid != actor_id:
             await notify(

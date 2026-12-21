@@ -180,6 +180,8 @@ async def release(
         theta2=Decimal(str(values.pay.theta2)),
     )
     result = policy.evaluate(inputs, params)
+    if milestone.fixed_gross_paisa is not None:
+        result = policy.fixed_price(result)
     entries = [ledger.Entry(ledger.escrow(milestone.id), -escrow.amount_paisa)]
     entries += [
         ledger.Entry(ledger.user(members[o.member_id].developer_id), o.paid_paisa)

@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from tests.agreements import NO_COMPONENTS, UNMET
 from tests.helpers import Api, SeededUser
 from tests.security.formation_world import BASE, _code, _sql
 from tests.security.money_world import deposit, key, start
@@ -73,7 +74,11 @@ def live(api: Api, api2: Api, ready: dict[str, Any], migration_url: str) -> dict
 def submit(api: Api, milestone_id: str, **body: Any) -> Any:
     return api.post(
         f"{BASE}/milestones/{milestone_id}/submissions",
-        json={"description": "Delivered as agreed.", **body},
+        json={
+            "description": "Delivered as agreed.",
+            "third_party_components": NO_COMPONENTS,
+            **body,
+        },
     )
 
 
@@ -175,7 +180,7 @@ def test_FR_DEL_3_changes_requested_then_resubmitted_and_approved(  # noqa: N802
     first = submit(api2, design["milestone_id"]).json()
     r = api.post(
         f"{BASE}/submissions/{first['id']}/request-changes",
-        json={"reason": "BUGS", "comment": "The totals don't add up."},
+        json={"reason": "BUGS", "comment": "The totals don't add up.", "unmet_criteria": UNMET},
     )
     assert r.status_code == 200, r.text
     assert (r.json()["decision"], r.json()["reason"]) == ("CHANGES", "BUGS")
@@ -237,7 +242,8 @@ def test_a_low_rating_pays_less_and_refunds_the_client(
     design = live["design"]
     first = submit(api2, design["milestone_id"]).json()
     api.post(f"{BASE}/submissions/{first['id']}/request-changes",
-             json={"reason": "INCOMPLETE", "comment": "Half the screens are missing."})  # fmt: skip
+             json={"reason": "INCOMPLETE", "comment": "Half the screens are missing.",
+                   "unmet_criteria": UNMET})  # fmt: skip
     second = submit(api2, design["milestone_id"]).json()
     wallet_before = api.get(f"{BASE}/wallet").json()["balance_paisa"]
     r = approve(api, second["id"], 2)
@@ -304,7 +310,8 @@ def test_review_refusals(api: Api, api2: Api, live: dict[str, Any]) -> None:
     sub = submit(api2, live["design"]["milestone_id"]).json()
     assert approve(api2, sub["id"], 5).status_code == 403  # the lead can't approve
     changes = api.post(f"{BASE}/submissions/{sub['id']}/request-changes",
-                       json={"reason": "OTHER", "comment": ""})  # fmt: skip
+                       json={"reason": "OTHER", "comment": "",
+                             "unmet_criteria": UNMET})  # fmt: skip
     assert changes.status_code == 422
     assert approve(api, str(uuid.uuid4()), 5).status_code == 404
     api2.client.cookies.clear()

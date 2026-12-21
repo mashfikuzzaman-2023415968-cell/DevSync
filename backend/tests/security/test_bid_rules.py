@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from app.jobs.bidding_jobs import close_due_bidding
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api, SeededUser
 from tests.security.test_bidding_followups import (
     _bid,
@@ -171,6 +172,7 @@ def _draft(api: Api, title: str) -> str:
         json={
             "title": title,
             "summary": "Order and track restaurant orders.",
+            "requirements": SCOPE,
             "budget_paisa": 12_000_000,
             "deadline_days": 30,
             "team_size": 2,
@@ -181,7 +183,13 @@ def _draft(api: Api, title: str) -> str:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Build", "duration_days": 10, "share_bp": 10000, "skill_ids": [sid]}
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 10000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                }
             ]
         },
     )

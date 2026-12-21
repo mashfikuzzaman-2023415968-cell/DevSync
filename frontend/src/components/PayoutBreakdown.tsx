@@ -19,6 +19,7 @@ const REASONS: Record<string, string> = {
   NO_MARKET_PRICE: "Paid in full. No reward: there was no market price for this role.",
   NO_BONUS_POOL: "Paid in full. The client didn’t fund a bonus pool, so there are no rewards.",
   REWARD_TOO_SMALL: "Paid in full. The reward came to less than one paisa.",
+  FIXED_PRICE: "Paid in full. A change order is paid at its agreed price.",
   POOL_USED_UP: "Paid in full. The bonus pool was used up by earlier rewards.",
   LATE: "Paid in full. No reward: the milestone was finished after its planned date.",
   QUALITY:

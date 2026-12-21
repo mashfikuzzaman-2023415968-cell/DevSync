@@ -8,7 +8,6 @@
     "app/jobs/worker.py": "RQ worker entry point (queues, connection, signal handling); the jobs suite runs tasks with a SimpleWorker, and the stack's worker container is exercised by the gate's E2E run.",
     "app/services/auth/account.py": "Sessions and device list; tested through the API in tests/security/test_login_sessions.py.",
     "app/services/auth/credentials.py": "Password change, forgot and reset; tested through the API in tests/security/test_login_sessions.py (single-use tokens, expiry, sign-out of every device).",
-    "app/services/bidding_terms.py": "Too-few-bids actions (D54); tested through the API in tests/security/test_bidding_followups.py (preview, apply, bounds, If-Match, audit, notifications).",
     "app/services/public_stats.py": "Cached homepage counters; tested through the API in tests/api/test_public.py."
   },
   "frontend": {

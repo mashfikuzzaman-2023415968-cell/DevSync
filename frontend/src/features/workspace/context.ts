@@ -20,6 +20,9 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "timeline", label: "Timeline" },
   { path: "milestones", label: "Milestones" },
   { path: "team", label: "Team" },
+  // §25.5: readable from the team stage on, so members accept it before the start.
+  { path: "agreement", label: "Agreement" },
+  { path: "plan-changes", label: "Plan changes" },
   { path: "check-ins", label: "Check-ins" },
   { path: "files", label: "Files" },
   { path: "discussion", label: "Discussion" },

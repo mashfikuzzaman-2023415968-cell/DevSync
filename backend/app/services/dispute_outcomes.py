@@ -551,7 +551,7 @@ async def _after(
         await disputes.resume_if_clear(db, project, now)
         plan.change("PROJECT", before, project.status.value)
     if project.status == ProjectStatus.IN_PROGRESS:
-        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now))
+        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now), now)
         before = project.status.value
         await payouts.finish_if_all_paid(db, project, now=now, actor=admin_id)
         plan.change("PROJECT", before, project.status.value)

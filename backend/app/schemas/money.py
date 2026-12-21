@@ -178,10 +178,13 @@ class MilestoneMoneyOut(BaseModel):
     released_at: datetime | None
     frozen_reason: str | None = None
     revision_count: int = Field(default=0, ge=0)
+    revisions_included: int = Field(default=2, ge=0)
+    change_order: bool = False
     submission: PendingSubmissionOut | None = None
     can_fund: bool
     can_submit: bool = False
     can_review: bool = False
+    can_request_changes: bool = False  # false once every included revision is used (§25.5.3)
     can_open_dispute: bool = False
 
 
@@ -291,6 +294,12 @@ class SubmitIn(StrictRequest):
 
     description: str = Field(min_length=1, max_length=4000)
     evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    third_party_components: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2000,
+        description="Third-party components and their licences; needed with the last milestone.",
+    )
 
 
 class ApproveIn(StrictRequest):
@@ -300,11 +309,19 @@ class ApproveIn(StrictRequest):
     comment: str | None = Field(default=None, max_length=2000)
 
 
+class UnmetCriterion(StrictRequest):
+    """One acceptance criterion the work doesn't meet yet, and how (§25.5.3)."""
+
+    criterion_id: str = Field(pattern=r"^c[1-9][0-9]{0,3}$")
+    explanation: str = Field(min_length=20, max_length=500)
+
+
 class ChangesIn(StrictRequest):
-    """Request changes (the client): why, and what to change."""
+    """Request changes (the client): why, which agreed criteria aren't met, and what to change."""
 
     reason: ChangesReasonName
     comment: str = Field(min_length=1, max_length=2000)
+    unmet_criteria: list[UnmetCriterion] = Field(min_length=1, max_length=10)
 
 
 class SubmissionOut(BaseModel):
@@ -320,6 +337,8 @@ class SubmissionOut(BaseModel):
     rating: int | None
     reason: ChangesReasonName | None
     comment: str | None
+    third_party_components: str | None
+    unmet_criteria: list[UnmetCriterion]
     submitted_at: datetime
     auto_approve_at: datetime | None
     decided_at: datetime | None

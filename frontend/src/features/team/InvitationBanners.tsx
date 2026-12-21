@@ -72,6 +72,16 @@ function InvitationBanner({ invitation: inv }: { invitation: MyInvitation }) {
             {inv.slot_label} on “{inv.project_title}”, for {formatMoney(inv.price_paisa)} in{" "}
             {formatDays(inv.days_needed)}.
           </p>
+          <p className="mt-2 text-body-sm text-text-muted">
+            Accepting also accepts{" "}
+            <Link
+              to={`/projects/${inv.project_id}/agreement`}
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline sm:min-h-0"
+            >
+              version {inv.agreement_version ?? 1} of the project agreement
+            </Link>
+            .
+          </p>
           {inv.expires_at ? <ExpiryCountdown expiresAt={inv.expires_at} className="mt-2" /> : null}
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
@@ -96,7 +106,7 @@ function InvitationBanner({ invitation: inv }: { invitation: MyInvitation }) {
             onClick={() => {
               setError(null);
               answer.mutate(
-                { id: inv.id, accept: true },
+                { id: inv.id, accept: true, version: inv.agreement_version },
                 {
                   onSuccess: () => {
                     toast({ tone: "success", title: "You joined the team" });

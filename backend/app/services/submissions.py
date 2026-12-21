@@ -63,9 +63,11 @@ from app.schemas.money import (
     PolicyOut,
     SubmissionOut,
     SubmitIn,
+    UnmetCriterion,
 )
 from app.services import (
     activity,
+    agreements,
     escrow,
     money_notify,
     monitoring,
@@ -99,6 +101,14 @@ def may_review(project: Project, milestone: Milestone, pending: bool) -> bool:
         project.status == ProjectStatus.IN_PROGRESS
         and milestone.status == MilestoneStatus.SUBMITTED
         and pending
+    )
+
+
+def may_request_changes(project: Project, milestone: Milestone, pending: bool) -> bool:
+    """A review while the agreement still includes a revision (§25.5.3)."""
+    return (
+        may_review(project, milestone, pending)
+        and milestone.revision_count < milestone.revisions_included
     )
 
 
@@ -165,6 +175,8 @@ def _out(s: MilestoneSubmission, unfinished: int, now: datetime) -> SubmissionOu
         rating=s.rating,
         reason=s.reason.value if s.reason else None,
         comment=s.comment,
+        third_party_components=s.third_party_components,
+        unmet_criteria=[UnmetCriterion(**u) for u in s.unmet_criteria or []],
         submitted_at=s.submitted_at,
         auto_approve_at=s.auto_approve_at,
         decided_at=s.decided_at,
@@ -210,6 +222,25 @@ async def check_evidence(db: AsyncSession, project_id: uuid.UUID, ids: list[uuid
 # --------------------------------------------------------------------------- submit
 
 
+def _is_last(locked: Locked, milestone_id: uuid.UUID) -> bool:
+    """Every other milestone is done: this submission closes the project's work (§25.5.1)."""
+    return all(
+        m.status in escrow.PREDECESSOR_DONE
+        for mid, m in locked.milestones.items()
+        if mid != milestone_id
+    )
+
+
+async def _auto_approve_days(db: AsyncSession, project_id: uuid.UUID) -> int:
+    """The automatic approval time the two sides agreed on; the setting for a project that has no
+    agreement."""
+    agreement = await agreements.current(db, project_id)
+    if agreement is not None:
+        return int(agreement.terms["auto_approve_days"])
+    _version, values = await platform_settings.get_active(db)
+    return values.pay.auto_approve_days
+
+
 async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> SubmissionOut:
     """The lead submits a milestone for review (D185)."""
     authorize(ctx.principal, "milestone.submit")
@@ -248,7 +279,14 @@ async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> Submissio
                 MilestoneSubmission.milestone_id == milestone_id
             )
         )
-        _version, values = await platform_settings.get_active(db)
+        if body.third_party_components is None and _is_last(locked, milestone_id):
+            raise DomainError(
+                "List the third-party components and their licences with the last milestone, or "
+                "write “None”.",
+                code=ErrorCode.VALIDATION_ERROR,
+                fields={"third_party_components": "Needed with the last milestone."},
+            )
+        auto_days = await _auto_approve_days(db, project.id)
         sub = MilestoneSubmission(
             project_id=project.id,
             milestone_id=milestone_id,
@@ -257,7 +295,8 @@ async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> Submissio
             description=body.description,
             evidence_ids=list(body.evidence_ids),
             submitted_at=ctx.now,
-            auto_approve_at=ctx.now + timedelta(days=values.pay.auto_approve_days),
+            auto_approve_at=ctx.now + timedelta(days=auto_days),
+            third_party_components=body.third_party_components,
         )
         db.add(sub)
         milestone.status = MilestoneStatus.SUBMITTED
@@ -325,12 +364,34 @@ def _check_pending(locked: Locked, milestone: Milestone, sub: MilestoneSubmissio
         raise InvalidStateTransition(sub.decision.value, [], "This submission was already decided.")
 
 
+def _check_unmet(milestone: Milestone, body: ChangesIn) -> None:
+    """Each criterion once, and only this milestone's (§25.5.3)."""
+    known = {c["id"] for c in milestone.acceptance_criteria}
+    ids = [u.criterion_id for u in body.unmet_criteria]
+    if len(set(ids)) != len(ids) or not set(ids) <= known:
+        raise DomainError(
+            "Choose this milestone's acceptance criteria, once each.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"unmet_criteria": "Not a criterion of this milestone, or repeated"},
+        )
+
+
 async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -> SubmissionOut:
     """The client asks for changes (D185): one more revision; the countdown stops."""
     authorize(ctx.principal, "milestone.review")
     async with _system() as db:
         locked, milestone, sub = await _load_for_review(db, ctx.uid, submission_id)
         _check_pending(locked, milestone, sub)
+        if milestone.revision_count >= milestone.revisions_included:
+            raise DomainError(
+                code=ErrorCode.REVISION_LIMIT_REACHED,
+                extra={"revisions_included": milestone.revisions_included},
+            )
+        _check_unmet(milestone, body)
+        sub.unmet_criteria = [
+            {"criterion_id": u.criterion_id, "explanation": u.explanation}
+            for u in body.unmet_criteria
+        ]
         sub.decision = SubmissionDecision.CHANGES
         sub.reason = ChangesReason(body.reason)
         sub.comment = body.comment
@@ -349,9 +410,12 @@ async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -
             db, action="milestone.request_changes", entity_type="milestone",
             entity_id=milestone.id, actor_id=ctx.uid, actor_role="CLIENT",
             after={"round": sub.round, "reason": body.reason,
-                   "revisions": milestone.revision_count},
+                   "revisions": milestone.revision_count,
+                   "unmet_criteria": [u.criterion_id for u in body.unmet_criteria]},
         )  # fmt: skip
         await money_notify.changes_requested(db, locked.project, locked.team, milestone, ctx.now)
+        if milestone.revision_count >= milestone.revisions_included:
+            await money_notify.revision_limit(db, locked.project, locked.team, milestone, ctx.now)
         out = _out(sub, await _unfinished(db, milestone.id), ctx.now)
         project_id = locked.project.id
         await db.commit()
@@ -408,7 +472,9 @@ async def decide_approval(
     # frozen until Phase 12's decision; nothing was released (D187, D189).
     waiting: list[Milestone] = []
     if locked.project.status == ProjectStatus.IN_PROGRESS:
-        _activated, waiting = await escrow.activate_ready(db, locked.project, weeks.dhaka_date(now))
+        _activated, waiting = await escrow.activate_ready(
+            db, locked.project, weeks.dhaka_date(now), now
+        )
     activity.record_system(
         db, project_id=locked.project.id,
         type="milestone.auto_approved" if auto else "milestone.approved",

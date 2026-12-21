@@ -17,7 +17,7 @@ export function milestoneMoney(over: Partial<MilestoneMoney> = {}): MilestoneMon
     escrow_status: "FUNDED", payment_stage: "FUNDED", waiting_for_funding: false,
     gross_paisa: 2_400_000, fee_paisa: 120_000, amount_paisa: 2_280_000, is_quote: false,
     funded_at: "2026-11-20T06:00:00Z", released_at: null, frozen_reason: null, revision_count: 0,
-    submission: null, can_fund: false, can_submit: false, can_review: false,
+    revisions_included: 2, change_order: false, can_request_changes: false, submission: null, can_fund: false, can_submit: false, can_review: false,
     can_open_dispute: false, ...over,
   }; // prettier-ignore
 }

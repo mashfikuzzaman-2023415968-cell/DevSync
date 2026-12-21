@@ -11,6 +11,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import {
+  acceptInvitation,
   addReputationHistory,
   addRoleResult,
   addSkillEvidence,
@@ -371,7 +372,7 @@ export async function startedProject(
   };
   for (const m of team.members) {
     await apiSignInAs(page, baseURL, must(bidders, m.developer_name));
-    await post(page, baseURL, `/api/v1/invitations/${await invitationOf(page, projectId)}/accept`);
+    await acceptInvitation(page, baseURL, projectId);
   }
   await page.context().clearCookies();
   await page.context().addCookies(client);
@@ -478,6 +479,10 @@ function PHASE9_SCREENS(): StatefulScreen[] {
     tab("workspace-discussion", "discussion", "lead"),
     tab("workspace-evidence", "evidence", "client"),
     tab("workspace-risks", "risks", "client"),
+    // Phase 14 (§25.5): the agreement, plan changes and the payment timeline.
+    tab("workspace-agreement", "agreement", "client"),
+    tab("workspace-plan-changes", "plan-changes", "lead"),
+    tab("workspace-payment-timeline", "payments?view=timeline", "client"),
     // Phase 10 (D197): the money screens of the same started project.
     tab("workspace-payments-client", "payments", "client"),
     tab("workspace-payments-lead", "payments", "lead"),

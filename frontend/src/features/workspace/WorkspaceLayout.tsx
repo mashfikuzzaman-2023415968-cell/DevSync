@@ -1,7 +1,7 @@
 /**
  * The project workspace `/w/:projectId/*` (spec §13.4, §13.5 #29–39; D120, D141, D160).
  *
- * One header and the §13.4 tab bar (eleven tabs, as real links), then the tab's page. Only the
+ * One header and the §13.4 tab bar (the §13.4 tabs, as real links), then the tab's page. Only the
  * project's client and its members get here (the API answers 404 to anyone else). The client
  * reads everything and may comment, post and upload, and nothing else (§1.6); a project that
  * hasn't started yet shows only the Team tab. Tabs that later phases fill say which phase.
@@ -24,6 +24,8 @@ const BUILT = new Set([
   "timeline",
   "milestones",
   "team",
+  "agreement",
+  "plan-changes",
   "check-ins",
   "files",
   "discussion",
@@ -34,6 +36,9 @@ const BUILT = new Set([
   "post-mortem",
   "disputes",
 ]);
+
+/** Open while the team is still being completed. */
+const BEFORE_START = new Set(["team", "agreement"]);
 
 export default function WorkspaceLayout() {
   const { projectId = "" } = useParams();
@@ -95,7 +100,7 @@ export default function WorkspaceLayout() {
           {visibleTabs(ctx.team.project_status, {
             disputes: disputes.data?.items.length ?? 0,
           }).map((tab) => {
-            const open = BUILT.has(tab.path) && (ctx.started || tab.path === "team");
+            const open = BUILT.has(tab.path) && (ctx.started || BEFORE_START.has(tab.path));
             if (!open) {
               const why = tab.later
                 ? `arrives in ${tab.later}`

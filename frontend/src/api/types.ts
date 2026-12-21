@@ -328,3 +328,16 @@ export type CodingSessionContent = Schemas["SessionContent"];
 export type CodingSessionResult = Schemas["SessionResult"];
 export type CodingSessionStarted = Schemas["SessionStarted"];
 export type CodingSessionPulse = Schemas["SessionPulse"];
+
+// Agreements, plan changes and the payment timeline (§25.5)
+export type Agreement = Schemas["AgreementOut"];
+export type AgreementTerms = Schemas["AgreementTerms"];
+export type AgreementMilestone = Schemas["AgreementMilestone"];
+export type AgreementItem = Schemas["AgreementItem"];
+export type AgreementVersions = Schemas["AgreementVersions"];
+export type AgreementEdit = Schemas["AgreementEditIn"];
+export type PlanChange = Schemas["PlanChangeOut"];
+export type PlanChanges = Schemas["PlanChanges"];
+export type PlanChangeBody = Schemas["PlanChangeIn"];
+export type PaymentEvent = Schemas["PaymentEvent"];
+export type PaymentTimeline = Schemas["PaymentTimeline"];

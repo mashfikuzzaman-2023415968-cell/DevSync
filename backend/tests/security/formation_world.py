@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import create_engine, text
 
 from app.core.redis import forget_clients
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api, SeededUser
 
 BASE = "/api/v1"
@@ -52,6 +53,7 @@ def _publish(api: Api, *, count: int = 2) -> tuple[str, str]:
         json={
             "title": "Online ordering system",
             "summary": "Order and track restaurant orders.",
+            "requirements": SCOPE,
             "budget_paisa": 12_000_000,
             "deadline_days": 30,
             "team_size": count,
@@ -64,8 +66,20 @@ def _publish(api: Api, *, count: int = 2) -> tuple[str, str]:
         f"{BASE}/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )

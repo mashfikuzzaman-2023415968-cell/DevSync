@@ -21,19 +21,25 @@ import base64
 import binascii
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import and_, func, or_, select
 
+from app.core.clock import display_time
 from app.core.errors import DomainError, ErrorCode, ForbiddenError, NotFoundError
+from app.core.fair_work_types import ThreadKind
+from app.db.context import DbContext
+from app.db.session import open_session
+from app.models.formation import MemberStatus, TeamMember
 from app.models.workspace import DiscussionPost, DiscussionThread
 from app.schemas.comments import CommentOut, CommentPatch, PostCreate, ThreadCreate, ThreadOut
 from app.schemas.common import Page
 from app.schemas.tasks import PersonRef
+from app.services import activity, monitoring
 from app.services import comments as conv
-from app.services import monitoring
 from app.services import workspace as wsp
 from app.services.context import Ctx
+from app.services.notifications import EmailSpec, notify_users
 
 TARGET = "DISCUSSION_POST"
 
@@ -79,7 +85,9 @@ def post_out(
     )
 
 
-def _thread_out(t: DiscussionThread, names: dict[uuid.UUID, str], count: int) -> ThreadOut:
+def _thread_out(
+    t: DiscussionThread, names: dict[uuid.UUID, str], count: int, client_id: uuid.UUID
+) -> ThreadOut:
     return ThreadOut(
         id=t.id,
         title=t.title,
@@ -87,6 +95,10 @@ def _thread_out(t: DiscussionThread, names: dict[uuid.UUID, str], count: int) ->
         created_at=t.created_at,
         last_post_at=t.last_post_at,
         post_count=count,
+        kind=ThreadKind(t.kind),
+        due_at=t.due_at,
+        answered_at=t.answered_at,
+        for_client=t.kind == ThreadKind.QUESTION and t.created_by != client_id,
     )
 
 
@@ -133,7 +145,7 @@ async def list_threads(
     names = await wsp.people(ws)
     last = rows[-1] if rows else None
     return Page[ThreadOut](
-        items=[_thread_out(t, names, counts.get(t.id, 0)) for t in rows],
+        items=[_thread_out(t, names, counts.get(t.id, 0), ws.project.client_id) for t in rows],
         next_cursor=_encode(last.last_post_at, last.id) if more and last else None,
     )
 
@@ -143,9 +155,12 @@ async def create_thread(ctx: Ctx, project_id: uuid.UUID, body: ThreadCreate) -> 
     ws = await wsp.load(ctx, project_id, write=True, admin_read=False)
     db = ctx.db
     mentions = conv.keep_participants(body.mention_ids, await conv.participants(ws))
+    question = body.kind is ThreadKind.QUESTION
     thread = DiscussionThread(
         project_id=ws.project.id,
         title=body.title,
+        kind=body.kind.value,
+        due_at=ctx.now + timedelta(hours=ws.project.response_hours) if question else None,
         created_by=ctx.uid,
         last_post_at=ctx.now,
         created_at=ctx.now,
@@ -173,11 +188,74 @@ async def create_thread(ctx: Ctx, project_id: uuid.UUID, body: ThreadCreate) -> 
         mentions=mentions,
         replied=None,
     )
+    if question:
+        await _question_event(ctx, ws, thread, "question.asked")
     await db.commit()
     await monitoring.mark_dirty(ws.project.id, ctx.now)
     names = await wsp.people(ws)
     await conv.notify_mentions(ws, mentions, ctx.uid, names, link=_link(ws, thread.id))
-    return _thread_out(thread, names, 1)
+    if question:
+        await _tell_addressee(ctx, ws, thread)
+    return _thread_out(thread, names, 1, ws.project.client_id)
+
+
+async def _question_event(ctx: Ctx, ws: wsp.Workspace, thread: DiscussionThread, kind: str) -> None:
+    """Evidence of who asked and answered in time (§25.5.5); it feeds no score."""
+    await activity.record(
+        ctx.db,
+        project_id=ws.project.id,
+        type=kind,
+        entity_type="DISCUSSION_THREAD",
+        entity_id=thread.id,
+        subject_id=ctx.uid,
+        data={"thread_id": thread.id},
+        at=ctx.now,
+    )
+
+
+async def _tell_addressee(ctx: Ctx, ws: wsp.Workspace, thread: DiscussionThread) -> None:
+    """The client, or for the client's own question the lead (every member without a lead)."""
+    if thread.due_at is None:
+        return
+    people = [ws.project.client_id]
+    if ws.is_client:
+        async with open_session(DbContext.system(), job=True) as sdb:
+            rows = await sdb.execute(
+                select(TeamMember.developer_id, TeamMember.is_lead).where(
+                    TeamMember.team_id == ws.team.id, TeamMember.status == MemberStatus.ACTIVE
+                )
+            )
+            members = list(rows.tuples())
+        people = [uid for uid, lead in members if lead] or [uid for uid, _lead in members]
+    due = display_time(thread.due_at)
+    await notify_users(
+        people,
+        "QUESTION_ASKED",
+        title=f"A question for you: “{thread.title}”",
+        body=f"A question for you in “{ws.project.title}”, please answer by {due}.",
+        link=_link(ws, thread.id),
+        once=False,
+        email=EmailSpec("question_asked", {"project": ws.project.title, "due": due}),
+    )
+
+
+async def open_questions(ctx: Ctx, project_id: uuid.UUID) -> list[ThreadOut]:
+    """Unanswered questions, the most urgent first (the top of the workspace overview)."""
+    ws = await wsp.load(ctx, project_id, admin_read=False)
+    rows = list(
+        await ctx.db.scalars(
+            select(DiscussionThread)
+            .where(
+                DiscussionThread.project_id == ws.project.id,
+                DiscussionThread.kind == ThreadKind.QUESTION.value,
+                DiscussionThread.answered_at.is_(None),
+            )
+            .order_by(DiscussionThread.due_at, DiscussionThread.id)
+            .limit(20)
+        )
+    )
+    names = await wsp.people(ws)
+    return [_thread_out(t, names, 1, ws.project.client_id) for t in rows]
 
 
 # --------------------------------------------------------------------------- posts
@@ -245,6 +323,10 @@ async def create_post(ctx: Ctx, thread_id: uuid.UUID, body: PostCreate) -> Comme
         mentions=mentions,
         replied=replied,
     )
+    if thread.kind == ThreadKind.QUESTION and thread.answered_at is None:
+        await db.refresh(thread, ["answered_at"])  # the database stamps the other side's post
+        if thread.answered_at is not None:
+            await _question_event(ctx, ws, thread, "question.answered")
     await db.commit()
     await monitoring.mark_dirty(ws.project.id, ctx.now)
     names = await wsp.people(ws)

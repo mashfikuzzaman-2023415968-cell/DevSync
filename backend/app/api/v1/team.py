@@ -24,6 +24,7 @@ from app.schemas.team import (
     EX_MY_INVITATIONS,
     EX_REMOVAL,
     EX_TEAM_CLIENT,
+    AcceptIn,
     ActionOut,
     ChooseLeadIn,
     ClientTeamCard,
@@ -96,9 +97,10 @@ async def get_team(project_id: uuid.UUID, ctx: Reader) -> TeamForClient | TeamFo
     response_model=ActionOut,
     responses=ACTION,
 )
-async def accept(invitation_id: uuid.UUID, ctx: Invitee) -> ActionOut:
-    """Join the team. Refused (409 `UNAVAILABLE`) when your free hours a week can't cover it."""
-    return await svc.accept(ctx, invitation_id)
+async def accept(invitation_id: uuid.UUID, body: AcceptIn, ctx: Invitee) -> ActionOut:
+    """Join the team and accept the agreement version shown (409 `VERSION_CONFLICT` when a newer
+    one exists). Refused (409 `UNAVAILABLE`) when your free hours a week can't cover it."""
+    return await svc.accept(ctx, invitation_id, body)
 
 
 @router.post(

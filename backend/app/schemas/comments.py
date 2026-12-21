@@ -10,6 +10,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.core.fair_work_types import ThreadKind
 from app.core.workspace_types import CommentTarget
 from app.schemas.common import StrictRequest
 from app.schemas.tasks import PersonRef
@@ -62,6 +63,11 @@ class CommentOut(BaseModel):
 class ThreadCreate(_Distinct):
     title: Annotated[str, Field(min_length=3, max_length=120)]
     body: Body
+    kind: ThreadKind = Field(
+        default=ThreadKind.GENERAL,
+        description="QUESTION: for the client, or from the client for the team; due within the "
+        "agreement's response time.",
+    )
 
 
 class ThreadOut(BaseModel):
@@ -71,6 +77,10 @@ class ThreadOut(BaseModel):
     created_at: datetime
     last_post_at: datetime
     post_count: int = Field(ge=0)
+    kind: ThreadKind
+    due_at: datetime | None
+    answered_at: datetime | None
+    for_client: bool = Field(description="A question the client answers (else the team).")
 
 
 class PostCreate(_Distinct):
@@ -101,5 +111,9 @@ EX_THREAD = {
     "created_at": "2026-11-23T06:00:00Z",
     "last_post_at": "2026-11-23T07:00:00Z",
     "post_count": 3,
+    "kind": "GENERAL",
+    "due_at": None,
+    "answered_at": None,
+    "for_client": False,
 }
 EX_THREAD_PAGE = {"items": [EX_THREAD], "next_cursor": None}

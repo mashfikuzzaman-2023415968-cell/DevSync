@@ -38,6 +38,7 @@ from PIL import Image
 
 from app.core import clock
 from app.main import create_app
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import (
     POLICY_VERSIONS,
     STRONG_PASSWORD,
@@ -208,6 +209,7 @@ def _skill_id(api: Api) -> str:
 PROJECT = {
     "title": "Online ordering system",
     "summary": "Order and track restaurant orders.",
+    "requirements": SCOPE,
     "budget_paisa": 12_000_000,
     "deadline_days": 30,
     "team_size": 2,
@@ -225,8 +227,20 @@ def _published_project(api: Api) -> tuple[str, str]:
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )
