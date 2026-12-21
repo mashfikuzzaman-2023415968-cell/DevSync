@@ -4,7 +4,13 @@
  * `switch` is exhaustive: a new value fails to compile until it has a label. A dispute payment
  * is "Dispute decision" (owned by `features/payments/labels.ts`, D268).
  */
-import type { DisputeCategory, DisputeOutcomeKind, DisputeStatus, EvidenceKind } from "@/api/types";
+import type {
+  DisputeCategory,
+  DisputeIn,
+  DisputeOutcomeKind,
+  DisputeStatus,
+  EvidenceKind,
+} from "@/api/types";
 
 type Tone = "neutral" | "primary" | "success" | "warning" | "danger" | "info";
 
@@ -24,6 +30,16 @@ export function disputeStatusLabel(value: DisputeStatus): string {
       return "Decided";
     case "WITHDRAWN":
       return "Withdrawn";
+    case "NEGOTIATION":
+      return "Direct resolution";
+    case "SETTLED":
+      return "Settled";
+    case "APPEAL_WINDOW":
+      return "Decided, can be appealed";
+    case "APPEALED":
+      return "Appeal in progress";
+    case "CLOSED":
+      return "Closed";
     default:
       return unreachable(value);
   }
@@ -32,13 +48,18 @@ export function disputeStatusLabel(value: DisputeStatus): string {
 export function disputeStatusTone(value: DisputeStatus): Tone {
   switch (value) {
     case "OPEN":
+    case "NEGOTIATION":
     case "EVIDENCE":
       return "warning";
     case "UNDER_REVIEW":
+    case "APPEAL_WINDOW":
+    case "APPEALED":
       return "info";
     case "RESOLVED":
+    case "SETTLED":
       return "success";
     case "WITHDRAWN":
+    case "CLOSED":
       return "neutral";
     default:
       return unreachable(value);
@@ -57,6 +78,22 @@ export function disputeCategoryLabel(value: DisputeCategory): string {
       return "A member left";
     case "OTHER":
       return "Something else";
+    case "PAYMENT":
+      return "Payment";
+    case "SCOPE":
+      return "Scope of work";
+    case "DEADLINE":
+      return "Deadline";
+    case "COMMUNICATION":
+      return "Communication";
+    case "ABANDONMENT":
+      return "Abandoned project";
+    case "INTELLECTUAL_PROPERTY":
+      return "Intellectual property";
+    case "CONFIDENTIALITY":
+      return "Confidentiality";
+    case "MISCONDUCT":
+      return "Misconduct";
     default:
       return unreachable(value);
   }
@@ -109,6 +146,10 @@ export function evidenceLabel(value: EvidenceKind): string {
       return "Review";
     case "GITHUB":
       return "GitHub";
+    case "AGREEMENT":
+      return "Agreement";
+    case "PAYMENTS":
+      return "Payments";
     default:
       return unreachable(value);
   }
@@ -132,7 +173,11 @@ export function sideLabel(value: Side): string {
 /** The categories a participant may open from the workspace, with one line each. The other
  * two open where they happen: a quality dispute from a milestone in review, a split objection
  * from the Payments tab (D266). */
-export const OPENABLE_HERE: { value: DisputeCategory; label: string; hint: string }[] = [
+export const OPENABLE_HERE: {
+  value: DisputeIn["category"];
+  label: string;
+  hint: string;
+}[] = [
   {
     value: "MEMBER_LEFT",
     label: "A member left",

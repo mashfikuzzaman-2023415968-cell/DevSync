@@ -1,4 +1,4 @@
-"""Evidence event schemas (spec §9.1.6, D149): every one of the 22 catalogue types has a schema,
+"""Evidence event schemas (spec §9.1.6, D149): every catalogue type has a schema,
 accepts a good payload and refuses a bad one; payloads never carry money, days or free text that
 could hold reasons; the catalogue, the schemas and the database CHECK list the same types."""
 
@@ -58,6 +58,22 @@ GOOD: dict[str, dict[str, Any]] = {
     "project.on_hold": {"dispute_id": ID},
     "project.resumed": {"dispute_id": ID},
     "project.cancelled": {"by": "ADMIN"},
+    "agreement.accepted": {"agreement_id": ID, "version": 1},
+    "agreement.changed": {"agreement_id": ID, "version": 2},
+    "plan_change.proposed": {"plan_change_id": ID, "kind": "CHANGE_ORDER"},
+    "plan_change.decided": {
+        "plan_change_id": ID,
+        "kind": "EXTEND_MILESTONE",
+        "milestone_id": ID,
+        "result": "APPROVED",
+    },
+    "question.asked": {"thread_id": ID},
+    "question.answered": {"thread_id": ID},
+    "dispute.formal": {"dispute_id": ID, "category": "SCOPE"},
+    "dispute.settled": {"dispute_id": ID, "category": "PAYMENT", "milestone_id": ID},
+    "dispute.decided": {"dispute_id": ID, "category": "DEADLINE"},
+    "dispute.appealed": {"dispute_id": ID, "category": "ABANDONMENT"},
+    "dispute.closed": {"dispute_id": ID, "category": "MISCONDUCT"},
 }
 
 # One bad payload per type: a missing field, a wrong type or value, or an extra field.
@@ -93,6 +109,18 @@ BAD: dict[str, dict[str, Any]] = {
     "project.on_hold": {"dispute_id": "not-a-uuid"},
     "project.resumed": {},
     "project.cancelled": {"by": "MEMBER"},
+    # Phase 14: never terms, texts, prices or findings.
+    "agreement.accepted": {"agreement_id": ID, "version": 0},
+    "agreement.changed": {**GOOD["agreement.changed"], "terms": {}},
+    "plan_change.proposed": {**GOOD["plan_change.proposed"], "price_paisa": 100},
+    "plan_change.decided": {**GOOD["plan_change.decided"], "result": "PENDING"},
+    "question.asked": {"thread_id": ID, "title": "What does this mean?"},
+    "question.answered": {},
+    "dispute.formal": {"dispute_id": ID, "category": "LATE"},
+    "dispute.settled": {**GOOD["dispute.settled"], "release_bp": 5000},
+    "dispute.decided": {**GOOD["dispute.decided"], "finding_against": "CLIENT"},
+    "dispute.appealed": {**GOOD["dispute.appealed"], "grounds": "It was unfair."},
+    "dispute.closed": {"category": "MISCONDUCT"},
 }
 
 MONEYISH = ("paisa", "price", "days", "reason", "amount", "share", "budget")
@@ -100,7 +128,7 @@ MONEYISH = ("paisa", "price", "days", "reason", "amount", "share", "budget")
 
 def test_the_catalogue_the_schemas_and_the_database_agree() -> None:
     assert set(SCHEMAS) == set(ACTIVITY_TYPES) == set(GOOD) == set(BAD)
-    assert len(ACTIVITY_TYPES) == 30  # §9.1.6 and Phase 12's eight (D283)
+    assert len(ACTIVITY_TYPES) == 41  # §9.1.6, Phase 12's eight (D283), Phase 14's eleven
 
 
 @pytest.mark.parametrize("event_type", sorted(GOOD))

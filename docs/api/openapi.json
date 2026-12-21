@@ -272,15 +272,7 @@
             "title": "Cannot Decide Reason"
           },
           "category": {
-            "enum": [
-              "MILESTONE_QUALITY",
-              "PAYMENT_SPLIT",
-              "UNFAIR_REVIEW",
-              "MEMBER_LEFT",
-              "OTHER"
-            ],
-            "title": "Category",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeCategory"
           },
           "claim": {
             "title": "Claim",
@@ -446,15 +438,7 @@
             "type": "array"
           },
           "status": {
-            "enum": [
-              "OPEN",
-              "EVIDENCE",
-              "UNDER_REVIEW",
-              "RESOLVED",
-              "WITHDRAWN"
-            ],
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeStatus"
           },
           "subject": {
             "anyOf": [
@@ -517,15 +501,7 @@
             "title": "Amount Paisa"
           },
           "category": {
-            "enum": [
-              "MILESTONE_QUALITY",
-              "PAYMENT_SPLIT",
-              "UNFAIR_REVIEW",
-              "MEMBER_LEFT",
-              "OTHER"
-            ],
-            "title": "Category",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeCategory"
           },
           "created_at": {
             "format": "date-time",
@@ -582,15 +558,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "OPEN",
-              "EVIDENCE",
-              "UNDER_REVIEW",
-              "RESOLVED",
-              "WITHDRAWN"
-            ],
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeStatus"
           }
         },
         "required": [
@@ -7958,6 +7926,26 @@
         "title": "DismissIn",
         "type": "object"
       },
+      "DisputeCategory": {
+        "description": "§7.8. Phase 10 opened MILESTONE_QUALITY and PAYMENT_SPLIT (D189); Phase 12 all five.",
+        "enum": [
+          "MILESTONE_QUALITY",
+          "PAYMENT_SPLIT",
+          "UNFAIR_REVIEW",
+          "MEMBER_LEFT",
+          "OTHER",
+          "PAYMENT",
+          "SCOPE",
+          "DEADLINE",
+          "COMMUNICATION",
+          "ABANDONMENT",
+          "INTELLECTUAL_PROPERTY",
+          "CONFIDENTIALITY",
+          "MISCONDUCT"
+        ],
+        "title": "DisputeCategory",
+        "type": "string"
+      },
       "DisputeEvidenceOut": {
         "description": "One evidence snapshot (D293): items as captured at opening, reduced for parties.",
         "properties": {
@@ -7992,7 +7980,9 @@
               "CHECKINS",
               "SPLIT",
               "REVIEW",
-              "GITHUB"
+              "GITHUB",
+              "AGREEMENT",
+              "PAYMENTS"
             ],
             "title": "Kind",
             "type": "string"
@@ -8166,15 +8156,7 @@
       "DisputeListItem": {
         "properties": {
           "category": {
-            "enum": [
-              "MILESTONE_QUALITY",
-              "PAYMENT_SPLIT",
-              "UNFAIR_REVIEW",
-              "MEMBER_LEFT",
-              "OTHER"
-            ],
-            "title": "Category",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeCategory"
           },
           "created_at": {
             "format": "date-time",
@@ -8247,15 +8229,7 @@
             "title": "Side"
           },
           "status": {
-            "enum": [
-              "OPEN",
-              "EVIDENCE",
-              "UNDER_REVIEW",
-              "RESOLVED",
-              "WITHDRAWN"
-            ],
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeStatus"
           }
         },
         "required": [
@@ -8277,15 +8251,7 @@
         "description": "A dispute as its parties and admins see it (Phase 12 adds statements and the decision).",
         "properties": {
           "category": {
-            "enum": [
-              "MILESTONE_QUALITY",
-              "PAYMENT_SPLIT",
-              "UNFAIR_REVIEW",
-              "MEMBER_LEFT",
-              "OTHER"
-            ],
-            "title": "Category",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeCategory"
           },
           "claim": {
             "title": "Claim",
@@ -8339,15 +8305,7 @@
             "type": "string"
           },
           "status": {
-            "enum": [
-              "OPEN",
-              "EVIDENCE",
-              "UNDER_REVIEW",
-              "RESOLVED",
-              "WITHDRAWN"
-            ],
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeStatus"
           }
         },
         "required": [
@@ -8363,6 +8321,23 @@
         ],
         "title": "DisputeOut",
         "type": "object"
+      },
+      "DisputeStatus": {
+        "description": "§8 Dispute: OPEN → EVIDENCE (72 h) → UNDER_REVIEW → RESOLVED; OPEN|EVIDENCE → WITHDRAWN\n(D266) for cases opened before Phase 14; §25.2's five stages after it (D380). OPEN is only\never seen inside the opening transaction.",
+        "enum": [
+          "OPEN",
+          "EVIDENCE",
+          "UNDER_REVIEW",
+          "RESOLVED",
+          "WITHDRAWN",
+          "NEGOTIATION",
+          "SETTLED",
+          "APPEAL_WINDOW",
+          "APPEALED",
+          "CLOSED"
+        ],
+        "title": "DisputeStatus",
+        "type": "string"
       },
       "DisputeView": {
         "description": "`GET /disputes/{id}`: a party's view, or an observer's (no claim, statements or\nevidence).",
@@ -8380,15 +8355,7 @@
             "type": "boolean"
           },
           "category": {
-            "enum": [
-              "MILESTONE_QUALITY",
-              "PAYMENT_SPLIT",
-              "UNFAIR_REVIEW",
-              "MEMBER_LEFT",
-              "OTHER"
-            ],
-            "title": "Category",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeCategory"
           },
           "claim": {
             "anyOf": [
@@ -8545,15 +8512,7 @@
             "type": "integer"
           },
           "status": {
-            "enum": [
-              "OPEN",
-              "EVIDENCE",
-              "UNDER_REVIEW",
-              "RESOLVED",
-              "WITHDRAWN"
-            ],
-            "title": "Status",
-            "type": "string"
+            "$ref": "#/components/schemas/DisputeStatus"
           },
           "subject": {
             "anyOf": [
@@ -9378,7 +9337,9 @@
               "CHECKINS",
               "SPLIT",
               "REVIEW",
-              "GITHUB"
+              "GITHUB",
+              "AGREEMENT",
+              "PAYMENTS"
             ],
             "title": "Kind",
             "type": "string"
@@ -30222,14 +30183,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "OPEN",
-                    "EVIDENCE",
-                    "UNDER_REVIEW",
-                    "RESOLVED",
-                    "WITHDRAWN"
-                  ],
-                  "type": "string"
+                  "$ref": "#/components/schemas/DisputeStatus"
                 },
                 {
                   "type": "null"
@@ -30245,14 +30199,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "MILESTONE_QUALITY",
-                    "PAYMENT_SPLIT",
-                    "UNFAIR_REVIEW",
-                    "MEMBER_LEFT",
-                    "OTHER"
-                  ],
-                  "type": "string"
+                  "$ref": "#/components/schemas/DisputeCategory"
                 },
                 {
                   "type": "null"
@@ -30654,7 +30601,9 @@
                 "CHECKINS",
                 "SPLIT",
                 "REVIEW",
-                "GITHUB"
+                "GITHUB",
+                "AGREEMENT",
+                "PAYMENTS"
               ],
               "title": "Kind",
               "type": "string"
@@ -48354,7 +48303,9 @@
                 "CHECKINS",
                 "SPLIT",
                 "REVIEW",
-                "GITHUB"
+                "GITHUB",
+                "AGREEMENT",
+                "PAYMENTS"
               ],
               "title": "Kind",
               "type": "string"

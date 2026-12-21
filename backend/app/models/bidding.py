@@ -98,6 +98,8 @@ class Bid(UUIDPrimaryKey, Timestamps, Base):
     assessment_evidence_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("skill_evidence.id", ondelete="SET NULL")
     )
+    # The agreement version shown when the bid was placed or last edited (§25.5.2).
+    agreement_version: Mapped[int | None] = mapped_column(Integer)
 
     __table_args__ = (
         # One standing (ACTIVE or INELIGIBLE) bid per developer per project; a WITHDRAWN row is

@@ -82,6 +82,7 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     __table_args__ = (
         CheckConstraint("char_length(display_name) BETWEEN 1 AND 80", name="display_name_length"),
         CheckConstraint("failed_login_count >= 0", name="failed_login_count_nonneg"),
+        CheckConstraint("NOT admin_senior OR role = 'ADMIN'", name="senior_is_admin"),
     )
 
     email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
@@ -102,6 +103,8 @@ class User(UUIDPrimaryKey, Timestamps, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Decides appeals, referred cases and bans, and grants the same (§25.7.1, D385).
+    admin_senior: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
 
 class Session(UUIDPrimaryKey, Base):

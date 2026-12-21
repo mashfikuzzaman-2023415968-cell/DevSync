@@ -21,6 +21,11 @@ describe("dispute labels", () => {
       ["UNDER_REVIEW", "With an admin", "info"],
       ["RESOLVED", "Decided", "success"],
       ["WITHDRAWN", "Withdrawn", "neutral"],
+      ["NEGOTIATION", "Direct resolution", "warning"],
+      ["SETTLED", "Settled", "success"],
+      ["APPEAL_WINDOW", "Decided, can be appealed", "info"],
+      ["APPEALED", "Appeal in progress", "info"],
+      ["CLOSED", "Closed", "neutral"],
     ];
     for (const [value, label, tone] of statuses) {
       expect(disputeStatusLabel(value)).toBe(label);
@@ -35,6 +40,14 @@ describe("dispute labels", () => {
       ["UNFAIR_REVIEW", "Unfair review"],
       ["MEMBER_LEFT", "A member left"],
       ["OTHER", "Something else"],
+      ["PAYMENT", "Payment"],
+      ["SCOPE", "Scope of work"],
+      ["DEADLINE", "Deadline"],
+      ["COMMUNICATION", "Communication"],
+      ["ABANDONMENT", "Abandoned project"],
+      ["INTELLECTUAL_PROPERTY", "Intellectual property"],
+      ["CONFIDENTIALITY", "Confidentiality"],
+      ["MISCONDUCT", "Misconduct"],
     ];
     for (const [value, label] of categories) expect(disputeCategoryLabel(value)).toBe(label);
 
@@ -62,6 +75,8 @@ describe("dispute labels", () => {
       ["SPLIT", "Split"],
       ["REVIEW", "Review"],
       ["GITHUB", "GitHub"],
+      ["AGREEMENT", "Agreement"],
+      ["PAYMENTS", "Payments"],
     ];
     for (const [value, label] of kinds) expect(evidenceLabel(value)).toBe(label);
 

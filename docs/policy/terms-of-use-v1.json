@@ -1,0 +1,37 @@
+{
+  "kind": "TERMS_OF_USE",
+  "version": 1,
+  "title": "Terms of use",
+  "sections": [
+    {
+      "id": "1",
+      "heading": "Payments are simulated",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync is a university course project. Wallets, escrow and payouts use simulated money; no real payment is ever taken or sent."
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "heading": "One person, one account",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Each account belongs to one real person with a verified phone number. Don’t share accounts, create fake ones or post reviews about your own work."
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "heading": "Fair play",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Bids are sealed until teams are formed. Collusion, shill bidding and review manipulation are checked automatically and reviewed by an administrator."
+        }
+      ]
+    }
+  ]
+}

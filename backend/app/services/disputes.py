@@ -226,6 +226,7 @@ async def create_case(
         contest_id=contest_id, contest_filed=contest_filed, opened_by=opened_by,
         respondent_id=respondent_id, subject_user_id=subject_user_id, category=category,
         origin=origin.value, claim=claim, requested_outcome=requested_outcome,
+        process_version=1,  # the old path until D395 item 5 builds the five stages
     )  # fmt: skip
     db.add(d)
     try:

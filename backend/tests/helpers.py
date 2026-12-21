@@ -24,6 +24,22 @@ ORIGIN = "https://testserver"
 STRONG_PASSWORD = "correct horse battery staple 42!"
 
 
+def empty_for_downgrade(migration_url: str) -> None:
+    """Migration 0021 can't be undone while Phase 14 records exist (D394). A test that goes back
+    first does what the error says to do: the demo reset, plus the later policy versions."""
+    from sqlalchemy import create_engine, text  # noqa: PLC0415
+
+    from scripts.demo_reset import reset  # noqa: PLC0415
+
+    engine = create_engine(migration_url)
+    with engine.begin() as conn:
+        reset(conn)
+        conn.execute(text("ALTER TABLE policy_documents DISABLE TRIGGER USER"))
+        conn.execute(text("DELETE FROM policy_documents WHERE version > 1"))
+        conn.execute(text("ALTER TABLE policy_documents ENABLE TRIGGER USER"))
+    engine.dispose()
+
+
 def stack_available() -> bool:
     """True inside the test compose stack."""
     return bool(os.environ.get("DATABASE_URL") and os.environ.get("REDIS_URL"))

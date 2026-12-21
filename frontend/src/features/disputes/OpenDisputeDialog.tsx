@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
-import type { DisputeCategory, MilestoneMoney } from "@/api/types";
+import type { DisputeIn, MilestoneMoney } from "@/api/types";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
 import { Alert } from "@/components/ui/Feedback";
@@ -30,7 +30,7 @@ export function OpenDisputeDialog() {
   const ctx = useWorkspace();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState<DisputeCategory>("OTHER");
+  const [category, setCategory] = useState<DisputeIn["category"]>("OTHER");
   const [milestone, setMilestone] = useState(NONE);
   const [subject, setSubject] = useState(NONE);
   const [claim, setClaim] = useState("");
@@ -113,7 +113,7 @@ export function OpenDisputeDialog() {
           cards
           value={category}
           onValueChange={(v) => {
-            setCategory(v as DisputeCategory);
+            setCategory(v as DisputeIn["category"]);
             setSubject(NONE);
           }}
           options={choices.map((c) => ({ value: c.value, label: c.label, description: c.hint }))}

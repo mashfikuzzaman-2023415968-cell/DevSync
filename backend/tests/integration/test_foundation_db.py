@@ -15,6 +15,7 @@ from sqlalchemy.exc import DBAPIError, ProgrammingError
 from app.core.audit import verify_chain, write_audit
 from app.schemas.platform_settings import default_settings_document
 from app.services import platform_settings
+from tests.helpers import empty_for_downgrade
 
 pytestmark = pytest.mark.integration
 
@@ -24,12 +25,9 @@ def test_migration_downgrade_and_upgrade_round_trip(migrated: str) -> None:
     from alembic.config import Config  # noqa: PLC0415
 
     cfg = Config("alembic.ini")
-    # 0016's downgrade refuses while project files exist (earlier tests may have stored some);
-    # going to base drops every table anyway, so clear them first.
-    engine = create_engine(migrated)
-    with engine.begin() as conn:
-        conn.execute(text("TRUNCATE files CASCADE"))
-    engine.dispose()
+    # 0016's downgrade refuses while project files exist, and 0021's while there are Phase 14
+    # records (earlier tests may have stored some); going to base drops every table anyway.
+    empty_for_downgrade(migrated)
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
     engine = create_engine(migrated)

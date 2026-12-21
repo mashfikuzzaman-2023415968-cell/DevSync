@@ -105,27 +105,59 @@ class DisputeCategory(enum.StrEnum):
     UNFAIR_REVIEW = "UNFAIR_REVIEW"
     MEMBER_LEFT = "MEMBER_LEFT"
     OTHER = "OTHER"
+    # Phase 14 (§25.6.1, D379).
+    PAYMENT = "PAYMENT"
+    SCOPE = "SCOPE"
+    DEADLINE = "DEADLINE"
+    COMMUNICATION = "COMMUNICATION"
+    ABANDONMENT = "ABANDONMENT"
+    INTELLECTUAL_PROPERTY = "INTELLECTUAL_PROPERTY"
+    CONFIDENTIALITY = "CONFIDENTIALITY"
+    MISCONDUCT = "MISCONDUCT"
 
 
 PHASE10_DISPUTES = frozenset({DisputeCategory.MILESTONE_QUALITY, DisputeCategory.PAYMENT_SPLIT})
-# Every §7.8 category opens from Phase 12 (D266); PHASE10_DISPUTES stays as the record of the two
-# Phase 10 opened, the ones whose hold freezes a SUBMITTED milestone or a split.
-OPENABLE_DISPUTES = frozenset(DisputeCategory)
+# The five §7.8 categories open from Phase 12 (D266); PHASE10_DISPUTES stays as the record of the
+# two Phase 10 opened, the ones whose hold freezes a SUBMITTED milestone or a split.
+OPENABLE_DISPUTES = frozenset(
+    {
+        DisputeCategory.MILESTONE_QUALITY,
+        DisputeCategory.PAYMENT_SPLIT,
+        DisputeCategory.UNFAIR_REVIEW,
+        DisputeCategory.MEMBER_LEFT,
+        DisputeCategory.OTHER,
+    }
+)
 
 
 class DisputeStatus(enum.StrEnum):
     """§8 Dispute: OPEN → EVIDENCE (72 h) → UNDER_REVIEW → RESOLVED; OPEN|EVIDENCE → WITHDRAWN
-    (D266). OPEN is only ever seen inside the opening transaction."""
+    (D266) for cases opened before Phase 14; §25.2's five stages after it (D380). OPEN is only
+    ever seen inside the opening transaction."""
 
     OPEN = "OPEN"
     EVIDENCE = "EVIDENCE"
     UNDER_REVIEW = "UNDER_REVIEW"
     RESOLVED = "RESOLVED"
     WITHDRAWN = "WITHDRAWN"
+    NEGOTIATION = "NEGOTIATION"
+    SETTLED = "SETTLED"
+    APPEAL_WINDOW = "APPEAL_WINDOW"
+    APPEALED = "APPEALED"
+    CLOSED = "CLOSED"
 
 
-# A dispute that may still change money or a review (the partial unique indexes of 0019).
-OPEN_DISPUTES = frozenset({DisputeStatus.OPEN, DisputeStatus.EVIDENCE, DisputeStatus.UNDER_REVIEW})
+# A dispute that may still change money or a review (the partial unique indexes of 0021).
+OPEN_DISPUTES = frozenset(
+    {
+        DisputeStatus.OPEN,
+        DisputeStatus.NEGOTIATION,
+        DisputeStatus.EVIDENCE,
+        DisputeStatus.UNDER_REVIEW,
+        DisputeStatus.APPEAL_WINDOW,
+        DisputeStatus.APPEALED,
+    }
+)
 
 
 class DisputeOrigin(enum.StrEnum):
@@ -133,6 +165,7 @@ class DisputeOrigin(enum.StrEnum):
 
     PARTY = "PARTY"
     CANCELLATION = "CANCELLATION"
+    ADMIN = "ADMIN"  # a misconduct case from a report or another case (§25.6.6)
 
 
 class EvidenceKind(enum.StrEnum):
@@ -148,6 +181,8 @@ class EvidenceKind(enum.StrEnum):
     SPLIT = "SPLIT"
     REVIEW = "REVIEW"
     GITHUB = "GITHUB"
+    AGREEMENT = "AGREEMENT"
+    PAYMENTS = "PAYMENTS"
 
 
 class DisputeOutcome(enum.StrEnum):

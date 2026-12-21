@@ -36,7 +36,9 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.fair_work_types import StatementKind, sql_in
 from app.core.money_types import (  # re-exported: services import them from here
+    OPEN_DISPUTES,
     AccountOwnerType,
     AlertSeverity,
     AlertStatus,
@@ -281,8 +283,23 @@ class MilestoneSubmission(UUIDPrimaryKey, Timestamps, Base):
     auto: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     # The client was told "approves itself in 2 days" (once per round, D213).
     warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Libraries and licences, required on the last milestone (policy 7.1, §25.5.1).
+    third_party_components: Mapped[str | None] = mapped_column(Text)
+    # The criteria a change request says are unmet: [{criterion_id, explanation}] (D371).
+    unmet_criteria: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB)
 
     __table_args__ = (
+        CheckConstraint(
+            "char_length(third_party_components) BETWEEN 1 AND 2000", name="components_len"
+        ),
+        CheckConstraint(
+            "unmet_criteria IS NULL OR (jsonb_typeof(unmet_criteria) = 'array' "
+            "AND jsonb_array_length(unmet_criteria) BETWEEN 1 AND 10)",
+            name="unmet_criteria_list",
+        ),
+        CheckConstraint(
+            "unmet_criteria IS NULL OR decision = 'CHANGES'", name="unmet_only_with_changes"
+        ),
         UniqueConstraint("milestone_id", "round", name="uq_milestone_submissions_round"),
         CheckConstraint("round BETWEEN 1 AND 100", name="round_range"),
         CheckConstraint("char_length(description) BETWEEN 1 AND 4000", name="description_len"),
@@ -406,6 +423,10 @@ class Payout(UUIDPrimaryKey, Timestamps, Base):
 # --------------------------------------------------------------------------- disputes, alerts
 
 
+# The partial unique indexes' states, from the constant the services use, in the enum's order.
+OPEN_DISPUTES_SQL = ", ".join(f"'{s.value}'" for s in DisputeStatus if s in OPEN_DISPUTES)
+
+
 class Dispute(UUIDPrimaryKey, Timestamps, Base):
     """§7.8 and §8 Dispute (D189, D266): opened by a party (or a cancellation), evidence frozen at
     opening, statements for 72 h, then an admin's decision."""
@@ -447,8 +468,49 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
     decision_reason: Mapped[str | None] = mapped_column(Text)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # 1 = opened before Phase 14 and keeps its old path (D409); 2 = the five stages (D380).
+    process_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="2")
+    stage_deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    assigned_to: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    assigned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    senior_review: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    events: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False, server_default="[]")
+    requested_text: Mapped[str | None] = mapped_column(Text)
+    file_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False, server_default="{}"
+    )
+    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"))
+    linked_dispute_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("disputes.id"))
+    # The money part of a decision, waiting for the appeal window or the appeal (D384).
+    held_outcome: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    held_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    closing_note: Mapped[str | None] = mapped_column(Text)
+    sha256: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
+        CheckConstraint("process_version IN (1, 2)", name="process_version_known"),
+        CheckConstraint("(assigned_to IS NULL) = (assigned_at IS NULL)", name="assigned_iff"),
+        CheckConstraint(
+            "jsonb_typeof(events) = 'array' AND jsonb_array_length(events) <= 20",
+            name="events_list",
+        ),
+        CheckConstraint("char_length(requested_text) <= 500", name="requested_text_len"),
+        CheckConstraint("cardinality(file_ids) <= 10", name="file_ids_max"),
+        CheckConstraint("linked_dispute_id <> id", name="not_linked_to_itself"),
+        CheckConstraint(
+            "held_outcome IS NULL OR status IN ('APPEAL_WINDOW', 'APPEALED')", name="held_state"
+        ),
+        CheckConstraint(
+            "held_until IS NULL OR held_outcome IS NOT NULL", name="held_until_has_outcome"
+        ),
+        CheckConstraint("char_length(closing_note) <= 200", name="closing_note_len"),
+        CheckConstraint(
+            "(status = 'CLOSED') = (closed_at IS NOT NULL AND closed_by IS NOT NULL)",
+            name="closed_iff",
+        ),
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         CheckConstraint("char_length(claim) BETWEEN 1 AND 4000", name="claim_len"),
         CheckConstraint(
             "char_length(requested_outcome) BETWEEN 1 AND 1000", name="requested_outcome_len"
@@ -458,19 +520,33 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
             "decision_reason IS NULL OR char_length(decision_reason) BETWEEN 20 AND 2000",
             name="decision_reason_len",
         ),
-        CheckConstraint("origin IN ('PARTY', 'CANCELLATION')", name="origin_known"),
+        CheckConstraint("origin IN ('PARTY', 'CANCELLATION', 'ADMIN')", name="origin_known"),
         CheckConstraint(
             "category <> 'MEMBER_LEFT' OR subject_user_id IS NOT NULL", name="member_left_subject"
         ),
-        CheckConstraint("status = 'OPEN' OR evidence_deadline IS NOT NULL", name="has_deadline"),
         CheckConstraint(
-            "(status = 'RESOLVED') = (resolved_at IS NOT NULL AND decided_by IS NOT NULL "
-            "AND decision_reason IS NOT NULL AND outcome IS NOT NULL)",
+            "CASE WHEN process_version = 1 THEN status = 'OPEN' OR evidence_deadline IS NOT NULL "
+            "ELSE status NOT IN ('NEGOTIATION', 'EVIDENCE', 'APPEAL_WINDOW') "
+            "OR stage_deadline IS NOT NULL END",
+            name="has_deadline",
+        ),
+        CheckConstraint(
+            "(status <> 'RESOLVED' OR (resolved_at IS NOT NULL AND decided_by IS NOT NULL "
+            "AND decision_reason IS NOT NULL AND outcome IS NOT NULL)) "
+            "AND (status <> 'SETTLED' OR (resolved_at IS NOT NULL AND outcome IS NOT NULL)) "
+            "AND (resolved_at IS NULL OR status IN ('RESOLVED', 'SETTLED', 'CLOSED'))",
             name="resolved_iff",
         ),
         CheckConstraint(
-            "(status = 'WITHDRAWN') = (withdrawn_at IS NOT NULL)", name="withdrawn_iff"
+            "(status <> 'WITHDRAWN' OR withdrawn_at IS NOT NULL) "
+            "AND (withdrawn_at IS NULL OR status IN ('WITHDRAWN', 'CLOSED'))",
+            name="withdrawn_iff",
         ),
+        Index("ix_disputes_status_stage_deadline", "status", "stage_deadline"),
+        Index("ix_disputes_status_held_until", "status", "held_until"),
+        Index("ix_disputes_assigned_to", "assigned_to"),
+        Index("ix_disputes_linked", "linked_dispute_id"),
+        Index("ix_disputes_file_ids", "file_ids", postgresql_using="gin"),
         Index("ix_disputes_project_status", "project_id", "status"),
         Index("ix_disputes_milestone", "milestone_id"),
         Index("ix_disputes_status_deadline", "status", "evidence_deadline"),
@@ -484,7 +560,7 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
             "milestone_id",
             unique=True,
             postgresql_where=text(  # forbidden-ok: constant DDL predicate
-                "milestone_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW')"
+                f"milestone_id IS NOT NULL AND status IN ({OPEN_DISPUTES_SQL})"
             ),
         ),
         Index(
@@ -492,7 +568,7 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
             "review_id",
             unique=True,
             postgresql_where=text(  # forbidden-ok: constant DDL predicate
-                "review_id IS NOT NULL AND status IN ('OPEN', 'EVIDENCE', 'UNDER_REVIEW')"
+                f"review_id IS NOT NULL AND status IN ({OPEN_DISPUTES_SQL})"
             ),
         ),
     )
@@ -514,8 +590,19 @@ class DisputeStatement(UUIDPrimaryKey, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    kind: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=StatementKind.STATEMENT.value
+    )
+    # Agreement terms and criteria it refers to: {"terms": [...], "criteria": [...]}.
+    refs: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default="{}")
+    # NULL in rows older than Phase 14 (D420).
+    sha256: Mapped[str | None] = mapped_column(Text)
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint(f"kind IN ({sql_in(StatementKind)})", name="kind_known"),
+        CheckConstraint("jsonb_typeof(refs) = 'object'", name="refs_object"),
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="body_len"),
         CheckConstraint("cardinality(file_ids) <= 10", name="file_ids_max"),
         Index("ix_dispute_statements_dispute_created", "dispute_id", "created_at"),
@@ -544,8 +631,11 @@ class DisputeEvidence(UUIDPrimaryKey, Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    sha256: Mapped[str | None] = mapped_column(Text)  # NULL in rows older than Phase 14 (D420)
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
         CheckConstraint(f"kind IN ({_EVIDENCE_KINDS})", name="kind_known"),
         CheckConstraint("octet_length(snapshot::text) <= 262144", name="snapshot_size"),
         UniqueConstraint("dispute_id", "kind", name="uq_dispute_evidence_kind"),

@@ -14,7 +14,12 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
-from app.core.money_types import DEPOSIT_MAX_PAISA, DEPOSIT_MIN_PAISA
+from app.core.money_types import (
+    DEPOSIT_MAX_PAISA,
+    DEPOSIT_MIN_PAISA,
+    DisputeCategory,
+    DisputeStatus,
+)
 from app.schemas.common import StrictRequest
 
 Paisa = Annotated[int, Field(json_schema_extra={"format": "int64"})]
@@ -549,8 +554,8 @@ class DisputeOut(BaseModel):
     id: uuid.UUID
     project_id: uuid.UUID
     milestone_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
+    category: DisputeCategory
+    status: DisputeStatus
     claim: str
     requested_outcome: str
     opened_by_you: bool

@@ -5262,11 +5262,7 @@ export interface components {
       can_decide: boolean;
       /** Cannot Decide Reason */
       cannot_decide_reason: string | null;
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
+      category: components["schemas"]["DisputeCategory"];
       /** Claim */
       claim: string;
       /**
@@ -5325,11 +5321,7 @@ export interface components {
       split_members: components["schemas"]["SplitMember"][];
       /** Statements */
       statements: components["schemas"]["AdminStatement"][];
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN";
+      status: components["schemas"]["DisputeStatus"];
       /** Subject */
       subject: string | null;
     };
@@ -5337,11 +5329,7 @@ export interface components {
     AdminDisputeItem: {
       /** Amount Paisa */
       amount_paisa: number | null;
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
+      category: components["schemas"]["DisputeCategory"];
       /**
        * Created At
        * Format: date-time
@@ -5370,11 +5358,7 @@ export interface components {
       project_id: string;
       /** Project Title */
       project_title: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN";
+      status: components["schemas"]["DisputeStatus"];
     };
     /** AdminDisputeList */
     AdminDisputeList: {
@@ -8362,6 +8346,25 @@ export interface components {
       reason: string;
     };
     /**
+     * DisputeCategory
+     * @description §7.8. Phase 10 opened MILESTONE_QUALITY and PAYMENT_SPLIT (D189); Phase 12 all five.
+     * @enum {string}
+     */
+    DisputeCategory:
+      | "MILESTONE_QUALITY"
+      | "PAYMENT_SPLIT"
+      | "UNFAIR_REVIEW"
+      | "MEMBER_LEFT"
+      | "OTHER"
+      | "PAYMENT"
+      | "SCOPE"
+      | "DEADLINE"
+      | "COMMUNICATION"
+      | "ABANDONMENT"
+      | "INTELLECTUAL_PROPERTY"
+      | "CONFIDENTIALITY"
+      | "MISCONDUCT";
+    /**
      * DisputeEvidenceOut
      * @description One evidence snapshot (D293): items as captured at opening, reduced for parties.
      */
@@ -8386,7 +8389,9 @@ export interface components {
         | "CHECKINS"
         | "SPLIT"
         | "REVIEW"
-        | "GITHUB";
+        | "GITHUB"
+        | "AGREEMENT"
+        | "PAYMENTS";
       /** Note */
       note: string | null;
       /** Source */
@@ -8434,11 +8439,7 @@ export interface components {
     };
     /** DisputeListItem */
     DisputeListItem: {
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
+      category: components["schemas"]["DisputeCategory"];
       /**
        * Created At
        * Format: date-time
@@ -8464,22 +8465,14 @@ export interface components {
       resolved_at: string | null;
       /** Side */
       side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN";
+      status: components["schemas"]["DisputeStatus"];
     };
     /**
      * DisputeOut
      * @description A dispute as its parties and admins see it (Phase 12 adds statements and the decision).
      */
     DisputeOut: {
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
+      category: components["schemas"]["DisputeCategory"];
       /** Claim */
       claim: string;
       /**
@@ -8505,12 +8498,26 @@ export interface components {
       project_id: string;
       /** Requested Outcome */
       requested_outcome: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN";
+      status: components["schemas"]["DisputeStatus"];
     };
+    /**
+     * DisputeStatus
+     * @description §8 Dispute: OPEN → EVIDENCE (72 h) → UNDER_REVIEW → RESOLVED; OPEN|EVIDENCE → WITHDRAWN
+     *     (D266) for cases opened before Phase 14; §25.2's five stages after it (D380). OPEN is only
+     *     ever seen inside the opening transaction.
+     * @enum {string}
+     */
+    DisputeStatus:
+      | "OPEN"
+      | "EVIDENCE"
+      | "UNDER_REVIEW"
+      | "RESOLVED"
+      | "WITHDRAWN"
+      | "NEGOTIATION"
+      | "SETTLED"
+      | "APPEAL_WINDOW"
+      | "APPEALED"
+      | "CLOSED";
     /**
      * DisputeView
      * @description `GET /disputes/{id}`: a party's view, or an observer's (no claim, statements or
@@ -8523,11 +8530,7 @@ export interface components {
       can_post_statement: boolean;
       /** Can Withdraw */
       can_withdraw: boolean;
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
+      category: components["schemas"]["DisputeCategory"];
       /** Claim */
       claim: string | null;
       /**
@@ -8580,11 +8583,7 @@ export interface components {
       statements: components["schemas"]["StatementOut"][];
       /** Statements Left */
       statements_left: number;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN";
+      status: components["schemas"]["DisputeStatus"];
       /** Subject */
       subject: string | null;
       /**
@@ -8977,7 +8976,9 @@ export interface components {
         | "CHECKINS"
         | "SPLIT"
         | "REVIEW"
-        | "GITHUB";
+        | "GITHUB"
+        | "AGREEMENT"
+        | "PAYMENTS";
       /** Total */
       total: number;
       /** Truncated */
@@ -20867,10 +20868,8 @@ export interface operations {
   list_disputes_api_v1_admin_disputes_get: {
     parameters: {
       query?: {
-        status?: ("OPEN" | "EVIDENCE" | "UNDER_REVIEW" | "RESOLVED" | "WITHDRAWN") | null;
-        category?:
-          | ("MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER")
-          | null;
+        status?: components["schemas"]["DisputeStatus"] | null;
+        category?: components["schemas"]["DisputeCategory"] | null;
         /** @description Project title */
         q?: string | null;
         cursor?: string | null;
@@ -21221,7 +21220,9 @@ export interface operations {
           | "CHECKINS"
           | "SPLIT"
           | "REVIEW"
-          | "GITHUB";
+          | "GITHUB"
+          | "AGREEMENT"
+          | "PAYMENTS";
       };
       cookie?: never;
     };
@@ -38120,7 +38121,9 @@ export interface operations {
           | "CHECKINS"
           | "SPLIT"
           | "REVIEW"
-          | "GITHUB";
+          | "GITHUB"
+          | "AGREEMENT"
+          | "PAYMENTS";
       };
       cookie?: never;
     };

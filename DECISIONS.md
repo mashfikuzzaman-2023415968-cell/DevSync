@@ -4844,3 +4844,25 @@ flag on `disputes` (no proof of who and when).
 final (D266). The milestone goes to DISPUTED with its escrow frozen; a release pays it, and
 upholding the request makes it ACTIVE again without counting a revision. Rejected: reopening the
 submission (it would rewrite a recorded decision).
+
+**D420 · Small schema additions §25.9 needs and §25.1 doesn't list (adds to §25.1).** `sha256` on
+`dispute_evidence` and `settlement_offers` (§25.9 hashes snapshots and offers); `purged_at` on
+statements, notes and snapshots (the retention purge must show what it did, once); `file_ids` on
+`disputes` (the opening form takes up to 10 files, §25.6.3); two file kinds, REPORT_FILE (opened by
+its uploader and admins only, so a report about a person outside any project can carry evidence)
+and CASE_EXPORT (opened only by the senior admin who asked for it); dispute origin ADMIN (§25.6.6).
+Rows older than Phase 14 keep an empty hash and are shown as "not hashed": inventing one now would
+claim a check that never happened. An information request is readable by the person asked and
+admins, not by the other party (stricter than the plan's table).
+A person's own acceptance row is inserted in their own database session, so registration writes it
+in the transaction that creates the account; the row policy allows only their own id and role and a
+PUBLISHED document whose kind and version match. Every other new table is written by SYSTEM.
+
+**D421 · Item 1's small choices.** (1) A person's data export leaves out that a comment was hidden, who
+hid it and why: the export's guard refuses any column named "hidden", and it isn't loosened; the
+notice tells them instead. `would_work_again` is left out too (§25.3: shown only as a percentage).
+(2) Until D395's item 5, a dispute opened through the old form is `process_version = 1`, because the
+database default is already 2. (3) The three tests that migrate the shared test database back to an
+older version first run the demo reset, since 0021 refuses to go back while its records exist.
+(4) The gate's Phase 14 step calls `scripts/phase14_check.py`, which item 9 writes: until then the
+Phase 14 gate fails, on purpose. Rejected: a step that passes with nothing behind it.

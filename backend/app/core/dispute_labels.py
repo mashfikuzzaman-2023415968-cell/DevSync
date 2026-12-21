@@ -19,6 +19,11 @@ STATUS_LABELS: dict[DisputeStatus, str] = {
     DisputeStatus.UNDER_REVIEW: "With an admin",
     DisputeStatus.RESOLVED: "Decided",
     DisputeStatus.WITHDRAWN: "Withdrawn",
+    DisputeStatus.NEGOTIATION: "Direct resolution",
+    DisputeStatus.SETTLED: "Settled",
+    DisputeStatus.APPEAL_WINDOW: "Decided, can be appealed",
+    DisputeStatus.APPEALED: "Appeal in progress",
+    DisputeStatus.CLOSED: "Closed",
 }
 
 CATEGORY_LABELS: dict[DisputeCategory, str] = {
@@ -27,6 +32,14 @@ CATEGORY_LABELS: dict[DisputeCategory, str] = {
     DisputeCategory.UNFAIR_REVIEW: "Unfair review",
     DisputeCategory.MEMBER_LEFT: "A member left",
     DisputeCategory.OTHER: "Something else",
+    DisputeCategory.PAYMENT: "Payment",
+    DisputeCategory.SCOPE: "Scope of work",
+    DisputeCategory.DEADLINE: "Deadline",
+    DisputeCategory.COMMUNICATION: "Communication",
+    DisputeCategory.ABANDONMENT: "Abandoned project",
+    DisputeCategory.INTELLECTUAL_PROPERTY: "Intellectual property",
+    DisputeCategory.CONFIDENTIALITY: "Confidentiality",
+    DisputeCategory.MISCONDUCT: "Misconduct",
 }
 
 OUTCOME_LABELS: dict[DisputeOutcome, str] = {
@@ -52,11 +65,14 @@ EVIDENCE_LABELS: dict[EvidenceKind, str] = {
     EvidenceKind.SPLIT: "Split",
     EvidenceKind.REVIEW: "Review",
     EvidenceKind.GITHUB: "GitHub",
+    EvidenceKind.AGREEMENT: "Agreement",
+    EvidenceKind.PAYMENTS: "Payments",
 }
 
 ORIGIN_LABELS: dict[DisputeOrigin, str] = {
     DisputeOrigin.PARTY: "Opened by a party",
     DisputeOrigin.CANCELLATION: "Opened when the project was cancelled",
+    DisputeOrigin.ADMIN: "Opened by an admin",
 }
 
 SIDE_LABELS: dict[str, str] = {

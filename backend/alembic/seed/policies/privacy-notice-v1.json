@@ -1,0 +1,85 @@
+{
+  "kind": "PRIVACY_NOTICE",
+  "version": 1,
+  "title": "Privacy notice",
+  "sections": [
+    {
+      "id": "1",
+      "heading": "What we collect",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Your name, email, mobile number and the work you do on DevSync: projects, bids, tasks, reviews and payment records. We store a hashed version of your password, never the password itself."
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "heading": "Why",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "To run the service: verify accounts, form teams, show progress to the people on your project, calculate reputation from real work and keep the platform safe from fraud."
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "heading": "Monitoring, not surveillance",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync looks at work evidence such as tasks, check-ins and deliverables. It never records your screen, keystrokes or location."
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "heading": "Your choices",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "You can see and sign out of every device in Settings and change your name or password at any time. This is a university course project (CSE 3102, University of Dhaka); data is used only to run and evaluate it."
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "heading": "Your information in a dispute",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "When a dispute opens, DevSync keeps a copy of the records about it: the agreement, submissions, approvals, tasks, check-ins, project messages, payments and files. It is used only to decide the case and any appeal."
+        },
+        {
+          "type": "p",
+          "text": "The parties to the case and DevSync's administrators can see it. Each administrator's access is logged. If you report someone, DevSync doesn't tell them who reported them."
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "heading": "How long we keep case records",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Statements, notes, evidence copies and files are removed 5 years after a case is closed. The decision record, the integrity hashes and the audit log stay. If you delete your account, case records stay with your name removed."
+        },
+        {
+          "type": "p",
+          "text": "If an account is banned, a one-way code made from its email address and phone number is kept so that the ban can't be avoided with a new account."
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "heading": "Lawful requests",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "If an authority makes a lawful request for a case, a senior administrator can export that case. The export needs a written reason and is logged."
+        }
+      ]
+    }
+  ]
+}

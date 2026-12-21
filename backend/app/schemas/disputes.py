@@ -16,19 +16,18 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
+from app.core.money_types import DisputeCategory, DisputeStatus
 from app.schemas.common import StrictRequest
 
-DisputeStatusName = Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
-DisputeCategoryName = Literal[
-    "MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"
-]
 OutcomeName = Literal[
     "RELEASE_FULL", "PARTIAL", "REFUND", "REQUEST_REVISION", "NEW_SPLIT", "REMOVE_REVIEW",
     "KEEP_REVIEW", "CLAIM_REJECTED", "NO_ACTION",
 ]  # fmt: skip
+# `money_types.EvidenceKind`, spelled out: a task's evidence has an enum of the same name and the
+# API document would rename both. A unit test compares the two.
 EvidenceKindName = Literal[
     "REQUIREMENTS", "SUBMISSIONS", "REVISIONS", "DISCUSSION", "APPROVALS", "TASK_BOARD",
-    "CHECKINS", "SPLIT", "REVIEW", "GITHUB",
+    "CHECKINS", "SPLIT", "REVIEW", "GITHUB", "AGREEMENT", "PAYMENTS",
 ]  # fmt: skip
 Side = Literal["OPENER", "RESPONDENT", "SUBJECT"]
 Paisa = Annotated[int, Field(json_schema_extra={"format": "int64"})]
@@ -94,8 +93,8 @@ class DisputeView(BaseModel):
     milestone_id: uuid.UUID | None
     milestone_name: str | None
     review_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
+    category: DisputeCategory
+    status: DisputeStatus
     origin: Literal["PARTY", "CANCELLATION"]
     side: Side | None
     opener: str
@@ -121,8 +120,8 @@ class DisputeListItem(BaseModel):
     project_id: uuid.UUID
     project_title: str
     milestone_name: str | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
+    category: DisputeCategory
+    status: DisputeStatus
     side: Side | None
     evidence_deadline: datetime | None
     created_at: datetime
@@ -202,8 +201,8 @@ class AdminDisputeItem(BaseModel):
     project_id: uuid.UUID
     project_title: str
     milestone_name: str | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
+    category: DisputeCategory
+    status: DisputeStatus
     origin: Literal["PARTY", "CANCELLATION"]
     opener: str
     amount_paisa: Paisa | None
@@ -243,8 +242,8 @@ class AdminDisputeDetail(BaseModel):
     milestone_name: str | None
     milestone_status: str | None
     review_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
+    category: DisputeCategory
+    status: DisputeStatus
     origin: Literal["PARTY", "CANCELLATION"]
     opener: str
     respondent: str

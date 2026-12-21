@@ -73,4 +73,16 @@ ACTIVITY_TYPES: tuple[str, ...] = (
     "project.on_hold",
     "project.resumed",
     "project.cancelled",
+    # Phase 14 (§25): ids, versions and results only.
+    "agreement.accepted",
+    "agreement.changed",
+    "plan_change.proposed",
+    "plan_change.decided",
+    "question.asked",
+    "question.answered",
+    "dispute.formal",
+    "dispute.settled",
+    "dispute.decided",
+    "dispute.appealed",
+    "dispute.closed",
 )

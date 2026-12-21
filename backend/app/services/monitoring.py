@@ -710,6 +710,18 @@ SUMMARY = {
     "project.on_hold": "The work is paused while an admin decides a dispute",
     "project.resumed": "The work resumed after a dispute ended",
     "project.cancelled": "{actor} cancelled the project",
+    # Phase 14 (§25): no terms, amounts, questions, claims or findings.
+    "agreement.accepted": "Everyone accepted the project agreement",
+    "agreement.changed": "The project agreement changed",
+    "plan_change.proposed": "{actor} proposed a plan change",
+    "plan_change.decided": "A plan change was answered",
+    "question.asked": "{actor} asked a question",
+    "question.answered": "{actor} answered a question",
+    "dispute.formal": "A dispute became a formal case",
+    "dispute.settled": "The two sides settled a dispute",
+    "dispute.decided": "An admin decided a dispute, and it can be appealed",
+    "dispute.appealed": "{actor} appealed a dispute decision",
+    "dispute.closed": "A dispute was closed",
 }
 # Events DevSync itself caused (no actor, D149).
 SUMMARY_SYSTEM = {
@@ -720,6 +732,13 @@ SUMMARY_SYSTEM = {
     "project.on_hold": "The work is paused while an admin decides a dispute",
     "project.resumed": "The work resumed after a dispute ended",
     "project.cancelled": "The project was cancelled",
+    "agreement.accepted": "Everyone accepted the project agreement",
+    "agreement.changed": "The project agreement changed",
+    "plan_change.decided": "A plan change was answered",
+    "dispute.formal": "A dispute became a formal case",
+    "dispute.settled": "The two sides settled a dispute",
+    "dispute.decided": "An admin decided a dispute, and it can be appealed",
+    "dispute.closed": "A dispute was closed",
 }
 
 

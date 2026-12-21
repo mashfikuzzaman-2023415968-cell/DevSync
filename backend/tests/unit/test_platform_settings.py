@@ -22,7 +22,8 @@ SEED_V3 = SEED_DIR / "platform_settings_v3.json"
 SEED_V4 = SEED_DIR / "platform_settings_v4.json"
 SEED_V5 = SEED_DIR / "platform_settings_v5.json"
 SEED_V6 = SEED_DIR / "platform_settings_v6.json"
-SEED = SEED_DIR / "platform_settings_v7.json"
+SEED_V7 = SEED_DIR / "platform_settings_v7.json"
+SEED = SEED_DIR / "platform_settings_v8.json"
 
 
 def doc_with(path: str, value: Any) -> dict[str, Any]:
@@ -96,6 +97,46 @@ def test_auto_approval_spike_bounds(value: object, ok: bool) -> None:
         with pytest.raises(SettingsValidationError) as exc:
             validate_settings(doc)
         assert "alerts.auto_approval_spike" in exc.value.fields
+
+
+NEW_IN_V8 = ("agreement", "client", "dispute", "sanction", "policy", "retention", "calendar")
+
+
+def test_v7_snapshot_still_validates_with_the_phase_14_defaults_filled_in() -> None:
+    """D400: v8 only adds groups and keys; nothing v7 set has moved."""
+    v7 = json.loads(SEED_V7.read_text(encoding="utf-8"))
+    assert not set(NEW_IN_V8) & set(v7)
+    filled = validate_settings(v7)
+    assert filled.model_dump(mode="json") == default_settings_document()
+    assert (filled.dispute.negotiation_working_days, filled.dispute.appeal_days) == (3, 7)
+    assert (filled.sanction.max_days, filled.policy.min_notice_days) == (90, 14)
+    assert filled.review.response_days == 30
+
+
+@pytest.mark.parametrize(
+    ("path", "value"),
+    [
+        ("agreement.review_days_default", 1),
+        ("agreement.review_days_default", 8),
+        ("agreement.funding_days_default", 0),
+        ("agreement.response_hours_default", 36),
+        ("agreement.revisions_default", 6),
+        ("agreement.notice_days_default", 8),
+        ("client.min_records_for_rate", 0),
+        ("client.min_answers_for_wwa", 2),  # fewer than three answers would name the person
+        ("dispute.negotiation_working_days", 0),
+        ("dispute.appeal_days", 0),
+        ("dispute.abandonment_days", 2),
+        ("sanction.max_days", 91),
+        ("policy.min_notice_days", 13),
+        ("retention.case_years", 0),
+        ("calendar.holidays", ["2026-02-30"]),
+        ("calendar.holidays", ["2026-12-16", "2026-12-16"]),
+    ],
+)
+def test_phase_14_settings_refuse_values_out_of_range(path: str, value: object) -> None:
+    with pytest.raises(SettingsValidationError):
+        validate_settings(doc_with(path, value))
 
 
 def test_v3_snapshot_still_validates_with_the_captcha_default_filled_in() -> None:

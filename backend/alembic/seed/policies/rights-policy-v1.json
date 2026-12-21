@@ -1,0 +1,1627 @@
+{
+  "kind": "RIGHTS_POLICY",
+  "version": 1,
+  "title": "Worker & Client Rights, Responsibilities and Dispute Resolution Policy",
+  "sections": [
+    {
+      "id": "0",
+      "heading": "About this policy",
+      "blocks": [
+        {
+          "type": "note",
+          "text": "Proposed policy, pending review by a qualified lawyer in Bangladesh. Payments on DevSync are simulated for this course project."
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "heading": "Purpose and scope",
+      "blocks": []
+    },
+    {
+      "id": "1.1",
+      "heading": "Purpose",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync aims to provide a fair, transparent, and accountable environment where clients can hire developers and developers can complete software projects under clearly defined terms."
+        },
+        {
+          "type": "p",
+          "text": "This policy establishes:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "The rights and responsibilities of developers and clients.",
+            "Rules governing project agreements and payments.",
+            "Standards for professional conduct.",
+            "Procedures for handling disagreements and disputes.",
+            "Evidence requirements for administrative investigations.",
+            "Consistent rules for administrative decisions and penalties.",
+            "An appeal mechanism for users who disagree with an administrative decision."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The primary objective is to protect both parties from unfair treatment, prevent exploitation, reduce misunderstandings, and ensure that disputes are handled consistently."
+        }
+      ]
+    },
+    {
+      "id": "1.2",
+      "heading": "Who Must Follow This Policy?",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "This policy applies to:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "All registered developers.",
+            "All registered clients.",
+            "All users participating in projects through DevSync.",
+            "Platform administrators and moderators responsible for enforcing these rules."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Users must accept the policy before accessing the relevant platform features."
+        }
+      ]
+    },
+    {
+      "id": "1.3",
+      "heading": "Relationship with Applicable Laws",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "This policy operates alongside applicable laws of Bangladesh."
+        },
+        {
+          "type": "p",
+          "text": "It does not replace statutory rights, employment protections, contractual rights, or remedies available through courts and other legally authorized institutions."
+        },
+        {
+          "type": "p",
+          "text": "If any provision of this policy conflicts with applicable law, the law takes precedence."
+        },
+        {
+          "type": "p",
+          "text": "DevSync's internal dispute-resolution process does not prevent either party from pursuing remedies available under applicable law."
+        },
+        {
+          "type": "p",
+          "text": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority."
+        },
+        {
+          "type": "p",
+          "text": "This policy does not decide anyone's employment status."
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "heading": "General rights of all users",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Both developers and clients have the following rights:"
+        }
+      ]
+    },
+    {
+      "id": "2.1",
+      "heading": "Right to Fair Treatment",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Users must be treated fairly regardless of their experience, professional background, gender, religion, ethnicity, or other personal characteristics.",
+            "Discrimination, harassment, intimidation, and abusive behaviour are prohibited.",
+            "Administrative decisions must be based on evidence and established policy."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2.2",
+      "heading": "Right to Transparency",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Users must receive clear information about project requirements, deadlines, budgets, payment terms, and platform fees.",
+            "Users must be informed of the reasons behind significant administrative decisions.",
+            "No party should be subjected to undisclosed project conditions or unexpected charges."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2.3",
+      "heading": "Right to Privacy",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Users' personal information, private messages, project files, and financial information must be protected.",
+            "Personal information must not be disclosed to unrelated users without a lawful basis or appropriate authorization.",
+            "Evidence submitted during a dispute must only be accessible to authorized personnel and relevant parties."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2.4",
+      "heading": "Right to Raise Complaints",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Every user can report misconduct, unfair treatment, payment issues, harassment, or violations of this policy.",
+            "Users must not face retaliation for submitting a genuine complaint.",
+            "Every complaint should receive an acknowledgement and a fair review."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2.5",
+      "heading": "Right to Appeal",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Users may challenge an administrative decision.",
+            "Appeals must be reviewed by an authorized administrator who was not the sole decision-maker in the original case, where reasonably possible."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "heading": "Developer (worker) rights and responsibilities",
+      "blocks": []
+    },
+    {
+      "id": "3.1",
+      "heading": "Developer Rights",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every developer has the right to:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Receive the agreed payment for properly completed and approved work.",
+            "Access clear project requirements before accepting a project.",
+            "Know the expected deliverables, deadlines, budget, and revision conditions.",
+            "Refuse unreasonable additional work outside the agreed project scope.",
+            "Receive timely feedback on submitted deliverables.",
+            "Request clarification when project requirements are incomplete or contradictory.",
+            "Receive fair treatment and professional communication from clients.",
+            "Dispute unfair rejection of completed work.",
+            "Receive payment for approved milestones according to the agreed payment schedule.",
+            "Withdraw from a project according to the agreed termination and withdrawal rules.",
+            "Retain the right to use any portfolio material that the project agreement permits.",
+            "Report harassment, threats, discrimination, or inappropriate conduct.",
+            "Receive an explanation if their account or project participation is restricted."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3.2",
+      "heading": "Developer Responsibilities",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every developer must:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Provide accurate information about their skills, experience, portfolio, and qualifications.",
+            "Submit original work or properly licensed third-party material.",
+            "Complete assigned tasks according to the agreed specifications.",
+            "Make reasonable efforts to meet agreed deadlines.",
+            "Communicate delays, blockers, and technical difficulties promptly.",
+            "Maintain professional communication.",
+            "Protect client data, credentials, source code, and confidential information.",
+            "Avoid sharing project materials without authorization.",
+            "Avoid accepting work they cannot reasonably complete.",
+            "Cooperate with reasonable testing, review, and agreed revisions.",
+            "Avoid submitting fabricated progress reports or false evidence.",
+            "Avoid abandoning projects without appropriate communication.",
+            "Respect intellectual property and licensing requirements.",
+            "Follow the agreed security and confidentiality requirements."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3.3",
+      "heading": "Developer Protections Against Unfair Treatment",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The following are prohibited client behaviours:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Refusing payment for work that satisfies the agreed acceptance criteria without a valid reason.",
+            "Continuously adding new requirements without agreeing on additional compensation or time.",
+            "Demanding unlimited revisions when the agreement specifies a revision limit.",
+            "Pressuring developers to work outside the agreed scope without compensation.",
+            "Using threats, harassment, or abusive language to obtain additional work.",
+            "Using submitted work beyond the permitted licence or ownership terms.",
+            "Giving intentionally false reviews to retaliate against a developer for raising a legitimate concern."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "heading": "Client rights and responsibilities",
+      "blocks": []
+    },
+    {
+      "id": "4.1",
+      "heading": "Client Rights",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every client has the right to:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Receive work that matches the agreed project requirements.",
+            "Review submitted deliverables against documented acceptance criteria.",
+            "Request revisions within the agreed revision limits.",
+            "Reject deliverables that demonstrably fail to meet the agreed requirements.",
+            "Receive regular project progress updates according to the project agreement.",
+            "Protect confidential business information and intellectual property.",
+            "Report misconduct, poor performance, or contractual violations.",
+            "Request a replacement developer when a valid reason exists and the project agreement permits it.",
+            "Terminate a project according to the agreed termination conditions.",
+            "Receive an explanation when an administrative decision goes against their position."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4.2",
+      "heading": "Client Responsibilities",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every client must:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Provide accurate project descriptions and requirements.",
+            "Specify the expected deliverables and acceptance criteria.",
+            "Establish realistic deadlines and budgets.",
+            "Provide necessary resources, access, credentials, and information.",
+            "Respond to reasonable clarification requests.",
+            "Review submitted work within the agreed review period.",
+            "Release approved payments according to the agreed schedule.",
+            "Avoid unreasonable or unlimited revision demands.",
+            "Communicate changes in project scope before expecting additional work.",
+            "Treat developers professionally and respectfully.",
+            "Avoid requesting illegal, harmful, or unauthorized activities.",
+            "Avoid using submitted work without respecting the agreed payment and intellectual property conditions.",
+            "Avoid falsely reporting developers or manipulating reviews."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "4.3",
+      "heading": "Client Protections Against Unfair Treatment",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The following are prohibited developer behaviours:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Submitting plagiarized, fabricated, or knowingly misleading work.",
+            "Falsely claiming that tasks have been completed.",
+            "Repeatedly missing deadlines without reasonable communication.",
+            "Disclosing confidential client information.",
+            "Using client credentials or data for unauthorized purposes.",
+            "Abandoning a project after receiving payment without fulfilling the agreement.",
+            "Intentionally damaging project files or systems.",
+            "Giving intentionally false reviews in retaliation against a client."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "heading": "Project agreement and scope management",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A project agreement must be established before project execution begins."
+        }
+      ]
+    },
+    {
+      "id": "5.1",
+      "heading": "Mandatory Project Agreement Information",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every accepted project must contain:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Project title and description.",
+            "Scope of work.",
+            "Required features and functionalities.",
+            "Expected deliverables.",
+            "Developer responsibilities.",
+            "Client responsibilities.",
+            "Total agreed budget.",
+            "Milestone-wise payment amounts.",
+            "Project start date and expected completion date.",
+            "Milestone deadlines.",
+            "Deliverable acceptance criteria.",
+            "Number of included revisions.",
+            "Communication expectations.",
+            "Intellectual property and ownership conditions.",
+            "Confidentiality requirements.",
+            "Termination conditions.",
+            "Applicable dispute-resolution procedure."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Both parties must confirm the project agreement before execution begins."
+        }
+      ]
+    },
+    {
+      "id": "5.2",
+      "heading": "Scope Changes",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Any substantial change to the original requirements must be recorded."
+        },
+        {
+          "type": "p",
+          "text": "A scope change should include:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Description of the requested change.",
+            "Additional tasks or deliverables.",
+            "Revised deadline, if applicable.",
+            "Additional payment, if applicable.",
+            "Approval from both parties."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Neither party should unilaterally impose substantial changes after the agreement has been accepted."
+        }
+      ]
+    },
+    {
+      "id": "5.3",
+      "heading": "Acceptance of Deliverables",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Each milestone must have defined acceptance criteria."
+        },
+        {
+          "type": "p",
+          "text": "The client should:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Review the submitted deliverable.",
+            "Approve it if it satisfies the agreed criteria.",
+            "Request revisions if it does not satisfy the criteria.",
+            "Explain the specific reasons for rejection."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A rejection should identify the relevant requirement that was not met."
+        },
+        {
+          "type": "p",
+          "text": "Clients should not reject deliverables solely because they have changed their preferences after approving the original requirements."
+        },
+        {
+          "type": "p",
+          "text": "The project agreement sets the review period, from 2 to 7 days. It is a service target."
+        }
+      ]
+    },
+    {
+      "id": "5.4",
+      "heading": "Revision Policy",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Developers must address legitimate defects within the agreed revision scope.",
+            "Clients must not use revision requests to introduce unlimited new features.",
+            "Additional features should be handled through a scope-change agreement.",
+            "Both parties should retain the revision history."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "heading": "Payment and financial protection",
+      "blocks": []
+    },
+    {
+      "id": "6.1",
+      "heading": "Payment Agreement",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Before a project starts, both parties must agree on:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Total project cost.",
+            "Milestone-wise payment distribution.",
+            "Payment approval conditions.",
+            "Payment release schedule.",
+            "Platform fees, if applicable.",
+            "Conditions for refunds or adjustments.",
+            "Dispute procedures."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "6.2",
+      "heading": "Client Payment Responsibilities",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Clients must:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Ensure that the agreed funds are available according to the platform's payment arrangement.",
+            "Approve eligible milestone payments promptly.",
+            "Avoid withholding payments without a valid contractual reason.",
+            "Provide a documented explanation when disputing a payment.",
+            "Avoid requesting unpaid additional work."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The project agreement sets the funding period, from 1 to 7 days after a milestone can start. It is a service target."
+        }
+      ]
+    },
+    {
+      "id": "6.3",
+      "heading": "Developer Payment Rights",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Developers are entitled to payment for work that satisfies the applicable agreement and acceptance conditions."
+        },
+        {
+          "type": "p",
+          "text": "A client cannot withhold an entire project's payment simply because of an unrelated disagreement concerning another milestone."
+        },
+        {
+          "type": "p",
+          "text": "Where appropriate, undisputed milestone amounts should be handled separately from disputed amounts."
+        }
+      ]
+    },
+    {
+      "id": "6.4",
+      "heading": "Payment Disputes",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A payment dispute may arise when:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "A client refuses to approve a completed milestone.",
+            "A developer claims that approved work remains unpaid.",
+            "A client claims that the deliverable does not satisfy the requirements.",
+            "The parties disagree about additional work or scope changes.",
+            "A refund is requested.",
+            "A milestone payment is delayed or incorrectly recorded."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "During an active dispute, DevSync may place the disputed amount on hold if its payment arrangement and applicable law permit it."
+        },
+        {
+          "type": "p",
+          "text": "DevSync holds only the disputed milestone's money; it never freezes unrelated funds. It makes no unsupported assumptions about wrongdoing."
+        }
+      ]
+    },
+    {
+      "id": "6.5",
+      "heading": "Payment Transparency",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync should maintain records of:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Payment commitments.",
+            "Milestone approvals.",
+            "Payment requests.",
+            "Payment releases.",
+            "Refunds.",
+            "Disputes.",
+            "Payment timestamps.",
+            "Relevant transaction references."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "heading": "Intellectual property and confidentiality",
+      "blocks": []
+    },
+    {
+      "id": "7.1",
+      "heading": "Ownership of Work",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The project agreement must specify:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Who owns the final deliverables.",
+            "When ownership or usage rights transfer.",
+            "Whether source code is included.",
+            "Whether third-party libraries or open-source components are used.",
+            "Whether the developer may display the work in a portfolio.",
+            "Whether any pre-existing developer tools or components remain the developer's property."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "DevSync should not assume that all intellectual property automatically belongs to the client simply because a project was created through the platform."
+        },
+        {
+          "type": "p",
+          "text": "The applicable ownership arrangement must be clearly agreed upon and reviewed for legal compliance."
+        },
+        {
+          "type": "p",
+          "text": "The project agreement offers these choices:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Ownership: the client owns each milestone's deliverables once that milestone is paid, or the developer keeps ownership and the client gets an exclusive licence on payment.",
+            "Source code: included or not included.",
+            "Portfolio: the developer may show the work, may show it after the public launch, or may not show it."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Tools and components a developer had before the project stay the developer's property."
+        }
+      ]
+    },
+    {
+      "id": "7.2",
+      "heading": "Confidentiality",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Both parties must:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Protect confidential project information.",
+            "Avoid unauthorized sharing of credentials and source code.",
+            "Avoid publishing private project discussions.",
+            "Use confidential information only for the agreed project purpose.",
+            "Delete or return confidential materials when required by the agreement or applicable law."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Confidentiality obligations should not prevent users from submitting necessary evidence to DevSync or exercising lawful rights."
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "heading": "Professional conduct and prohibited activities",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The following behaviours are prohibited:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Harassment, threats, intimidation, and discrimination.",
+            "Fraudulent profiles, fabricated qualifications, or fake project history.",
+            "Payment manipulation or intentional financial deception.",
+            "Plagiarism and unauthorized copying.",
+            "Unauthorized access to another user's accounts or systems.",
+            "Sharing private credentials or confidential files.",
+            "Retaliatory reviews or fabricated complaints.",
+            "Manipulating platform ratings or reputation scores.",
+            "Circumventing agreed payment procedures to deceive another party.",
+            "Submitting malicious code or intentionally damaging project systems.",
+            "Impersonating another user.",
+            "Attempting to manipulate administrators or interfere with dispute investigations."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Users must report serious misconduct through the platform's reporting system."
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "heading": "Dispute resolution framework",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync should use a structured, multi-stage dispute-resolution process."
+        }
+      ]
+    },
+    {
+      "id": "9.1",
+      "heading": "Types of Disputes",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every complaint should be assigned a category:"
+        },
+        {
+          "type": "table",
+          "head": [
+            "Dispute Category",
+            "Example"
+          ],
+          "rows": [
+            [
+              "Payment dispute",
+              "Client refuses to release an approved payment"
+            ],
+            [
+              "Deliverable dispute",
+              "Client claims submitted work is incomplete"
+            ],
+            [
+              "Scope dispute",
+              "Client requests additional work without agreement"
+            ],
+            [
+              "Deadline dispute",
+              "Developer misses an agreed deadline"
+            ],
+            [
+              "Communication dispute",
+              "One party repeatedly fails to communicate"
+            ],
+            [
+              "Abandonment",
+              "Developer or client stops participating"
+            ],
+            [
+              "Intellectual property",
+              "Unauthorized use or distribution of project work"
+            ],
+            [
+              "Confidentiality",
+              "Disclosure of private project information"
+            ],
+            [
+              "Misconduct",
+              "Harassment, threats, fraud, or abuse"
+            ],
+            [
+              "Account-related dispute",
+              "Suspension or restriction of an account; handled as an appeal of the sanction (see 10.4)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "9.2",
+      "heading": "Stage 1: Direct Resolution",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Before administrative intervention, both parties should be encouraged to resolve ordinary project disagreements directly."
+        },
+        {
+          "type": "p",
+          "text": "The platform may provide a structured discussion area where both parties can:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Explain the issue.",
+            "Refer to the original agreement.",
+            "Submit relevant evidence.",
+            "Suggest a resolution.",
+            "Record any mutually accepted settlement."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Service target: 3 working days. Working days are Sunday to Thursday, without public holidays. Either party may move the case to the formal stage sooner."
+        },
+        {
+          "type": "p",
+          "text": "Direct resolution should not be mandatory in cases involving threats, harassment, fraud, security risks, or other serious misconduct."
+        }
+      ]
+    },
+    {
+      "id": "9.3",
+      "heading": "Stage 2: Formal Dispute Submission",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "If direct resolution fails, either party may open a formal dispute."
+        },
+        {
+          "type": "p",
+          "text": "The complaint must include:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Project ID.",
+            "Parties involved.",
+            "Dispute category.",
+            "Description of the problem.",
+            "Relevant milestone or task.",
+            "Requested resolution.",
+            "Supporting evidence.",
+            "Relevant dates and events."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The other party must be notified and given a reasonable opportunity to respond."
+        },
+        {
+          "type": "p",
+          "text": "Service target for the response: 3 working days."
+        }
+      ]
+    },
+    {
+      "id": "9.4",
+      "heading": "Stage 3: Administrative Investigation",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An authorized administrator reviews the dispute."
+        },
+        {
+          "type": "p",
+          "text": "The administrator must:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Read the original project agreement.",
+            "Review relevant deliverables.",
+            "Examine task and milestone histories.",
+            "Review messages and approved communication records.",
+            "Check payment and transaction records.",
+            "Review revision requests and approval history.",
+            "Consider evidence submitted by both parties.",
+            "Identify which policy provisions apply.",
+            "Document the reasoning behind the decision."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Neither party should be presumed guilty merely because they submitted a complaint."
+        }
+      ]
+    },
+    {
+      "id": "9.5",
+      "heading": "Stage 4: Administrative Decision",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The administrator may select an appropriate resolution:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Release an undisputed payment.",
+            "Approve a milestone.",
+            "Request specific revisions.",
+            "Allow additional time.",
+            "Require both parties to agree on a revised scope.",
+            "Recommend a partial refund where supported by the agreement and available payment mechanisms.",
+            "Arrange a project handover or termination.",
+            "Issue a warning.",
+            "Restrict a platform feature.",
+            "Suspend an account temporarily.",
+            "Permanently ban an account in serious or repeated cases, subject to the appeal process."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The decision must contain:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Summary of the complaint.",
+            "Relevant agreement terms.",
+            "Evidence considered.",
+            "Policy provisions applied.",
+            "Findings.",
+            "Final decision.",
+            "Explanation of the decision.",
+            "Appeal instructions."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "9.6",
+      "heading": "Stage 5: Appeal",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Either party may appeal a decision within 7 calendar days of receiving it (a service target). The outcome of the decision waits until this period has passed, both parties have accepted the decision, or the appeal is decided."
+        },
+        {
+          "type": "p",
+          "text": "An appeal must identify:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Which part of the decision is being challenged.",
+            "Why the decision may be incorrect.",
+            "Any overlooked evidence.",
+            "Any procedural issue.",
+            "Any new relevant evidence."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "An independent administrator or senior reviewer should examine the appeal."
+        },
+        {
+          "type": "p",
+          "text": "The appeal reviewer may:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Confirm the original decision.",
+            "Modify the decision.",
+            "Reverse the decision.",
+            "Return the case for further investigation."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The appeal outcome must be documented."
+        },
+        {
+          "type": "p",
+          "text": "These timelines are internal service targets, not statutory deadlines or replacements for legal limitation periods."
+        }
+      ]
+    },
+    {
+      "id": "9.7",
+      "heading": "External Legal Remedies",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync's internal process is not a court or statutory tribunal."
+        },
+        {
+          "type": "p",
+          "text": "If a dispute involves matters beyond the platform's authority, the parties must retain the ability to seek assistance from the appropriate legal or regulatory institution."
+        },
+        {
+          "type": "p",
+          "text": "DevSync may provide relevant transaction records and platform evidence through lawful procedures."
+        },
+        {
+          "type": "p",
+          "text": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority."
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "heading": "Administrative decision-making guidelines",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "To avoid inconsistent decisions, administrators must follow predefined rules."
+        }
+      ]
+    },
+    {
+      "id": "10.1",
+      "heading": "Evidence-Based Decisions",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Administrators must prioritize:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Accepted project agreements.",
+            "Milestone and task records.",
+            "Payment transaction records.",
+            "Submitted deliverables.",
+            "Version history and revision records.",
+            "Timestamped project communications.",
+            "Relevant supporting documents.",
+            "Statements from both parties."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A decision should not rely solely on an administrator's personal opinion or an unverified accusation."
+        }
+      ]
+    },
+    {
+      "id": "10.2",
+      "heading": "Suggested Decision Matrix",
+      "blocks": [
+        {
+          "type": "table",
+          "head": [
+            "Situation",
+            "Suggested administrative response"
+          ],
+          "rows": [
+            [
+              "Client refuses an approved milestone payment without valid grounds",
+              "Investigate and facilitate release through the permitted payment process"
+            ],
+            [
+              "Developer submits work that clearly fails agreed requirements",
+              "Allow documented revisions or apply the agreed rejection procedure"
+            ],
+            [
+              "Client adds substantial new requirements without agreement",
+              "Require a scope-change agreement"
+            ],
+            [
+              "Developer misses a deadline but communicates a reasonable blocker",
+              "Consider an extension or revised plan"
+            ],
+            [
+              "Developer repeatedly misses deadlines without communication",
+              "Review project records and consider a warning or termination"
+            ],
+            [
+              "Client delays review without justification",
+              "Notify the client and apply the agreed review procedure"
+            ],
+            [
+              "Either party abandons a project",
+              "Review completed work, payment obligations, and termination terms"
+            ],
+            [
+              "A party shares confidential information without authorization",
+              "Investigate and apply an appropriate sanction"
+            ],
+            [
+              "A party submits fabricated evidence",
+              "Escalate for misconduct investigation"
+            ],
+            [
+              "Harassment or credible threats occur",
+              "Take appropriate protective action and investigate promptly"
+            ]
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The table is a decision guide, not an automatic verdict system. Administrators must consider the agreement, evidence, seriousness, context, and applicable law."
+        }
+      ]
+    },
+    {
+      "id": "10.3",
+      "heading": "Conflict of Interest",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "An administrator must not investigate a case if they:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Have a personal relationship with either party.",
+            "Have a financial interest in the outcome.",
+            "Participated directly in the disputed project.",
+            "Have another relevant conflict of interest."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "The case must be assigned to another authorized reviewer."
+        }
+      ]
+    },
+    {
+      "id": "10.4",
+      "heading": "Proportional Penalties",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Penalties should consider:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Severity of the violation.",
+            "Whether the conduct was intentional.",
+            "Whether the violation caused financial or other harm.",
+            "Whether the user has repeated previous violations.",
+            "Whether the user cooperated with the investigation.",
+            "Whether the user attempted to correct the problem."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Possible penalties:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Informal warning.",
+            "Formal warning.",
+            "Temporary restriction.",
+            "Temporary suspension.",
+            "Permanent suspension or account termination."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Serious threats, fraud, unauthorized access, or major confidentiality violations may justify stronger immediate protective measures."
+        },
+        {
+          "type": "p",
+          "text": "On DevSync these are:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Informal warning: recorded and explained to the user, and shown to no other user.",
+            "Formal warning: recorded and explained to the user.",
+            "Restriction: one or more of bidding, publishing projects, messages, reviews and opening disputes, for at most 90 days.",
+            "Suspension: at most 90 days.",
+            "Ban: decided by a senior administrator, and final only after its appeal period or its appeal."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Every sanction names its reason, the policy sections, its dates and how to appeal. A formal warning, a restriction, a suspension or a ban can be appealed within 7 calendar days. A suspended user can still read these policies, export their data, delete their account, appeal, and take part in a case that is already open about them. A restriction never stops a report of harassment or threats."
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "heading": "Evidence and audit management",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync must maintain reliable records to support fair investigations."
+        }
+      ]
+    },
+    {
+      "id": "11.1",
+      "heading": "Evidence to Preserve",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The system should preserve relevant:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Project agreements and their versions.",
+            "Bid and project acceptance records.",
+            "Task creation and completion history.",
+            "Milestone submissions and approvals.",
+            "Deliverable versions.",
+            "Revision requests.",
+            "Relevant platform messages.",
+            "Payment records and timestamps.",
+            "Dispute submissions.",
+            "Administrative actions.",
+            "Appeal outcomes.",
+            "Policy acceptance records."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "11.2",
+      "heading": "Evidence Integrity",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Evidence records should include:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Unique record ID.",
+            "Project ID.",
+            "User ID or responsible actor.",
+            "Timestamp in UTC.",
+            "Record type.",
+            "Relevant content or secure reference.",
+            "Version information.",
+            "Integrity information, such as a cryptographic hash where appropriate."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Important administrative actions should be recorded in a tamper-evident audit log."
+        },
+        {
+          "type": "p",
+          "text": "Administrators must not silently modify or delete evidence associated with an active dispute."
+        }
+      ]
+    },
+    {
+      "id": "11.3",
+      "heading": "Privacy and Retention",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Evidence must only be retained for defined purposes and appropriate periods."
+        },
+        {
+          "type": "p",
+          "text": "DevSync should establish:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Data access permissions.",
+            "Retention periods.",
+            "Secure deletion procedures.",
+            "Encryption requirements.",
+            "Access logging.",
+            "Procedures for lawful disclosure requests."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Users should be informed about how their information may be used in dispute investigations."
+        },
+        {
+          "type": "p",
+          "text": "On DevSync:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "The parties to a case and DevSync's administrators can open its evidence. Each administrator's access to it is logged.",
+            "Statements, notes, evidence copies and files are removed 5 years after a case is closed. The decision record, the integrity hashes and the audit log stay.",
+            "For a lawful request, a senior administrator can export one case. The export needs a written reason, is logged, and its link works for 1 hour."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "heading": "Review and reputation protection",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync's reputation systems must follow fair review practices."
+        }
+      ]
+    },
+    {
+      "id": "12.1",
+      "heading": "Genuine Reviews",
+      "blocks": [
+        {
+          "type": "ul",
+          "items": [
+            "Only users with a qualifying completed project relationship may review one another.",
+            "Reviews must reflect genuine project experiences.",
+            "Reviews must not contain threats, private credentials, or unrelated personal information.",
+            "Users must not create fake accounts to manipulate ratings."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "12.2",
+      "heading": "Retaliation Protection",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Negative reviews must not automatically be removed simply because the reviewed party disagrees."
+        },
+        {
+          "type": "p",
+          "text": "However, DevSync may investigate reviews that contain:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Fabricated allegations.",
+            "Personal threats.",
+            "Private information.",
+            "Discriminatory or abusive content.",
+            "Evidence of coordinated manipulation."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "12.3",
+      "heading": "Separate Reputation from Legal Findings",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A platform review is not a legal finding of misconduct."
+        },
+        {
+          "type": "p",
+          "text": "A pending dispute should not automatically result in a negative reputation score."
+        },
+        {
+          "type": "p",
+          "text": "Verified payment records and confirmed platform violations should be distinguished from unproven allegations."
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "heading": "User acceptance and onboarding",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "This policy must be integrated into DevSync's registration and onboarding process."
+        }
+      ]
+    },
+    {
+      "id": "13.1",
+      "heading": "Mandatory Acceptance",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Before completing registration or accessing restricted platform features, users must:"
+        },
+        {
+          "type": "ol",
+          "items": [
+            "Open the Worker & Client Rights Policy.",
+            "Read the policy.",
+            "Confirm that they understand their rights and responsibilities.",
+            "Check an unchecked acceptance box.",
+            "Submit their acceptance."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Suggested checkbox text:"
+        },
+        {
+          "type": "p",
+          "text": "\"I have read and understood the DevSync Worker & Client Rights, Responsibilities and Dispute Resolution Policy. I agree to follow the applicable platform rules and understand that violations may result in warnings, restrictions, suspension, or other appropriate action, subject to the policy and applicable law.\""
+        },
+        {
+          "type": "p",
+          "text": "Users must not be automatically opted in through a preselected checkbox."
+        }
+      ]
+    },
+    {
+      "id": "13.2",
+      "heading": "Role-Specific Acknowledgement",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Developers must additionally acknowledge:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Their delivery responsibilities.",
+            "Their confidentiality obligations.",
+            "Their payment rights and conditions.",
+            "Their intellectual property obligations."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Clients must additionally acknowledge:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Their payment responsibilities.",
+            "Their obligation to provide clear requirements.",
+            "Their deliverable review responsibilities.",
+            "Their revision and scope-change obligations."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "13.3",
+      "heading": "Policy Versioning",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Every accepted policy must have:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Policy version number.",
+            "Publication date.",
+            "Effective date.",
+            "User ID.",
+            "User role.",
+            "Acceptance timestamp.",
+            "Accepted policy version.",
+            "Relevant acceptance record."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "If the policy changes substantially, users must be notified and may be required to accept the updated version before continuing to use affected features."
+        },
+        {
+          "type": "p",
+          "text": "Previous acceptance records must be preserved."
+        },
+        {
+          "type": "p",
+          "text": "On DevSync each version has a number, a publication date and an effective date, and older versions stay readable. A substantial change is announced to every active user at least 14 days before its effective date. From that date, users accept the new version before they use the features it affects."
+        }
+      ]
+    },
+    {
+      "id": "13.4",
+      "heading": "Policy Accessibility",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Users should be able to access the policy at any time through:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Registration.",
+            "User dashboard.",
+            "Account settings.",
+            "Project agreement page.",
+            "Dispute submission page.",
+            "Footer or legal information section."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "A downloadable copy should also be available."
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "heading": "Admin dashboard requirements",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync should include a dedicated Dispute Management Dashboard."
+        }
+      ]
+    },
+    {
+      "id": "14.1",
+      "heading": "Dispute Overview",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Display:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Total disputes.",
+            "Open disputes.",
+            "Pending responses.",
+            "Under investigation.",
+            "Awaiting appeal.",
+            "Resolved disputes.",
+            "Average resolution time."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "14.2",
+      "heading": "Dispute Case View",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Each case should display:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Case ID.",
+            "Project ID.",
+            "Developer information.",
+            "Client information.",
+            "Dispute category.",
+            "Amount involved, if applicable.",
+            "Complaint description.",
+            "Both parties' statements.",
+            "Evidence attachments.",
+            "Relevant agreement version.",
+            "Payment and milestone history.",
+            "Investigation notes.",
+            "Decision history."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "14.3",
+      "heading": "Administrative Actions",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Authorized administrators should be able to:"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Assign a case.",
+            "Request additional information.",
+            "Add investigation notes.",
+            "Review evidence.",
+            "Record findings.",
+            "Select a predefined decision.",
+            "Add a written explanation.",
+            "Issue warnings or restrictions.",
+            "Refer the case for senior review.",
+            "Process an appeal.",
+            "Close a resolved case."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Sensitive actions should require appropriate permissions and be logged."
+        }
+      ]
+    },
+    {
+      "id": "14.4",
+      "heading": "Standardized Decision Templates",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The system should provide predefined templates for common outcomes."
+        },
+        {
+          "type": "p",
+          "text": "For example:"
+        },
+        {
+          "type": "note",
+          "text": "Payment dispute — client responsible"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Finding: The milestone met the documented acceptance criteria.",
+            "Evidence: Submitted deliverable, milestone approval record, project agreement.",
+            "Decision: Payment release is authorized through the applicable platform process.",
+            "Reason: No supported contractual basis for withholding the payment was established."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Scope dispute — additional work requested"
+        },
+        {
+          "type": "ul",
+          "items": [
+            "Finding: The requested feature was not included in the original project scope.",
+            "Evidence: Original agreement and subsequent change request.",
+            "Decision: Both parties must agree on additional compensation and revised deadlines before the additional work is required.",
+            "Reason: The original scope cannot be unilaterally expanded."
+          ]
+        },
+        {
+          "type": "p",
+          "text": "Templates should assist administrators but must never replace individual evidence review."
+        }
+      ]
+    },
+    {
+      "id": "final",
+      "heading": "Final principle",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "DevSync must protect both sides of the platform."
+        },
+        {
+          "type": "p",
+          "text": "A developer should not be forced to provide unpaid work, accept unreasonable demands, or tolerate abusive treatment."
+        },
+        {
+          "type": "p",
+          "text": "A client should not be forced to pay for work that demonstrably fails the agreed requirements or tolerate fraud, abandonment, or unauthorized use of confidential information."
+        },
+        {
+          "type": "p",
+          "text": "Every project should begin with clear expectations, every dispute should be reviewed using documented evidence, and every administrative decision should follow a consistent and explainable process."
+        },
+        {
+          "type": "note",
+          "text": "DevSync's guiding principle: Fair Work, Fair Payment, Mutual Accountability, and Evidence-Based Resolution."
+        }
+      ]
+    }
+  ]
+}

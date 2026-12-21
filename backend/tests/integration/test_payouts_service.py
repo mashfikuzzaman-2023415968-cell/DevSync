@@ -133,6 +133,7 @@ async def test_dispute_partial_after_unfreezing() -> None:
     await _escrow_row(w, EscrowStatus.FROZEN)
     async with system() as db:
         dispute = Dispute(
+            process_version=1,
             project_id=w["pid"],
             milestone_id=w["m2"],
             opened_by=w["dev_a"],

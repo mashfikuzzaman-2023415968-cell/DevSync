@@ -42,7 +42,7 @@ from app.models import (
 from app.models.github import GithubEvent, GithubStats, GithubSync
 from app.models.profiles import EvidenceSource, Skill, SkillEvidence, TestAttempt
 from app.models.reviews import FlagRule, IntegrityFlag
-from tests.helpers import stack_available
+from tests.helpers import empty_for_downgrade, stack_available
 from tests.integration.test_rls_bids import as_user, make_user
 from tests.integration.test_rls_workspace import _workspace
 
@@ -482,6 +482,7 @@ async def test_the_downgrade_and_the_upgrade_work_with_rows_present(migrated: st
     from alembic import command  # noqa: PLC0415
     from alembic.config import Config  # noqa: PLC0415
 
+    empty_for_downgrade(migrated)
     skill = await _skill()
     dev = await make_user("DEVELOPER")
     cid = await _challenge(skill, ChallengePurpose.ASSESSMENT)

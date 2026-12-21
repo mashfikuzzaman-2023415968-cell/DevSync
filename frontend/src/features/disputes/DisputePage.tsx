@@ -31,6 +31,11 @@ const STATUS_LINE: Record<DisputeView["status"], string> = {
   UNDER_REVIEW: "An admin is deciding. Everyone involved will get the decision and its reason.",
   RESOLVED: "Decided.",
   WITHDRAWN: "Withdrawn by the person who opened it. Everything it held is back as it was.",
+  NEGOTIATION: "The two sides are trying to settle it between themselves.",
+  SETTLED: "The two sides settled it.",
+  APPEAL_WINDOW: "Decided. Either side can still appeal.",
+  APPEALED: "A senior admin is reviewing the decision.",
+  CLOSED: "Closed.",
 };
 
 function FilePicker({

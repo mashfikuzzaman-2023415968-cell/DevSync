@@ -42,7 +42,7 @@ from app.models.money import (
 )
 from app.models.profiles import FileKind, StoredFile
 from app.models.projects import Project, ProjectSlot, ProjectStatus
-from tests.helpers import stack_available
+from tests.helpers import empty_for_downgrade, stack_available
 from tests.integration.test_rls_bids import as_user
 from tests.integration.test_rls_workspace import FILE_ACCESS, _workspace
 
@@ -81,7 +81,7 @@ async def _dispute(
             project_id=w["pid"], milestone_id=w[milestone] if milestone else None,
             opened_by=w["client"], respondent_id=w["dev_a"], subject_user_id=subject,
             category=category, claim="The work is not what was agreed.",
-            requested_outcome="A refund", status=status,
+            requested_outcome="A refund", status=status, process_version=1,
             evidence_deadline=None if status is DisputeStatus.OPEN else NOW + timedelta(hours=72),
             **extra,
         )  # fmt: skip
@@ -472,6 +472,7 @@ async def test_the_downgrade_maps_every_state_back_and_the_upgrade_restores(
     from alembic import command  # noqa: PLC0415
     from alembic.config import Config  # noqa: PLC0415
 
+    empty_for_downgrade(migrated)
     ids: dict[DisputeStatus, uuid.UUID] = {}
     for status in (DisputeStatus.EVIDENCE, DisputeStatus.UNDER_REVIEW, DisputeStatus.RESOLVED,
                    DisputeStatus.WITHDRAWN):  # fmt: skip

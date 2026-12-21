@@ -5,17 +5,17 @@ admin who is a party to the case gets 403."""
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Path, Query
 
 from app.api.deps import acting, only_query, rate_limit
+from app.core.money_types import DisputeCategory, DisputeStatus
 from app.schemas.common import error_responses
 from app.schemas.disputes import (
     EX_RESOLVE_IN,
     AdminDisputeDetail,
     AdminDisputeList,
-    DisputeCategoryName,
     DisputeEvidenceOut,
     EvidenceKindName,
     PreviewOut,
@@ -31,7 +31,6 @@ IdempotencyKey = Annotated[
     uuid.UUID,
     Header(alias="Idempotency-Key", description="A UUID per decision; a repeat returns it."),
 ]
-StatusFilter = Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
 _D = "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b"
 _P = "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a"
 EX_ITEM = {
@@ -109,8 +108,8 @@ def _ok(example: object, *errors: int) -> dict[int | str, dict[str, object]]:
 )
 async def list_disputes(
     ctx: Reader,
-    status: Annotated[StatusFilter | None, Query()] = None,
-    category: Annotated[DisputeCategoryName | None, Query()] = None,
+    status: Annotated[DisputeStatus | None, Query()] = None,
+    category: Annotated[DisputeCategory | None, Query()] = None,
     q: Annotated[str | None, Query(max_length=100, description="Project title")] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AdminDisputeList:

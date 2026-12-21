@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from pydantic import ValidationError
@@ -22,7 +22,7 @@ from app.core.money_types import (
     SplitStatus,
 )
 from app.models.projects import MilestoneStatus
-from app.schemas.disputes import ResolveIn, StatementIn
+from app.schemas.disputes import EvidenceKindName, ResolveIn, StatementIn
 from app.schemas.money import DisputeIn
 from app.services import dispute_evidence, disputes
 from app.services.dispute_outcomes import new_split_offered, outcomes_for, preview_hash
@@ -276,6 +276,8 @@ def test_fr_dis_2_statement_in_rules(body: dict[str, Any], ok: bool) -> None:
 
 
 def test_d284_every_dispute_value_has_its_words() -> None:
+    assert set(get_args(EvidenceKindName)) == set(EvidenceKind)
+    assert set(labels.CATEGORY_LABELS) == set(DisputeCategory)
     assert set(labels.STATUS_LABELS) == set(DisputeStatus)
     assert set(labels.OUTCOME_LABELS) == set(DisputeOutcome)
     assert set(labels.EVIDENCE_LABELS) == set(EvidenceKind)

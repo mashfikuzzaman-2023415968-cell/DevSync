@@ -71,6 +71,8 @@ class FileKind(enum.StrEnum):
     EXTERNAL_REVIEW = "EXTERNAL_REVIEW"
     PROJECT_FILE = "PROJECT_FILE"  # a workspace file; has a project (D147)
     DATA_EXPORT = "DATA_EXPORT"  # a user's own data export ZIP; written by the job only (D282)
+    REPORT_FILE = "REPORT_FILE"  # evidence for a report: its uploader and admins only (D420)
+    CASE_EXPORT = "CASE_EXPORT"  # one case for a lawful request; its requester only (D389, D420)
 
 
 class ScanStatus(enum.StrEnum):
@@ -130,11 +132,17 @@ class DeveloperProfile(UUIDPrimaryKey, Timestamps, Base):
         nullable=False,
         server_default=ProfileVisibility.PUBLIC.value,
     )
+    # Saved client filters for project search (§25.3.7, D378); a validated schema writes it.
+    search_preferences: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     # Optimistic concurrency (If-Match, spec §10.1); bumped on every saved change.
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
 
     __table_args__ = (
         CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint(
+            "search_preferences IS NULL OR jsonb_typeof(search_preferences) = 'object'",
+            name="search_preferences_object",
+        ),
         CheckConstraint("char_length(headline) <= 120", name="headline_len"),
         CheckConstraint("char_length(bio) <= 2000", name="bio_len"),
         CheckConstraint("hours_per_week BETWEEN 1 AND 80", name="hours_range"),

@@ -176,6 +176,24 @@ function EvidenceItem({ kind, item }: { kind: EvidenceKind; item: Item }) {
         </Row>
       );
     }
+    case "AGREEMENT":
+      return (
+        <Row
+          title={`Version ${str(item.version)}: ${str(item.status).toLowerCase()}`}
+          meta={when(item.accepted_at)}
+        >
+          {item.reason ? `Changed because: ${str(item.reason)}` : null}
+        </Row>
+      );
+    case "PAYMENTS":
+      return (
+        <Row
+          title={`${str(item.milestone_name)}: ${str(item.kind).replaceAll("_", " ").toLowerCase()}`}
+          meta={when(item.at)}
+        >
+          {typeof item.amount_paisa === "number" ? formatMoney(item.amount_paisa) : null}
+        </Row>
+      );
     default:
       return <Row title={JSON.stringify(item)} />;
   }
