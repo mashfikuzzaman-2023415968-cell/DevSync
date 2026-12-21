@@ -10,6 +10,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { AdminDisputeDetail, AdminDisputeItem, DisputePreview } from "@/api/types";
+import { NO_APPEALS, OVERVIEW } from "@/test/disputes";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 
@@ -33,6 +34,7 @@ const item: AdminDisputeItem = {
   created_at: AT,
   evidence_deadline: AT,
   origin: "PARTY",
+  senior_review: false,
 };
 const detail = (over: Partial<AdminDisputeDetail> = {}): AdminDisputeDetail => ({
   id: "d1",
@@ -65,6 +67,7 @@ const detail = (over: Partial<AdminDisputeDetail> = {}): AdminDisputeDetail => (
       id: "s1",
       author: "Client One",
       side: "OPENER",
+      kind: "STATEMENT",
       body: "Half is missing.",
       created_at: AT,
       file_ids: [],
@@ -73,6 +76,7 @@ const detail = (over: Partial<AdminDisputeDetail> = {}): AdminDisputeDetail => (
   evidence: [{ kind: "REQUIREMENTS", captured: true, total: 1, truncated: false }],
   outcome: null,
   review_id: null,
+  process: null, // opened before Phase 14: one evidence window, one decision (D409)
   ...over,
 });
 const preview: DisputePreview = {
@@ -93,6 +97,8 @@ beforeEach(() => {
       `${API}/auth/csrf`,
       () => new HttpResponse(null, { headers: { "X-CSRF-Token": "t.s" } }),
     ),
+    http.get(`${API}/admin/disputes/overview`, () => HttpResponse.json(OVERVIEW)),
+    http.get(`${API}/admin/appeals`, () => HttpResponse.json(NO_APPEALS)),
   );
 });
 
@@ -130,7 +136,7 @@ describe("the dispute queue", () => {
     expect(screen.getAllByText("None").length).toBeGreaterThan(0); // nothing held
     await user.click(
       screen
-        .getAllByRole("link", { name: /Open the quality of the work dispute on Shop/ })
+        .getAllByRole("link", { name: /Open the deliverable dispute on Shop/ })
         .at(0) as HTMLElement,
     );
     await expect.poll(() => router.state.location.pathname).toBe("/admin/disputes/d1");
@@ -187,9 +193,7 @@ describe("a dispute case", () => {
       http.post(`${API}/auth/step-up`, () => new HttpResponse(null, { status: 204 })),
     );
     casePage();
-    expect(
-      await screen.findByRole("heading", { name: "Quality of the work: Shop" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Deliverable: Shop" })).toBeInTheDocument();
     expect(screen.getByText("About “Build”, ৳10,000 held.")).toBeInTheDocument();
     expect(screen.getByText("Lead Dev")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Shop" })).toHaveAttribute(
@@ -338,7 +342,12 @@ describe("a dispute case", () => {
                 status: "RESOLVED",
                 can_decide: false,
                 cannot_decide_reason: "Already decided.",
-                outcome: { kind: "REFUND", reason: "Nothing usable.", decided_at: AT },
+                outcome: {
+                  kind: "REFUND",
+                  reason: "Nothing usable.",
+                  decided_at: AT,
+                  waiting: false,
+                },
               }),
         );
       }),

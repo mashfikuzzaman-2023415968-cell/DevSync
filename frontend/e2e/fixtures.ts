@@ -200,15 +200,16 @@ export async function fillAgreement(page: Page, names: string[]): Promise<void> 
   await expect(page.getByRole("heading", { name: "What each milestone delivers" })).toBeVisible();
   for (const name of names) {
     const agreed = agreedFor(name);
-    // One milestone is open at a time, so the numbered fields are unique.
     const entry = page.getByRole("button", { name }).filter({ hasText: /Needs a|Complete/ });
     await entry.click();
-    await page.getByRole("button", { name: "Add deliverable" }).click();
-    await page
+    // The section that closes stays in the page until its animation ends: look in this one only.
+    const section = page.getByRole("region", { name });
+    await section.getByRole("button", { name: "Add deliverable" }).click();
+    await section
       .getByRole("textbox", { name: "Deliverable 1", exact: true })
       .fill(agreed.deliverables[0] ?? "");
-    await page.getByRole("button", { name: "Add criterion" }).click();
-    await page
+    await section.getByRole("button", { name: "Add criterion" }).click();
+    await section
       .getByRole("textbox", { name: "Criterion 1", exact: true })
       .fill(agreed.acceptance_criteria[0] ?? "");
     await expect(entry).toContainText("Complete");
@@ -486,4 +487,14 @@ export async function addReputationHistory(
     data: { projects },
   });
   if (r.status() !== 204) throw new Error(`reputation-history → ${String(r.status())}`);
+}
+
+/** The two boxes of the sign-up form; the policy's box opens up once the policy was opened
+ * (§25.4.2). */
+export async function agreeAtSignUp(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /Read the rights and dispute policy/ }).click();
+  await expect(page.getByRole("dialog").getByText("Purpose and scope")).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("checkbox", { name: /I have read and understood/ }).check();
+  await page.getByRole("checkbox", { name: /I acknowledge/ }).check();
 }

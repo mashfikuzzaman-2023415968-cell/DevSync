@@ -11,6 +11,7 @@ import type { AdminDisputeDetail, DisputeView } from "@/api/types";
 import { Toaster } from "@/components/ui/Toaster";
 import { DisputeCasePage, DisputeQueue } from "@/features/admin/disputes/AdminDisputes";
 import { visibleTabs } from "@/features/workspace/context";
+import { NO_APPEALS, OVERVIEW } from "@/test/disputes";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 import DisputePage from "./DisputePage";
@@ -34,8 +35,8 @@ const refuse = (status: number, code: string, message: string) =>
 
 describe("dispute labels (D284)", () => {
   it("words every value, as the server's dispute_labels.py does", () => {
-    expect(disputeStatusLabel("EVIDENCE")).toBe("Collecting evidence");
-    expect(disputeStatusLabel("UNDER_REVIEW")).toBe("With an admin");
+    expect(disputeStatusLabel("EVIDENCE")).toBe("Formal case");
+    expect(disputeStatusLabel("UNDER_REVIEW")).toBe("Under investigation");
     expect(disputeCategoryLabel("MEMBER_LEFT")).toBe("A member left");
     expect(outcomeLabel("REQUEST_REVISION")).toBe("Revision requested by an admin");
     expect(outcomeLabel("PARTIAL")).toBe("Release part, refund the rest");
@@ -52,7 +53,10 @@ describe("the workspace's Disputes tab (D300)", () => {
   it("shows while the work is on, or when the project has any dispute", () => {
     expect(has("IN_PROGRESS")).toBe(true);
     expect(has("ON_HOLD")).toBe(true);
-    expect(has("REVIEW_WINDOW")).toBe(false);
+    // Conduct and ownership disputes stay open to a finished project for 180 days (§25.6.1).
+    expect(has("REVIEW_WINDOW")).toBe(true);
+    expect(has("CANCELLED")).toBe(true);
+    expect(has("BIDDING")).toBe(false);
     expect(has("COMPLETED", 1)).toBe(true);
     expect(has("TEAM_PENDING")).toBe(false);
   });
@@ -82,6 +86,7 @@ const view = (over: Partial<DisputeView> = {}): DisputeView => ({
       author: "Arif Hossain",
       side: "RESPONDENT",
       mine: false,
+      kind: "STATEMENT",
       body: "Every screen follows the approved designs.",
       file_ids: [],
       created_at: "2026-12-04T07:00:00Z",
@@ -94,6 +99,7 @@ const view = (over: Partial<DisputeView> = {}): DisputeView => ({
   blocks_project: false,
   can_post_statement: true,
   can_withdraw: true,
+  process: null, // opened before Phase 14
   created_at: "2026-12-04T06:00:00Z",
   server_time: "2026-12-04T08:00:00Z",
   ...over,
@@ -150,7 +156,7 @@ describe("DisputePage", () => {
     );
     showParty(view());
     expect(
-      await screen.findByRole("heading", { name: "Quality of the work: Inventory API" }),
+      await screen.findByRole("heading", { name: "Deliverable: Inventory API" }),
     ).toBeInTheDocument();
     expect(screen.getByText(/don’t match the agreed designs/)).toBeInTheDocument();
     expect(screen.getByText("Every screen follows the approved designs.")).toBeInTheDocument();
@@ -169,7 +175,7 @@ describe("DisputePage", () => {
         view: "OBSERVER", side: null, claim: null, requested_outcome: null, statements: [],
         evidence: [], can_post_statement: false, can_withdraw: false, status: "RESOLVED",
         outcome: { kind: "PARTIAL", release_bp: 6000, reason: "Two screens were missing their filters.",
-                   decided_at: "2026-12-08T06:00:00Z" },
+                   decided_at: "2026-12-08T06:00:00Z", waiting: false },
       }),
     ); // prettier-ignore
     expect(await screen.findByText("Decided: Release part, refund the rest")).toBeInTheDocument();
@@ -213,6 +219,7 @@ const caseView = (over: Partial<AdminDisputeDetail> = {}): AdminDisputeDetail =>
   outcome: null,
   can_decide: true,
   cannot_decide_reason: null,
+  process: null,
   created_at: "2026-12-04T06:00:00Z",
   server_time: "2026-12-08T06:00:00Z",
   ...over,
@@ -328,8 +335,16 @@ describe("DisputeCasePage", () => {
 });
 
 describe("DisputeQueue", () => {
-  const show = () =>
-    renderRoutes([{ path: "/admin/disputes", element: <DisputeQueue /> }], "/admin/disputes");
+  const show = () => {
+    server.use(
+      http.get(`${API}/admin/disputes/overview`, () => HttpResponse.json(OVERVIEW)),
+      http.get(`${API}/admin/appeals`, () => HttpResponse.json(NO_APPEALS)),
+    );
+    return renderRoutes(
+      [{ path: "/admin/disputes", element: <DisputeQueue /> }],
+      "/admin/disputes",
+    );
+  };
 
   it("lists cases with links to each, and says when there are none", async () => {
     server.use(

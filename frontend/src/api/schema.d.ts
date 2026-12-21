@@ -148,6 +148,88 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/appeals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The appeal queue
+     * @description Appeals still to be decided, the oldest first, with why you can't take one.
+     */
+    get: operations["appeal_queue_api_v1_admin_appeals_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/appeals/{appeal_id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take an appeal
+     * @description A senior admin who neither investigated nor decided the case. Every open appeal of the case
+     *     is decided together.
+     */
+    post: operations["claim_appeal_api_v1_admin_appeals__appeal_id__claim_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/appeals/{appeal_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide an appeal
+     * @description Step-up required. Confirm the decision, change or reverse it with a new, previewed result,
+     *     or send the case back once to a different investigator.
+     */
+    post: operations["decide_appeal_api_v1_admin_appeals__appeal_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/appeals/{appeal_id}/decision/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview a changed result
+     * @description For an appeal that changes or reverses the decision. Nothing is written.
+     */
+    post: operations["preview_appeal_api_v1_admin_appeals__appeal_id__decision_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/assessments": {
     parameters: {
       query?: never;
@@ -666,6 +748,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/decision-templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Decision templates
+     * @description Words to start a decision record from. A template never chooses the result, the evidence or
+     *     a check.
+     */
+    get: operations["decision_templates_api_v1_admin_decision_templates_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/disputes": {
     parameters: {
       query?: never;
@@ -687,6 +790,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/disputes/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The dispute dashboard
+     * @description How many cases wait for whom, and how long cases took over the last 90 days.
+     */
+    get: operations["overview_api_v1_admin_disputes_overview_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/disputes/{dispute_id}": {
     parameters: {
       query?: never;
@@ -696,11 +819,136 @@ export interface paths {
     };
     /**
      * A dispute case
-     * @description The whole case: claim, statements, evidence tabs, the outcomes this case allows.
+     * @description The whole case (policy 14.2): claim, statements, offers, evidence, decisions, appeals, notes
+     *     and assignments, the outcomes it allows, and what you may do next.
      */
     get: operations["get_dispute_api_v1_admin_disputes__dispute_id__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/assign": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Assign a case
+     * @description A senior admin gives the case to an admin with no stake in it.
+     */
+    post: operations["assign_api_v1_admin_disputes__dispute_id__assign_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take a case
+     * @description You confirm that you have no personal relationship with either party, no financial interest
+     *     in the outcome, did not take part in this project and have no other conflict of interest.
+     */
+    post: operations["claim_api_v1_admin_disputes__dispute_id__claim_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/close": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a case
+     * @description The investigator or a senior admin, once nothing is left to wait for; read-only after.
+     */
+    post: operations["close_api_v1_admin_disputes__dispute_id__close_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide a case
+     * @description Step-up required. The record needs all nine checks, evidence, a policy section and the
+     *     result's preview hash. What an appeal could change waits until the time to appeal has ended.
+     */
+    post: operations["decide_api_v1_admin_disputes__dispute_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/decision/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview a dispute decision
+     * @description What the result would do now: who gets what in paisa, and every state change. Nothing is
+     *     written.
+     */
+    post: operations["preview_decision_api_v1_admin_disputes__dispute_id__decision_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/escalate-misconduct": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a case about an item that isn't genuine
+     * @description Against the person who submitted it, who is heard like anyone else. Another admin handles
+     *     the new case; this one goes on.
+     */
+    post: operations["escalate_misconduct_api_v1_admin_disputes__dispute_id__escalate_misconduct_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -721,6 +969,50 @@ export interface paths {
     get: operations["get_evidence_api_v1_admin_disputes__dispute_id__evidence__kind__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/info-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask a party a question
+     * @description During the investigation. The case goes on if nobody answers in time.
+     */
+    post: operations["ask_api_v1_admin_disputes__dispute_id__info_requests_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/notes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A case's private notes
+     * @description For admins only; never evidence.
+     */
+    get: operations["list_notes_api_v1_admin_disputes__dispute_id__notes_get"];
+    put?: never;
+    /**
+     * Add a private note
+     * @description The investigator.
+     */
+    post: operations["add_note_api_v1_admin_disputes__dispute_id__notes_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -748,6 +1040,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/disputes/{dispute_id}/recuse": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Step back from a case
+     * @description You can't take the same case again.
+     */
+    post: operations["recuse_api_v1_admin_disputes__dispute_id__recuse_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/disputes/{dispute_id}/resolve": {
     parameters: {
       query?: never;
@@ -763,6 +1075,26 @@ export interface paths {
      *     and nothing is written. One transaction: the money, the states, the reason (20–2000).
      */
     post: operations["resolve_api_v1_admin_disputes__dispute_id__resolve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/disputes/{dispute_id}/senior-review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refer a case to a senior admin
+     * @description Only a senior admin may decide it from then on.
+     */
+    post: operations["senior_review_api_v1_admin_disputes__dispute_id__senior_review_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1642,6 +1974,26 @@ export interface paths {
     get: operations["list_verifications_api_v1_admin_verifications_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/appeals/{appeal_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw an appeal
+     * @description The person who filed it, before an admin takes it.
+     */
+    post: operations["withdraw_appeal_api_v1_appeals__appeal_id__withdraw_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2725,10 +3077,10 @@ export interface paths {
     put?: never;
     /**
      * Open a dispute
-     * @description The client disputes a milestone in review; a member objects to a split; the reviewee
-     *     disputes a revealed review; the client or lead raises a member who left (the project pauses);
-     *     the client or a member raises anything else, with or without a milestone. The evidence is
-     *     captured now and the parties have 72 hours for statements. Five a day.
+     * @description Who may open which kind, against whom and when follows policy part 9. The evidence is
+     *     captured now. Most cases start with direct resolution between the two people; a case about
+     *     threats, fraud or a security risk goes straight to the formal stage. Opening a case changes
+     *     nobody's reputation. Five a day.
      */
     post: operations["open_dispute_api_v1_disputes_post"];
     delete?: never;
@@ -2746,12 +3098,78 @@ export interface paths {
     };
     /**
      * A dispute
-     * @description The parties' view (claim, statements, evidence tabs), or the observer view for the
-     *     project's other participants (category, state, outcome and reason).
+     * @description The parties' view (claim, statements, evidence, offers, questions, decisions and appeals),
+     *     or the observer view for the project's other participants (category, stage and result).
      */
     get: operations["get_dispute_api_v1_disputes__dispute_id__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/accept-decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept the decision
+     * @description Ends your right to appeal this decision. Once every party has accepted, what was waiting is
+     *     carried out.
+     */
+    post: operations["accept_decision_api_v1_disputes__dispute_id__accept_decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/appeals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Appeals of a dispute
+     * @description Every appeal of the case, oldest first.
+     */
+    get: operations["list_appeals_api_v1_disputes__dispute_id__appeals_get"];
+    put?: never;
+    /**
+     * Appeal the decision
+     * @description Once per decision and party, until the date in the decision. A senior admin with no part in
+     *     the case reviews it; what the decision hasn't carried out yet waits.
+     */
+    post: operations["file_appeal_api_v1_disputes__dispute_id__appeals_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/escalate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for a formal case
+     * @description Either party, during direct resolution. An open offer ends with the stage.
+     */
+    post: operations["escalate_api_v1_disputes__dispute_id__escalate_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2778,6 +3196,51 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/disputes/{dispute_id}/offers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Settlement offers
+     * @description Every offer of the case, oldest first.
+     */
+    get: operations["list_offers_api_v1_disputes__dispute_id__offers_get"];
+    put?: never;
+    /**
+     * Offer to settle
+     * @description One open offer per case, five a day. Send the preview's hash: if anything changed since,
+     *     409 PREVIEW_STALE.
+     */
+    post: operations["make_offer_api_v1_disputes__dispute_id__offers_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/disputes/{dispute_id}/offers/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview a settlement offer
+     * @description What accepting it would do. Nothing is written.
+     */
+    post: operations["preview_offer_api_v1_disputes__dispute_id__offers_preview_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/disputes/{dispute_id}/statements": {
     parameters: {
       query?: never;
@@ -2789,7 +3252,8 @@ export interface paths {
     put?: never;
     /**
      * Add a statement
-     * @description A party, while the evidence window is open; up to 20 each and ten project files.
+     * @description A party: messages during direct resolution, statements in the formal stage (up to 20 each
+     *     in either), and answers to an admin's questions (20 a day). Up to ten project files.
      */
     post: operations["add_statement_api_v1_disputes__dispute_id__statements_post"];
     delete?: never;
@@ -3974,6 +4438,67 @@ export interface paths {
     put?: never;
     /** Mark one read */
     post: operations["mark_read_api_v1_notifications__notification_id__read_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/offers/{offer_id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept a settlement offer
+     * @description The other side. The result is carried out at once, the case is settled and nobody can
+     *     appeal it.
+     */
+    post: operations["accept_offer_api_v1_offers__offer_id__accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/offers/{offer_id}/decline": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline a settlement offer
+     * @description The other side; the case goes on.
+     */
+    post: operations["decline_offer_api_v1_offers__offer_id__decline_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/offers/{offer_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw a settlement offer
+     * @description Its author, while nobody has answered it.
+     */
+    post: operations["withdraw_offer_api_v1_offers__offer_id__withdraw_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -5804,11 +6329,8 @@ export interface components {
       /** Reason */
       reason: string;
     };
-    /**
-     * AdminDisputeDetail
-     * @description `GET /admin/disputes/{id}`: the whole case for the decision (screen 49).
-     */
-    AdminDisputeDetail: {
+    /** AdminCaseDetail */
+    AdminCaseDetail: {
       /** Allowed Outcomes */
       allowed_outcomes: (
         | "RELEASE_FULL"
@@ -5820,6 +6342,12 @@ export interface components {
         | "KEEP_REVIEW"
         | "CLAIM_REJECTED"
         | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION"
       )[];
       /** Amount Paisa */
       amount_paisa: number | null;
@@ -5860,7 +6388,172 @@ export interface components {
        * Origin
        * @enum {string}
        */
-      origin: "PARTY" | "CANCELLATION";
+      origin: "PARTY" | "CANCELLATION" | "ADMIN";
+      outcome: components["schemas"]["OutcomeOut"] | null;
+      process: components["schemas"]["AdminCaseProcess"] | null;
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Project Status */
+      project_status: string;
+      /** Project Title */
+      project_title: string;
+      /** Requested Outcome */
+      requested_outcome: string;
+      /** Respondent */
+      respondent: string;
+      /** Review Id */
+      review_id: string | null;
+      /**
+       * Server Time
+       * Format: date-time
+       */
+      server_time: string;
+      /** Split Members */
+      split_members: components["schemas"]["SplitMember"][];
+      /** Stage Deadline */
+      stage_deadline?: string | null;
+      /** Statements */
+      statements: components["schemas"]["AdminStatement"][];
+      status: components["schemas"]["DisputeStatus"];
+      /** Subject */
+      subject: string | null;
+    };
+    /** AdminCaseProcess */
+    AdminCaseProcess: {
+      /** Accepted By */
+      accepted_by: string[];
+      /** Agreement Terms */
+      agreement_terms: components["schemas"]["AgreementTermRef"][];
+      /** Appeals */
+      appeals: components["schemas"]["AppealOut"][];
+      assigned_to: components["schemas"]["NamedAdmin"] | null;
+      /** Assigned To Me */
+      assigned_to_me: boolean;
+      /** Assignments */
+      assignments: components["schemas"]["AssignmentOut"][];
+      /** Can Assign */
+      can_assign: boolean;
+      /** Can Claim */
+      can_claim: boolean;
+      /** Can Claim Appeal */
+      can_claim_appeal: boolean;
+      /** Can Close */
+      can_close: boolean;
+      /** Can Decide Appeal */
+      can_decide_appeal: boolean;
+      /** Can Decide Now */
+      can_decide_now: boolean;
+      /** Can Investigate */
+      can_investigate: boolean;
+      /** Closed At */
+      closed_at: string | null;
+      /** Closing Blocked By */
+      closing_blocked_by: string[];
+      /** Closing Note */
+      closing_note: string | null;
+      /** Conflict */
+      conflict: string | null;
+      /** Decisions */
+      decisions: components["schemas"]["DecisionOut"][];
+      /** Eligible Admins */
+      eligible_admins: components["schemas"]["NamedAdmin"][];
+      /** Events */
+      events: components["schemas"]["CaseEvent"][];
+      /** File Ids */
+      file_ids: string[];
+      /** Final Decision */
+      final_decision: boolean;
+      /** Held Until */
+      held_until: string | null;
+      /** Linked Cases */
+      linked_cases: string[];
+      /** Linked Dispute Id */
+      linked_dispute_id: string | null;
+      /** Notes */
+      notes: components["schemas"]["NoteOut"][];
+      /** Offers */
+      offers: components["schemas"]["OfferOut"][];
+      /** People */
+      people: components["schemas"]["CasePerson"][];
+      /** Policy Sections */
+      policy_sections: components["schemas"]["PolicySectionRef"][];
+      /** Questions */
+      questions: components["schemas"]["InfoRequestOut"][];
+      /** Requested Text */
+      requested_text: string | null;
+      /** Senior Review */
+      senior_review: boolean;
+      /** Waiting To Run */
+      waiting_to_run: boolean;
+      /** You Are Senior */
+      you_are_senior: boolean;
+    };
+    /**
+     * AdminDisputeDetail
+     * @description `GET /admin/disputes/{id}`: the whole case for the decision (screen 49).
+     */
+    AdminDisputeDetail: {
+      /** Allowed Outcomes */
+      allowed_outcomes: (
+        | "RELEASE_FULL"
+        | "PARTIAL"
+        | "REFUND"
+        | "REQUEST_REVISION"
+        | "NEW_SPLIT"
+        | "REMOVE_REVIEW"
+        | "KEEP_REVIEW"
+        | "CLAIM_REJECTED"
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION"
+      )[];
+      /** Amount Paisa */
+      amount_paisa: number | null;
+      /** Can Decide */
+      can_decide: boolean;
+      /** Cannot Decide Reason */
+      cannot_decide_reason: string | null;
+      category: components["schemas"]["DisputeCategory"];
+      /** Claim */
+      claim: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Escrow Status */
+      escrow_status: string | null;
+      /** Evidence */
+      evidence: components["schemas"]["EvidenceTab"][];
+      /** Evidence Deadline */
+      evidence_deadline: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Milestone Id */
+      milestone_id: string | null;
+      /** Milestone Name */
+      milestone_name: string | null;
+      /** Milestone Status */
+      milestone_status: string | null;
+      /** New Split Note */
+      new_split_note: string | null;
+      /** Opener */
+      opener: string;
+      /**
+       * Origin
+       * @enum {string}
+       */
+      origin: "PARTY" | "CANCELLATION" | "ADMIN";
       outcome: components["schemas"]["OutcomeOut"] | null;
       /**
        * Project Id
@@ -5884,6 +6577,8 @@ export interface components {
       server_time: string;
       /** Split Members */
       split_members: components["schemas"]["SplitMember"][];
+      /** Stage Deadline */
+      stage_deadline?: string | null;
       /** Statements */
       statements: components["schemas"]["AdminStatement"][];
       status: components["schemas"]["DisputeStatus"];
@@ -5894,6 +6589,8 @@ export interface components {
     AdminDisputeItem: {
       /** Amount Paisa */
       amount_paisa: number | null;
+      /** Assigned To */
+      assigned_to?: string | null;
       category: components["schemas"]["DisputeCategory"];
       /**
        * Created At
@@ -5915,7 +6612,7 @@ export interface components {
        * Origin
        * @enum {string}
        */
-      origin: "PARTY" | "CANCELLATION";
+      origin: "PARTY" | "CANCELLATION" | "ADMIN";
       /**
        * Project Id
        * Format: uuid
@@ -5923,6 +6620,13 @@ export interface components {
       project_id: string;
       /** Project Title */
       project_title: string;
+      /**
+       * Senior Review
+       * @default false
+       */
+      senior_review: boolean;
+      /** Stage Deadline */
+      stage_deadline?: string | null;
       status: components["schemas"]["DisputeStatus"];
     };
     /** AdminDisputeList */
@@ -6304,8 +7008,16 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Kind
+       * @default STATEMENT
+       * @enum {string}
+       */
+      kind: "NEGOTIATION" | "STATEMENT" | "INFO_ANSWER";
       /** Side */
       side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
+      /** Terms */
+      terms?: string[];
     };
     /** AdminUserDetail */
     AdminUserDetail: {
@@ -6562,6 +7274,17 @@ export interface components {
        */
       user_id: string;
     };
+    /**
+     * AgreementTermRef
+     * @description What a decision or a statement can cite: a term of the agreement by its key, or a
+     *     deliverable or criterion as `m<milestone>.<id>`.
+     */
+    AgreementTermRef: {
+      /** Key */
+      key: string;
+      /** Text */
+      text: string;
+    };
     /** AgreementTerms */
     AgreementTerms: {
       /** Auto Approve Days */
@@ -6770,6 +7493,144 @@ export interface components {
       slug: string | null;
     };
     /**
+     * AppealDecisionIn
+     * @description CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed;
+     *     RETURNED sends the case to a different investigator, once.
+     */
+    AppealDecisionIn: {
+      /** Checklist */
+      checklist: {
+        [key: string]: boolean;
+      };
+      /** Evidence Considered */
+      evidence_considered: components["schemas"]["EvidenceRef"][];
+      /** Explanation */
+      explanation: string;
+      finding_against: components["schemas"]["FindingAgainst"];
+      /** Finding Subjects */
+      finding_subjects?: string[];
+      /** Findings */
+      findings: string;
+      outcome?: components["schemas"]["OutcomeIn"] | null;
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Preview Hash */
+      preview_hash?: string | null;
+      result: components["schemas"]["AppealResult"];
+      /** Summary */
+      summary: string;
+      /** Template Key */
+      template_key?: string | null;
+      /** Terms Cited */
+      terms_cited?: string[];
+    };
+    /** AppealIn */
+    AppealIn: {
+      /** File Ids */
+      file_ids?: string[];
+      /** Grounds */
+      grounds: string;
+      /** Overlooked Evidence */
+      overlooked_evidence?: string | null;
+      /** Parts */
+      parts: components["schemas"]["AppealPart"][];
+      /** Procedural Issue */
+      procedural_issue?: string | null;
+    };
+    /** AppealList */
+    AppealList: {
+      /** Items */
+      items: components["schemas"]["AppealOut"][];
+    };
+    /** AppealOut */
+    AppealOut: {
+      /** Appellant */
+      appellant: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Dispute Id */
+      dispute_id: string | null;
+      /** File Ids */
+      file_ids: string[] | null;
+      /** Grounds */
+      grounds: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Mine */
+      mine: boolean;
+      /** Overlooked Evidence */
+      overlooked_evidence: string | null;
+      /** Parts */
+      parts: components["schemas"]["AppealPart"][];
+      /** Procedural Issue */
+      procedural_issue: string | null;
+      result: components["schemas"]["AppealResult"] | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "FILED" | "UNDER_REVIEW" | "DECIDED" | "WITHDRAWN";
+    };
+    /**
+     * AppealPart
+     * @enum {string}
+     */
+    AppealPart: "FINDINGS" | "OUTCOME" | "SANCTION" | "PROCEDURE";
+    /** AppealQueue */
+    AppealQueue: {
+      /** Items */
+      items: components["schemas"]["AppealQueueItem"][];
+      /** Next Cursor */
+      next_cursor: string | null;
+      /** Total */
+      total: number;
+    };
+    /** AppealQueueItem */
+    AppealQueueItem: {
+      /** Amount Paisa */
+      amount_paisa: number | null;
+      /** Appellant */
+      appellant: string;
+      /** Category */
+      category: string;
+      /** Conflict */
+      conflict: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Dispute Id
+       * Format: uuid
+       */
+      dispute_id: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Project Title */
+      project_title: string;
+      /** Reviewer */
+      reviewer: string | null;
+      /** Status */
+      status: string;
+    };
+    /**
+     * AppealResult
+     * @enum {string}
+     */
+    AppealResult: "CONFIRMED" | "MODIFIED" | "REVERSED" | "RETURNED";
+    /**
      * ApprovalOut
      * @description The result of an approval: the milestone's state and, when released, the payouts.
      */
@@ -6954,6 +7815,31 @@ export interface components {
         | "FALLBACK_PRACTICE"
         | "CLOSED"
         | "BLOCKED";
+    };
+    /** AssignIn */
+    AssignIn: {
+      /**
+       * Admin Id
+       * Format: uuid
+       */
+      admin_id: string;
+    };
+    /** AssignmentOut */
+    AssignmentOut: {
+      /**
+       * Action
+       * @enum {string}
+       */
+      action: "CLAIMED" | "ASSIGNED" | "RECUSED" | "RELEASED";
+      /** Admin */
+      admin: string;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Reason */
+      reason: string | null;
     };
     /** AttemptDetailOut */
     AttemptDetailOut: {
@@ -7783,6 +8669,242 @@ export interface components {
       /** Stars */
       stars: string | null;
     };
+    /** CaseDecisionIn */
+    CaseDecisionIn: {
+      /** Checklist */
+      checklist: {
+        [key: string]: boolean;
+      };
+      /** Evidence Considered */
+      evidence_considered: components["schemas"]["EvidenceRef"][];
+      /** Explanation */
+      explanation: string;
+      finding_against: components["schemas"]["FindingAgainst"];
+      /** Finding Subjects */
+      finding_subjects?: string[];
+      /** Findings */
+      findings: string;
+      outcome: components["schemas"]["OutcomeIn"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Preview Hash */
+      preview_hash: string;
+      /** Summary */
+      summary: string;
+      /** Template Key */
+      template_key?: string | null;
+      /** Terms Cited */
+      terms_cited?: string[];
+    };
+    /** CaseEvent */
+    CaseEvent: {
+      /** Date */
+      date: string;
+      /** Text */
+      text: string;
+    };
+    /**
+     * CaseEventIn
+     * @description One thing that happened, with its day in Bangladesh.
+     */
+    CaseEventIn: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** Text */
+      text: string;
+    };
+    /**
+     * CaseIn
+     * @description Open a dispute. `respondent_id` names the other side where the category allows more than one
+     *     person; otherwise the service knows who it is. `serious`: threats, harassment, fraud or a
+     *     security risk; the case then skips direct resolution.
+     */
+    CaseIn: {
+      category: components["schemas"]["DisputeCategory"];
+      /** Description */
+      description: string;
+      /** Events */
+      events: components["schemas"]["CaseEventIn"][];
+      /** File Ids */
+      file_ids?: string[];
+      /** Milestone Id */
+      milestone_id?: string | null;
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Requested Outcome */
+      requested_outcome: string;
+      /** Requested Text */
+      requested_text?: string | null;
+      /** Respondent Id */
+      respondent_id?: string | null;
+      /** Review Id */
+      review_id?: string | null;
+      /**
+       * Serious
+       * @default false
+       */
+      serious: boolean;
+      /** Task Id */
+      task_id?: string | null;
+    };
+    /** CasePerson */
+    CasePerson: {
+      /** Is Client */
+      is_client: boolean;
+      /** Name */
+      name: string;
+      /** Side */
+      side: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /**
+     * CaseProcess
+     * @description What a party reads and may do now.
+     */
+    CaseProcess: {
+      /** Accepted By */
+      accepted_by: string[];
+      /** Appeals */
+      appeals: components["schemas"]["AppealOut"][];
+      /** Can Accept */
+      can_accept: boolean;
+      /** Can Appeal */
+      can_appeal: boolean;
+      /** Can Escalate */
+      can_escalate: boolean;
+      /** Can Offer */
+      can_offer: boolean;
+      /** Closed At */
+      closed_at: string | null;
+      /** Closing Note */
+      closing_note: string | null;
+      /** Decisions */
+      decisions: components["schemas"]["DecisionOut"][];
+      /** Events */
+      events: components["schemas"]["CaseEvent"][];
+      /** File Ids */
+      file_ids: string[] | null;
+      /** Offer Outcomes */
+      offer_outcomes: (
+        | "RELEASE_FULL"
+        | "PARTIAL"
+        | "REFUND"
+        | "REQUEST_REVISION"
+        | "NEW_SPLIT"
+        | "REMOVE_REVIEW"
+        | "KEEP_REVIEW"
+        | "CLAIM_REJECTED"
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION"
+      )[];
+      /** Offers */
+      offers: components["schemas"]["OfferOut"][];
+      /** Questions */
+      questions: components["schemas"]["InfoRequestOut"][];
+      /** Requested Text */
+      requested_text: string | null;
+      /** Split Members */
+      split_members: components["schemas"]["SplitMember"][];
+      /** Waiting To Run */
+      waiting_to_run: boolean;
+      /** You Accepted */
+      you_accepted: boolean;
+    };
+    /** CaseReasonIn */
+    CaseReasonIn: {
+      /** Reason */
+      reason: string;
+    };
+    /** CaseView */
+    CaseView: {
+      /** Blocks Project */
+      blocks_project: boolean;
+      /** Can Post Statement */
+      can_post_statement: boolean;
+      /** Can Withdraw */
+      can_withdraw: boolean;
+      category: components["schemas"]["DisputeCategory"];
+      /** Claim */
+      claim: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Evidence */
+      evidence: components["schemas"]["EvidenceTab"][];
+      /** Evidence Deadline */
+      evidence_deadline: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Milestone Id */
+      milestone_id: string | null;
+      /** Milestone Name */
+      milestone_name: string | null;
+      /** Opener */
+      opener: string;
+      /**
+       * Origin
+       * @enum {string}
+       */
+      origin: "PARTY" | "CANCELLATION" | "ADMIN";
+      outcome: components["schemas"]["OutcomeOut"] | null;
+      process: components["schemas"]["CaseProcess"] | null;
+      /**
+       * Project Id
+       * Format: uuid
+       */
+      project_id: string;
+      /** Project Title */
+      project_title: string;
+      /** Requested Outcome */
+      requested_outcome: string | null;
+      /** Respondent */
+      respondent: string;
+      /** Review Id */
+      review_id: string | null;
+      /**
+       * Server Time
+       * Format: date-time
+       */
+      server_time: string;
+      /** Side */
+      side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
+      /** Stage Deadline */
+      stage_deadline?: string | null;
+      /** Statements */
+      statements: components["schemas"]["StatementOut"][];
+      /** Statements Left */
+      statements_left: number;
+      status: components["schemas"]["DisputeStatus"];
+      /** Subject */
+      subject: string | null;
+      /**
+       * View
+       * @enum {string}
+       */
+      view: "PARTY" | "OBSERVER";
+      /** Your Amount Paisa */
+      your_amount_paisa: number | null;
+    };
     /**
      * Category
      * @enum {string}
@@ -8114,6 +9236,18 @@ export interface components {
       member_id: string;
       /** Reason */
       reason?: string | null;
+    };
+    /**
+     * ClaimIn
+     * @description §25.6.3: "I have no personal relationship with either party, no financial interest in the
+     *     outcome, did not take part in this project and have no other conflict of interest".
+     */
+    ClaimIn: {
+      /**
+       * No Conflict
+       * @constant
+       */
+      no_conflict: true;
     };
     /** ClientAnalytics */
     ClientAnalytics: {
@@ -8515,6 +9649,11 @@ export interface components {
       changes: components["schemas"]["TrustChange"][];
       /** Points */
       points: components["schemas"]["TrustPoint"][];
+    };
+    /** CloseIn */
+    CloseIn: {
+      /** Note */
+      note: string;
     };
     /**
      * CodeRequest
@@ -9057,6 +10196,49 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /** DecisionOut */
+    DecisionOut: {
+      appeal_result: components["schemas"]["AppealResult"] | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided By */
+      decided_by: string | null;
+      /** Evidence Considered */
+      evidence_considered: components["schemas"]["EvidenceRef"][];
+      /** Explanation */
+      explanation: string;
+      finding_against: components["schemas"]["FindingAgainst"];
+      /** Finding Subjects */
+      finding_subjects: string[];
+      /** Findings */
+      findings: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "DECISION" | "APPEAL";
+      outcome: components["schemas"]["OutcomeFacts"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Sha256 */
+      sha256: string;
+      /** Summary */
+      summary: string;
+      /** Terms Cited */
+      terms_cited: string[];
+    };
+    /** DecisionPreviewIn */
+    DecisionPreviewIn: {
+      outcome: components["schemas"]["OutcomeIn"];
+    };
     /** DecisionShareIn */
     DecisionShareIn: {
       /**
@@ -9474,33 +10656,6 @@ export interface components {
       /** Truncated */
       truncated: boolean;
     };
-    /**
-     * DisputeIn
-     * @description Open a dispute (D266): MILESTONE_QUALITY (the client, a submitted milestone), PAYMENT_SPLIT
-     *     (a member objects to the milestone's split), UNFAIR_REVIEW (the reviewee, a revealed review),
-     *     MEMBER_LEFT (the client or lead, about a member who left) and OTHER (the client or a member,
-     *     with or without a milestone). The project comes from the milestone or the review when one is
-     *     named, else `project_id` is required.
-     */
-    DisputeIn: {
-      /**
-       * Category
-       * @enum {string}
-       */
-      category: "MILESTONE_QUALITY" | "PAYMENT_SPLIT" | "UNFAIR_REVIEW" | "MEMBER_LEFT" | "OTHER";
-      /** Claim */
-      claim: string;
-      /** Milestone Id */
-      milestone_id?: string | null;
-      /** Project Id */
-      project_id?: string | null;
-      /** Requested Outcome */
-      requested_outcome: string;
-      /** Review Id */
-      review_id?: string | null;
-      /** Subject User Id */
-      subject_user_id?: string | null;
-    };
     /** DisputeList */
     DisputeList: {
       /** Items */
@@ -9538,6 +10693,8 @@ export interface components {
       resolved_at: string | null;
       /** Side */
       side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
+      /** Stage Deadline */
+      stage_deadline?: string | null;
       status: components["schemas"]["DisputeStatus"];
     };
     /**
@@ -9574,6 +10731,38 @@ export interface components {
       status: components["schemas"]["DisputeStatus"];
     };
     /**
+     * DisputeOverview
+     * @description `GET /admin/disputes/overview` (§25.6.7), computed on read.
+     */
+    DisputeOverview: {
+      /** Average Days */
+      average_days: number | null;
+      /** Awaiting Appeal */
+      awaiting_appeal: number;
+      /** Median Days */
+      median_days: number | null;
+      /** Mine */
+      mine: number;
+      /** Open */
+      open: number;
+      /** Overdue */
+      overdue: number;
+      /** Pending Responses */
+      pending_responses: number;
+      /** Resolved 30 Days */
+      resolved_30_days: number;
+      /** Resolved Total */
+      resolved_total: number;
+      /** Senior Review */
+      senior_review: number;
+      /** Total */
+      total: number;
+      /** Unassigned */
+      unassigned: number;
+      /** Under Investigation */
+      under_investigation: number;
+    };
+    /**
      * DisputeStatus
      * @description §8 Dispute: OPEN → EVIDENCE (72 h) → UNDER_REVIEW → RESOLVED; OPEN|EVIDENCE → WITHDRAWN
      *     (D266) for cases opened before Phase 14; §25.2's five stages after it (D380). OPEN is only
@@ -9591,82 +10780,6 @@ export interface components {
       | "APPEAL_WINDOW"
       | "APPEALED"
       | "CLOSED";
-    /**
-     * DisputeView
-     * @description `GET /disputes/{id}`: a party's view, or an observer's (no claim, statements or
-     *     evidence).
-     */
-    DisputeView: {
-      /** Blocks Project */
-      blocks_project: boolean;
-      /** Can Post Statement */
-      can_post_statement: boolean;
-      /** Can Withdraw */
-      can_withdraw: boolean;
-      category: components["schemas"]["DisputeCategory"];
-      /** Claim */
-      claim: string | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Evidence */
-      evidence: components["schemas"]["EvidenceTab"][];
-      /** Evidence Deadline */
-      evidence_deadline: string | null;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Milestone Id */
-      milestone_id: string | null;
-      /** Milestone Name */
-      milestone_name: string | null;
-      /** Opener */
-      opener: string;
-      /**
-       * Origin
-       * @enum {string}
-       */
-      origin: "PARTY" | "CANCELLATION";
-      outcome: components["schemas"]["OutcomeOut"] | null;
-      /**
-       * Project Id
-       * Format: uuid
-       */
-      project_id: string;
-      /** Project Title */
-      project_title: string;
-      /** Requested Outcome */
-      requested_outcome: string | null;
-      /** Respondent */
-      respondent: string;
-      /** Review Id */
-      review_id: string | null;
-      /**
-       * Server Time
-       * Format: date-time
-       */
-      server_time: string;
-      /** Side */
-      side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
-      /** Statements */
-      statements: components["schemas"]["StatementOut"][];
-      /** Statements Left */
-      statements_left: number;
-      status: components["schemas"]["DisputeStatus"];
-      /** Subject */
-      subject: string | null;
-      /**
-       * View
-       * @enum {string}
-       */
-      view: "PARTY" | "OBSERVER";
-      /** Your Amount Paisa */
-      your_amount_paisa: number | null;
-    };
     /**
      * DraftOut
      * @description Everything the create-project wizard needs to reopen a saved draft.
@@ -9868,6 +10981,10 @@ export interface components {
       | "AGREEMENT_NOT_ACCEPTED"
       | "REVISION_LIMIT_REACHED"
       | "CONTENT_REJECTED"
+      | "NOT_INACTIVE"
+      | "CONFLICT_OF_INTEREST"
+      | "NO_ELIGIBLE_REVIEWER"
+      | "APPEAL_WINDOW_CLOSED"
       | "CSRF_FAILED"
       | "CAPTCHA_FAILED"
       | "INVALID_CREDENTIALS"
@@ -10030,6 +11147,24 @@ export interface components {
       note: string | null;
       /** Url */
       url: string | null;
+    };
+    /**
+     * EvidenceRef
+     * @description One item the decision weighed: a snapshot tab, a statement or a file of this case.
+     */
+    EvidenceRef: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "SNAPSHOT" | "STATEMENT" | "FILE";
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /** Ref */
+      ref: string;
     };
     /** EvidenceSummary */
     EvidenceSummary: {
@@ -10253,6 +11388,11 @@ export interface components {
       /** Width */
       width: number | null;
     };
+    /**
+     * FindingAgainst
+     * @enum {string}
+     */
+    FindingAgainst: "CLIENT" | "DEVELOPER" | "BOTH" | "NONE";
     /** FlagDecisionOut */
     FlagDecisionOut: {
       /**
@@ -10759,6 +11899,50 @@ export interface components {
       /** Rows */
       rows: number;
     };
+    /** InfoRequestIn */
+    InfoRequestIn: {
+      /**
+       * Addressed To
+       * Format: uuid
+       */
+      addressed_to: string;
+      /** Question */
+      question: string;
+    };
+    /** InfoRequestOut */
+    InfoRequestOut: {
+      /** Addressed Name */
+      addressed_name: string;
+      /**
+       * Addressed To
+       * Format: uuid
+       */
+      addressed_to: string;
+      /** Answered Statement Id */
+      answered_statement_id: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Due At
+       * Format: date-time
+       */
+      due_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question */
+      question: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "OPEN" | "ANSWERED" | "LAPSED";
+    };
     /** InvitationOut */
     InvitationOut: {
       /** Expires At */
@@ -10985,6 +12169,13 @@ export interface components {
        * @enum {string}
        */
       type: "ul" | "ol";
+    };
+    /** ListedCriterion */
+    ListedCriterion: {
+      /** Criterion Id */
+      criterion_id: string;
+      /** Explanation */
+      explanation: string;
     };
     /** LoggedChange */
     LoggedChange: {
@@ -11359,6 +12550,20 @@ export interface components {
       milestones: components["schemas"]["MilestoneIn"][];
     };
     /**
+     * MisconductIn
+     * @description An item judged fabricated opens a separate case against the person who submitted it.
+     */
+    MisconductIn: {
+      /** Description */
+      description: string;
+      item: components["schemas"]["EvidenceRef"];
+      /**
+       * Respondent Id
+       * Format: uuid
+       */
+      respondent_id: string;
+    };
+    /**
      * MoveOption
      * @description Whether the caller may move the task to `status` now, and why not (§13.5 refused
      *     drop targets say why).
@@ -11484,6 +12689,25 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** NamedAdmin */
+    NamedAdmin: {
+      /** Name */
+      name: string;
+      /** Senior */
+      senior: boolean;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** NamedShare */
+    NamedShare: {
+      /** Name */
+      name: string;
+      /** Share Bp */
+      share_bp: number;
+    };
     /**
      * NewcomerBasis
      * @description Where a newcomer's starting values come from (§9.1.3). Only ever shown to the developer
@@ -11547,6 +12771,33 @@ export interface components {
       /** Status */
       status: string;
     };
+    /** NoteIn */
+    NoteIn: {
+      /** Body */
+      body: string;
+    };
+    /** NoteList */
+    NoteList: {
+      /** Items */
+      items: components["schemas"]["NoteOut"][];
+    };
+    /** NoteOut */
+    NoteOut: {
+      /** Author */
+      author: string;
+      /** Body */
+      body: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+    };
     /** NotificationOut */
     NotificationOut: {
       /** Body */
@@ -11578,6 +12829,57 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /**
+     * OfferIn
+     * @description A settlement one side offers the other. `preview_hash` from the preview: what is offered is
+     *     what was shown.
+     */
+    OfferIn: {
+      /**
+       * Message
+       * @default
+       */
+      message: string;
+      outcome: components["schemas"]["OutcomeIn"];
+      /** Preview Hash */
+      preview_hash: string;
+    };
+    /** OfferList */
+    OfferList: {
+      /** Items */
+      items: components["schemas"]["OfferOut"][];
+    };
+    /** OfferOut */
+    OfferOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Message */
+      message: string;
+      /** Mine */
+      mine: boolean;
+      /** Offered By */
+      offered_by: string;
+      outcome: components["schemas"]["OutcomeFacts"];
+      /** Responded At */
+      responded_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "OPEN" | "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "LAPSED";
+    };
+    /** OfferPreviewIn */
+    OfferPreviewIn: {
+      outcome: components["schemas"]["OutcomeIn"];
+    };
     /** OpenSession */
     OpenSession: {
       /**
@@ -11592,6 +12894,80 @@ export interface components {
       deadline_at: string;
       /** Skill */
       skill: string;
+    };
+    /**
+     * OutcomeFacts
+     * @description What an offer or a decision does, in the reader's terms: another member's pay stays between
+     *     that member and the team (D220).
+     */
+    OutcomeFacts: {
+      /** Due Date */
+      due_date?: string | null;
+      /** Extra Days */
+      extra_days?: number | null;
+      /** Kind */
+      kind: string;
+      /**
+       * Refund Paisa
+       * Format: int64
+       * @default 0
+       */
+      refund_paisa: number;
+      /** Release Bp */
+      release_bp?: number | null;
+      /**
+       * Released Paisa
+       * Format: int64
+       * @default 0
+       */
+      released_paisa: number;
+      /** Shares */
+      shares?: components["schemas"]["NamedShare"][];
+      /** Unmet Criteria */
+      unmet_criteria?: components["schemas"]["ListedCriterion"][];
+      /** Your Amount Paisa */
+      your_amount_paisa?: number | null;
+    };
+    /**
+     * OutcomeIn
+     * @description What a settlement offer or a decision does (§25.6.3, D383). `release_bp`: the part of the
+     *     disputed milestone paid to the team (PARTIAL: 1–9 999; TERMINATION with a disputed milestone:
+     *     0–10 000). `extra_days` goes with EXTENSION, REQUEST_REVISION and UPHOLD_CHANGES; `milestone_id`
+     *     with an EXTENSION of a case that names no milestone; `due_date` with FUND_BY.
+     */
+    OutcomeIn: {
+      /** Due Date */
+      due_date?: string | null;
+      /** Extra Days */
+      extra_days?: number | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "RELEASE_FULL"
+        | "PARTIAL"
+        | "REFUND"
+        | "REQUEST_REVISION"
+        | "NEW_SPLIT"
+        | "REMOVE_REVIEW"
+        | "KEEP_REVIEW"
+        | "CLAIM_REJECTED"
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION";
+      /** Milestone Id */
+      milestone_id?: string | null;
+      /** Release Bp */
+      release_bp?: number | null;
+      /** Shares */
+      shares?: components["schemas"]["DecisionShareIn"][] | null;
+      /** Unmet Criteria */
+      unmet_criteria?: components["schemas"]["UnmetCriterion"][];
     };
     /**
      * OutcomeOut
@@ -11616,11 +12992,22 @@ export interface components {
         | "REMOVE_REVIEW"
         | "KEEP_REVIEW"
         | "CLAIM_REJECTED"
-        | "NO_ACTION";
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION";
       /** Reason */
       reason: string;
       /** Release Bp */
       release_bp?: number | null;
+      /**
+       * Waiting
+       * @default false
+       */
+      waiting: boolean;
     };
     /** Page[ActivityItem] */
     Page_ActivityItem_: {
@@ -12392,6 +13779,13 @@ export interface components {
       /** Material */
       material: boolean;
     };
+    /** PolicySectionRef */
+    PolicySectionRef: {
+      /** Heading */
+      heading: string;
+      /** Id */
+      id: string;
+    };
     /**
      * PolicyStatus
      * @enum {string}
@@ -12629,7 +14023,7 @@ export interface components {
        * Account
        * @enum {string}
        */
-      account: "ESCROW" | "MEMBER" | "CLIENT";
+      account: "ESCROW" | "MEMBER" | "CLIENT" | "BONUS_POOL";
       /**
        * Amount Paisa
        * Format: int64
@@ -12769,7 +14163,13 @@ export interface components {
         | "REMOVE_REVIEW"
         | "KEEP_REVIEW"
         | "CLAIM_REJECTED"
-        | "NO_ACTION";
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION";
       /** Postings */
       postings: components["schemas"]["Posting"][];
       /** Preview Hash */
@@ -13880,7 +15280,13 @@ export interface components {
         | "REMOVE_REVIEW"
         | "KEEP_REVIEW"
         | "CLAIM_REJECTED"
-        | "NO_ACTION";
+        | "NO_ACTION"
+        | "UPHOLD_CHANGES"
+        | "EXTENSION"
+        | "REVISED_SCOPE"
+        | "FUND_BY"
+        | "HANDOVER"
+        | "TERMINATION";
       /** Preview Hash */
       preview_hash?: string | null;
       /** Reason */
@@ -15148,18 +16554,35 @@ export interface components {
        * Entity
        * @enum {string}
        */
-      entity: "DISPUTE" | "MILESTONE" | "ESCROW" | "SUBMISSION" | "SPLIT" | "REVIEW" | "PROJECT";
+      entity:
+        | "DISPUTE"
+        | "MILESTONE"
+        | "ESCROW"
+        | "SUBMISSION"
+        | "SPLIT"
+        | "REVIEW"
+        | "PROJECT"
+        | "PLAN"
+        | "MEMBER";
     };
     /**
      * StatementIn
-     * @description A party's statement during the evidence window (D266): text and up to ten files already
-     *     in the project (uploaded in the workspace's Files tab while the project is in progress).
+     * @description A party's words (D266, §25.6.3): text and up to ten files already in the project (uploaded in
+     *     the workspace's Files tab while the project is in progress). `kind` says which stage they are
+     *     for (left out: the case's current stage); an INFO_ANSWER names the question it answers.
+     *     `terms`: the agreement terms, deliverables and criteria they refer to.
      */
     StatementIn: {
       /** Body */
       body: string;
       /** File Ids */
       file_ids?: string[];
+      /** Info Request Id */
+      info_request_id?: string | null;
+      /** Kind */
+      kind?: ("NEGOTIATION" | "STATEMENT" | "INFO_ANSWER") | null;
+      /** Terms */
+      terms?: string[];
     };
     /** StatementOut */
     StatementOut: {
@@ -15179,10 +16602,18 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Kind
+       * @default STATEMENT
+       * @enum {string}
+       */
+      kind: "NEGOTIATION" | "STATEMENT" | "INFO_ANSWER";
       /** Mine */
       mine: boolean;
       /** Side */
       side: ("OPENER" | "RESPONDENT" | "SUBJECT") | null;
+      /** Terms */
+      terms?: string[];
     };
     /** Subject */
     Subject: {
@@ -15554,6 +16985,11 @@ export interface components {
       can_choose_lead: boolean;
       /** Can Start */
       can_start: boolean;
+      /**
+       * Client Id
+       * Format: uuid
+       */
+      client_id: string;
       /** Lead Change Requests */
       lead_change_requests: components["schemas"]["LeadChangeRequestOut"][];
       /** Lead Member Id */
@@ -15596,6 +17032,11 @@ export interface components {
     };
     /** TeamForMember */
     TeamForMember: {
+      /**
+       * Client Id
+       * Format: uuid
+       */
+      client_id: string;
       /** Lead Change Requests */
       lead_change_requests: components["schemas"]["LeadChangeRequestOut"][];
       /** Lead Member Id */
@@ -15783,6 +17224,24 @@ export interface components {
       price_paisa: number;
       /** Recommended */
       recommended: boolean;
+    };
+    /** TemplateList */
+    TemplateList: {
+      /** Items */
+      items: components["schemas"]["TemplateOut"][];
+    };
+    /** TemplateOut */
+    TemplateOut: {
+      /** Decision */
+      decision: string;
+      /** Finding */
+      finding: string;
+      /** Key */
+      key: string;
+      /** Reason */
+      reason: string;
+      /** Situation */
+      situation: string;
     };
     /**
      * TermsChange
@@ -17723,6 +19182,929 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  appeal_queue_api_v1_admin_appeals_get: {
+    parameters: {
+      query?: {
+        cursor?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "amount_paisa": 2280000,
+           *           "appellant": "Arif Hossain",
+           *           "category": "MILESTONE_QUALITY",
+           *           "created_at": "2026-12-07T07:00:00Z",
+           *           "dispute_id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *           "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d",
+           *           "project_title": "Inventory dashboard",
+           *           "status": "FILED"
+           *         }
+           *       ],
+           *       "total": 1
+           *     }
+           */
+          "application/json": components["schemas"]["AppealQueue"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  claim_appeal_api_v1_admin_appeals__appeal_id__claim_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "no_conflict": true
+         *     }
+         */
+        "application/json": components["schemas"]["ClaimIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decide_appeal_api_v1_admin_appeals__appeal_id__decision_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per decision; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "checklist": {
+         *         "agreement": true,
+         *         "deliverables": true,
+         *         "messages": true,
+         *         "party_evidence": true,
+         *         "payments": true,
+         *         "policy_provisions": true,
+         *         "reasoning": true,
+         *         "revisions_and_approvals": true,
+         *         "task_history": true
+         *       },
+         *       "evidence_considered": [
+         *         {
+         *           "kind": "SNAPSHOT",
+         *           "ref": "SUBMISSIONS"
+         *         }
+         *       ],
+         *       "explanation": "The agreement makes acceptance depend on the listed criteria, and one of them isn't met.",
+         *       "finding_against": "DEVELOPER",
+         *       "finding_subjects": [
+         *         "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+         *       ],
+         *       "findings": "The submitted work doesn't meet the first acceptance criterion.",
+         *       "policy_sections": [
+         *         "9.5"
+         *       ],
+         *       "result": "CONFIRMED",
+         *       "summary": "Two of the agreed screens are missing their filters.",
+         *       "template_key": "work_fails_requirements",
+         *       "terms_cited": [
+         *         "m2.c1"
+         *       ]
+         *     }
+         */
+        "application/json": components["schemas"]["AppealDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  preview_appeal_api_v1_admin_appeals__appeal_id__decision_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": {
+         *         "kind": "PARTIAL",
+         *         "release_bp": 6000
+         *       }
+         *     }
+         */
+        "application/json": components["schemas"]["DecisionPreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "changes": [
+           *         {
+           *           "after": "PARTIALLY_RELEASED",
+           *           "before": "FROZEN",
+           *           "entity": "ESCROW"
+           *         },
+           *         {
+           *           "after": "PAID",
+           *           "before": "DISPUTED",
+           *           "entity": "MILESTONE"
+           *         },
+           *         {
+           *           "after": "RESOLVED",
+           *           "before": "UNDER_REVIEW",
+           *           "entity": "DISPUTE"
+           *         }
+           *       ],
+           *       "outcome": "PARTIAL",
+           *       "postings": [
+           *         {
+           *           "account": "ESCROW",
+           *           "amount_paisa": -2280000,
+           *           "name": "Inventory API"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 820800,
+           *           "name": "Arif Hossain",
+           *           "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 547200,
+           *           "name": "Imran Kabir",
+           *           "user_id": "6b4e7d9f-2a8c-4d0e-9f1a-4b5c6d7e8f9a"
+           *         },
+           *         {
+           *           "account": "CLIENT",
+           *           "amount_paisa": 912000,
+           *           "name": "Rahim Uddin",
+           *           "user_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b"
+           *         }
+           *       ],
+           *       "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "refund_paisa": 912000,
+           *       "released_paisa": 1368000
+           *     }
+           */
+          "application/json": components["schemas"]["PreviewOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
         };
       };
       /** @description Too many requests. Please wait and try again. */
@@ -22717,11 +25099,172 @@ export interface operations {
       };
     };
   };
+  decision_templates_api_v1_admin_decision_templates_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "decision": "Payment release is authorized through the applicable platform process.",
+           *           "finding": "The milestone met the documented acceptance criteria.",
+           *           "key": "payment_client_responsible",
+           *           "reason": "No supported contractual basis for withholding the payment was established.",
+           *           "situation": "Payment dispute, client responsible"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["TemplateList"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_disputes_api_v1_admin_disputes_get: {
     parameters: {
       query?: {
         status?: components["schemas"]["DisputeStatus"] | null;
         category?: components["schemas"]["DisputeCategory"] | null;
+        /** @description Open cases that need something */
+        show?: ("MINE" | "UNASSIGNED" | "SENIOR_REVIEW" | "OVERDUE") | null;
         /** @description Project title */
         q?: string | null;
         cursor?: string | null;
@@ -22889,6 +25432,169 @@ export interface operations {
       };
     };
   };
+  overview_api_v1_admin_disputes_overview_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "average_days": 8.4,
+           *       "awaiting_appeal": 1,
+           *       "median_days": 7.1,
+           *       "mine": 1,
+           *       "open": 5,
+           *       "overdue": 1,
+           *       "pending_responses": 2,
+           *       "resolved_30_days": 4,
+           *       "resolved_total": 9,
+           *       "senior_review": 0,
+           *       "total": 14,
+           *       "unassigned": 1,
+           *       "under_investigation": 2
+           *     }
+           */
+          "application/json": components["schemas"]["DisputeOverview"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   get_dispute_api_v1_admin_disputes__dispute_id__get: {
     parameters: {
       query?: never;
@@ -22943,7 +25649,7 @@ export interface operations {
            *       "status": "UNDER_REVIEW"
            *     }
            */
-          "application/json": components["schemas"]["AdminDisputeDetail"];
+          "application/json": components["schemas"]["AdminCaseDetail"];
         };
       };
       /** @description Please sign in to continue. */
@@ -23011,6 +25717,1445 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  assign_api_v1_admin_disputes__dispute_id__assign_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "admin_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+         *     }
+         */
+        "application/json": components["schemas"]["AssignIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  claim_api_v1_admin_disputes__dispute_id__claim_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "no_conflict": true
+         *     }
+         */
+        "application/json": components["schemas"]["ClaimIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  close_api_v1_admin_disputes__dispute_id__close_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "note": "Everything was carried out."
+         *     }
+         */
+        "application/json": components["schemas"]["CloseIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decide_api_v1_admin_disputes__dispute_id__decision_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per decision; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "checklist": {
+         *         "agreement": true,
+         *         "deliverables": true,
+         *         "messages": true,
+         *         "party_evidence": true,
+         *         "payments": true,
+         *         "policy_provisions": true,
+         *         "reasoning": true,
+         *         "revisions_and_approvals": true,
+         *         "task_history": true
+         *       },
+         *       "evidence_considered": [
+         *         {
+         *           "kind": "SNAPSHOT",
+         *           "ref": "SUBMISSIONS"
+         *         }
+         *       ],
+         *       "explanation": "The agreement makes acceptance depend on the listed criteria, and one of them isn't met.",
+         *       "finding_against": "DEVELOPER",
+         *       "finding_subjects": [
+         *         "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+         *       ],
+         *       "findings": "The submitted work doesn't meet the first acceptance criterion.",
+         *       "outcome": {
+         *         "kind": "PARTIAL",
+         *         "release_bp": 6000
+         *       },
+         *       "policy_sections": [
+         *         "9.5"
+         *       ],
+         *       "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+         *       "summary": "Two of the agreed screens are missing their filters.",
+         *       "template_key": "work_fails_requirements",
+         *       "terms_cited": [
+         *         "m2.c1"
+         *       ]
+         *     }
+         */
+        "application/json": components["schemas"]["CaseDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  preview_decision_api_v1_admin_disputes__dispute_id__decision_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": {
+         *         "kind": "PARTIAL",
+         *         "release_bp": 6000
+         *       }
+         *     }
+         */
+        "application/json": components["schemas"]["DecisionPreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "changes": [
+           *         {
+           *           "after": "PARTIALLY_RELEASED",
+           *           "before": "FROZEN",
+           *           "entity": "ESCROW"
+           *         },
+           *         {
+           *           "after": "PAID",
+           *           "before": "DISPUTED",
+           *           "entity": "MILESTONE"
+           *         },
+           *         {
+           *           "after": "RESOLVED",
+           *           "before": "UNDER_REVIEW",
+           *           "entity": "DISPUTE"
+           *         }
+           *       ],
+           *       "outcome": "PARTIAL",
+           *       "postings": [
+           *         {
+           *           "account": "ESCROW",
+           *           "amount_paisa": -2280000,
+           *           "name": "Inventory API"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 820800,
+           *           "name": "Arif Hossain",
+           *           "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 547200,
+           *           "name": "Imran Kabir",
+           *           "user_id": "6b4e7d9f-2a8c-4d0e-9f1a-4b5c6d7e8f9a"
+           *         },
+           *         {
+           *           "account": "CLIENT",
+           *           "amount_paisa": 912000,
+           *           "name": "Rahim Uddin",
+           *           "user_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b"
+           *         }
+           *       ],
+           *       "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "refund_paisa": 912000,
+           *       "released_paisa": 1368000
+           *     }
+           */
+          "application/json": components["schemas"]["PreviewOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  escalate_misconduct_api_v1_admin_disputes__dispute_id__escalate_misconduct_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "description": "The file's dates don't fit the submission it is said to come from.",
+         *       "item": {
+         *         "kind": "FILE",
+         *         "ref": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d"
+         *       },
+         *       "respondent_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+         *     }
+         */
+        "application/json": components["schemas"]["MisconductIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -23170,6 +27315,602 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  ask_api_v1_admin_disputes__dispute_id__info_requests_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "addressed_to": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f",
+         *       "question": "Which browsers did you test the filters in?"
+         *     }
+         */
+        "application/json": components["schemas"]["InfoRequestIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_notes_api_v1_admin_disputes__dispute_id__notes_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "author": "Farhana Admin",
+           *           "body": "Check the change request of 2 December.",
+           *           "created_at": "2026-12-07T07:00:00Z",
+           *           "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["NoteList"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  add_note_api_v1_admin_disputes__dispute_id__notes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "body": "Check the change request of 2 December."
+         *     }
+         */
+        "application/json": components["schemas"]["NoteIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "author": "Farhana Admin",
+           *           "body": "Check the change request of 2 December.",
+           *           "created_at": "2026-12-07T07:00:00Z",
+           *           "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["NoteList"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -23461,6 +28202,236 @@ export interface operations {
       };
     };
   };
+  recuse_api_v1_admin_disputes__dispute_id__recuse_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "I know one of the people in this project."
+         *     }
+         */
+        "application/json": components["schemas"]["CaseReasonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   resolve_api_v1_admin_disputes__dispute_id__resolve_post: {
     parameters: {
       query?: never;
@@ -23531,6 +28502,236 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["AdminDisputeDetail"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  senior_review_api_v1_admin_disputes__dispute_id__senior_review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "The amount and the facts need a second look."
+         *     }
+         */
+        "application/json": components["schemas"]["CaseReasonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "allowed_outcomes": [
+           *         "NEW_SPLIT"
+           *       ],
+           *       "amount_paisa": 2280000,
+           *       "can_decide": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "escrow_status": "FROZEN",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "milestone_status": "SUBMITTED",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_status": "IN_PROGRESS",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-07T07:00:00Z",
+           *       "split_members": [],
+           *       "statements": [],
+           *       "status": "UNDER_REVIEW"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminCaseDetail"];
         };
       };
       /** @description The request could not be understood. */
@@ -32122,6 +37323,207 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  withdraw_appeal_api_v1_appeals__appeal_id__withdraw_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -41435,7 +46837,21 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["DisputeIn"];
+        /**
+         * @example {
+         *       "category": "SCOPE",
+         *       "description": "The client asks for a stock forecast, which isn't in the agreed deliverables.",
+         *       "events": [
+         *         {
+         *           "date": "2026-12-02",
+         *           "text": "The forecast was asked for in the discussion."
+         *         }
+         *       ],
+         *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+         *       "requested_outcome": "REVISED_SCOPE"
+         *     }
+         */
+        "application/json": components["schemas"]["CaseIn"];
       };
     };
     responses: {
@@ -41671,13 +47087,14 @@ export interface operations {
            *       "respondent": "Arif Hossain",
            *       "server_time": "2026-12-04T07:00:00Z",
            *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
            *       "statements": [],
            *       "statements_left": 20,
            *       "status": "EVIDENCE",
            *       "view": "PARTY"
            *     }
            */
-          "application/json": components["schemas"]["DisputeView"];
+          "application/json": components["schemas"]["CaseView"];
         };
       };
       /** @description Please sign in to continue. */
@@ -41745,6 +47162,812 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  accept_decision_api_v1_disputes__dispute_id__accept_decision_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per intent; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_appeals_api_v1_disputes__dispute_id__appeals_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "appellant": "Arif Hossain",
+           *           "created_at": "2026-12-14T07:00:00Z",
+           *           "dispute_id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *           "file_ids": [],
+           *           "grounds": "The decision doesn't mention the change request of 2 December, which lists both screens.",
+           *           "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d",
+           *           "mine": true,
+           *           "parts": [
+           *             "OUTCOME"
+           *           ],
+           *           "status": "FILED"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["AppealList"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  file_appeal_api_v1_disputes__dispute_id__appeals_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "grounds": "The decision doesn't mention the change request of 2 December, which lists both screens.",
+         *       "parts": [
+         *         "OUTCOME"
+         *       ]
+         *     }
+         */
+        "application/json": components["schemas"]["AppealIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  escalate_api_v1_disputes__dispute_id__escalate_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per intent; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -41898,6 +48121,656 @@ export interface operations {
            *       "error": {
            *         "code": "PAYLOAD_TOO_LARGE",
            *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_offers_api_v1_disputes__dispute_id__offers_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "created_at": "2026-12-04T07:00:00Z",
+           *           "id": "4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d",
+           *           "message": "Most of the screens are there.",
+           *           "mine": true,
+           *           "offered_by": "Rahim Uddin",
+           *           "outcome": {
+           *             "kind": "PARTIAL",
+           *             "refund_paisa": 912000,
+           *             "release_bp": 6000,
+           *             "released_paisa": 1368000,
+           *             "shares": [],
+           *             "unmet_criteria": [],
+           *             "your_amount_paisa": 912000
+           *           },
+           *           "status": "OPEN"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["OfferList"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  make_offer_api_v1_disputes__dispute_id__offers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "message": "Most of the screens are there.",
+         *       "outcome": {
+         *         "kind": "PARTIAL",
+         *         "release_bp": 6000
+         *       },
+         *       "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+         *     }
+         */
+        "application/json": components["schemas"]["OfferIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  preview_offer_api_v1_disputes__dispute_id__offers_preview_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        dispute_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": {
+         *         "kind": "PARTIAL",
+         *         "release_bp": 6000
+         *       }
+         *     }
+         */
+        "application/json": components["schemas"]["OfferPreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "changes": [
+           *         {
+           *           "after": "PARTIALLY_RELEASED",
+           *           "before": "FROZEN",
+           *           "entity": "ESCROW"
+           *         },
+           *         {
+           *           "after": "PAID",
+           *           "before": "DISPUTED",
+           *           "entity": "MILESTONE"
+           *         },
+           *         {
+           *           "after": "RESOLVED",
+           *           "before": "UNDER_REVIEW",
+           *           "entity": "DISPUTE"
+           *         }
+           *       ],
+           *       "outcome": "PARTIAL",
+           *       "postings": [
+           *         {
+           *           "account": "ESCROW",
+           *           "amount_paisa": -2280000,
+           *           "name": "Inventory API"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 820800,
+           *           "name": "Arif Hossain",
+           *           "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *         },
+           *         {
+           *           "account": "MEMBER",
+           *           "amount_paisa": 547200,
+           *           "name": "Imran Kabir",
+           *           "user_id": "6b4e7d9f-2a8c-4d0e-9f1a-4b5c6d7e8f9a"
+           *         },
+           *         {
+           *           "account": "CLIENT",
+           *           "amount_paisa": 912000,
+           *           "name": "Rahim Uddin",
+           *           "user_id": "7c5f8e0a-3b9d-4e1f-8a2b-5c6d7e8f9a0b"
+           *         }
+           *       ],
+           *       "preview_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+           *       "refund_paisa": 912000,
+           *       "released_paisa": 1368000
+           *     }
+           */
+          "application/json": components["schemas"]["PreviewOut"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
            *         "request_id": "req_123"
            *       }
            *     }
@@ -53572,6 +60445,618 @@ export interface operations {
            *       "error": {
            *         "code": "NOT_FOUND",
            *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  accept_offer_api_v1_offers__offer_id__accept_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per intent; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decline_offer_api_v1_offers__offer_id__decline_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per intent; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  withdraw_offer_api_v1_offers__offer_id__withdraw_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A UUID per intent; a repeat changes nothing. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        offer_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "blocks_project": false,
+           *       "can_post_statement": true,
+           *       "can_withdraw": true,
+           *       "category": "PAYMENT_SPLIT",
+           *       "claim": "I finished the stock screens; the split leaves me far too little.",
+           *       "created_at": "2026-12-04T06:00:00Z",
+           *       "evidence": [
+           *         {
+           *           "captured": true,
+           *           "kind": "SPLIT",
+           *           "total": 1,
+           *           "truncated": false
+           *         }
+           *       ],
+           *       "evidence_deadline": "2026-12-07T06:00:00Z",
+           *       "id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+           *       "milestone_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+           *       "milestone_name": "Inventory API",
+           *       "opener": "Imran Kabir",
+           *       "origin": "PARTY",
+           *       "project_id": "0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+           *       "project_title": "Inventory dashboard",
+           *       "requested_outcome": "A different split",
+           *       "respondent": "Arif Hossain",
+           *       "server_time": "2026-12-04T07:00:00Z",
+           *       "side": "OPENER",
+           *       "stage_deadline": "2026-12-09T06:00:00Z",
+           *       "statements": [],
+           *       "statements_left": 20,
+           *       "status": "EVIDENCE",
+           *       "view": "PARTY"
+           *     }
+           */
+          "application/json": components["schemas"]["CaseView"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
            *         "request_id": "req_123"
            *       }
            *     }

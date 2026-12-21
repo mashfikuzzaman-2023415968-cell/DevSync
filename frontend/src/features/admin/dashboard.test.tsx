@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import type { AdminDashboard } from "@/api/types";
+import { OVERVIEW } from "@/test/disputes";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
 import AdminHome from "./AdminHome";
@@ -46,7 +47,10 @@ const data = (over: Partial<AdminDashboard> = {}): AdminDashboard => ({
   as_of: "2026-12-05T06:00:00Z",
   ...over,
 });
-const show = () => renderRoutes([{ path: "/admin", element: <AdminHome /> }], "/admin");
+const show = () => {
+  server.use(http.get(`${API}/admin/disputes/overview`, () => HttpResponse.json(OVERVIEW)));
+  return renderRoutes([{ path: "/admin", element: <AdminHome /> }], "/admin");
+};
 
 describe("the admin dashboard", () => {
   it("links the counts, splits the developers and explains fairness", async () => {
@@ -60,6 +64,11 @@ describe("the admin dashboard", () => {
     expect(screen.getByRole("link", { name: "Open flags: 2" })).toHaveAttribute(
       "href",
       "/admin/flags",
+    );
+    // The dispute overview (§25.6.7) loads on its own.
+    expect(await screen.findByRole("link", { name: "Unassigned: 2" })).toHaveAttribute(
+      "href",
+      "/admin/disputes?show=UNASSIGNED",
     );
     expect(screen.getByText("12 clients, 48 developers, 1 suspended")).toBeInTheDocument();
     expect(screen.getByTestId("workers-bar").children).toHaveLength(2);

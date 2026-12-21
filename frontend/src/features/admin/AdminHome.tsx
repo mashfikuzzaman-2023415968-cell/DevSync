@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { ErrorState, PageHeader, StatCard } from "@/components/ui/Feedback";
 import { formatRelative } from "@/lib/format";
+import { DisputeOverviewCard } from "./disputes/Overview";
 
 export const dashboardKey = ["admin-dashboard"] as const;
 
@@ -268,6 +269,7 @@ function Body({ d }: { d: AdminDashboard }) {
       </div>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div className="flex min-w-0 flex-col gap-6">
+          <DisputeOverviewCard />
           <Workers w={d.workers} />
           <Fairness f={d.fairness} />
         </div>

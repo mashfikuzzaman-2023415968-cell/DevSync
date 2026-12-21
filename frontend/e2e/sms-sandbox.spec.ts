@@ -5,7 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./test";
-import { PASSWORD, uniqueEmail, uniquePhone, watchPage } from "./fixtures";
+import { agreeAtSignUp, PASSWORD, uniqueEmail, uniquePhone, watchPage } from "./fixtures";
 
 test("the sign-up code is read from the SMS inbox and verifies the account @e2e", async ({
   page,
@@ -18,7 +18,7 @@ test("the sign-up code is read from the SMS inbox and verifies the account @e2e"
   await page.getByLabel("Email").fill(uniqueEmail("e2e-sandbox"));
   await page.getByLabel("Mobile number").fill(phone);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel(/I agree to the terms/).check();
+  await agreeAtSignUp(page);
   await page.waitForTimeout(2100); // public forms reject submissions faster than 2 s (bot check)
   await page.getByRole("button", { name: /Create account|Checking/ }).click();
   await expect(page).toHaveURL(/\/verify$/);

@@ -31,8 +31,13 @@ export const WORKSPACE_TABS: WorkspaceTab[] = [
   { path: "risks", label: "Risks" },
   { path: "reviews", label: "Reviews", when: ["REVIEW_WINDOW", "COMPLETED"] },
   { path: "post-mortem", label: "Post-mortem", when: ["COMPLETED"] },
-  // §13.4 "+ Disputes when any"; also while the work is on, so a dispute can be opened (D300).
-  { path: "disputes", label: "Disputes", whenDisputes: ["IN_PROGRESS", "ON_HOLD"] },
+  // §13.4 "+ Disputes when any"; also while the work is on (D300), and after the project ends:
+  // some disputes stay open to it for 180 days (§25.6.1).
+  {
+    path: "disputes",
+    label: "Disputes",
+    whenDisputes: ["IN_PROGRESS", "ON_HOLD", "REVIEW_WINDOW", "COMPLETED", "CANCELLED"],
+  },
 ];
 
 /** The tabs this project shows in its current state. */

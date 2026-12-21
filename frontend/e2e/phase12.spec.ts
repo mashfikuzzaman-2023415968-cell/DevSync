@@ -1,15 +1,18 @@
 /**
  * Phase 12 end to end (spec §17 Phase 12 "E2E"; D266–D271, D286, D288): on a started project —
  * 1. the lead proposes a split of the first milestone and a member objects: a dispute opens in
- *    EVIDENCE with its snapshot; the client approves the work meanwhile (the payment is held);
- * 2. the objector reads the case at /disputes/:id and adds a statement; the lead answers; the case
- *    goes to an admin;
+ *    direct resolution with its snapshot (§25.6.3, Phase 14); the client approves the work
+ *    meanwhile (the payment is held);
+ * 2. the objector reads the case at /disputes/:id, asks for a formal case and adds a statement;
+ *    the lead answers; the case goes to investigation;
  * 3. an admin the test made signs in with TOTP, finds the case in the queue by the project's
- *    title, reads the evidence tabs, sets the new split, previews the postings and decides: the
- *    server asks for a step-up, the code is entered and the decision retried once;
- * 4. the payment is released (the payments overview shows the milestone paid).
- * A second test withdraws a quality dispute and sees the milestone back in review, and the
- * step-up dialog appears again after the step-up window is ended (the test route, no sleep).
+ *    title, takes it, reads the evidence tabs, sets the new split, completes the decision record,
+ *    previews the postings and decides: the server asks for a step-up, the code is entered and
+ *    the decision retried once. Nothing is paid while the sides can still appeal;
+ * 4. both sides accept, so the payment is released (the overview shows the milestone paid).
+ * A second test withdraws a dispute about a deliverable and sees the milestone back in review,
+ * and the step-up dialog appears again after the step-up window is ended (the test route, no
+ * sleep).
  * A third has an admin read an R3 circle flag (the picture and its table) and confirm it with a
  * step-up (D272). A fourth opens every other new admin screen (dashboard, users, a user,
  * verifications, contests, projects, a project) and checks layout at three widths and axe on each.
@@ -17,7 +20,14 @@
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { openSplitCaseFromWorkspace } from "./disputeFlow";
+import {
+  acceptDecision,
+  askForFormalCase,
+  decideWithStepUp,
+  freshCode,
+  openSplitCaseFromWorkspace,
+  takeCase,
+} from "./disputeFlow";
 import { apiSignIn, csrfHeaders, seedUser, watchPage } from "./fixtures";
 import { problems } from "./screen-problems";
 import { type Bidder, signInAsBidder, startedProject } from "./stateful-screens";
@@ -69,18 +79,6 @@ async function api(page: Page, base: string, path: string, data?: unknown, key =
   const r = await page.request.post(path, { headers, data });
   if (!r.ok()) throw new Error(`${path} → ${String(r.status())} ${await r.text()}`);
   return r.status() === 204 ? null : ((await r.json()) as Record<string, unknown>);
-}
-
-/** A TOTP code for the step after the last one used (a code is single use, §14.4, D288): poll
- * the helper until the next step's code differs from `used`, never a fixed sleep. */
-async function freshCode(page: Page, secret: string, used: string | null): Promise<string> {
-  let code = "";
-  await expect(async () => {
-    const r = await page.request.get(`/api/v1/__test__/totp?secret=${secret}&offset=1`);
-    code = ((await r.json()) as { code: string }).code;
-    expect(code).not.toBe(used);
-  }).toPass({ timeout: 45_000, intervals: [1_000] });
-  return code;
 }
 
 async function projectTitle(page: Page, projectId: string): Promise<string> {
@@ -145,10 +143,11 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   await objector.page.bringToFront();
   await openSplitCaseFromWorkspace(objector.page);
   await expect(objector.page.getByRole("heading", { name: `Payment split: ${FIRST}` })).toBeVisible(LOAD); // prettier-ignore
-  await expect(objector.page.getByText(/Evidence closes in/)).toBeVisible();
+  await expect(objector.page.getByText(/It becomes a formal case on/)).toBeVisible();
   expect(await problems(objector.page)).toEqual([]);
   const disputeUrl = objector.page.url();
   const disputeId = disputeUrl.split("/disputes/")[1] ?? "";
+  await askForFormalCase(objector.page);
   await objector.page
     .getByRole("textbox", { name: /Your statement/ })
     .fill("The requirements document and the two workshops were mine; the board shows it.");
@@ -158,14 +157,14 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
     ),
   ).toBe(201);
   await expect(objector.page.getByText("Statement added").first()).toBeVisible(LOAD);
-  // The lead answers through the API: both parties have spoken, the case goes to an admin.
+  // The lead answers through the API: both parties have spoken, the investigation starts.
   await api(leader.page, base, `/api/v1/disputes/${disputeId}/statements`, {
     body: "The split follows the hours on the board.",
     file_ids: [],
   });
   await objector.page.bringToFront();
   await objector.page.reload();
-  await expect(objector.page.getByText("With an admin").first()).toBeVisible(LOAD);
+  await expect(objector.page.getByText("Under investigation").first()).toBeVisible(LOAD);
 
   // 3. An admin finds the case by this run's project title, reads the evidence, decides.
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, baseURL: base });
@@ -182,6 +181,7 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   await admin.goto(`/admin/disputes/${disputeId}`);
   await expect(admin.getByRole("heading", { name: `Payment split: ${title}` })).toBeVisible(LOAD);
   expect(await problems(admin)).toEqual([]);
+  await takeCase(admin);
   await admin.getByRole("tab", { name: "Evidence" }).click();
   await expect(admin.getByRole("tab", { name: /^Split/ })).toBeVisible(LOAD);
   const splitEvidence = admin.waitForResponse((r) => r.url().endsWith("/evidence/SPLIT"));
@@ -189,38 +189,34 @@ test("Phase 12: a split objection, statements, the admin's new split with step-u
   expect((await splitEvidence).status()).toBe(200);
   await expect(admin.getByText(/Captured .*, when the dispute opened/)).toBeVisible(LOAD);
 
-  const decision = admin.locator("section, div").filter({ has: admin.getByRole("heading", { name: "Decision" }) }).last(); // prettier-ignore
-  await decision.getByRole("button", { name: "Use these shares" }).click();
-  await decision
-    .getByRole("textbox", { name: /Reason/ })
-    .fill("The board shows the objector wrote the requirements; their share rises to match.");
-  expect(
-    await act(admin, /\/preview$/, () =>
-      decision.getByRole("button", { name: "Preview the effect" }).click(),
-    ),
-  ).toBe(200);
-  await expect(decision.getByText(new RegExp(`Escrow of “${FIRST}”`))).toBeVisible(LOAD);
   // The sign-in used the current step's code; the step-up asks for the next one (D288).
-  expect(
-    await act(admin, /\/resolve$/, () => decision.getByRole("button", { name: "Decide" }).click()),
-  ).toBe(403);
-  const code = await freshCode(admin, adminUser.totpSecret ?? "", null);
-  await admin
-    .getByRole("textbox", { name: /Digit 1|Authenticator code/ })
-    .first()
-    .click();
-  await admin.keyboard.type(code);
-  expect(
-    await act(admin, /\/resolve$/, () =>
-      decision.getByRole("button", { name: "Confirm and decide" }).click(),
-    ),
-  ).toBe(200);
-  await expect(admin.getByText("Dispute decided").first()).toBeVisible(LOAD);
+  await decideWithStepUp(
+    admin,
+    adminUser.totpSecret ?? "",
+    "The board shows the objector wrote the requirements; their share rises to match.",
+    {
+      outcome: async (panel) => {
+        await panel.getByRole("button", { name: "Use these shares" }).click();
+        await expect(panel.getByText("Shares set.")).toBeVisible(LOAD);
+      },
+    },
+  );
+  expect(await problems(admin)).toEqual([]);
 
-  // 4. The payment is released on the new split; the parties read the decision.
-  const paid = (await money(page, projectId)).milestones.find((m) => m.name === FIRST);
-  expect([paid?.status, paid?.payment_stage]).toEqual(["PAID", "PAID"]);
+  // 4. Nothing moves while either side can appeal; both accept, so the new split is paid.
+  const stage = async () => {
+    const m = (await money(page, projectId)).milestones.find((x) => x.name === FIRST);
+    return [m?.status, m?.payment_stage];
+  };
+  expect((await stage())[1]).toBe("FROZEN");
   await objector.page.bringToFront();
+  await objector.page.reload();
+  await expect(objector.page.getByText("Decision: Set a new split")).toBeVisible(LOAD);
+  await expect(objector.page.getByText(/They are not courts/)).toBeVisible();
+  expect(await problems(objector.page)).toEqual([]);
+  await acceptDecision(objector.page);
+  await api(leader.page, base, `/api/v1/disputes/${disputeId}/accept-decision`, undefined, true);
+  expect(await stage()).toEqual(["PAID", "PAID"]);
   await objector.page.reload();
   await expect(objector.page.getByText("Decided: Set a new split")).toBeVisible(LOAD);
   expect(await problems(objector.page)).toEqual([]);
@@ -251,12 +247,24 @@ test("Phase 12: a client withdraws a quality dispute; an ended step-up asks agai
   await api(leader.page, base, `/api/v1/milestones/${mid}/submissions`, { description: "Done." });
 
   // The client disputes the work, then withdraws it from the case page.
-  const opened = await api(page, base, "/api/v1/disputes", {
+  const { members: team } = (await (await page.request.get(`/api/v1/projects/${projectId}/team`)).json()) as {
+    members: { developer_id: string; developer_name: string }[];
+  }; // prettier-ignore
+  const claim = (description: string) => ({
     category: "MILESTONE_QUALITY",
+    project_id: projectId,
     milestone_id: mid,
-    claim: "The wireframes are missing the checkout flow entirely.",
-    requested_outcome: "Rework",
+    respondent_id: team.find((m) => m.developer_name === lead)?.developer_id,
+    description,
+    events: [{ date: new Date().toISOString().slice(0, 10), text: "Read the submission" }],
+    requested_outcome: "REQUEST_REVISION",
   });
+  const opened = await api(
+    page,
+    base,
+    "/api/v1/disputes",
+    claim("The wireframes are missing the checkout flow entirely, on every screen."),
+  );
   const id = (opened?.id as string | undefined) ?? "";
   await page.goto(`/disputes/${id}`);
   await page.getByRole("button", { name: "Withdraw dispute" }).click(LOAD);
@@ -271,13 +279,14 @@ test("Phase 12: a client withdraws a quality dispute; an ended step-up asks agai
   expect([back?.status, back?.payment_stage]).toEqual(["SUBMITTED", "IN_REVIEW"]);
 
   // A second case goes to an admin; their step-up ends (test route) and the dialog asks again.
-  const again = await api(page, base, "/api/v1/disputes", {
-    category: "MILESTONE_QUALITY",
-    milestone_id: mid,
-    claim: "Second look: the checkout flow is still not in the wireframes.",
-    requested_outcome: "Rework",
-  });
+  const again = await api(
+    page,
+    base,
+    "/api/v1/disputes",
+    claim("Second look: the checkout flow is still not in the wireframes we received."),
+  );
   const second = (again?.id as string | undefined) ?? "";
+  await api(page, base, `/api/v1/disputes/${second}/escalate`, undefined, true);
   await api(page, base, `/api/v1/disputes/${second}/statements`, { body: "As claimed.", file_ids: [] }); // prettier-ignore
   await api(leader.page, base, `/api/v1/disputes/${second}/statements`, { body: "It is there.", file_ids: [] }); // prettier-ignore
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, baseURL: base });
@@ -288,29 +297,21 @@ test("Phase 12: a client withdraws a quality dispute; an ended step-up asks agai
   await api(admin, base, "/api/v1/__test__/step-up/expire", { user_id: user.userId });
   await admin.bringToFront();
   await admin.goto(`/admin/disputes/${second}`);
-  const decision = admin.locator("section, div").filter({ has: admin.getByRole("heading", { name: "Decision" }) }).last(); // prettier-ignore
-  await decision.getByText("Revision requested by an admin").click(LOAD);
-  await decision
-    .getByRole("textbox", { name: /Reason/ })
-    .fill("The checkout flow is missing; the team revises the wireframes.");
-  await act(admin, /\/preview$/, () =>
-    decision.getByRole("button", { name: "Preview the effect" }).click(),
+  await takeCase(admin);
+  await decideWithStepUp(
+    admin,
+    user.totpSecret ?? "",
+    "The checkout flow is missing from the wireframes; the team revises them.",
+    {
+      used: firstCode,
+      outcome: async (panel) => {
+        await panel.getByRole("radio", { name: "Revision requested by an admin" }).click();
+      },
+    },
   );
-  expect(
-    await act(admin, /\/resolve$/, () => decision.getByRole("button", { name: "Decide" }).click()),
-  ).toBe(403);
-  await expect(admin.getByText(/Confirm with the six-digit code/)).toBeVisible(LOAD);
-  const code = await freshCode(admin, user.totpSecret ?? "", firstCode);
-  await admin
-    .getByRole("textbox", { name: /Digit 1|Authenticator code/ })
-    .first()
-    .click();
-  await admin.keyboard.type(code);
-  expect(
-    await act(admin, /\/resolve$/, () =>
-      decision.getByRole("button", { name: "Confirm and decide" }).click(),
-    ),
-  ).toBe(200);
+  for (const p of [page, leader.page]) {
+    await api(p, base, `/api/v1/disputes/${second}/accept-decision`, undefined, true);
+  }
   const revised = (await money(page, projectId)).milestones.find((m) => m.name === FIRST);
   expect(revised?.status).toBe("ACTIVE");
   await ctx.close();

@@ -26,6 +26,7 @@ import { closeDialog, expect, optionChosen, test } from "../test";
 import {
   addRoleResult,
   addSkillEvidence,
+  agreeAtSignUp,
   apiSignIn,
   csrfHeaders,
   fillAgreement,
@@ -182,7 +183,7 @@ test("Demo 1 — accounts, planning, profiles, sealed bidding and filtering @dem
   await page.getByLabel("Email").fill(client.email);
   await page.getByLabel("Mobile number").fill(client.phone);
   await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel(/I agree to the terms/).check();
+  await agreeAtSignUp(page);
   await shots.take("register", "A client registers");
   // Public forms reject submissions made under 2 s after the page opened (bot check, §14.16).
   await page.waitForTimeout(2100);

@@ -22,12 +22,12 @@ import { FormField, Textarea } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Overlay";
 import { toast } from "@/components/ui/toast-store";
 import { useAgreement } from "@/features/agreement/api";
+import { OpenDisputeDialog } from "@/features/disputes/OpenDisputeDialog";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import {
   useApprove,
   useFund,
   useIntentKey,
-  useOpenDispute,
   useRequestChanges,
   useSubmissions,
   useSubmitMilestone,
@@ -365,7 +365,11 @@ export function ReviewPanel({
           />
         ) : null}
         {milestone.can_open_dispute ? (
-          <DisputeButton projectId={projectId} milestone={milestone} />
+          <OpenDisputeDialog
+            only="MILESTONE_QUALITY"
+            milestoneId={milestone.milestone_id}
+            trigger={<Button variant="outline">Open dispute</Button>}
+          />
         ) : null}
       </div>
     </section>
@@ -521,99 +525,6 @@ function ChangesButton({
             </p>
           ) : null}
           {err && !err.fields.comment ? <Alert tone="danger">{err.message}</Alert> : null}
-        </form>
-      </Dialog>
-    </>
-  );
-}
-
-function DisputeButton({ projectId, milestone }: { projectId: string; milestone: MilestoneMoney }) {
-  const [open, setOpen] = useState(false);
-  const [claim, setClaim] = useState("");
-  const [outcome, setOutcome] = useState("");
-  const [touched, setTouched] = useState(false);
-  const dispute = useOpenDispute(projectId);
-  const err = errorOf(dispute.error);
-  const claimError =
-    claim.trim().length < 20 ? "At least 20 characters, so an admin can understand it." : undefined;
-  const outcomeError = outcome.trim() ? undefined : "Say what you would like to happen.";
-  return (
-    <>
-      <Button
-        variant="destructive"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Open dispute
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o);
-          if (!o) dispute.reset();
-        }}
-        title="Open a dispute"
-        description="The escrow is frozen and the milestone stops counting down until an admin decides. Use this when talking it through with the team hasn’t worked."
-        footer={
-          <Button
-            variant="destructive"
-            type="submit"
-            form="open-dispute"
-            loading={dispute.isPending}
-          >
-            Open dispute
-          </Button>
-        }
-      >
-        <form
-          id="open-dispute"
-          noValidate
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setTouched(true);
-            if (claimError || outcomeError) return;
-            dispute.mutate(
-              {
-                category: "MILESTONE_QUALITY",
-                milestone_id: milestone.milestone_id,
-                claim: claim.trim(),
-                requested_outcome: outcome.trim(),
-              },
-              {
-                onSuccess: () => {
-                  toast({ tone: "success", title: "Dispute opened; the escrow is frozen" });
-                  setOpen(false);
-                },
-              },
-            );
-          }}
-        >
-          <FormField label="What is wrong" error={touched ? claimError : undefined} required>
-            <Textarea
-              value={claim}
-              maxLength={4000}
-              counter
-              onChange={(e) => {
-                setClaim(e.target.value);
-              }}
-            />
-          </FormField>
-          <FormField
-            label="What you would like to happen"
-            error={touched ? outcomeError : undefined}
-            required
-          >
-            <Textarea
-              value={outcome}
-              maxLength={1000}
-              onChange={(e) => {
-                setOutcome(e.target.value);
-              }}
-            />
-          </FormField>
-          {err ? <Alert tone="danger">{err.message}</Alert> : null}
         </form>
       </Dialog>
     </>

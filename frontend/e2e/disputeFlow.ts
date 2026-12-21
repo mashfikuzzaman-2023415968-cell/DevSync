@@ -1,6 +1,6 @@
 /** Shared steps for the Phase 12 walkthroughs (demo-2.spec.ts): money reads, API calls, a fresh
- * TOTP code without sleeping (D288), a split objection on screen, and an admin's decision with
- * step-up on screen. */
+ * TOTP code without sleeping (D288), a split objection on screen, the case made formal, an admin
+ * who takes it and writes the decision record with step-up, and a party who accepts it (§25.6). */
 import type { Page } from "@playwright/test";
 import { csrfHeaders } from "./fixtures";
 import { expect } from "./test";
@@ -101,42 +101,105 @@ export async function objectToSplit(
   await refetched;
 }
 
-/** The case page's decision card. */
-export function decisionCard(page: Page) {
-  return page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Decision" }) }).last(); // prettier-ignore
+/** A party ends direct resolution on the case page (§25.6.3 stage 1). */
+export async function askForFormalCase(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Ask for a formal case" }).click(LOAD);
+  const confirm = page.getByRole("alertdialog");
+  expect(
+    await act(page, /\/escalate$/, () =>
+      confirm.getByRole("button", { name: "Ask for a formal case" }).click(),
+    ),
+  ).toBe(200);
+  await expect(page.getByRole("button", { name: "Add statement" })).toBeVisible(LOAD);
 }
 
-/** Preview and decide on the case page; the server asks for a step-up and the code is entered
- * (the retry sends the same Idempotency-Key). */
+/** An admin takes the case with the no-conflict statement (stage 3). */
+export async function takeCase(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Take this case" }).click(LOAD);
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox").click();
+  expect(
+    await act(page, /\/claim$/, () =>
+      dialog.getByRole("button", { name: "Take this case" }).click(),
+    ),
+  ).toBe(200);
+  await expect(page.getByText("You are handling this case.")).toBeVisible(LOAD);
+}
+
+/** The decision record's tab on the case page. */
+export function decisionPanel(page: Page) {
+  return page.getByRole("tabpanel", { name: "Decide" });
+}
+
+/** The first entry of a list to search in, e.g. a policy section. */
+async function pickFirst(page: Page, label: RegExp): Promise<void> {
+  await decisionPanel(page).getByRole("combobox", { name: label }).click();
+  await page.getByRole("option").first().click();
+}
+
+/** Fill in the whole record, preview and decide; the server asks for a step-up, the code is
+ * entered and the retry sends the same Idempotency-Key. `outcome` chooses the result. */
 export async function decideWithStepUp(
   page: Page,
   secret: string,
-  reason: string,
-  before?: (card: ReturnType<typeof decisionCard>) => Promise<void>,
+  explanation: string,
+  {
+    outcome,
+    used = null,
+  }: {
+    outcome: (panel: ReturnType<typeof decisionPanel>) => Promise<void>;
+    /** A code this admin already used. */
+    used?: string | null;
+  },
 ): Promise<void> {
-  const card = decisionCard(page);
-  if (before) await before(card);
-  await card.getByRole("textbox", { name: /Reason/ }).fill(reason);
+  await page.getByRole("button", { name: "Write the decision" }).click(LOAD);
+  const panel = decisionPanel(page);
+  await outcome(panel);
+  const checks = panel.getByRole("group", { name: "I have reviewed" }).getByRole("checkbox");
+  await expect(checks).toHaveCount(9);
+  for (const box of await checks.all()) await box.click();
+  await pickFirst(page, /Records this rests on/);
+  await pickFirst(page, /Policy sections/);
+  await panel
+    .getByRole("textbox", { name: /Findings/ })
+    .fill("The board shows who did which part.");
+  await panel.getByRole("radio", { name: "Nobody" }).click();
+  await panel
+    .getByRole("textbox", { name: /Summary/ })
+    .fill("The result below follows the records.");
+  await panel.getByRole("textbox", { name: /Explanation/ }).fill(explanation);
   expect(
-    await act(page, /\/preview$/, () =>
-      card.getByRole("button", { name: "Preview the effect" }).click(),
+    await act(page, /\/decision\/preview$/, () =>
+      panel.getByRole("button", { name: "Preview the effect" }).click(),
     ),
   ).toBe(200);
-  expect(
-    await act(page, /\/resolve$/, () => card.getByRole("button", { name: "Decide" }).click()),
-  ).toBe(403);
-  const code = await freshCode(page, secret, null);
+  const decide = panel.getByRole("button", { name: "Decide" });
+  await expect(decide).toBeEnabled(LOAD);
+  expect(await act(page, /\/decision$/, () => decide.click())).toBe(403);
+  await expect(page.getByText(/Confirm with the six-digit code/)).toBeVisible(LOAD);
+  const code = await freshCode(page, secret, used);
   await page
-    .getByRole("textbox", { name: /Digit 1/ })
+    .getByRole("textbox", { name: /Digit 1|Authenticator code/ })
     .first()
     .click();
   await page.keyboard.type(code);
   expect(
-    await act(page, /\/resolve$/, () =>
-      card.getByRole("button", { name: "Confirm and decide" }).click(),
+    await act(page, /\/decision$/, () =>
+      panel.getByRole("button", { name: "Confirm and decide" }).click(),
     ),
   ).toBe(200);
   await expect(page.getByText("Dispute decided").first()).toBeVisible(LOAD);
+}
+
+/** A party gives up the appeal on the case page (stage 4). */
+export async function acceptDecision(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Accept the decision" }).click(LOAD);
+  const confirm = page.getByRole("alertdialog");
+  expect(
+    await act(page, /\/accept-decision$/, () =>
+      confirm.getByRole("button", { name: "Accept the decision" }).click(),
+    ),
+  ).toBe(200);
 }
 
 /** From the workspace the person is in, opens the Disputes tab as they would (the tab bar,

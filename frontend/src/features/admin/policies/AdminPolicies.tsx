@@ -97,7 +97,6 @@ function KindCard({ kind, rows }: { kind: PolicyKind; rows: Row[] }) {
           draft ? null : (
             <Button
               variant="outline"
-              size="sm"
               loading={start.isPending}
               onClick={() => {
                 start.mutate();

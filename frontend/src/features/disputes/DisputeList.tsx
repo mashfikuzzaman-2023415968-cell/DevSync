@@ -1,6 +1,6 @@
 /**
  * A list of disputes for their parties (client Disputes, screen 27, and the workspace's Disputes
- * tab, screen 42): category, project or milestone, state, how long evidence stays open; each row
+ * tab, screen 42): category, project or milestone, state, when the stage ends; each row
  * opens the case at `/disputes/:id`.
  */
 import { ChevronRight, Gavel } from "lucide-react";
@@ -11,6 +11,12 @@ import { EmptyState } from "@/components/ui/Feedback";
 import { formatDate, formatRelative } from "@/lib/format";
 import { DisputeStatusBadge } from "./CaseParts";
 import { disputeCategoryLabel } from "./labels";
+
+const STAGE_ENDS: Partial<Record<DisputeListItem["status"], string>> = {
+  NEGOTIATION: "Becomes a formal case",
+  EVIDENCE: "This stage ends",
+  APPEAL_WINDOW: "Appeals close",
+};
 
 export function DisputeRows({
   items,
@@ -53,9 +59,11 @@ export function DisputeRows({
                   {what ? `${what}. ` : ""}
                   {d.status === "EVIDENCE" && d.evidence_deadline
                     ? `Evidence closes ${formatRelative(d.evidence_deadline)}.`
-                    : d.resolved_at
-                      ? `Decided ${formatDate(d.resolved_at)}.`
-                      : `Opened ${formatDate(d.created_at)}.`}
+                    : d.stage_deadline && STAGE_ENDS[d.status]
+                      ? `${STAGE_ENDS[d.status] ?? ""} ${formatRelative(d.stage_deadline)}.`
+                      : d.resolved_at
+                        ? `Decided ${formatDate(d.resolved_at)}.`
+                        : `Opened ${formatDate(d.created_at)}.`}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-text-muted" aria-hidden="true" />

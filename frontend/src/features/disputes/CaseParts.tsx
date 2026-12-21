@@ -18,6 +18,8 @@ import {
   evidenceLabel,
   outcomeLabel,
   sideLabel,
+  statementLabel,
+  termLabel,
   type Side,
 } from "./labels";
 
@@ -290,6 +292,8 @@ export interface ThreadEntry {
   body: string;
   created_at: string;
   file_ids?: string[] | null;
+  kind?: Parameters<typeof statementLabel>[0];
+  terms?: string[];
 }
 
 export function StatementsThread({
@@ -311,6 +315,9 @@ export function StatementsThread({
             {s.side ? (
               <span className="text-caption text-text-muted">{sideLabel(s.side)}</span>
             ) : null}
+            {s.kind && s.kind !== "STATEMENT" ? (
+              <span className="text-caption text-text-muted">{statementLabel(s.kind)}</span>
+            ) : null}
             <span className="text-caption text-text-muted" data-volatile>
               {formatDateTime(s.created_at)}
             </span>
@@ -318,6 +325,11 @@ export function StatementsThread({
           <p className="mt-1 whitespace-pre-line text-body text-text [overflow-wrap:anywhere]">
             {s.body}
           </p>
+          {s.terms?.length ? (
+            <p className="mt-1 text-caption text-text-muted">
+              About: {s.terms.map(termLabel).join("; ")}
+            </p>
+          ) : null}
           {s.file_ids && s.file_ids.length > 0 ? (
             <p className="mt-1 text-caption text-text-muted">
               {s.file_ids.length} {s.file_ids.length === 1 ? "file" : "files"} attached
@@ -338,6 +350,7 @@ export function OutcomeCard({
     release_bp?: number | null;
     reason: string;
     decided_at: string;
+    waiting?: boolean;
   };
   yourAmount?: number | null;
 }) {
@@ -352,6 +365,7 @@ export function OutcomeCard({
           : ""}
         {yourAmount ? `Your part: ${formatMoney(yourAmount)}. ` : ""}
         Decided {formatDateTime(outcome.decided_at)}.
+        {outcome.waiting ? " It is carried out once the time to appeal has passed." : ""}
       </p>
     </Alert>
   );

@@ -200,6 +200,8 @@ test("Phase 11: blind reviews, reveal and completion, reputation and post-mortem
 
   // 4. The client reviews every developer on screen; the last one reveals everything.
   const clientWatch = await watchPage(page, origin);
+  // A page in the background barely renders in the E2E container (PROGRESS, 5 Dec).
+  await page.bringToFront();
   await page.goto(`/w/${projectId}/reviews`);
   for (const name of members) {
     await reviewOnScreen(page, name, "4 stars");
