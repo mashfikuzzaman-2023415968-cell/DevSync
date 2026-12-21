@@ -4937,3 +4937,38 @@ upheld change request may carry extra days, because the milestone needs new date
 is one outcome, not two. (3) "No action" and "Claim rejected" are never offered together: the second
 is for a case that holds money. Rejected: holding only what the spec names (an appeal against a
 rejected claim would come too late).
+
+**D426 · What a dispute may hold and ask for (D379, D380's details).** (1) Only Deliverable, Payment,
+Payment split, A member left and Something else can hold a milestone's money, and one such case can
+be open per milestone. The other categories hold nothing, so they never stop a claim on the money. (2)
+A person who reports conduct asks for "clear directions" or "a warning or another measure", never for
+a named sanction: that choice is the admin's (§25.7). (3) The review dispute opens from the review and
+the split dispute from Payments, so the general form doesn't offer them. (4) The form offers no task
+picker; the API accepts `task_id`. (5) The team view gains `client_id`, because a member has to name
+the client. (6) The Disputes tab stays after the project ends, because three categories are open for
+180 days more. (7) A case about a cancelled project starts in direct resolution and can't be
+withdrawn: its money has to be decided. Rejected: asking for a ban by name (it would read like a
+charge, and every allegation would name a punishment).
+
+**D427 · What offers and decisions do, exactly (D381–D384's details).** (1) "Agree the new scope
+first" and "Pay by a set date" are directions: the record is binding on both sides, and nothing in
+DevSync blocks work on its own. (2) An arranged handover applies at once, as an approved removal does.
+(3) Ending a project carries the part paid for the disputed milestone, 0 to 100 %. (4) The two sides
+can't settle on removing or keeping a review, rejecting a claim or a handover: those need an admin or
+touch a third person. (5) An offer of "No action" says in at least 20 characters what was agreed. (6)
+Time in a paused project doesn't count as absence. (7) An admin who stepped back can't take the case
+again. (8) Cases can be taken from the formal stage on, so an admin can read along early; questions
+start with the investigation. (9) A party sees other members' pay only as a sum (D220). Rejected:
+blocking submissions until a scope is agreed (it would let one side stop the whole project).
+
+**D428 · Who sees what of a case, and small process rules (D382, D383, D385's details).** (1) In a
+conduct case an observer sees "A participant" instead of names and no reason; in every case, no
+result until the case is over. (2) The parties read "an admin", not the investigator's name. (3) Each
+person has 20 statements per stage. (4) A cited term is written `m<n>.<id>`, and a decision cites the
+policy version in force when the case opened. (5) A party who accepted the decision can't appeal it.
+(6) An offer's preview goes stale when anything it shows changed, a person's name included: what is
+accepted is what was read. (7) The appeal has its own preview route,
+`/admin/appeals/{id}/decision/preview`. (8) The code that opens cases the old way lives in a test-only
+module, so nothing in production can create one. (9) The words for offers, findings and appeals have
+one owner, `fair_work_labels.py`; a frontend test reads the Python files and compares every word.
+Rejected: showing the investigator's name (an admin should not be approached privately).

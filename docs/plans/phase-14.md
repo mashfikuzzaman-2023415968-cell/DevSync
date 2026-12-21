@@ -34,6 +34,9 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D423 | Item 3's details: `PATCH …/agreement` and `GET …/questions` added; an invitation answer names the version; SYSTEM inserts an approved change's rows; a change order pays its exact price; five plan changes a day counted in the service | see `DECISIONS.md` |
 | D424 | Item 4's details: a case the client opened and withdrew never hides a late payment; `GET /me/search-preferences` added; "include new clients" off excludes them by itself; three more history reasons; records listed for completed projects only | see `DECISIONS.md` |
 | D425 | Outcomes that would make an appeal pointless wait for it too: a new split, a termination, a rejected claim, a kept review; a revision may carry extra days | an appeal must still be able to change something |
+| D426 | What a dispute may hold and ask for: five categories can hold money, nobody asks for a named sanction, `client_id` in the team view | item 5's forms need them |
+| D427 | What offers and decisions do: directions don't block work, a handover applies at once, four results can't be settled between the sides | §25.6.3 leaves them open |
+| D428 | Who sees what of a case: no names in a conduct case, no result before the end, one owner per label | an allegation is not a finding |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 

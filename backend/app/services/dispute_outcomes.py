@@ -369,8 +369,9 @@ async def _money(
 
 async def _request_revision(
     db: AsyncSession, case: Case, body: ResolveIn, plan: Plan, *, now: datetime,
-    admin_id: uuid.UUID,
+    admin_id: uuid.UUID, unmet: list[dict[str, Any]] | None = None,
 ) -> None:  # fmt: skip
+    """`unmet` is written with the decision: a decided submission never changes afterwards."""
     from app.services import payouts  # noqa: PLC0415
 
     m, esc, sub = case.milestone, case.escrow, case.submission
@@ -379,7 +380,9 @@ async def _request_revision(
     await payouts.unfreeze(db, esc)
     plan.change("ESCROW", "FROZEN", "FUNDED")
     sub.decision = SubmissionDecision.CHANGES
-    sub.reason = ChangesReason.OTHER
+    sub.reason = ChangesReason.INCOMPLETE if unmet else ChangesReason.OTHER
+    if unmet:
+        sub.unmet_criteria = unmet
     sub.comment = body.reason.strip()
     sub.decided_at = now
     sub.decided_by = admin_id

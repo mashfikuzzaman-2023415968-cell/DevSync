@@ -25,7 +25,7 @@ from app.core.money_types import DisputeCategory as C
 from app.core.money_types import DisputeOrigin, SubmissionDecision
 from app.core.money_types import DisputeOutcome as O
 from app.models.formation import MemberStatus, TeamMember
-from app.models.money import ChangesReason, Dispute, MilestoneSubmission
+from app.models.money import Dispute, MilestoneSubmission
 from app.models.projects import Milestone, MilestoneStatus, ProjectStatus
 from app.schemas.disputes import OutcomeIn, Posting, PreviewOut, ResolveIn
 from app.schemas.platform_settings import PlatformSettingsValues
@@ -193,11 +193,10 @@ async def _back_to_work(
     if m is None or case.escrow is None:
         raise InvalidStateTransition("NONE", [], "This case names no milestone.")
     if order.kind == "REQUEST_REVISION":
-        await old._request_revision(db, case, _terms(order, O.REQUEST_REVISION, act), plan,
-                                    now=act.now, admin_id=act.uid)  # fmt: skip
-        if case.submission is not None and order.unmet_criteria:
-            case.submission.reason = ChangesReason.INCOMPLETE
-            case.submission.unmet_criteria = [u.model_dump() for u in order.unmet_criteria]
+        await old._request_revision(
+            db, case, _terms(order, O.REQUEST_REVISION, act), plan, now=act.now,
+            admin_id=act.uid, unmet=[u.model_dump() for u in order.unmet_criteria],
+        )  # fmt: skip
     else:
         from app.services import payouts  # noqa: PLC0415
 
