@@ -4801,3 +4801,46 @@ deletion clears the email and phone first. If a ban is active at deletion, its d
 the same transaction and removed if the ban is lifted or overturned. An appeal already filed is
 still decided. Rejected: refusing deletion during a ban (deletion is never gated); no digests (a
 banned person could delete and register again).
+
+**D411 · What "overdue" means.** §25.6.7 counts overdue cases but gives an investigation no deadline. A
+case is overdue when its stage deadline has passed in NEGOTIATION, EVIDENCE or APPEAL_WINDOW, or when
+it has been UNDER_REVIEW for more than 7 days (D274's number). Rejected: leaving investigations out
+(the slowest cases would never show).
+
+**D412 · A paused project resumes when the decision is made.** A Member left case pauses the project.
+With D384 the pause would last through the appeal window too. The project now resumes at the
+decision; only the disputed money stays frozen. A termination is the exception (D406). Rejected:
+waiting for RESOLVED (the whole team would stand still for 7 more days).
+
+**D413 · An offer can't lower a third member's share.** In a payment split case the opener and the
+lead may move shares between themselves; every other member keeps at least the share proposed when
+the case opened (422 otherwise). Rejected: any split the two agree on (two people would settle a
+third person's pay).
+
+**D414 · Who may take a returned case.** Any eligible admin except the first investigator and decider,
+including the senior who returned it. Rejected: excluding that senior too (with two admins the case
+would wait for ever).
+
+**D415 · Every write route is GATED or FREE.** §25.4.5's two lists don't cover every route. One table
+lists each write route as one or the other, and a test fails for a route that isn't listed. Work
+actions the spec doesn't name (splits and objections, lead and removal requests, formation, project
+files) are gated; leaving, declining, wallet deposits, profile and skill tests are free. Rejected:
+free by default (a new write could slip past the gate).
+
+**D416 · Notices that can't be switched off.** Policy, sanction, decision and appeal notices ignore the
+notification preferences, like the account emails of D163. A person must learn about a sanction and
+the deadline for appealing it.
+
+**D417 · New cases reuse `claim` and `requested_outcome`.** `claim` holds the description (50 to 4000
+characters) and `requested_outcome` the outcome's key; free text goes to `requested_text`. Rejected:
+new columns beside NOT NULL ones that say the same.
+
+**D418 · A table for "Accept the decision" (adds to §25.1).** Money runs early when every party accepts,
+and the spec has nowhere to record it. `decision_acceptances` (decision, user, time) is append-only
+with one row per person and decision. Rejected: a column on `dispute_decisions` (append-only) or a
+flag on `disputes` (no proof of who and when).
+
+**D419 · A Payment case about a change request.** The submission stays CHANGES, because that state is
+final (D266). The milestone goes to DISPUTED with its escrow frozen; a release pays it, and
+upholding the request makes it ACTIVE again without counting a revision. Rejected: reopening the
+submission (it would rewrite a recorded decision).
