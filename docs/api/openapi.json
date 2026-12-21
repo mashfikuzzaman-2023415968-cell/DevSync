@@ -6494,6 +6494,114 @@
         "title": "CardClient",
         "type": "object"
       },
+      "CaseDecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "checklist": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "maxProperties": 9,
+            "title": "Checklist",
+            "type": "object"
+          },
+          "evidence_considered": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceRef"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Evidence Considered",
+            "type": "array"
+          },
+          "explanation": {
+            "maxLength": 4000,
+            "minLength": 50,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "finding_against": {
+            "$ref": "#/components/schemas/FindingAgainst"
+          },
+          "finding_subjects": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Finding Subjects",
+            "type": "array"
+          },
+          "findings": {
+            "maxLength": 4000,
+            "minLength": 20,
+            "title": "Findings",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeIn"
+          },
+          "policy_sections": {
+            "items": {
+              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "preview_hash": {
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Preview Hash",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Summary",
+            "type": "string"
+          },
+          "template_key": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "pattern": "^[a-z0-9_]{1,60}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Key"
+          },
+          "terms_cited": {
+            "items": {
+              "maxLength": 80,
+              "pattern": "^[a-z][a-z0-9_.-]{0,79}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Terms Cited",
+            "type": "array"
+          }
+        },
+        "required": [
+          "summary",
+          "evidence_considered",
+          "policy_sections",
+          "checklist",
+          "findings",
+          "finding_against",
+          "explanation",
+          "outcome",
+          "preview_hash"
+        ],
+        "title": "CaseDecisionIn",
+        "type": "object"
+      },
       "CaseEvent": {
         "properties": {
           "date": {
@@ -10388,6 +10496,22 @@
           "evaluated_at"
         ],
         "title": "DashboardForMember",
+        "type": "object"
+      },
+      "DecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "DecisionIn",
         "type": "object"
       },
       "DecisionOut": {
@@ -27206,6 +27330,11 @@
             "title": "Can Start",
             "type": "boolean"
           },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
           "lead_change_requests": {
             "items": {
               "$ref": "#/components/schemas/LeadChangeRequestOut"
@@ -27310,6 +27439,7 @@
           "project_title",
           "project_status",
           "project_version",
+          "client_id",
           "team_id",
           "team_status",
           "lead_member_id",
@@ -27327,6 +27457,11 @@
       },
       "TeamForMember": {
         "properties": {
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
           "lead_change_requests": {
             "items": {
               "$ref": "#/components/schemas/LeadChangeRequestOut"
@@ -27402,6 +27537,7 @@
           "project_title",
           "project_status",
           "project_version",
+          "client_id",
           "team_id",
           "team_status",
           "lead_member_id",
@@ -29304,114 +29440,6 @@
         "title": "ReputationSummary",
         "type": "object"
       },
-      "app__schemas__dispute_process__DecisionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "checklist": {
-            "additionalProperties": {
-              "type": "boolean"
-            },
-            "maxProperties": 9,
-            "title": "Checklist",
-            "type": "object"
-          },
-          "evidence_considered": {
-            "items": {
-              "$ref": "#/components/schemas/EvidenceRef"
-            },
-            "maxItems": 50,
-            "minItems": 1,
-            "title": "Evidence Considered",
-            "type": "array"
-          },
-          "explanation": {
-            "maxLength": 4000,
-            "minLength": 50,
-            "title": "Explanation",
-            "type": "string"
-          },
-          "finding_against": {
-            "$ref": "#/components/schemas/FindingAgainst"
-          },
-          "finding_subjects": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 10,
-            "title": "Finding Subjects",
-            "type": "array"
-          },
-          "findings": {
-            "maxLength": 4000,
-            "minLength": 20,
-            "title": "Findings",
-            "type": "string"
-          },
-          "outcome": {
-            "$ref": "#/components/schemas/OutcomeIn"
-          },
-          "policy_sections": {
-            "items": {
-              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "minItems": 1,
-            "title": "Policy Sections",
-            "type": "array"
-          },
-          "preview_hash": {
-            "maxLength": 64,
-            "minLength": 64,
-            "pattern": "^[0-9a-f]{64}$",
-            "title": "Preview Hash",
-            "type": "string"
-          },
-          "summary": {
-            "maxLength": 2000,
-            "minLength": 20,
-            "title": "Summary",
-            "type": "string"
-          },
-          "template_key": {
-            "anyOf": [
-              {
-                "maxLength": 60,
-                "pattern": "^[a-z0-9_]{1,60}$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Template Key"
-          },
-          "terms_cited": {
-            "items": {
-              "maxLength": 80,
-              "pattern": "^[a-z][a-z0-9_.-]{0,79}$",
-              "type": "string"
-            },
-            "maxItems": 50,
-            "title": "Terms Cited",
-            "type": "array"
-          }
-        },
-        "required": [
-          "summary",
-          "evidence_considered",
-          "policy_sections",
-          "checklist",
-          "findings",
-          "finding_against",
-          "explanation",
-          "outcome",
-          "preview_hash"
-        ],
-        "title": "DecisionIn",
-        "type": "object"
-      },
       "app__schemas__formation__Contribution": {
         "properties": {
           "comp": {
@@ -29725,22 +29753,6 @@
           "choice"
         ],
         "title": "AnswerIn",
-        "type": "object"
-      },
-      "app__schemas__team__DecisionIn": {
-        "additionalProperties": false,
-        "properties": {
-          "reason": {
-            "maxLength": 500,
-            "minLength": 20,
-            "title": "Reason",
-            "type": "string"
-          }
-        },
-        "required": [
-          "reason"
-        ],
-        "title": "DecisionIn",
         "type": "object"
       }
     }
@@ -38911,7 +38923,7 @@
                 ]
               },
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__dispute_process__DecisionIn"
+                "$ref": "#/components/schemas/CaseDecisionIn"
               }
             }
           },
@@ -46904,7 +46916,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__team__DecisionIn"
+                "$ref": "#/components/schemas/DecisionIn"
               }
             }
           },
@@ -47104,7 +47116,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__team__DecisionIn"
+                "$ref": "#/components/schemas/DecisionIn"
               }
             }
           },
@@ -64591,7 +64603,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/app__schemas__team__DecisionIn"
+                "$ref": "#/components/schemas/DecisionIn"
               }
             }
           },

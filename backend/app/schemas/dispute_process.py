@@ -180,7 +180,7 @@ class RecordIn(StrictRequest):
         return self
 
 
-class DecisionIn(RecordIn):
+class CaseDecisionIn(RecordIn):
     outcome: OutcomeIn
     preview_hash: Hash
 

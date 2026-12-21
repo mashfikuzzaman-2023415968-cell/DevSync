@@ -6,6 +6,7 @@ that label belongs to `money_labels.WALLET_LINE_LABELS` (one owner, D268)."""
 from __future__ import annotations
 
 from app.core.dispute_cases import Wish
+from app.core.fair_work_types import StatementKind
 from app.core.money_types import (
     DisputeCategory,
     DisputeOrigin,
@@ -16,8 +17,8 @@ from app.core.money_types import (
 
 STATUS_LABELS: dict[DisputeStatus, str] = {
     DisputeStatus.OPEN: "Opening",
-    DisputeStatus.EVIDENCE: "Collecting evidence",
-    DisputeStatus.UNDER_REVIEW: "With an admin",
+    DisputeStatus.EVIDENCE: "Formal case",
+    DisputeStatus.UNDER_REVIEW: "Under investigation",
     DisputeStatus.RESOLVED: "Decided",
     DisputeStatus.WITHDRAWN: "Withdrawn",
     DisputeStatus.NEGOTIATION: "Direct resolution",
@@ -28,7 +29,7 @@ STATUS_LABELS: dict[DisputeStatus, str] = {
 }
 
 CATEGORY_LABELS: dict[DisputeCategory, str] = {
-    DisputeCategory.MILESTONE_QUALITY: "Quality of the work",
+    DisputeCategory.MILESTONE_QUALITY: "Deliverable",
     DisputeCategory.PAYMENT_SPLIT: "Payment split",
     DisputeCategory.UNFAIR_REVIEW: "Unfair review",
     DisputeCategory.MEMBER_LEFT: "A member left",
@@ -102,3 +103,12 @@ WISH_LABELS: dict[Wish, str] = {
     Wish.MEASURE: "A warning or another measure",
     Wish.OTHER: "Something else",
 }
+
+STATEMENT_LABELS: dict[StatementKind, str] = {
+    StatementKind.NEGOTIATION: "Direct resolution",
+    StatementKind.STATEMENT: "Statement",
+    StatementKind.INFO_ANSWER: "Answer to a question",
+}
+
+if set(WISH_LABELS) != set(Wish) or set(STATEMENT_LABELS) != set(StatementKind):
+    raise RuntimeError("a wish or a kind of statement has no label")

@@ -102,6 +102,7 @@ class _TeamBase(BaseModel):
     project_title: str
     project_status: str
     project_version: int
+    client_id: uuid.UUID
     team_id: uuid.UUID
     team_status: Literal["PENDING", "ACTIVE", "COMPLETED", "CANCELLED"]
     lead_member_id: uuid.UUID | None

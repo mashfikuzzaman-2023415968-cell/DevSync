@@ -17,10 +17,10 @@ from app.schemas.dispute_process import (
     CHECKS,
     AppealDecisionIn,
     AssignIn,
+    CaseDecisionIn,
     CaseReasonIn,
     ClaimIn,
     CloseIn,
-    DecisionIn,
     DecisionPreviewIn,
     InfoRequestIn,
     MisconductIn,
@@ -189,7 +189,7 @@ async def preview_decision(
              openapi_extra=_body({**EX_RECORD, **EX_OUTCOME_IN, "preview_hash": "0" * 64}),
 )  # fmt: skip
 async def decide(
-    dispute_id: uuid.UUID, body: DecisionIn, ctx: Handler, idempotency_key: IdempotencyKey
+    dispute_id: uuid.UUID, body: CaseDecisionIn, ctx: Handler, idempotency_key: IdempotencyKey
 ) -> AdminCaseDetail:
     """Step-up required. The record needs all nine checks, evidence, a policy section and the
     result's preview hash. What an appeal could change waits until the time to appeal has ended."""

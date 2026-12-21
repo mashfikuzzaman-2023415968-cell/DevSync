@@ -45,7 +45,7 @@ from app.schemas.dispute_process import (
     CHECKS,
     AppealDecisionIn,
     AppealIn,
-    DecisionIn,
+    CaseDecisionIn,
     InfoRequestIn,
     MisconductIn,
     OfferIn,
@@ -212,7 +212,7 @@ def record(w: dict[str, Any], **changes: Any) -> dict[str, Any]:
 async def decide(w: dict[str, Any], did: uuid.UUID, admin: Ctx, **outcome: Any) -> None:
     order = OutcomeIn.model_validate(outcome)
     shown = await decisions.preview(admin, did, order)
-    form = DecisionIn.model_validate(
+    form = CaseDecisionIn.model_validate(
         record(w, outcome=outcome, preview_hash=shown.preview_hash,
                **({"finding_against": "NONE", "finding_subjects": []}
                   if outcome["kind"] in ("NO_ACTION", "RELEASE_FULL") else {}))
@@ -423,7 +423,7 @@ async def test_a_record_names_only_what_exists(change: dict[str, Any], field: st
     w = await world()
     did, admin = await in_review(w)
     shown = await decisions.preview(admin, did, OutcomeIn(kind="REFUND"))
-    form = DecisionIn.model_validate(
+    form = CaseDecisionIn.model_validate(
         record(w, outcome={"kind": "REFUND"}, preview_hash=shown.preview_hash, **change)
     )
     with pytest.raises(DomainError) as refused:
@@ -434,7 +434,9 @@ async def test_a_record_names_only_what_exists(change: dict[str, Any], field: st
 async def test_a_decision_needs_its_preview_a_claim_and_a_step_up() -> None:
     w = await world()
     did, admin = await in_review(w)
-    form = DecisionIn.model_validate(record(w, outcome={"kind": "REFUND"}, preview_hash="0" * 64))
+    form = CaseDecisionIn.model_validate(
+        record(w, outcome={"kind": "REFUND"}, preview_hash="0" * 64)
+    )
     with pytest.raises(DomainError) as stale:
         await decisions.decide(admin, did, form, str(uuid.uuid4()))
     assert stale.value.code is ErrorCode.PREVIEW_STALE

@@ -227,8 +227,8 @@ def test_an_objection_holds_the_payment(
         "SELECT category::text, status::text FROM disputes WHERE milestone_id = :m",
         m=mid,
     )
-    # Phase 12 (D266): opening takes the snapshot and opens the 72-hour evidence window.
-    assert [tuple(d) for d in dispute] == [("PAYMENT_SPLIT", "EVIDENCE")]
+    # Opening takes the snapshot; the member and the lead first try to settle it (§25.6.3).
+    assert [tuple(d) for d in dispute] == [("PAYMENT_SPLIT", "NEGOTIATION")]
     # The work and the review go on; the approval releases nothing.
     as_dev(api2, live["lead"])
     sub = submit(api2, mid)
@@ -306,11 +306,13 @@ def test_five_disputes_a_day(api: Api) -> None:
     api.sign_in_as("CLIENT")
     body = {
         "category": "MILESTONE_QUALITY",
+        "project_id": str(uuid.uuid4()),
         "milestone_id": str(uuid.uuid4()),
-        "claim": "Twenty characters at the very least.",
-        "requested_outcome": "Rework",
+        "description": "The screens we agreed on are missing from what was handed in.",
+        "events": [{"date": "2026-01-05", "text": "The work was handed in"}],
+        "requested_outcome": "REQUEST_REVISION",
     }
     for _ in range(5):
-        assert api.post(f"{BASE}/__test__/disputes/old", json=body).status_code == 404
-    r = api.post(f"{BASE}/__test__/disputes/old", json=body)
+        assert api.post(f"{BASE}/disputes", json=body).status_code == 404
+    r = api.post(f"{BASE}/disputes", json=body)
     assert r.status_code == 429

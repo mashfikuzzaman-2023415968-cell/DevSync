@@ -54,7 +54,7 @@ def _members(url: str, pid: str) -> set[str]:
     return {r[0] for r in rows}
 
 
-def test_the_client_cancels_mid_work_refund_hold_and_a_case(
+def test_the_client_cancels_mid_work_refund_hold_and_a_case(  # noqa: PLR0915
     api: Api,
     api2: Api,
     api3: Api,
@@ -94,7 +94,7 @@ def test_the_client_cancels_mid_work_refund_hold_and_a_case(
                                "FROM disputes WHERE project_id = :p", p=pid)  # fmt: skip
     assert len(case) == 1
     did, category, origin, status, opener = case[0]
-    assert (category, origin, status) == ("OTHER", "CANCELLATION", "EVIDENCE")
+    assert (category, origin, status) == ("OTHER", "CANCELLATION", "NEGOTIATION")
     assert str(opener) == str(_sql(migration_url, "SELECT client_id FROM projects WHERE id = :p",
                                    p=pid)[0][0])  # fmt: skip
     assert _members(migration_url, pid) == {"ACTIVE"}  # released only after the case
@@ -102,19 +102,23 @@ def test_the_client_cancels_mid_work_refund_hold_and_a_case(
     assert (again.status_code, _code(again)) == (409, "INVALID_STATE")
     assert _job(_ledger_ok())
 
-    # Both sides speak, the admin refunds the work in progress: the team is released.
-    for who in (api, api2):
-        s = who.post(f"{BASE}/disputes/{did}/statements", json={"body": "My side of it."})
-        assert s.status_code == 201, s.text
-    admin = api3.sign_in_as("ADMIN")
+    # The two sides settle what the started work is worth (§25.6.1): the team is released.
+    api3.client.cookies.clear()
+    api3.sign_in_as("ADMIN")
     case_view = api3.get(f"{BASE}/admin/disputes/{did}").json()
-    assert case_view["allowed_outcomes"] == ["RELEASE_FULL", "PARTIAL", "REFUND"]
-    body = {"outcome": "REFUND", "reason": "Nothing usable was delivered before the closure."}
-    preview = api3.post(f"{BASE}/admin/disputes/{did}/preview", json=body).json()
-    _step_up(api3, admin)
-    sealed = {**body, "preview_hash": preview["preview_hash"]}
-    done = api3.post(f"{BASE}/admin/disputes/{did}/resolve", json=sealed, headers=key())
-    assert done.status_code == 200, done.text
+    assert (case_view["can_decide"], case_view["origin"]) == (False, "CANCELLATION")
+    party = api.get(f"{BASE}/disputes/{did}").json()
+    assert party["can_withdraw"] is False  # the project is over: its money must be settled
+    assert party["process"]["offer_outcomes"] == ["RELEASE_FULL", "PARTIAL", "REFUND"]
+    outcome = {"kind": "REFUND"}
+    shown = api2.post(f"{BASE}/disputes/{did}/offers/preview", json={"outcome": outcome})
+    assert shown.status_code == 200, shown.text
+    offer = {"outcome": outcome, "preview_hash": shown.json()["preview_hash"]}
+    made = api2.post(f"{BASE}/disputes/{did}/offers", json=offer)
+    assert made.status_code == 201, made.text
+    offer_id = made.json()["process"]["offers"][0]["id"]
+    done = api.post(f"{BASE}/offers/{offer_id}/accept", headers=key())
+    assert (done.status_code, done.json()["status"]) == (200, "SETTLED")
     assert _members(migration_url, pid) == {"COMPLETED"}
     assert _job(_ledger_ok())
 

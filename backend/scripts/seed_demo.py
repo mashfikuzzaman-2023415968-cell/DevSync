@@ -1655,7 +1655,7 @@ async def _propose_api_split(lead: uuid.UUID, milestone: uuid.UUID, at: datetime
 
 async def _object_api_split(member: uuid.UUID, milestone: uuid.UUID, at: datetime) -> None:
     """Imran objects through the real service: the split DISPUTED, the escrow frozen, the case
-    in EVIDENCE with its snapshot and a deadline 72 h from now (D285)."""
+    in direct resolution with its snapshot (D285, §25.6.3)."""
     view = await _as_ctx_at(
         member, "DEVELOPER", at, lambda ctx: splits_svc.get_split(ctx, milestone)
     )  # fmt: skip
@@ -1878,7 +1878,7 @@ async def _assert_inventory(pid: uuid.UUID, day: int, result: dict[str, Any]) ->
 
 async def _assert_inventory_money(pid: uuid.UUID) -> None:
     """D194/D204/D219 on day 12: one AGREED and one DEFAULT_APPLIED split (and, from Phase 12,
-    the Inventory API split DISPUTED with its case in EVIDENCE, D285), at least one reward,
+    the Inventory API split DISPUTED with its case in direct resolution, D285), at least one reward,
     the risk set without BUDGET (D205, asserted with the others), and a clean ledger."""
     async with open_session(DbContext.system(), job=True) as db:
         splits = sorted(
@@ -1909,8 +1909,8 @@ async def _assert_inventory_money(pid: uuid.UUID) -> None:
         f"ledger.verify {'PASS' if verified.ok else 'FAIL'} {verified.counts}"
     )
     print(f"seed-demo STAGE=2: Inventory disputes (category, status, evidence tabs): {cases}")
-    # D285: the open split dispute is in EVIDENCE with its snapshot (D267).
-    open_split = [c for c in cases if c[:2] == ("PAYMENT_SPLIT", "EVIDENCE") and c[2] > 0]
+    # D285: the open split dispute is in direct resolution with its snapshot (D267).
+    open_split = [c for c in cases if c[:2] == ("PAYMENT_SPLIT", "NEGOTIATION") and c[2] > 0]
     if (
         splits != ["AGREED", "DEFAULT_APPLIED", "DISPUTED"]
         or not rewards

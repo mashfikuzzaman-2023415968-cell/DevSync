@@ -48,7 +48,7 @@ from app.models.fair_work import Appeal, DecisionAcceptance, DisputeDecision
 from app.models.money import Dispute
 from app.models.policies import PolicyDocument
 from app.models.projects import Project
-from app.schemas.dispute_process import DecisionIn, RecordIn
+from app.schemas.dispute_process import CaseDecisionIn, RecordIn
 from app.schemas.disputes import OutcomeIn, PreviewOut
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.services import agreements, disputes, policies
@@ -208,7 +208,7 @@ async def previewed(
 
 
 async def decide(
-    ctx: Ctx, dispute_id: uuid.UUID, body: DecisionIn, idempotency_key: str | None
+    ctx: Ctx, dispute_id: uuid.UUID, body: CaseDecisionIn, idempotency_key: str | None
 ) -> None:
     """`POST /admin/disputes/{id}/decision` (step-up). The same key again changes nothing."""
     authorize(ctx.principal, "admin.dispute.resolve")

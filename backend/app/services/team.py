@@ -830,6 +830,7 @@ async def get_team(ctx: Ctx, project_id: uuid.UUID) -> TeamForClient | TeamForMe
             "project_title": v.project.title,
             "project_status": v.project.status.value,
             "project_version": v.project.version,
+            "client_id": v.project.client_id,
             "team_id": v.team.id,
             "team_status": v.team.status.value,
             "lead_member_id": lead,

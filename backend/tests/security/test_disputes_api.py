@@ -35,8 +35,11 @@ REASON = "Most of the screens were delivered; two were missing their filters."
 
 
 def _open(api: Api, **body: Any) -> Any:
-    return api.post(f"{BASE}/__test__/disputes/old", json={"claim": CLAIM, "requested_outcome": "A refund",
-                                              **body})  # fmt: skip
+    """A case of before Phase 14 (D409): these tests keep its process working."""
+    return api.post(
+        f"{BASE}/__test__/disputes/old",
+        json={"claim": CLAIM, "requested_outcome": "A refund", **body},
+    )
 
 
 def _admin(api3: Api) -> Any:
