@@ -52,6 +52,12 @@ OUTCOME_LABELS: dict[DisputeOutcome, str] = {
     DisputeOutcome.KEEP_REVIEW: "Keep the review",
     DisputeOutcome.CLAIM_REJECTED: "Claim rejected",
     DisputeOutcome.NO_ACTION: "No action",
+    DisputeOutcome.UPHOLD_CHANGES: "Uphold the change request",
+    DisputeOutcome.EXTENSION: "More time",
+    DisputeOutcome.REVISED_SCOPE: "Agree the new scope first",
+    DisputeOutcome.FUND_BY: "Pay by a set date",
+    DisputeOutcome.HANDOVER: "Arrange a handover",
+    DisputeOutcome.TERMINATION: "End the project",
 }
 
 EVIDENCE_LABELS: dict[EvidenceKind, str] = {

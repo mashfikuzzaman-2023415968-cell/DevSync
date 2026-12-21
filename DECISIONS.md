@@ -4927,3 +4927,13 @@ only: a running project's milestone names stay with its team; the counts include
 further column. (7) Guests see nothing about the client on a card, as on the project page (D50). (8) A
 review card in the workspace links the client to their profile, the one place to respond. Rejected:
 computing the trust block when a page is read (cards and filters could disagree, D408).
+
+**D425 · What waits for the appeal, exactly (D384's detail), and a release percentage's companion.**
+(1) §25.6.3 holds money outcomes, review removal and bans. Four more wait too, because after them an
+appeal could change nothing: a new split and a termination (both pay people), a rejected claim (it
+restarts the automatic approval, so the money could leave during the appeal) and a kept review (its
+contest is decided once). Directions that keep work moving still apply at once. (2) A revision and an
+upheld change request may carry extra days, because the milestone needs new dates to be redone; that
+is one outcome, not two. (3) "No action" and "Claim rejected" are never offered together: the second
+is for a case that holds money. Rejected: holding only what the spec names (an appeal against a
+rejected claim would come too late).
