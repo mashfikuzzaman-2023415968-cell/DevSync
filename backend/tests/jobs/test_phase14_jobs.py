@@ -1,24 +1,33 @@
 """Phase 14's jobs (spec §25.9, D393) under RQ's SimpleWorker: `disputes.advance` is queued with
 its limits, moves a case whose stage has ended by exactly one stage, records each run, and changes
-nothing when a retry runs it again.
+nothing when a retry runs it again. `sanctions.expire` ends a suspension once and gives the account
+back.
 
-Modules driven: `app/jobs/dispute_jobs.py`, `app/jobs/scheduler.py`.
+Modules driven: `app/jobs/dispute_jobs.py`, `app/jobs/sanction_jobs.py`, `app/jobs/scheduler.py`.
 """
 
 from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
+from sqlalchemy import update
 
 from app.core.config import Environment
-from app.jobs import dispute_jobs, scheduler
+from app.core.fair_work_types import SANCTION_FACTORS, SanctionKind, SanctionStatus
+from app.db.context import DbContext
+from app.db.session import open_session
+from app.jobs import dispute_jobs, sanction_jobs, scheduler
+from app.models.fair_work import UserSanction
+from app.models.identity import User
 from app.services import dispute_stages
 from tests.helpers import stack_available
 from tests.integration.test_dispute_stages import _case, _get
+from tests.integration.test_rls_profiles import make_user
 from tests.integration.test_rls_workspace import _workspace
 from tests.security.formation_world import _sql
 
@@ -48,13 +57,13 @@ def _run(work: Awaitable[Any]) -> Any:
     return asyncio.run(main())
 
 
-def _work() -> dict[str, Any]:
+def _work(job_name: str = "app.jobs.dispute_jobs.advance_job") -> dict[str, Any]:
     from rq import Queue, SimpleWorker  # noqa: PLC0415
 
     from app.jobs.queues import get_sync_redis  # noqa: PLC0415
 
     queue = Queue(f"test-p14-{uuid.uuid4().hex}", connection=get_sync_redis())
-    job = queue.enqueue("app.jobs.dispute_jobs.advance_job", job_timeout=300)
+    job = queue.enqueue(job_name, job_timeout=300)
     SimpleWorker([queue], connection=get_sync_redis()).work(burst=True)
     job.refresh()
     assert job.is_finished, job.exc_info
@@ -83,6 +92,35 @@ def test_advance_moves_an_overdue_case_once_and_a_retry_changes_nothing(
     assert _sql(migration_url, RUNS, s="SUCCEEDED")[0][0] == before + 2
 
 
+def test_expire_ends_a_suspension_once_and_a_retry_changes_nothing(migration_url: str) -> None:
+    async def suspended() -> tuple[uuid.UUID, uuid.UUID]:
+        user, admin = await make_user("DEVELOPER"), await make_user("ADMIN")
+        async with open_session(DbContext.system(), job=True) as db:
+            row = UserSanction(
+                user_id=user, kind=SanctionKind.SUSPENSION, scopes=[], reason="x" * 60,
+                policy_sections=["10.4"], factors=dict.fromkeys(SANCTION_FACTORS, "Weighed"),
+                source="DIRECT", decided_by=admin, status=SanctionStatus.ACTIVE,
+                starts_at=datetime.now(UTC) - timedelta(days=5),
+                ends_at=datetime.now(UTC) - timedelta(seconds=1),
+            )  # fmt: skip
+            db.add(row)
+            await db.execute(update(User).where(User.id == user).values(status="SUSPENDED"))
+            await db.commit()
+            return user, row.id
+
+    user, sanction = _run(suspended())
+    job = "app.jobs.sanction_jobs.expire_job"
+    assert _work(job)["ended"] >= 1
+    status = "SELECT status::text FROM users WHERE id = :u"
+    assert _sql(migration_url, status, u=str(user))[0][0] == "ACTIVE"
+    assert _work(job)["ended"] == 0
+    row = _sql(migration_url, "SELECT status::text FROM user_sanctions WHERE id = :s",
+               s=str(sanction))  # fmt: skip
+    assert row[0][0] == "EXPIRED"
+    told = _sql(migration_url, NOTICES, t="SANCTION_ENDED", l=f"/sanctions?sanction={sanction}")
+    assert told[0][0] == 1
+
+
 def test_a_failed_run_is_recorded_and_raised(
     migration_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -96,11 +134,20 @@ def test_a_failed_run_is_recorded_and_raised(
     assert _sql(migration_url, RUNS, s="FAILED")[0][0] == before + 1
 
 
-def test_the_scheduler_queues_it_with_its_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize(
+    ("enqueue", "job"),
+    [
+        (scheduler.enqueue_disputes_advance, dispute_jobs.advance_job),
+        (scheduler.enqueue_sanctions_expire, sanction_jobs.expire_job),
+    ],
+)
+def test_the_scheduler_queues_it_with_its_limits(
+    monkeypatch: pytest.MonkeyPatch, enqueue: Callable[[], None], job: Callable[..., Any]
+) -> None:
     queued: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
     monkeypatch.setattr("rq.Queue.enqueue", lambda _self, *args, **kw: queued.append((args, kw)))
-    scheduler.enqueue_disputes_advance()
+    enqueue()
     [(args, kw)] = queued
-    assert args == (dispute_jobs.advance_job,)
+    assert args == (job,)
     assert kw["job_timeout"] == 300
     assert kw["retry"].max == 1

@@ -6,7 +6,7 @@ Phase 11's functions do the work (`integrity.confirm_flag`, `dismiss_flag`, `fla
 (open first, grouped by rule, oldest first), a flag's detail with the visible reviews it
 concerns and §9.15's before/after if confirmed (nothing written), step-up for confirming and for
 deciding a contest (both lower someone's reputation, D270), and "never a case about yourself".
-The optional sanction suspends every user the flag names through `admin_users`, after checking
+The optional sanction suspends every user the flag names through `sanctions`, after checking
 first that each suspension is allowed (not the deciding admin, not the last admin), so the whole
 request is refused rather than half done. A contest whose UNFAIR_REVIEW dispute is with an
 admin is decided together with it, through the dispute's decision (D269); one still collecting
@@ -34,6 +34,7 @@ from app.core.errors import (
     InvalidStateTransition,
     NotFoundError,
 )
+from app.core.fair_work_types import SanctionKind, SanctionSource
 from app.core.money_types import OPEN_DISPUTES, DisputeStatus
 from app.core.review_labels import CODING_FLAG_EFFECT, FLAG_RULE_LABELS
 from app.core.review_types import ContestStatus, FlagRule, FlagStatus, ReviewVisibility
@@ -56,7 +57,15 @@ from app.schemas.admin_flags import (
     VisibleReview,
 )
 from app.schemas.disputes import ResolveIn
-from app.services import admin_users, contests, dispute_outcomes, integrity, reviews
+from app.schemas.sanctions import SuspensionIn
+from app.services import (
+    contests,
+    dispute_outcomes,
+    integrity,
+    platform_settings,
+    reviews,
+    sanctions,
+)
 from app.services.context import Ctx, require_step_up
 from app.services.people import display_names
 
@@ -221,32 +230,41 @@ async def _check_flag(ctx: Ctx, flag_id: uuid.UUID) -> IntegrityFlag:
         return flag
 
 
-async def confirm(ctx: Ctx, flag_id: uuid.UUID, reason: str, *, sanction: bool) -> FlagDecisionOut:
+async def confirm(
+    ctx: Ctx, flag_id: uuid.UUID, reason: str, *, suspension: SuspensionIn | None
+) -> FlagDecisionOut:
     """`POST /admin/flags/{id}/confirm` (step-up, D270, D272)."""
     authorize(ctx.principal, "admin.flag.confirm")
     require_step_up(ctx)
     await _check_flag(ctx, flag_id)
     targets: list[uuid.UUID] = []
-    if sanction:
+    if suspension is not None:
         async with _system() as db:
             flag = await db.get(IntegrityFlag, flag_id)
             if flag is None:
                 raise NotFoundError
             people = sorted(await _people(db, flag), key=str)
-            active = list(await db.scalars(select(User.id).where(
-                User.id.in_(people), User.status == "ACTIVE")))  # fmt: skip
+            targets = list(await db.scalars(select(User.id).where(
+                User.id.in_(people), User.status == "ACTIVE").order_by(User.id)))  # fmt: skip
             # Every suspension must be allowed before anything is decided (D272).
-            await admin_users.check_suspendable(db, ctx, active, lock=False)
-            targets = active
-    projects = await integrity.confirm_flag(flag_id, reason, ctx.uid, ctx.now, sanction=sanction)
+            await sanctions.check_target(db, ctx.uid, targets, {SanctionKind.SUSPENSION})
+            await sanctions.check_sections(db, suspension.policy_sections, ctx.now)
+    projects = await integrity.confirm_flag(
+        flag_id, reason, ctx.uid, ctx.now, sanction=suspension is not None
+    )
     suspended = 0
     for uid in targets:
+        if suspension is None:
+            break
         async with _system() as db:
-            (user,) = await admin_users.check_suspendable(db, ctx, [uid], lock=True)
+            await sanctions.check_target(db, ctx.uid, [uid], {SanctionKind.SUSPENSION})
+            user = await sanctions.lock_user(db, uid)
             if user.status.value == "ACTIVE":
-                await admin_users.suspend_in(
-                    db, ctx, user, f"Integrity flag confirmed: {reason}"[:500]
-                )
+                _version, settings = await platform_settings.get_active(db)
+                await sanctions.issue(
+                    db, user, suspension.sanction(), source=SanctionSource.FLAG,
+                    source_id=flag_id, admin_id=ctx.uid, now=ctx.now, settings=settings,
+                )  # fmt: skip
                 suspended += 1
             await db.commit()
     return FlagDecisionOut(flag_id=flag_id, status="CONFIRMED", projects_rerun=len(projects),

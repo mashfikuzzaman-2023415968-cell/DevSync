@@ -12,7 +12,8 @@ const Loading = PageSkeleton;
 const PolicyGate = lazy(() => import("@/features/policies/PolicyGate"));
 
 /** Route guard (spec §13.4): signed out → login with return_to; PENDING → /verify;
- * wrong role → /403; admins without TOTP → /admin/setup-2fa. The server re-checks
+ * suspended → /sanctions (restricted mode); wrong role → /403; admins without TOTP →
+ * /admin/setup-2fa. The server re-checks
  * everything; this only decides what to show. */
 export function RequireAuth({
   roles,
@@ -38,6 +39,12 @@ export function RequireAuth({
     return <Navigate to={`/login?return_to=${returnTo}${why}`} replace />;
   }
   if (me.data.status === "PENDING" && !allowPending) return <Navigate to="/verify" replace />;
+  if (me.data.status === "SUSPENDED")
+    return RESTRICTED.test(location.pathname) ? (
+      (children ?? <Outlet />)
+    ) : (
+      <Navigate to="/sanctions" replace />
+    );
   if (roles && !roles.includes(me.data.role)) return <Navigate to="/403" replace />;
   if (
     me.data.role === "ADMIN" &&
@@ -61,7 +68,10 @@ export function RequireAuth({
 /** Open to someone who hasn't accepted the current policies (§25.4.3): their account and its
  * data, notifications and their own dispute. */
 const WITHOUT_POLICIES =
-  /^\/(policies\/accept|settings|notifications|disputes\/[^/]+|admin\/setup-2fa)$/;
+  /^\/(policies\/accept|settings|sanctions|notifications|disputes\/[^/]+|admin\/setup-2fa)$/;
+
+/** What a suspended person can open (§25.7.4). The server decides; `core/restricted.py`. */
+const RESTRICTED = /^\/(sanctions|notifications|disputes\/[^/]+|policies\/accept)$/;
 
 function AcceptFirst() {
   const { pathname, search } = useLocation();
@@ -90,7 +100,7 @@ export function AdminArea() {
   const me = useMe();
   const check = useQuery({
     queryKey: ["admin-session"],
-    enabled: me.data?.role === "ADMIN" && me.data.totp_verified,
+    enabled: me.data?.role === "ADMIN" && me.data.totp_verified && me.data.status !== "SUSPENDED",
     retry: false,
     queryFn: () => api<{ totp_verified: boolean }>("/admin/session"),
   });
@@ -99,6 +109,7 @@ export function AdminArea() {
     return <AccountError onRetry={() => void me.refetch()} />;
   if (!me.data || me.data.role !== "ADMIN")
     return <Navigate to={me.data ? roleHome(me.data.role, me.data.status) : "/login"} replace />;
+  if (me.data.status === "SUSPENDED") return <Navigate to="/sanctions" replace />;
   if (!me.data.totp_verified) return <Navigate to="/admin/setup-2fa" replace />;
   if (!check.data) return <Navigate to="/403" replace />;
   if (!me.data.policies_accepted) return <AcceptFirst />;

@@ -26,6 +26,7 @@ from app.jobs import (
     money_jobs,
     profile_jobs,
     reputation_jobs,
+    sanction_jobs,
     tasks,
     workspace_jobs,
 )
@@ -38,6 +39,7 @@ EXPIRE_INTERVAL_MINUTES = 5
 UPLOADS_CLEANUP_HOURS = 1
 ATTEMPTS_EXPIRE_MINUTES = 1
 DISPUTES_ADVANCE_MINUTES = 15
+SANCTIONS_EXPIRE_MINUTES = 15
 BIDDING_DEADLINE_MINUTES = 5
 NEW_BID_NOTICE_HOURS = 1
 BID_DIGEST_HOUR = 8  # Asia/Dhaka, the morning after
@@ -204,6 +206,17 @@ def enqueue_disputes_advance() -> None:
     )
 
 
+def enqueue_sanctions_expire() -> None:
+    """`sanctions.expire` every 15 minutes (D393): what ends, and bans that become final."""
+    get_queue("default").enqueue(
+        sanction_jobs.expire_job,
+        job_timeout=300,
+        result_ttl=3600,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
 def build_scheduler() -> BlockingScheduler:
     """Create the scheduler with every periodic job registered (timezone Asia/Dhaka)."""
     scheduler = BlockingScheduler(timezone="Asia/Dhaka")
@@ -225,6 +238,10 @@ def build_scheduler() -> BlockingScheduler:
     scheduler.add_job(
         enqueue_disputes_advance, "interval", minutes=DISPUTES_ADVANCE_MINUTES,
         id="disputes.advance", coalesce=True, max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_sanctions_expire, "interval", minutes=SANCTIONS_EXPIRE_MINUTES,
+        id="sanctions.expire", coalesce=True, max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
         enqueue_integrity_dispatch, "interval", minutes=1, id="integrity.dispatch",

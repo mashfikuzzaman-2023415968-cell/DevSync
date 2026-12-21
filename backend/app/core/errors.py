@@ -50,6 +50,7 @@ class ErrorCode(StrEnum):
     REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"  # §25.5.3
     CONTENT_REJECTED = "CONTENT_REJECTED"  # §25.3.5: private information or a credential
     NOT_INACTIVE = "NOT_INACTIVE"  # §25.6.2: the person an abandonment case names was active
+    RESTRICTED = "RESTRICTED"  # §25.7.2: an active restriction covers this action
     CONFLICT_OF_INTEREST = "CONFLICT_OF_INTEREST"  # §25.6.3: this admin has a stake in the case
     NO_ELIGIBLE_REVIEWER = "NO_ELIGIBLE_REVIEWER"  # §25.7: nobody without a stake may take it
     APPEAL_WINDOW_CLOSED = "APPEAL_WINDOW_CLOSED"  # §25.6.3 stage 5
@@ -111,7 +112,7 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.BAD_REQUEST: 400,
     ErrorCode.UNAUTHENTICATED: 401,
     ErrorCode.SESSION_EXPIRED: 401,
-    ErrorCode.ACCOUNT_SUSPENDED: 401,
+    ErrorCode.ACCOUNT_SUSPENDED: 403,
     ErrorCode.ROLE_NOT_ALLOWED: 403,
     ErrorCode.NOT_FOUND: 404,
     ErrorCode.METHOD_NOT_ALLOWED: 405,
@@ -138,6 +139,7 @@ STATUS_BY_CODE: dict[ErrorCode, int] = {
     ErrorCode.REVISION_LIMIT_REACHED: 409,
     ErrorCode.CONTENT_REJECTED: 422,
     ErrorCode.NOT_INACTIVE: 409,
+    ErrorCode.RESTRICTED: 403,
     ErrorCode.CONFLICT_OF_INTEREST: 403,
     ErrorCode.NO_ELIGIBLE_REVIEWER: 409,
     ErrorCode.APPEAL_WINDOW_CLOSED: 409,
@@ -189,8 +191,8 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     ErrorCode.BAD_REQUEST: "The request could not be understood.",
     ErrorCode.UNAUTHENTICATED: "Please sign in to continue.",
     ErrorCode.SESSION_EXPIRED: "Your session ended. Sign in again to continue.",
-    ErrorCode.ACCOUNT_SUSPENDED: "This account is suspended. Contact support if you think this "
-    "is a mistake.",
+    ErrorCode.ACCOUNT_SUSPENDED: "Your account is suspended, so this isn't available. You can "
+    "still read why, appeal, answer an open case and get your data.",
     ErrorCode.ROLE_NOT_ALLOWED: "Your account can't do this.",
     ErrorCode.NOT_FOUND: "We couldn't find that.",
     ErrorCode.METHOD_NOT_ALLOWED: "This action isn't supported here.",
@@ -218,6 +220,7 @@ SAFE_MESSAGES: dict[ErrorCode, str] = {
     "the work, open a dispute if it doesn't meet the agreed criteria, or propose a plan change.",
     ErrorCode.CONTENT_REJECTED: "Remove the private information or credentials from this text.",
     ErrorCode.NOT_INACTIVE: "This person has been active in the project recently.",
+    ErrorCode.RESTRICTED: "A restriction on your account stops this for now.",
     ErrorCode.CONFLICT_OF_INTEREST: "You have a link to this case, so another admin handles it.",
     ErrorCode.NO_ELIGIBLE_REVIEWER: "No admin without a link to this case can take it.",
     ErrorCode.APPEAL_WINDOW_CLOSED: "The time to appeal this decision has ended.",
@@ -388,7 +391,6 @@ def _validation_fields(exc: RequestValidationError) -> dict[str, str]:
 SESSION_ENDED_STATE = "session_ended"
 _SESSION_ENDED_CODES = {
     "EXPIRED": ErrorCode.SESSION_EXPIRED,
-    "SUSPENDED": ErrorCode.ACCOUNT_SUSPENDED,
 }
 
 

@@ -11,6 +11,7 @@ const EXACT = new Set([
   "/verify",
   "/settings",
   "/notifications",
+  "/sanctions",
   "/policies/rights",
   "/terms",
   "/privacy",
@@ -57,6 +58,7 @@ export function isSafePath(target: string | null | undefined): target is string 
 
 export function roleHome(role?: string | null, status?: string | null): string {
   if (status === "PENDING") return "/verify";
+  if (status === "SUSPENDED") return "/sanctions";
   return (role && ROLE_HOME[role]) ?? "/";
 }
 

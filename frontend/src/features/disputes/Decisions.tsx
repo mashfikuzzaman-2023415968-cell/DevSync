@@ -14,6 +14,7 @@ import { FormField, Textarea } from "@/components/ui/Field";
 import { ConfirmDialog, Dialog } from "@/components/ui/Overlay";
 import { toast } from "@/components/ui/toast-store";
 import { useIntentKey } from "@/features/payments/api";
+import { sanctionTitle } from "@/features/sanctions/labels";
 import { formatDateTime } from "@/lib/format";
 import { textLength } from "@/lib/text";
 import { useAppeal, useCaseStep } from "./api";
@@ -99,12 +100,26 @@ export function DecisionRecord({
         ) : null}
         <dt className="text-text-muted">Policy sections</dt>
         <dd className="text-text">{d.policy_sections.join(", ")}</dd>
+        {d.sanctions.length ? (
+          <>
+            <dt className="text-text-muted">{d.decided_by ? "Sanctions" : "Your sanction"}</dt>
+            <dd className="text-text">
+              {d.sanctions.map((s) => (
+                <span key={s.id} className="block">
+                  {d.decided_by ? `${s.name}: ` : ""}
+                  {sanctionTitle(s.kind, s.scopes)}
+                  {s.ends_at ? <span data-volatile> until {formatDateTime(s.ends_at)}</span> : null}
+                </span>
+              ))}
+            </dd>
+          </>
+        ) : null}
       </dl>
     </article>
   );
 }
 
-const PARTS = ["FINDINGS", "OUTCOME", "PROCEDURE"] as const;
+const PARTS = ["FINDINGS", "OUTCOME", "SANCTION", "PROCEDURE"] as const;
 const MIN = 50;
 
 function AppealForm({ view }: { view: DisputeView }) {
@@ -115,6 +130,8 @@ function AppealForm({ view }: { view: DisputeView }) {
   const [procedure, setProcedure] = useState("");
   const [files, setFiles] = useState<string[]>([]);
   const appeal = useAppeal(view.id);
+  // A party reads only their own sanctions, so any that is here is theirs to challenge.
+  const sanctioned = view.process?.decisions.some((d) => d.sanctions.length > 0) ?? false;
   const ready = parts.length > 0 && textLength(grounds.trim()) >= MIN;
   return (
     <Dialog
@@ -156,7 +173,7 @@ function AppealForm({ view }: { view: DisputeView }) {
       <div className="flex flex-col gap-5">
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-body-sm font-medium text-text">What you challenge</legend>
-          {PARTS.map((p) => (
+          {PARTS.filter((p) => p !== "SANCTION" || sanctioned).map((p) => (
             <Checkbox
               key={p}
               label={appealPartLabel(p)}

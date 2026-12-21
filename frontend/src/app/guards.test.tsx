@@ -41,7 +41,7 @@ const routes = [
   { path: "/admin", element: <AdminArea /> },
   { path: "/client", element: <Probe label="client home" /> },
   { path: "/policies/accept", element: <Probe label="acceptance screen" /> },
-  ...["/settings", "/notifications", "/disputes/:id"].map((path) => ({
+  ...["/settings", "/notifications", "/disputes/:id", "/sanctions"].map((path) => ({
     path,
     element: (
       <RequireAuth>
@@ -52,6 +52,26 @@ const routes = [
 ];
 
 describe("route guards", () => {
+  it("keeps a suspended person to restricted mode, whatever their role (D386)", async () => {
+    for (const [role, path] of [
+      ["CLIENT", "/client/x"],
+      ["CLIENT", "/settings"],
+      ["ADMIN", "/admin"],
+    ] as const) {
+      server.use(me({ role, status: "SUSPENDED", totp_verified: true, policies_accepted: false }));
+      const view = renderRoutes(routes, path);
+      expect(await screen.findByText("still open")).toBeInTheDocument();
+      expect(view.router.state.location.pathname).toBe("/sanctions");
+      view.unmount();
+    }
+    for (const path of ["/sanctions", "/notifications", "/disputes/d1"]) {
+      const view = renderRoutes(routes, path);
+      expect(await screen.findByText("still open")).toBeInTheDocument();
+      expect(view.router.state.location.pathname).toBe(path);
+      view.unmount();
+    }
+  });
+
   it("sends signed-out users to login with return_to", async () => {
     server.use(
       http.get("*/api/v1/me", () =>

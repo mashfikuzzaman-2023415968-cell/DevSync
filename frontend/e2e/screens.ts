@@ -30,6 +30,7 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   // A fresh developer: My projects with no team yet (Phase 9, §13.5 #13).
   { name: "my-projects-empty", path: "/dev/projects", role: "DEVELOPER" },
   { name: "settings", path: "/settings", role: "DEVELOPER" },
+  { name: "my-sanctions-empty", path: "/sanctions", role: "DEVELOPER" },
   { name: "developer-profile", path: "/dev/profile", role: "DEVELOPER" },
   { name: "skill-challenges", path: "/dev/challenges", role: "DEVELOPER" },
   // A fresh developer: a newcomer with no completed projects (starting values, empty history).
@@ -42,4 +43,5 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   { name: "notifications-empty", path: "/notifications", role: "DEVELOPER" },
   { name: "admin-home", path: "/admin", role: "ADMIN" },
   { name: "admin-policies", path: "/admin/policies", role: "ADMIN" },
+  { name: "admin-sanction-appeals", path: "/admin/users/appeals", role: "ADMIN" },
 ];

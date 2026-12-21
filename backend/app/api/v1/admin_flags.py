@@ -121,14 +121,14 @@ async def get_flag(flag_id: uuid.UUID, ctx: FlagReader) -> FlagDetail:
     summary="Confirm an integrity flag",
     response_model=FlagDecisionOut,
     responses=_ok(EX_DECISION, 401, 403, 404, 409, 422, 429),
-    openapi_extra=_body({**EX_REASON, "sanction": False}),
+    openapi_extra=_body({**EX_REASON, "suspension": None}),
     dependencies=[Depends(rate_limit("admin"))],
 )
 async def confirm_flag(flag_id: uuid.UUID, body: ConfirmIn, ctx: FlagConfirmer) -> FlagDecisionOut:
     """Step-up required. The flagged reviews stop counting and affected projects are re-run.
-    `sanction` also suspends everyone the flag names; if any one can't be suspended (you, or
+    `suspension` also suspends everyone the flag names; if any one can't be suspended (you, or
     the last admin) nothing is done."""
-    return await svc.confirm(ctx, flag_id, body.reason, sanction=body.sanction)
+    return await svc.confirm(ctx, flag_id, body.reason, suspension=body.suspension)
 
 
 @router.post(

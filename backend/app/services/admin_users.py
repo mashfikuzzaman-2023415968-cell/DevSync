@@ -41,17 +41,19 @@ from app.core.errors import (
     InvalidStateTransition,
     NotFoundError,
 )
+from app.core.fair_work_types import SanctionKind, SanctionSource, SanctionStatus
 from app.core.notification_types import NotificationType
 from app.core.redis import get_redis
 from app.core.security import generate_token, hash_password_async, token_digest
 from app.core.sessions import SessionPolicy, SessionStore
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.models.formation import MemberStatus, Team, TeamMember
+from app.models.fair_work import UserSanction
+from app.models.formation import Team, TeamMember
 from app.models.foundation import AuditLog
 from app.models.identity import EmailTokenPurpose, Session, User, UserRole, UserStatus
 from app.models.profiles import Certificate, ExternalReview, VerificationStatus
-from app.models.projects import Project, ProjectStatus
+from app.models.projects import Project
 from app.models.reputation import ReputationSnapshot
 from app.repositories import users as users_repo
 from app.schemas.admin_users import (
@@ -67,7 +69,8 @@ from app.schemas.admin_users import (
     VerificationItem,
     VerificationList,
 )
-from app.services import outbox
+from app.schemas.sanctions import SuspensionIn
+from app.services import outbox, platform_settings, sanctions
 from app.services.auth.common import reset_link
 from app.services.context import Ctx, require_step_up
 from app.services.notifications import notify
@@ -157,11 +160,13 @@ async def _active_admins(db: AsyncSession, *, lock: bool) -> list[uuid.UUID]:
     return list(await db.scalars(q.with_for_update() if lock else q))
 
 
-def _why_not(ctx: Ctx, user: User, admins: list[uuid.UUID]) -> str | None:
+def _why_not(ctx: Ctx, user: User, admins: list[uuid.UUID], seniors: list[uuid.UUID]) -> str | None:
     if user.id == ctx.uid:
         return "You can't suspend or restore your own account."
     if user.role == UserRole.ADMIN and user.status == UserStatus.ACTIVE and admins == [user.id]:
         return "This is the last active admin; another admin must exist first."
+    if user.admin_senior and user.status == UserStatus.ACTIVE and seniors == [user.id]:
+        return "This is the last senior admin; make another admin senior first."
     return None
 
 
@@ -211,7 +216,9 @@ async def user_detail(ctx: Ctx, user_id: uuid.UUID) -> AdminUserDetail:
                                        & (AuditLog.entity_id == str(user.id))))
             .order_by(AuditLog.seq.desc()).limit(50)))  # fmt: skip
         admins = await _active_admins(db, lock=False)
-        why = _why_not(ctx, user, admins)
+        seniors = list(await db.scalars(select(User.id).where(
+            User.id.in_(admins), User.admin_senior)))  # fmt: skip
+        why = _why_not(ctx, user, admins, seniors)
         return AdminUserDetail(
             user=_item(user, seen.get(user.id)),
             reputation=ReputationSummary(
@@ -246,28 +253,6 @@ def _device(agent: str | None) -> str:
 # --------------------------------------------------------------------------- suspend, restore
 
 
-async def check_suspendable(
-    db: AsyncSession, ctx: Ctx, ids: Sequence[uuid.UUID], *, lock: bool
-) -> list[User]:
-    """Every account can be suspended by this admin: not themselves, not the last active admin
-    (counted together, under the admins' lock). Raises on the first that can't."""
-    admins = await _active_admins(db, lock=lock)
-    users: list[User] = []
-    for uid in dict.fromkeys(ids):
-        q = select(User).where(User.id == uid)
-        user = await db.scalar(q.with_for_update() if lock else q)
-        if user is None:
-            raise NotFoundError
-        users.append(user)
-    if ctx.uid in ids:
-        raise ForbiddenError("You can't suspend your own account.")
-    leaving = {u.id for u in users if u.role == UserRole.ADMIN and u.status == UserStatus.ACTIVE}
-    if admins and not (set(admins) - leaving):
-        raise ForbiddenError("This would leave no active admin; another admin must exist first.",
-                             code=ErrorCode.LAST_ADMIN)  # fmt: skip
-    return users
-
-
 async def _end_sessions(db: AsyncSession, user_id: uuid.UUID, status: str, now: datetime) -> int:
     store = SessionStore(get_redis(), SessionPolicy(get_settings()))
     revoked = await store.revoke_all(db, user_id, now)
@@ -276,84 +261,65 @@ async def _end_sessions(db: AsyncSession, user_id: uuid.UUID, status: str, now: 
     return revoked
 
 
-async def _tell_leads(db: AsyncSession, user: User, now: datetime) -> None:
-    """D136/D275: the lead of every IN_PROGRESS project the member is active on is told."""
-    rows = (await db.execute(
-        select(Project.id, Project.title, Team.id).join(Team, Team.project_id == Project.id)
-        .join(TeamMember, TeamMember.team_id == Team.id)
-        .where(TeamMember.developer_id == user.id, TeamMember.status == MemberStatus.ACTIVE,
-               Project.status.in_([ProjectStatus.IN_PROGRESS, ProjectStatus.ON_HOLD]))
-    )).all()  # fmt: skip
-    for pid, title, team_id in rows:
-        lead = await db.scalar(select(TeamMember.developer_id).where(
-            TeamMember.team_id == team_id, TeamMember.is_lead,
-            TeamMember.status == MemberStatus.ACTIVE))  # fmt: skip
-        if lead is not None and lead != user.id:
-            await notify(db, lead, NotificationType.MEMBER_SUSPENDED,
-                         title="A team member's account is suspended",
-                         body=f"{user.display_name} can't sign in for now. Plan “{title}” "
-                              "without them, or ask the client to request a replacement.",
-                         link=f"/w/{pid}/team", at=now)  # fmt: skip
-            await db.flush()
-
-
-async def suspend(ctx: Ctx, user_id: uuid.UUID, reason: str) -> AccountActionOut:
-    """`POST /admin/users/{id}/suspend` (step-up)."""
+async def suspend(ctx: Ctx, user_id: uuid.UUID, body: SuspensionIn) -> AccountActionOut:
+    """`POST /admin/users/{id}/suspend` (step-up): a suspension through the sanctions service
+    (§25.7.2)."""
     authorize(ctx.principal, "admin.user.suspend")
     require_step_up(ctx)
     async with _system() as db:
-        (user,) = await check_suspendable(db, ctx, [user_id], lock=True)
-        out = await suspend_in(db, ctx, user, reason)
+        await sanctions.check_target(db, ctx.uid, [user_id], {SanctionKind.SUSPENSION})
+        await sanctions.check_sections(db, body.policy_sections, ctx.now)
+        user = await sanctions.lock_user(db, user_id)
+        if user.status != UserStatus.ACTIVE:
+            raise InvalidStateTransition(user.status.value, ["restore"] if
+                                         user.status == UserStatus.SUSPENDED else [],
+                                         "Only an active account can be suspended.")  # fmt: skip
+        live = await db.scalar(select(func.count()).select_from(Session).where(
+            Session.user_id == user_id, Session.revoked_at.is_(None)))  # fmt: skip
+        _version, settings = await platform_settings.get_active(db)
+        await sanctions.issue(
+            db, user, body.sanction(), source=SanctionSource.DIRECT, source_id=None,
+            admin_id=ctx.uid, now=ctx.now, settings=settings,
+        )  # fmt: skip
         await db.commit()
-    return out
-
-
-async def suspend_in(db: AsyncSession, ctx: Ctx, user: User, reason: str) -> AccountActionOut:
-    """The suspension itself, after `check_suspendable(lock=True)` in the same transaction."""
-    if user.status != UserStatus.ACTIVE:
-        raise InvalidStateTransition(user.status.value, ["restore"] if
-                                     user.status == UserStatus.SUSPENDED else [],
-                                     "Only an active account can be suspended.")  # fmt: skip
-    user.status = UserStatus.SUSPENDED
-    await db.flush()
-    revoked = await _end_sessions(db, user.id, UserStatus.SUSPENDED.value, ctx.now)
-    await write_audit(
-        db, action="user.suspend", entity_type="user", entity_id=user.id, actor_id=ctx.uid,
-        actor_role="ADMIN", before={"status": "ACTIVE"},
-        after={"status": "SUSPENDED", "sessions_revoked": revoked, "reason": reason.strip()},
-    )  # fmt: skip
-    await _tell_leads(db, user, ctx.now)
-    await outbox.enqueue(db, to=str(user.email), template="account_suspended",
-                         payload={"name": user.display_name, "reason": reason.strip()},
-                         user_id=user.id)  # fmt: skip
-    return AccountActionOut(user_id=user.id, status="SUSPENDED", sessions_revoked=revoked)
+    return AccountActionOut(user_id=user_id, status="SUSPENDED", sessions_revoked=int(live or 0))
 
 
 async def restore(ctx: Ctx, user_id: uuid.UUID, reason: str) -> AccountActionOut:
-    """`POST /admin/users/{id}/restore` (step-up): SUSPENDED → ACTIVE; nothing else undone."""
+    """`POST /admin/users/{id}/restore` (step-up): lifts every suspension and ban that can still be
+    lifted. An account suspended before sanctions existed has none and simply opens again."""
     authorize(ctx.principal, "admin.user.restore")
     require_step_up(ctx)
     if user_id == ctx.uid:
         raise ForbiddenError("You can't restore your own account.")
     async with _system() as db:
-        user = await db.scalar(select(User).where(User.id == user_id).with_for_update())
-        if user is None:
-            raise NotFoundError
+        user = await sanctions.lock_user(db, user_id)
         if user.status != UserStatus.SUSPENDED:
             raise InvalidStateTransition(user.status.value, [],
                                          "Only a suspended account can be restored.")  # fmt: skip
-        user.status = UserStatus.ACTIVE
-        await db.flush()
-        await SessionStore(get_redis(), SessionPolicy(get_settings())).refresh_status(
-            user.id, UserStatus.ACTIVE.value
-        )
+        rows = list(await db.scalars(
+            select(UserSanction)
+            .where(UserSanction.user_id == user_id,
+                   UserSanction.kind.in_(sanctions.LOCKS_ACCOUNT),
+                   UserSanction.status.in_(sanctions.IN_FORCE))
+            .order_by(UserSanction.created_at, UserSanction.id).with_for_update()))  # fmt: skip
+        if any(r.status is SanctionStatus.FINAL for r in rows):
+            raise InvalidStateTransition("FINAL", [], "This ban is final.")
+        if any(r.kind is SanctionKind.BAN for r in rows) and not await sanctions.is_senior(
+            db, ctx.uid
+        ):
+            raise ForbiddenError("Only a senior admin can lift a ban.")
+        for row in rows:
+            await sanctions.close_appeal(db, row, ctx.uid, reason.strip(), ctx.now)
+            await sanctions.end(db, user, row, SanctionStatus.LIFTED, now=ctx.now,
+                                actor_id=ctx.uid, reason=reason.strip())  # fmt: skip
+        if not rows:
+            await sanctions.unlock_account(db, user)
         await write_audit(
             db, action="user.restore", entity_type="user", entity_id=user.id, actor_id=ctx.uid,
             actor_role="ADMIN", before={"status": "SUSPENDED"},
-            after={"status": "ACTIVE", "reason": reason.strip()},
+            after={"status": user.status.value, "reason": reason.strip()},
         )  # fmt: skip
-        await outbox.enqueue(db, to=str(user.email), template="account_restored",
-                             payload={"name": user.display_name}, user_id=user.id)  # fmt: skip
         await db.commit()
     return AccountActionOut(user_id=user_id, status="ACTIVE", sessions_revoked=0)
 

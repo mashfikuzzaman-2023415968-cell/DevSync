@@ -25,6 +25,7 @@ from app.schemas.admin_users import (
     VerifyIn,
 )
 from app.schemas.common import error_responses
+from app.schemas.sanctions import SuspensionIn
 from app.services import admin_users as svc
 from app.services.context import Ctx
 
@@ -57,6 +58,15 @@ EX_DETAIL = {
 }  # fmt: skip
 EX_ACTION = {"user_id": _U, "status": "SUSPENDED", "sessions_revoked": 2}
 EX_REASON = {"reason": "Repeated abusive messages to teammates after two warnings."}
+EX_SUSPENSION = {
+    "days": 14, "policy_sections": ["10.4"],
+    "reason": "Repeated abusive messages to teammates after two warnings from an admin.",
+    "factors": {
+        "severity": "Insults aimed at two people", "intent": "Deliberate, after two warnings",
+        "harm": "One teammate stopped taking part", "repeat": "The third time in two months",
+        "cooperation": "Did not answer the admin's questions", "remediation": "None so far",
+    },
+}  # fmt: skip
 EX_VERIFICATION = {
     "id": _V, "kind": "CERTIFICATE", "developer_id": _U, "developer_name": "Arif Hossain",
     "title": "AWS Certified Developer", "detail": "Amazon Web Services",
@@ -117,15 +127,14 @@ async def get_user(user_id: uuid.UUID, ctx: Reader) -> AdminUserDetail:
     summary="Suspend a user",
     response_model=AccountActionOut,
     responses=_ok(EX_ACTION, 401, 403, 404, 409, 422, 429),
-    openapi_extra=_body(EX_REASON),
+    openapi_extra=_body(EX_SUSPENSION),
     dependencies=[Depends(rate_limit("admin"))],
 )
-async def suspend_user(
-    user_id: uuid.UUID, body: AccountActionIn, ctx: Suspender
-) -> AccountActionOut:
-    """Step-up required; reason 20–500. Every session ends at once and the person is emailed.
-    Never yourself, never the last active admin (403)."""
-    return await svc.suspend(ctx, user_id, body.reason)
+async def suspend_user(user_id: uuid.UUID, body: SuspensionIn, ctx: Suspender) -> AccountActionOut:
+    """Step-up required. A suspension of 1 to 90 days with its reason, policy sections and the six
+    factors: every session ends at once, and the person is told why and how to appeal. Never
+    yourself, the last active admin or the last senior admin (403)."""
+    return await svc.suspend(ctx, user_id, body)
 
 
 @router.post(
@@ -141,8 +150,8 @@ async def suspend_user(
 async def restore_user(
     user_id: uuid.UUID, body: AccountActionIn, ctx: Restorer
 ) -> AccountActionOut:
-    """Step-up required; reason 20–500. The person can sign in again and is emailed; nothing
-    else is undone automatically."""
+    """Step-up required; reason 20–500. Lifts the suspension or the ban (a ban: senior admins only,
+    and never a final one). The person is told; nothing else is undone automatically."""
     return await svc.restore(ctx, user_id, body.reason)
 
 

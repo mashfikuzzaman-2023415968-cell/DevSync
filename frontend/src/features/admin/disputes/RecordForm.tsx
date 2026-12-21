@@ -45,6 +45,14 @@ import {
   type OutcomeDraft,
 } from "@/features/disputes/OutcomeFields";
 import { PickList } from "@/features/disputes/PickList";
+import { SANCTION_KINDS, sanctionTitle } from "@/features/sanctions/labels";
+import {
+  newSanction,
+  SanctionFields,
+  sanctionTodo,
+  toSanction,
+  type SanctionDraft,
+} from "@/features/sanctions/SanctionFields";
 import { formatDateTime } from "@/lib/format";
 import { textLength } from "@/lib/text";
 
@@ -77,6 +85,12 @@ export interface RecordDraft {
   explanation: string;
   against: (typeof AGAINST)[number] | null;
   subjects: string[];
+  /** By person; kept while the finding changes, sent only for people it is about. */
+  sanctions: Record<string, SanctionDraft>;
+  /** Of the decision under appeal, the sanctions a changed decision ends. */
+  overturn: string[];
+  /** A changed decision that keeps its outcome and changes only its sanctions. */
+  keepOutcome: boolean;
 }
 
 export const newRecord = (c: AdminDisputeDetail): RecordDraft => ({
@@ -92,6 +106,9 @@ export const newRecord = (c: AdminDisputeDetail): RecordDraft => ({
   explanation: "",
   against: null,
   subjects: [],
+  sanctions: {},
+  overturn: [],
+  keepOutcome: false,
 });
 
 function evidenceOptions(c: AdminDisputeDetail, p: AdminCaseProcess) {
@@ -117,7 +134,12 @@ const between = (text: string, min: number, max: number) => {
 };
 
 /** What still has to be done, in the order of the form. */
-function todo(d: RecordDraft, outcomeOk: boolean, needsOutcome: boolean): string[] {
+function todo(
+  d: RecordDraft,
+  outcomeOk: boolean,
+  needsOutcome: boolean,
+  measures: string[],
+): string[] {
   const subjectsOk =
     d.against === "NONE" ? d.subjects.length === 0 : d.subjects.length >= (d.against === "BOTH" ? 2 : 1); // prettier-ignore
   return [
@@ -129,6 +151,7 @@ function todo(d: RecordDraft, outcomeOk: boolean, needsOutcome: boolean): string
     !between(d.findings, 20, 4000) && "the findings",
     (d.against === null || !subjectsOk) && "who the finding is about",
     !between(d.explanation, 50, 4000) && "the explanation",
+    ...measures,
   ].filter((x): x is string => typeof x === "string");
 }
 
@@ -160,7 +183,21 @@ export function RecordForm({
     setError(null);
   };
   const at = appealId ? `/admin/appeals/${appealId}` : `/admin/disputes/${c.id}`;
-  const needsOutcome = !appealId || draft.result === "MODIFIED" || draft.result === "REVERSED";
+  const canChange = !appealId || draft.result === "MODIFIED" || draft.result === "REVERSED";
+  const onlySanctions = Boolean(appealId) && draft.result === "MODIFIED" && draft.keepOutcome;
+  const needsOutcome = canChange && !onlySanctions;
+  const issued = canChange
+    ? Object.entries(draft.sanctions).filter(([id]) => draft.subjects.includes(id))
+    : [];
+  const overturn = appealId && draft.result === "MODIFIED" ? draft.overturn : [];
+  const name = (id: string) => p.people.find((x) => x.user_id === id)?.name ?? "";
+  const measures = [
+    ...issued.flatMap(([id, s]) =>
+      sanctionTodo(s).length ? [`${name(id)}’s sanction (${sanctionTodo(s).join(", ")})`] : [],
+    ),
+    ...(onlySanctions && !issued.length && !overturn.length ? ["the sanction that changes"] : []),
+  ];
+  const existing = p.sanctions.filter((s) => !s.protective);
   const milestones = agreement.data?.terms.milestones ?? [];
   const oc: OutcomeCase = {
     outcomes: c.allowed_outcomes,
@@ -173,7 +210,7 @@ export function RecordForm({
     criteria: milestones.find((m) => m.id === c.milestone_id)?.acceptance_criteria ?? [],
   };
   const outcome = needsOutcome ? toOutcome(draft.outcome, oc) : null;
-  const missing = todo(draft, outcome !== null, needsOutcome);
+  const missing = todo(draft, outcome !== null, needsOutcome, measures);
   const ready =
     missing.length === 0 &&
     (!needsOutcome || preview !== null) &&
@@ -209,16 +246,18 @@ export function RecordForm({
       finding_subjects: draft.subjects,
       explanation: draft.explanation.trim(),
     };
+    const sanctions = issued.map(([user_id, s]) => ({ ...toSanction(s), user_id }));
     let body: DecisionBody | AppealDecisionBody;
     if (appealId) {
       body = {
         ...record,
         result: draft.result,
+        ...(canChange ? { sanctions, overturn_sanctions: overturn } : {}),
         ...(outcome && preview ? { outcome, preview_hash: preview.preview_hash } : {}),
       };
     } else {
       if (!outcome || !preview) return;
-      body = { ...record, outcome, preview_hash: preview.preview_hash };
+      body = { ...record, sanctions, outcome, preview_hash: preview.preview_hash };
     }
     setBusy(true);
     setError(null);
@@ -273,6 +312,40 @@ export function RecordForm({
             label: appealResultLabel(r),
           }))}
         />
+      ) : null}
+      {appealId && draft.result === "MODIFIED" ? (
+        <fieldset>
+          <legend className="mb-1 text-body-sm font-medium text-text">What changes</legend>
+          <Checkbox
+            label="Keep the outcome and change only the sanctions"
+            checked={draft.keepOutcome}
+            onCheckedChange={(on) => {
+              set({ keepOutcome: on === true });
+              setPreview(null);
+            }}
+          />
+          {existing.map((s) => (
+            <Checkbox
+              key={s.id}
+              label={`End ${s.name}’s ${sanctionTitle(s.kind, s.scopes).toLowerCase()}`}
+              checked={draft.overturn.includes(s.id)}
+              onCheckedChange={(on) => {
+                set({
+                  overturn: on
+                    ? [...draft.overturn, s.id]
+                    : draft.overturn.filter((x) => x !== s.id),
+                });
+              }}
+            />
+          ))}
+        </fieldset>
+      ) : null}
+      {appealId && existing.length && draft.result !== "MODIFIED" ? (
+        <p className="text-body-sm text-text-muted">
+          {draft.result === "CONFIRMED"
+            ? "The sanctions of the decision stay."
+            : "The sanctions of the decision end."}
+        </p>
       ) : null}
       {needsOutcome ? (
         <OutcomeFields
@@ -401,6 +474,45 @@ export function RecordForm({
                 }}
               />
             ))}
+        </fieldset>
+      ) : null}
+      {canChange && draft.subjects.length ? (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 text-body-sm font-medium text-text">Sanctions (optional)</legend>
+          <p className="text-body-sm text-text-muted">
+            They apply at once and are appealed with the decision. Choose the mildest one that fits.
+          </p>
+          {draft.subjects.map((id) => {
+            const s = draft.sanctions[id];
+            return (
+              <div key={id} className="flex flex-col gap-3">
+                <Checkbox
+                  label={`Issue a sanction for ${name(id)}`}
+                  checked={s !== undefined}
+                  onCheckedChange={(on) => {
+                    const rest = Object.fromEntries(
+                      Object.entries(draft.sanctions).filter(([k]) => k !== id),
+                    );
+                    set({
+                      sanctions: on ? { ...rest, [id]: newSanction("FORMAL_WARNING") } : rest,
+                    });
+                  }}
+                />
+                {s ? (
+                  <div className="rounded-md border border-border p-4">
+                    <SanctionFields
+                      draft={s}
+                      kinds={SANCTION_KINDS.filter((k) => k !== "BAN" || p.can_ban)}
+                      sections={p.policy_sections}
+                      onChange={(next) => {
+                        set({ sanctions: { ...draft.sanctions, [id]: next } });
+                      }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </fieldset>
       ) : null}
       <FormField label="Summary" hint="The decision in short. 20 to 2,000 characters." required>

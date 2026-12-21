@@ -431,8 +431,13 @@ def _triggers() -> None:
             f"CREATE TRIGGER {table}_append_only BEFORE UPDATE ON {table} "
             f"FOR EACH ROW EXECUTE FUNCTION case_text_guard('{column}')"
         )
+    # A digest never changes, but it goes when its ban is lifted or overturned (D410).
+    _sql(
+        "CREATE TRIGGER banned_identities_no_update BEFORE UPDATE ON banned_identities "
+        "FOR EACH ROW EXECUTE FUNCTION reject_mutation()"
+    )
     for table in (*NEW_TABLES, "dispute_statements", "dispute_evidence"):
-        if table not in APPEND_ONLY:
+        if table not in APPEND_ONLY and table != "banned_identities":
             _sql(
                 f"CREATE TRIGGER {table}_no_delete BEFORE DELETE ON {table} "
                 "FOR EACH ROW EXECUTE FUNCTION reject_mutation()"
@@ -478,6 +483,12 @@ def _policies_and_grants() -> None:
             f"USING ({SYSTEM}) WITH CHECK ({SYSTEM})"
         )
         _sql(f"GRANT UPDATE ({column}, purged_at) ON {table} TO devsync_worker")
+    # A ban that is lifted or overturned leaves no digest behind (D410).
+    _sql(
+        f"CREATE POLICY system_delete ON banned_identities FOR DELETE TO devsync_worker "
+        f"USING ({SYSTEM})"
+    )
+    _sql("GRANT DELETE ON banned_identities TO devsync_worker")
     # Plan changes were the client's alone and never used (D141); both sides read them now.
     _sql("DROP POLICY client_select ON plan_change_requests")
     _sql("DROP POLICY client_write ON plan_change_requests")

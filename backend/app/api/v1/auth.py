@@ -197,7 +197,8 @@ async def login(
             LoginResponse(status="TOTP_REQUIRED", pre_auth=result.pre_auth).model_dump()
         )
     status = "TOTP_SETUP_REQUIRED" if result.redirect_to == "/admin/setup-2fa" else "SIGNED_IN"
-    answer = LoginResponse(status=status, redirect_to=result.redirect_to).model_dump()
+    answer = LoginResponse(status=status, redirect_to=result.redirect_to,
+                           restricted=result.data.status == "SUSPENDED").model_dump()  # fmt: skip
     return _signed_in_response(answer, result.token, result.data)
 
 
@@ -224,7 +225,8 @@ async def login_totp(
         pre_auth=body.pre_auth, code=body.code, recovery_code=body.recovery_code,
         return_to=body.return_to,
     )  # fmt: skip
-    answer = LoginResponse(status="SIGNED_IN", redirect_to=result.redirect_to).model_dump()
+    answer = LoginResponse(status="SIGNED_IN", redirect_to=result.redirect_to,
+                           restricted=result.data.status == "SUSPENDED").model_dump()  # fmt: skip
     return _signed_in_response(answer, result.token, result.data)
 
 

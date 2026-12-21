@@ -8,9 +8,17 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from app.core.fair_work_types import AppealPart, AppealResult, FindingAgainst
+from app.core.fair_work_types import (
+    AppealPart,
+    AppealResult,
+    FindingAgainst,
+    SanctionKind,
+    SanctionScope,
+    SanctionStatus,
+)
 from app.schemas.common import StrictRequest
 from app.schemas.disputes import OutcomeIn, Paisa, TermKey
+from app.schemas.sanctions import DecisionSanctionIn
 
 AGREED_WORDS_MIN = 20
 HASH = r"^[0-9a-f]{64}$"
@@ -35,6 +43,18 @@ class NamedShare(BaseModel):
 class ListedCriterion(BaseModel):
     criterion_id: str
     explanation: str
+
+
+class CaseSanction(BaseModel):
+    """A sanction as a decision recorded it. A party reads only their own; admins read all."""
+
+    id: uuid.UUID
+    name: str
+    kind: SanctionKind
+    scopes: list[SanctionScope]
+    ends_at: datetime | None
+    status: SanctionStatus | None = None
+    protective: bool = False
 
 
 class OutcomeFacts(BaseModel):
@@ -180,9 +200,23 @@ class RecordIn(StrictRequest):
         return self
 
 
+def _one_each(sanctions: list[DecisionSanctionIn], subjects: list[uuid.UUID]) -> None:
+    people = [s.user_id for s in sanctions]
+    if len(set(people)) != len(people):
+        raise ValueError("Give each person one sanction.")
+    if not set(people) <= set(subjects):
+        raise ValueError("Only someone the finding is about can be sanctioned.")
+
+
 class CaseDecisionIn(RecordIn):
     outcome: OutcomeIn
     preview_hash: Hash
+    sanctions: list[DecisionSanctionIn] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def _sanctioned(self) -> CaseDecisionIn:
+        _one_each(self.sanctions, self.finding_subjects)
+        return self
 
 
 class DecisionPreviewIn(StrictRequest):
@@ -198,18 +232,28 @@ class AppealIn(StrictRequest):
 
 
 class AppealDecisionIn(RecordIn):
-    """CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed;
-    RETURNED sends the case to a different investigator, once."""
+    """CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed, or
+    change only its sanctions; RETURNED sends the case to a different investigator, once. REVERSED
+    and RETURNED end every sanction of the decision; MODIFIED ends those it names."""
 
     result: AppealResult
     outcome: OutcomeIn | None = None
     preview_hash: Hash | None = None
+    sanctions: list[DecisionSanctionIn] = Field(default_factory=list, max_length=10)
+    overturn_sanctions: list[uuid.UUID] = Field(default_factory=list, max_length=10)
 
     @model_validator(mode="after")
     def _new_outcome(self) -> AppealDecisionIn:
         changes = self.result in (AppealResult.MODIFIED, AppealResult.REVERSED)
-        if changes != (self.outcome is not None) or changes != (self.preview_hash is not None):
+        if (self.outcome is not None) != (self.preview_hash is not None):
+            raise ValueError("A new result goes with its preview.")
+        measures = bool(self.sanctions or self.overturn_sanctions)
+        if not changes and (self.outcome is not None or measures):
+            raise ValueError("Only a changed or reversed decision has a new result.")
+        only_sanctions = self.result is AppealResult.MODIFIED and measures
+        if changes and self.outcome is None and not only_sanctions:
             raise ValueError("A changed or reversed decision needs its new result and preview.")
+        _one_each(self.sanctions, self.finding_subjects)
         return self
 
 
@@ -225,6 +269,7 @@ class DecisionOut(BaseModel):
     finding_against: FindingAgainst
     finding_subjects: list[str]
     outcome: OutcomeFacts
+    sanctions: list[CaseSanction]
     explanation: str
     appeal_result: AppealResult | None
     sha256: str

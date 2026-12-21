@@ -67,21 +67,6 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>After several failed sign-in attempts your account is locked "
         'for $minutes minutes. If this wasn\'t you, <a href="$link">reset your password</a>.</p>',
     ),
-    # Phase 12 (D275): account emails, always sent; a suspended person can't sign in to read
-    # a notification.
-    "account_suspended": EmailTemplate(
-        subject="Your DevSync account is suspended",
-        text="Hi $name,\n\nAn administrator suspended your DevSync account, so you can't sign "
-        "in for now. The reason given: $reason",
-        html="<p>Hi $name,</p><p>An administrator suspended your DevSync account, so you can't "
-        "sign in for now.</p><p>The reason given: $reason</p>",
-    ),
-    "account_restored": EmailTemplate(
-        subject="Your DevSync account is active again",
-        text="Hi $name,\n\nAn administrator restored your DevSync account. You can sign in again.",
-        html="<p>Hi $name,</p><p>An administrator restored your DevSync account. You can sign in "
-        "again.</p>",
-    ),
     "admin_invite": EmailTemplate(
         subject="You're invited to administer DevSync",
         text="Hi $name,\n\nAn administrator added you as a DevSync admin. Set your password "
@@ -266,6 +251,13 @@ TEMPLATES: dict[str, EmailTemplate] = {
         subject="$title",
         text="Hi $name,\n\n$detail\n\nOpen the dispute: $link",
         html='<p>Hi $name,</p><p>$detail</p><p><a href="$link">Open the dispute</a></p>',
+    ),
+    # §25.7.2: what applies, why, until when and how to appeal. Never who reported.
+    "sanction_notice": EmailTemplate(
+        subject="$title",
+        text="Hi $name,\n\n$detail\n\nRead it and see what you can do: $link",
+        html="<p>Hi $name,</p><p>$detail</p>"
+        '<p><a href="$link">Read it and see what you can do</a></p>',
     ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",

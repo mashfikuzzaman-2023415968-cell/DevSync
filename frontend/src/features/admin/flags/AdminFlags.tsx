@@ -53,6 +53,13 @@ import {
   useRefreshIntegrity,
 } from "./api";
 import { RingView } from "./RingView";
+import { usePolicy } from "@/features/policies/api";
+import {
+  newSanction,
+  SanctionFields,
+  sanctionTodo,
+  toSuspension,
+} from "@/features/sanctions/SanctionFields";
 
 const RULES = Object.keys(FLAG_RULE_LABELS) as FlagRule[];
 const ALL_RULES = "__all";
@@ -450,7 +457,10 @@ const DECISION = {
 
 function FlagDecision({ f }: { f: FlagDetail }) {
   const refresh = useRefreshIntegrity();
-  const [sanction, setSanction] = useState(false);
+  const [suspend, setSuspend] = useState(false);
+  const [draft, setDraft] = useState(() => newSanction("SUSPENSION"));
+  const policy = usePolicy("RIGHTS_POLICY", null, suspend);
+  const missing = suspend ? sanctionTodo(draft) : [];
   if (!f.can_decide) {
     return (
       <Card className="flex flex-col gap-3 p-5">
@@ -490,8 +500,10 @@ function FlagDecision({ f }: { f: FlagDetail }) {
           max={2000}
           destructive
           stepUp
+          ready={missing.length === 0}
           onSubmit={async (reason) => {
-            const out = await confirmFlag(f.flag.id, reason, sanction);
+            const suspension = suspend ? toSuspension(draft) : null;
+            const out = await confirmFlag(f.flag.id, reason, suspension);
             await refresh();
             toast({
               tone: "success",
@@ -505,14 +517,27 @@ function FlagDecision({ f }: { f: FlagDetail }) {
           }}
         >
           {people ? (
-            <Checkbox
-              label="Also suspend the accounts it names"
-              description="They’re signed out everywhere and emailed. Restore them from Users."
-              checked={sanction}
-              onCheckedChange={(v) => {
-                setSanction(v === true);
-              }}
-            />
+            <>
+              <Checkbox
+                label="Also suspend the accounts it names"
+                description="They’re signed out everywhere, told why, and can appeal."
+                checked={suspend}
+                onCheckedChange={(v) => {
+                  setSuspend(v === true);
+                }}
+              />
+              {suspend ? (
+                <SanctionFields
+                  draft={draft}
+                  kinds={["SUSPENSION"]}
+                  sections={policy.data?.sections ?? []}
+                  onChange={setDraft}
+                />
+              ) : null}
+              {missing.length ? (
+                <p className="text-body-sm text-text-muted">Still needed: {missing.join(", ")}.</p>
+              ) : null}
+            </>
           ) : null}
         </ReasonDialog>
         <ReasonDialog

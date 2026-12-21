@@ -38,6 +38,7 @@ class Category(StrEnum):
     POLICIES = "policies"
     AGREEMENT = "agreement"
     QUESTIONS = "questions"
+    SANCTIONS = "sanctions"
 
 
 @dataclass(frozen=True)
@@ -94,6 +95,9 @@ CATEGORIES: dict[Category, CategoryInfo] = {
     ),
     Category.REPUTATION: CategoryInfo("Your reputation was updated", True, False, False),
     # Phase 14 (§25.13).
+    Category.SANCTIONS: CategoryInfo(
+        "Warnings, limits and suspensions of your account", True, True, True, always_on=True
+    ),
     Category.POLICIES: CategoryInfo("Policy updates", True, True, True, always_on=True),
     Category.AGREEMENT: CategoryInfo(
         "Changes to the project agreement and plan changes", True, True, True
@@ -185,6 +189,10 @@ class NotificationType(StrEnum):
     INTEGRITY_FLAG = "INTEGRITY_FLAG"
     # Phase 14: policies
     POLICY_UPDATED = "POLICY_UPDATED"
+    SANCTION_ISSUED = "SANCTION_ISSUED"
+    SANCTION_LIFTED = "SANCTION_LIFTED"
+    SANCTION_ENDING = "SANCTION_ENDING"
+    SANCTION_ENDED = "SANCTION_ENDED"
     AGREEMENT_CHANGED = "AGREEMENT_CHANGED"
     AGREEMENT_ACCEPTED = "AGREEMENT_ACCEPTED"
     PLAN_CHANGE_PROPOSED = "PLAN_CHANGE_PROPOSED"
@@ -271,6 +279,10 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     # §12 "Integrity flag / platform alert": admins, in-app.
     NotificationType.INTEGRITY_FLAG: Category.PLATFORM_ALERTS,
     NotificationType.POLICY_UPDATED: Category.POLICIES,
+    NotificationType.SANCTION_ISSUED: Category.SANCTIONS,
+    NotificationType.SANCTION_LIFTED: Category.SANCTIONS,
+    NotificationType.SANCTION_ENDING: Category.SANCTIONS,
+    NotificationType.SANCTION_ENDED: Category.SANCTIONS,
     NotificationType.AGREEMENT_CHANGED: Category.AGREEMENT,
     NotificationType.AGREEMENT_ACCEPTED: Category.AGREEMENT,
     NotificationType.PLAN_CHANGE_PROPOSED: Category.AGREEMENT,
@@ -294,7 +306,7 @@ ALWAYS_SENT: frozenset[NotificationType] = frozenset(
 # Account and security emails (§12 row 1): always sent, never switchable (D163).
 ACCOUNT_TEMPLATES = frozenset(
     {"verify_email", "reset_password", "account_exists", "account_locked", "new_device",
-     "password_changed", "account_suspended", "account_restored", "admin_invite"}
+     "password_changed", "admin_invite"}
 )  # fmt: skip
 # Every other email template names the type whose category switch governs it.
 TEMPLATE_TYPE: dict[str, NotificationType] = {
@@ -319,6 +331,7 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
     "dispute_update": NotificationType.DISPUTE_FORMAL_STAGE,
     "policy_updated": NotificationType.POLICY_UPDATED,
+    "sanction_notice": NotificationType.SANCTION_ISSUED,
     "agreement_changed": NotificationType.AGREEMENT_CHANGED,
     "plan_change": NotificationType.PLAN_CHANGE_PROPOSED,
     "question_asked": NotificationType.QUESTION_ASKED,

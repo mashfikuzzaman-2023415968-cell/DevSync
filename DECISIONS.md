@@ -4972,3 +4972,53 @@ accepted is what was read. (7) The appeal has its own preview route,
 module, so nothing in production can create one. (9) The words for offers, findings and appeals have
 one owner, `fair_work_labels.py`; a frontend test reads the Python files and compares every word.
 Rejected: showing the investigator's name (an admin should not be approached privately).
+
+**D429 · How a sanction is issued and what it closes (D386's details).** (1) The length is sent as
+`days`, 1 to 90, and the server works out the end, so a wrong clock can't lengthen it. (2) The older
+suspend action and an integrity flag's suspension now carry the full basis (reason, policy sections,
+six factors) and create the same record; the flag's yes/no field is replaced. (3) Restrictions are
+enforced from one table of routes. Approving, paying, handing in work and check-ins have no scope:
+a restriction must not hurt the other side of a running project. (4) Restricted mode runs in its own
+middleware and is closed by default: a route that isn't listed answers `ACCOUNT_SUSPENDED`, a new one
+included. (5) After a final ban the account summary and `GET /me/sanctions` stay open, because the
+page that offers export and deletion needs them. (6) Public pages other than the policies are closed
+to a suspended session. (7) A suspended admin can still sign in with the second step, and reaches
+only the same few pages. (8) The audit action is `user.sanction` (before: `user.suspend`), with the
+kind in the entry. Rejected: a new end date typed by the admin (a time zone slip changes a
+penalty).
+
+**D430 · What a suspended person can do in their own case (D386, §25.7.4's details).** (1) They may
+answer, make and accept offers, move the case on, withdraw what they opened and appeal. (2) They may
+upload a file to the project only while they are in an open case there; the project's Files list stays
+closed, so the upload is offered inside the case. (3) They can't leave a team, because that moves
+other people's money. (4) They still get emails about their case and their sanctions. (5) A reminder
+goes out 24 hours before a suspension or restriction ends. (6) The demo's one-click sign-in still
+refuses suspended accounts. Rejected: closing the case routes (nobody loses their own defence).
+
+**D431 · Appeals of a sanction (D385, D386's details).** (1) They have their own admin routes under
+`/admin/sanction-appeals` and their own list under Users → Appeals, because they have no dispute. The
+person can take the appeal back at `/me/sanctions/{id}/appeal/withdraw`. (2) A senior admin can keep,
+end or soften the sanction, never harden it, and the milder one can't be appealed again. (3) Lifting a
+sanction closes its open appeal as "Reversed". (4) A final ban can't be lifted; an open appeal keeps
+it from becoming final. Rejected: one queue for both kinds (the case view would need a case).
+
+**D432 · Sanctions inside a case (D383, D384's details).** (1) Only the case's investigator can set a
+protective measure, a restriction or a suspension. It can be appealed directly and ends with the
+decision, but not when the case is withdrawn. (2) A decision can sanction only the people its finding
+names; a ban needs a senior admin. (3) A sanction from a decision is appealed with the decision. An
+appeal that is reversed or sent back ends all of the decision's sanctions; a changed one ends those it
+names, and may change only the sanctions. (4) The decision record keeps its sanctions, and each party
+sees only their own. Rejected: showing them to the other side (a sanction is between the person and
+the platform).
+
+**D433 · Digests of banned identities can be deleted, by SYSTEM only (completes D387, D410).** When a
+ban is lifted or overturned its digests go, so 0021 has a delete policy and grant for the worker and a
+trigger that refuses changes instead of one that refuses deletes. No other Phase 14 table can lose a
+row. Rejected: keeping the digest with a "lifted" mark (it would keep personal data without a
+reason).
+
+**D434 · Where restricted mode lives on the screen (screen 61).** `/sanctions` is the one page of a
+suspended account: the sanction, its reason and dates, the appeal, their open cases, the policies,
+data export and deletion. `/settings` is closed there. The sign-in page no longer says "account
+suspended", because signing in works now. E2E for it is part of `phase14.spec.ts` in item 9, as the
+plan lists.

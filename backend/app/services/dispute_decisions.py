@@ -51,7 +51,7 @@ from app.models.projects import Project
 from app.schemas.dispute_process import CaseDecisionIn, RecordIn
 from app.schemas.disputes import OutcomeIn, PreviewOut
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import agreements, disputes, policies
+from app.services import agreements, case_sanctions, disputes, policies
 from app.services import dispute_engine as engine
 from app.services import dispute_investigation as cases
 from app.services import dispute_stages as stages
@@ -229,11 +229,17 @@ async def decide(
         act = _act(ctx, settings, body.summary.strip())
         record = await previewed(db, dispute_id, body.outcome, act, body.preview_hash)
         d = await stages.load(db, dispute_id, lock=True)
+        measures = await case_sanctions.apply(db, d, body.sanctions, admin_id=ctx.uid, now=ctx.now,
+                                              settings=settings)  # fmt: skip
+        await case_sanctions.end_protection(db, d.id, ctx.uid, ctx.now)
         row = await write_record(
-            db, d, body, record, preview_hash=body.preview_hash, admin=ctx.uid, now=ctx.now
-        )
+            db, d, body, {**record, "sanctions": measures}, preview_hash=body.preview_hash,
+            admin=ctx.uid, now=ctx.now,
+        )  # fmt: skip
         final = await cases.was_returned(db, d.id)
         plan = await settle(db, d, record, act, final=final)
+        if final:
+            await case_sanctions.finalise(db, d.id, ctx.now)
         d.decided_by, d.decision_reason = ctx.uid, row.summary
         await _tell_decided(db, d, row, final=final, now=ctx.now)
         project_id = d.project_id
@@ -321,6 +327,7 @@ async def finish(
         plan = await engine.run(db, case, order, act)
         d.outcome = engine.record_of(order, plan)
         d.held_outcome = d.held_until = None
+    await case_sanctions.finalise(db, d.id, act.now)
     d.resolved_at = act.now
     if reason is not None:
         d.decided_by, d.decision_reason = act.uid, reason

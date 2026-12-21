@@ -1,6 +1,7 @@
 """A 401 says why a session no longer works: expired or suspended (spec §13.4, §14.4).
 
-Only a request that *carried* a session cookie gets SESSION_EXPIRED / ACCOUNT_SUSPENDED;
+Only a request that *carried* a session cookie gets SESSION_EXPIRED; a suspended person's session
+stays, in restricted mode, and gets 403 ACCOUNT_SUSPENDED outside it (D386, D403);
 anonymous requests keep the plain UNAUTHENTICATED, and a deleted account never reads as
 suspended. Login of a suspended account says so only after the right password.
 """
@@ -67,13 +68,15 @@ def test_idle_timeout_reads_as_session_expired(api: Api, monkeypatch: pytest.Mon
     assert _code(r) == "SESSION_EXPIRED"
 
 
-def test_suspended_account_session_reads_as_suspended(api: Api, migration_url: str) -> None:
+def test_a_suspended_session_opens_only_restricted_mode(api: Api, migration_url: str) -> None:
     user = api.sign_in_as("DEVELOPER")
     _set_status(migration_url, user.user_id, "SUSPENDED", api)
-    r = api.get("/api/v1/me")
-    assert r.status_code == 401
+    r = api.get("/api/v1/me/projects")
+    assert r.status_code == 403
     assert _code(r) == "ACCOUNT_SUSPENDED"
     assert "suspended" in r.json()["error"]["message"]
+    me = api.get("/api/v1/me")  # still signed in: the account summary is on the list
+    assert (me.status_code, me.json()["status"]) == (200, "SUSPENDED")
 
 
 def test_deleted_account_session_is_not_called_suspended(api: Api, migration_url: str) -> None:
@@ -99,5 +102,5 @@ def test_suspended_login_needs_the_right_password_to_say_so(api: Api, migration_
     assert _code(wrong) == "INVALID_CREDENTIALS"  # no enumeration of the account's status
     api.get("/api/v1/__test__/ratelimits/reset")
     right = api.login(user)
-    assert right.status_code == 401
-    assert _code(right) == "ACCOUNT_SUSPENDED"
+    assert right.status_code == 200
+    assert (right.json()["restricted"], right.json()["redirect_to"]) == (True, "/sanctions")

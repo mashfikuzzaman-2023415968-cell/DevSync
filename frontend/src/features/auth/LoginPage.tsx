@@ -67,7 +67,7 @@ export default function LoginPage() {
     <AuthLayout title="Sign in" subtitle="Welcome back. Pick up where your projects left off.">
       <form noValidate onSubmit={(e) => void submit(e)} className="space-y-5">
         {notice && !formError ? (
-          <Alert tone={reason === "account_suspended" ? "danger" : "warning"} title={notice.title}>
+          <Alert tone="warning" title={notice.title}>
             {notice.body}
           </Alert>
         ) : null}

@@ -22,7 +22,14 @@ from app.core import dispute_cases as rules
 from app.core.authz import authorize
 from app.core.decision_templates import TEMPLATES
 from app.core.errors import NotFoundError
-from app.core.fair_work_types import AppealStatus, InfoRequestStatus, OfferStatus, StatementKind
+from app.core.fair_work_types import (
+    AppealStatus,
+    InfoRequestStatus,
+    OfferStatus,
+    SanctionSource,
+    SanctionStatus,
+    StatementKind,
+)
 from app.core.money_types import DISPUTE_STATEMENTS_PER_PARTY as MOST
 from app.core.money_types import OPEN_DISPUTES, DisputeOrigin
 from app.core.money_types import DisputeCategory as C
@@ -37,6 +44,7 @@ from app.models.fair_work import (
     DisputeInfoRequest,
     DisputeNote,
     SettlementOffer,
+    UserSanction,
 )
 from app.models.formation import TeamMember
 from app.models.identity import User
@@ -46,6 +54,7 @@ from app.models.workspace import ActivityEvent
 from app.schemas.dispute_process import (
     AppealOut,
     AssignmentOut,
+    CaseSanction,
     DecisionOut,
     EvidenceRef,
     InfoRequestOut,
@@ -192,6 +201,14 @@ async def _decisions(
         .order_by(DisputeDecision.created_at, DisputeDecision.id)))  # fmt: skip
     people = {uid for r in rows for uid in (*r.finding_subjects, r.decided_by)}
     names = await display_names(db, people)
+
+    def measures(record: dict[str, Any]) -> list[CaseSanction]:
+        return [
+            CaseSanction(id=s["id"], name=names.get(uuid.UUID(s["user_id"]), GONE), kind=s["kind"],
+                         scopes=s["scopes"], ends_at=s["ends_at"])
+            for s in record.get("sanctions") or [] if reader is None or s["user_id"] == str(reader)
+        ]  # fmt: skip
+
     return [
         DecisionOut(
             id=r.id, kind=r.kind, decided_by=names.get(r.decided_by) if reader is None else None,
@@ -201,9 +218,24 @@ async def _decisions(
             policy_sections=list(r.policy_sections), findings=r.findings,
             finding_against=r.finding_against,
             finding_subjects=[names.get(u, GONE) for u in r.finding_subjects],
-            outcome=await outcome_facts(db, r.outcome, reader, client), explanation=r.explanation,
+            outcome=await outcome_facts(db, r.outcome, reader, client),
+            sanctions=measures(r.outcome), explanation=r.explanation,
             appeal_result=r.appeal_result, sha256=r.sha256, created_at=r.created_at,
         )
+        for r in rows
+    ]  # fmt: skip
+
+
+async def _case_sanctions(db: AsyncSession, d: Dispute) -> list[CaseSanction]:
+    rows = list(await db.scalars(
+        select(UserSanction).where(
+            UserSanction.source == SanctionSource.DISPUTE.value, UserSanction.source_id == d.id,
+            UserSanction.status.in_([SanctionStatus.ACTIVE, SanctionStatus.FINAL]))
+        .order_by(UserSanction.created_at, UserSanction.id)))  # fmt: skip
+    names = await display_names(db, [r.user_id for r in rows])
+    return [
+        CaseSanction(id=r.id, name=names.get(r.user_id, GONE), kind=r.kind, scopes=r.scopes,
+                     ends_at=r.ends_at, status=r.status, protective=r.protective)
         for r in rows
     ]  # fmt: skip
 
@@ -421,7 +453,8 @@ async def _admin_process(db: AsyncSession, ctx: Ctx, d: Dispute) -> AdminCasePro
     return AdminCaseProcess(
         events=_events(d), requested_text=d.requested_text, file_ids=list(d.file_ids),
         offers=await _offers(db, d, None, client), questions=await _questions(db, d, None),
-        decisions=await _decisions(db, d, None, client), appeals=await _appeals(db, d, None),
+        decisions=await _decisions(db, d, None, client),
+        sanctions=await _case_sanctions(db, d), can_ban=senior, appeals=await _appeals(db, d, None),
         accepted_by=list((await _accepted(db, decision)).values()), notes=await _notes(db, d),
         assignments=await _assignments(db, d), assigned_to=await _admin(db, d.assigned_to),
         assigned_to_me=mine, you_are_senior=senior, senior_review=d.senior_review,

@@ -379,6 +379,14 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/notifications/NotificationsPage")).default,
             }),
           },
+          // Warnings and limits, and the home of restricted mode (screen 61, §25.7).
+          {
+            path: "sanctions",
+            handle: { title: "Your sanctions" },
+            lazy: async () => ({
+              Component: (await import("@/features/sanctions/SanctionsPage")).default,
+            }),
+          },
           // A dispute for its parties, in every role's shell (D266): a member who left reads here.
           {
             path: "disputes/:disputeId",

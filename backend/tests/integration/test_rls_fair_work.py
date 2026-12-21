@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-from sqlalchemy import create_engine, func, select, text, update
+from sqlalchemy import create_engine, delete, func, select, text, update
 from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 
 from app.core.config import Environment
@@ -353,6 +353,7 @@ async def refused(change: Callable[[Any], Awaitable[Any]]) -> None:
         ("sanction", {"reason": LONG + LONG}),
         ("sanction", {"ends_at": NOW + timedelta(days=60)}),
         ("report", {"target_user_id": None}),
+        ("banned", {"kind": "PHONE"}),
         ("note", {"body": "Rewritten"}),
         ("statement", {"body": "Rewritten"}),
         ("evidence", {"snapshot": {"items": ["other"]}}),
@@ -368,10 +369,24 @@ async def test_nothing_is_deleted(migration_url: str) -> None:
     w = await case()
     engine = create_engine(migration_url)
     for name in (*READERS, "response", "statement", "evidence"):
+        if name == "banned":  # the one record that goes: see the next test
+            continue
         model, rid = w["rows"][name]
         with engine.connect() as conn, pytest.raises(DBAPIError):
             conn.execute(model.__table__.delete().where(model.id == rid))
     engine.dispose()
+
+
+async def test_only_system_forgets_a_banned_identity() -> None:
+    """The digest goes with its ban (D410); an admin's own session can't remove it."""
+    w = await case()
+    model, rid = w["rows"]["banned"]
+    async with as_user(w["admin"], "ADMIN") as db:
+        with pytest.raises(DbErrors):
+            await db.execute(delete(model).where(model.id == rid))
+    async with system() as db:
+        await db.execute(delete(model).where(model.id == rid))
+        assert await db.scalar(select(model.id).where(model.id == rid)) is None
 
 
 async def test_an_agreement_only_moves_forward_and_a_policy_is_reviewed_once() -> None:
@@ -454,11 +469,20 @@ async def test_one_open_case_offer_and_agreement_at_a_time() -> None:
     w = await case()
     did = w["rows"]["case"][1]
     policy = await policy_id()
+
+    def dispute(category: DisputeCategory) -> Dispute:
+        return Dispute(
+            project_id=w["pid"], milestone_id=w["m1"], opened_by=w["client"],
+            respondent_id=w["dev_a"], category=category, claim=LONG, requested_outcome="NO_ACTION",
+            status=DisputeStatus.NEGOTIATION, process_version=2, stage_deadline=NOW,
+        )  # fmt: skip
+
+    # D426: the open case about the scope holds no money, so one that does can be opened beside it.
+    async with system() as db:
+        db.add(dispute(DisputeCategory.PAYMENT))
+        await db.commit()
     second = (
-        Dispute(project_id=w["pid"], milestone_id=w["m1"], opened_by=w["client"],
-                respondent_id=w["dev_a"], category=DisputeCategory.DEADLINE, claim=LONG,
-                requested_outcome="NO_ACTION", status=DisputeStatus.NEGOTIATION, process_version=2,
-                stage_deadline=NOW),
+        dispute(DisputeCategory.MILESTONE_QUALITY),
         SettlementOffer(dispute_id=did, offered_by=w["dev_a"], sha256=SHA, preview_hash=SHA,
                         outcome={"kind": "NO_ACTION"}),
         agreement(w["pid"], policy, 2, reason="A change"),

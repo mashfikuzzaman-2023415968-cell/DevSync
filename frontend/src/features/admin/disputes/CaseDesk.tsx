@@ -17,8 +17,11 @@ import { FormField, Textarea } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Overlay";
 import { Select } from "@/components/ui/Select";
 import { toast } from "@/components/ui/toast-store";
-import { useAdminStep } from "@/features/disputes/api";
+import { useAdminStep, useRefreshDisputes } from "@/features/disputes/api";
 import { evidenceLabel } from "@/features/disputes/labels";
+import { issueSanction } from "@/features/sanctions/api";
+import { sanctionTitle } from "@/features/sanctions/labels";
+import { SanctionDialog } from "@/features/sanctions/SanctionDialog";
 import { formatDateTime } from "@/lib/format";
 import { textLength } from "@/lib/text";
 
@@ -207,6 +210,7 @@ export function CaseDesk({
   onDecide: () => void;
 }) {
   const step = useAdminStep(c.id);
+  const refresh = useRefreshDisputes();
   const at = `/admin/disputes/${c.id}`;
   const act = (path: string, body: unknown, done: string) =>
     step.mutateAsync({ path, body }).then(() => {
@@ -246,6 +250,17 @@ export function CaseDesk({
           The decision is carried out on {formatDateTime(p.held_until)}, unless someone appeals or
           everyone accepts it first.
         </p>
+      ) : null}
+      {p.sanctions.length ? (
+        <ul className="text-body-sm text-text">
+          {p.sanctions.map((s) => (
+            <li key={s.id}>
+              {s.protective ? "Protective measure for " : "Sanction for "}
+              {s.name}: {sanctionTitle(s.kind, s.scopes)}
+              {s.ends_at ? <span data-volatile> until {formatDateTime(s.ends_at)}</span> : null}
+            </li>
+          ))}
+        </ul>
       ) : null}
       {p.closed_at ? (
         <p className="text-body-sm text-text-muted">
@@ -309,6 +324,20 @@ export function CaseDesk({
                   { respondent_id, item: { kind, ref, note: "" }, description },
                   "Misconduct case opened",
                 );
+              }}
+            />
+            <SanctionDialog
+              trigger={<Button variant="outline">Protect people meanwhile</Button>}
+              title="Protect people while the case is open"
+              description="For harassment, threats or a risk to others. It is not a finding, the person can appeal it, and it ends with your decision. You’ll be asked for an authenticator code."
+              actionLabel="Apply measure"
+              kinds={["RESTRICTION", "SUSPENSION"]}
+              sections={p.policy_sections}
+              people={p.people}
+              onSubmit={async (body, userId) => {
+                await issueSanction(userId, { ...body, dispute_id: c.id });
+                await refresh();
+                toast({ tone: "success", title: "Protective measure applied" });
               }}
             />
             <ReasonDialog

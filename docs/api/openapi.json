@@ -655,6 +655,10 @@
             "title": "Can Assign",
             "type": "boolean"
           },
+          "can_ban": {
+            "title": "Can Ban",
+            "type": "boolean"
+          },
           "can_claim": {
             "title": "Can Claim",
             "type": "boolean"
@@ -831,6 +835,13 @@
             ],
             "title": "Requested Text"
           },
+          "sanctions": {
+            "items": {
+              "$ref": "#/components/schemas/CaseSanction"
+            },
+            "title": "Sanctions",
+            "type": "array"
+          },
           "senior_review": {
             "title": "Senior Review",
             "type": "boolean"
@@ -851,6 +862,8 @@
           "offers",
           "questions",
           "decisions",
+          "sanctions",
+          "can_ban",
           "appeals",
           "accepted_by",
           "notes",
@@ -2133,6 +2146,189 @@
         "title": "AdminRunOut",
         "type": "object"
       },
+      "AdminSanctionOut": {
+        "properties": {
+          "appeal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanctionAppealOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appeal_conflict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appeal Conflict"
+          },
+          "appeal_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appeal Until"
+          },
+          "appeal_with_case": {
+            "title": "Appeal With Case",
+            "type": "boolean"
+          },
+          "can_appeal": {
+            "title": "Can Appeal",
+            "type": "boolean"
+          },
+          "can_claim_appeal": {
+            "title": "Can Claim Appeal",
+            "type": "boolean"
+          },
+          "can_decide_appeal": {
+            "title": "Can Decide Appeal",
+            "type": "boolean"
+          },
+          "can_lift": {
+            "title": "Can Lift",
+            "type": "boolean"
+          },
+          "decided_by": {
+            "title": "Decided By",
+            "type": "string"
+          },
+          "dispute_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "factors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Factors",
+            "type": "object"
+          },
+          "final_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "lifted_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted Reason"
+          },
+          "policy_sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "protective": {
+            "title": "Protective",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SanctionSource"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SanctionStatus"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "scopes",
+          "status",
+          "protective",
+          "reason",
+          "policy_sections",
+          "source",
+          "dispute_id",
+          "starts_at",
+          "ends_at",
+          "final_at",
+          "lifted_reason",
+          "can_appeal",
+          "appeal_until",
+          "appeal_with_case",
+          "appeal",
+          "factors",
+          "decided_by",
+          "can_lift",
+          "can_claim_appeal",
+          "can_decide_appeal",
+          "appeal_conflict"
+        ],
+        "title": "AdminSanctionOut",
+        "type": "object"
+      },
       "AdminSession": {
         "description": "A live session as the screen shows it: device, address, last seen (no token).",
         "properties": {
@@ -2555,6 +2751,86 @@
           "member_status"
         ],
         "title": "AdminUserProject",
+        "type": "object"
+      },
+      "AdminUserSanctions": {
+        "properties": {
+          "can_ban": {
+            "title": "Can Ban",
+            "type": "boolean"
+          },
+          "can_change_senior": {
+            "title": "Can Change Senior",
+            "type": "boolean"
+          },
+          "can_issue": {
+            "title": "Can Issue",
+            "type": "boolean"
+          },
+          "cannot_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cannot Reason"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingLine"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSanctionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "max_days": {
+            "title": "Max Days",
+            "type": "integer"
+          },
+          "policy_sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "senior": {
+            "title": "Senior",
+            "type": "boolean"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "senior",
+          "items",
+          "findings",
+          "policy_sections",
+          "max_days",
+          "can_issue",
+          "can_ban",
+          "can_change_senior",
+          "cannot_reason"
+        ],
+        "title": "AdminUserSanctions",
         "type": "object"
       },
       "AdminWallet": {
@@ -3647,7 +3923,7 @@
       },
       "AppealDecisionIn": {
         "additionalProperties": false,
-        "description": "CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed;\nRETURNED sends the case to a different investigator, once.",
+        "description": "CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed, or\nchange only its sanctions; RETURNED sends the case to a different investigator, once. REVERSED\nand RETURNED end every sanction of the decision; MODIFIED ends those it names.",
         "properties": {
           "checklist": {
             "additionalProperties": {
@@ -3700,6 +3976,15 @@
               }
             ]
           },
+          "overturn_sanctions": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Overturn Sanctions",
+            "type": "array"
+          },
           "policy_sections": {
             "items": {
               "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
@@ -3726,6 +4011,14 @@
           },
           "result": {
             "$ref": "#/components/schemas/AppealResult"
+          },
+          "sanctions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionSanctionIn"
+            },
+            "maxItems": 10,
+            "title": "Sanctions",
+            "type": "array"
           },
           "summary": {
             "maxLength": 2000,
@@ -6558,6 +6851,14 @@
             "title": "Preview Hash",
             "type": "string"
           },
+          "sanctions": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionSanctionIn"
+            },
+            "maxItems": 10,
+            "title": "Sanctions",
+            "type": "array"
+          },
           "summary": {
             "maxLength": 2000,
             "minLength": 20,
@@ -6980,6 +7281,66 @@
         "title": "CaseReasonIn",
         "type": "object"
       },
+      "CaseSanction": {
+        "description": "A sanction as a decision recorded it. A party reads only their own; admins read all.",
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "protective": {
+            "default": false,
+            "title": "Protective",
+            "type": "boolean"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanctionStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "scopes",
+          "ends_at"
+        ],
+        "title": "CaseSanction",
+        "type": "object"
+      },
       "CaseView": {
         "properties": {
           "blocks_project": {
@@ -7268,7 +7629,8 @@
           "reputation",
           "policies",
           "agreement",
-          "questions"
+          "questions",
+          "sanctions"
         ],
         "title": "Category",
         "type": "string"
@@ -9552,6 +9914,7 @@
       },
       "ConfirmIn": {
         "additionalProperties": false,
+        "description": "`suspension` also suspends everyone the flag names; its reason is what they read.",
         "properties": {
           "reason": {
             "maxLength": 2000,
@@ -9559,10 +9922,15 @@
             "title": "Reason",
             "type": "string"
           },
-          "sanction": {
-            "default": false,
-            "title": "Sanction",
-            "type": "boolean"
+          "suspension": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuspensionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10590,6 +10958,13 @@
             "title": "Policy Sections",
             "type": "array"
           },
+          "sanctions": {
+            "items": {
+              "$ref": "#/components/schemas/CaseSanction"
+            },
+            "title": "Sanctions",
+            "type": "array"
+          },
           "sha256": {
             "title": "Sha256",
             "type": "string"
@@ -10618,6 +10993,7 @@
           "finding_against",
           "finding_subjects",
           "outcome",
+          "sanctions",
           "explanation",
           "appeal_result",
           "sha256",
@@ -10637,6 +11013,70 @@
           "outcome"
         ],
         "title": "DecisionPreviewIn",
+        "type": "object"
+      },
+      "DecisionSanctionIn": {
+        "additionalProperties": false,
+        "description": "One person's sanction inside a decision; the finding must be about them.",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "factors": {
+            "$ref": "#/components/schemas/FactorsIn"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "policy_sections": {
+            "items": {
+              "maxLength": 8,
+              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "maxItems": 5,
+            "title": "Scopes",
+            "type": "array"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "policy_sections",
+          "factors",
+          "user_id"
+        ],
+        "title": "DecisionSanctionIn",
         "type": "object"
       },
       "DecisionShareIn": {
@@ -11481,6 +11921,76 @@
           "self_level"
         ],
         "title": "DeveloperSkillOut",
+        "type": "object"
+      },
+      "DirectSanctionIn": {
+        "additionalProperties": false,
+        "description": "From the Users screen, or a protective measure while a case is investigated: then\n`dispute_id` names the case, and only its investigator can issue it.",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "dispute_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
+          },
+          "factors": {
+            "$ref": "#/components/schemas/FactorsIn"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "policy_sections": {
+            "items": {
+              "maxLength": 8,
+              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "maxItems": 5,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "policy_sections",
+          "factors"
+        ],
+        "title": "DirectSanctionIn",
         "type": "object"
       },
       "DismissIn": {
@@ -12336,6 +12846,7 @@
           "REVISION_LIMIT_REACHED",
           "CONTENT_REJECTED",
           "NOT_INACTIVE",
+          "RESTRICTED",
           "CONFLICT_OF_INTEREST",
           "NO_ELIGIBLE_REVIEWER",
           "APPEAL_WINDOW_CLOSED",
@@ -12970,6 +13481,58 @@
         "title": "ExternalReviewUpdate",
         "type": "object"
       },
+      "FactorsIn": {
+        "additionalProperties": false,
+        "description": "The six factors of policy 10.4. Each is weighed in words; none is a score.",
+        "properties": {
+          "cooperation": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Cooperation",
+            "type": "string"
+          },
+          "harm": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Harm",
+            "type": "string"
+          },
+          "intent": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Intent",
+            "type": "string"
+          },
+          "remediation": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Remediation",
+            "type": "string"
+          },
+          "repeat": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Repeat",
+            "type": "string"
+          },
+          "severity": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "severity",
+          "intent",
+          "harm",
+          "repeat",
+          "cooperation",
+          "remediation"
+        ],
+        "title": "FactorsIn",
+        "type": "object"
+      },
       "Fairness": {
         "properties": {
           "applied_k": {
@@ -13249,6 +13812,37 @@
         ],
         "title": "FindingAgainst",
         "type": "string"
+      },
+      "FindingLine": {
+        "description": "An earlier decision that found against this person: a guide, never a rule.",
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "dispute_id": {
+            "format": "uuid",
+            "title": "Dispute Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dispute_id",
+          "category",
+          "summary",
+          "decided_at"
+        ],
+        "title": "FindingLine",
+        "type": "object"
       },
       "FlagDecisionOut": {
         "properties": {
@@ -15247,6 +15841,22 @@
         "title": "LegalReviewIn",
         "type": "object"
       },
+      "LiftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "LiftIn",
+        "type": "object"
+      },
       "ListBlock": {
         "additionalProperties": false,
         "properties": {
@@ -15416,6 +16026,11 @@
             ],
             "title": "Redirect To"
           },
+          "restricted": {
+            "default": false,
+            "title": "Restricted",
+            "type": "boolean"
+          },
           "status": {
             "enum": [
               "SIGNED_IN",
@@ -15494,7 +16109,8 @@
           "status": {
             "enum": [
               "PENDING",
-              "ACTIVE"
+              "ACTIVE",
+              "SUSPENDED"
             ],
             "title": "Status",
             "type": "string"
@@ -16563,6 +17179,37 @@
           "health"
         ],
         "title": "MyProject",
+        "type": "object"
+      },
+      "MySanctions": {
+        "properties": {
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "legal_boundary": {
+            "title": "Legal Boundary",
+            "type": "string"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "restricted",
+          "final",
+          "items",
+          "legal_boundary"
+        ],
+        "title": "MySanctions",
         "type": "object"
       },
       "NamedAdmin": {
@@ -20166,7 +20813,7 @@
             "items": {
               "$ref": "#/components/schemas/PreferenceSet"
             },
-            "maxItems": 25,
+            "maxItems": 26,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -23887,6 +24534,509 @@
         "title": "SampleOut",
         "type": "object"
       },
+      "SanctionAppealDecisionIn": {
+        "additionalProperties": false,
+        "description": "CONFIRMED keeps it, REVERSED ends it, MODIFIED replaces it with a milder one.",
+        "properties": {
+          "reason": {
+            "maxLength": 4000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanctionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "enum": [
+              "CONFIRMED",
+              "MODIFIED",
+              "REVERSED"
+            ],
+            "title": "Result",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "reason"
+        ],
+        "title": "SanctionAppealDecisionIn",
+        "type": "object"
+      },
+      "SanctionAppealIn": {
+        "additionalProperties": false,
+        "properties": {
+          "grounds": {
+            "maxLength": 4000,
+            "minLength": 50,
+            "title": "Grounds",
+            "type": "string"
+          },
+          "overlooked_evidence": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlooked Evidence"
+          },
+          "procedural_issue": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Procedural Issue"
+          }
+        },
+        "required": [
+          "grounds"
+        ],
+        "title": "SanctionAppealIn",
+        "type": "object"
+      },
+      "SanctionAppealItem": {
+        "properties": {
+          "appellant": {
+            "title": "Appellant",
+            "type": "string"
+          },
+          "conflict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "sanction_id": {
+            "format": "uuid",
+            "title": "Sanction Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sanction_id",
+          "user_id",
+          "appellant",
+          "kind",
+          "status",
+          "reviewer",
+          "conflict",
+          "created_at"
+        ],
+        "title": "SanctionAppealItem",
+        "type": "object"
+      },
+      "SanctionAppealOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "grounds": {
+            "title": "Grounds",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "overlooked_evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overlooked Evidence"
+          },
+          "procedural_issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Procedural Issue"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AppealResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Reason"
+          },
+          "status": {
+            "enum": [
+              "FILED",
+              "UNDER_REVIEW",
+              "DECIDED",
+              "WITHDRAWN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "grounds",
+          "overlooked_evidence",
+          "procedural_issue",
+          "result",
+          "result_reason",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "SanctionAppealOut",
+        "type": "object"
+      },
+      "SanctionAppealQueue": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionAppealItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SanctionAppealQueue",
+        "type": "object"
+      },
+      "SanctionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "factors": {
+            "$ref": "#/components/schemas/FactorsIn"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "policy_sections": {
+            "items": {
+              "maxLength": 8,
+              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "maxItems": 5,
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "reason",
+          "policy_sections",
+          "factors"
+        ],
+        "title": "SanctionIn",
+        "type": "object"
+      },
+      "SanctionKind": {
+        "enum": [
+          "INFORMAL_WARNING",
+          "FORMAL_WARNING",
+          "RESTRICTION",
+          "SUSPENSION",
+          "BAN"
+        ],
+        "title": "SanctionKind",
+        "type": "string"
+      },
+      "SanctionOut": {
+        "description": "As the person reads it: what, why, how long and what they can do. Not who decided it.",
+        "properties": {
+          "appeal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanctionAppealOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "appeal_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appeal Until"
+          },
+          "appeal_with_case": {
+            "title": "Appeal With Case",
+            "type": "boolean"
+          },
+          "can_appeal": {
+            "title": "Can Appeal",
+            "type": "boolean"
+          },
+          "dispute_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "final_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SanctionKind"
+          },
+          "lifted_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted Reason"
+          },
+          "policy_sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "protective": {
+            "title": "Protective",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/SanctionScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SanctionSource"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SanctionStatus"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "scopes",
+          "status",
+          "protective",
+          "reason",
+          "policy_sections",
+          "source",
+          "dispute_id",
+          "starts_at",
+          "ends_at",
+          "final_at",
+          "lifted_reason",
+          "can_appeal",
+          "appeal_until",
+          "appeal_with_case",
+          "appeal"
+        ],
+        "title": "SanctionOut",
+        "type": "object"
+      },
+      "SanctionScope": {
+        "enum": [
+          "BIDDING",
+          "PUBLISHING",
+          "MESSAGING",
+          "REVIEWING",
+          "OPENING_CASES"
+        ],
+        "title": "SanctionScope",
+        "type": "string"
+      },
+      "SanctionSource": {
+        "enum": [
+          "DISPUTE",
+          "REPORT",
+          "FLAG",
+          "DIRECT"
+        ],
+        "title": "SanctionSource",
+        "type": "string"
+      },
+      "SanctionStatus": {
+        "enum": [
+          "ACTIVE",
+          "EXPIRED",
+          "LIFTED",
+          "OVERTURNED",
+          "FINAL"
+        ],
+        "title": "SanctionStatus",
+        "type": "string"
+      },
       "Schedule": {
         "properties": {
           "actual_pct": {
@@ -24043,6 +25193,45 @@
           "blocks"
         ],
         "title": "Section",
+        "type": "object"
+      },
+      "SectionOut": {
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading"
+        ],
+        "title": "SectionOut",
+        "type": "object"
+      },
+      "SeniorIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          },
+          "senior": {
+            "title": "Senior",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "senior",
+          "reason"
+        ],
+        "title": "SeniorIn",
         "type": "object"
       },
       "SessionContent": {
@@ -26584,6 +27773,46 @@
           "description"
         ],
         "title": "SubmitIn",
+        "type": "object"
+      },
+      "SuspensionIn": {
+        "additionalProperties": false,
+        "description": "A suspension with its basis, for the routes that only suspend (D275, D272).",
+        "properties": {
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "factors": {
+            "$ref": "#/components/schemas/FactorsIn"
+          },
+          "policy_sections": {
+            "items": {
+              "maxLength": 8,
+              "pattern": "^[0-9]{1,2}(\\.[0-9]{1,2}){0,2}$",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Policy Sections",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "reason",
+          "policy_sections",
+          "factors"
+        ],
+        "title": "SuspensionIn",
         "type": "object"
       },
       "SyncOut": {
@@ -42203,7 +43432,7 @@
     },
     "/api/v1/admin/flags/{flag_id}/confirm": {
       "post": {
-        "description": "Step-up required. The flagged reviews stop counting and affected projects are re-run.\n`sanction` also suspends everyone the flag names; if any one can't be suspended (you, or\nthe last admin) nothing is done.",
+        "description": "Step-up required. The flagged reviews stop counting and affected projects are re-run.\n`suspension` also suspends everyone the flag names; if any one can't be suspended (you, or\nthe last admin) nothing is done.",
         "operationId": "confirm_flag_api_v1_admin_flags__flag_id__confirm_post",
         "parameters": [
           {
@@ -42221,8 +43450,7 @@
           "content": {
             "application/json": {
               "example": {
-                "reason": "The three projects were separate tenders, won fairly.",
-                "sanction": false
+                "reason": "The three projects were separate tenders, won fairly."
               },
               "schema": {
                 "$ref": "#/components/schemas/ConfirmIn"
@@ -47637,6 +48865,883 @@
         ]
       }
     },
+    "/api/v1/admin/sanction-appeals": {
+      "get": {
+        "description": "Those that aren't part of a dispute, still to be decided, the oldest first.",
+        "operationId": "sanction_appeals_api_v1_admin_sanction_appeals_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "appellant": "Arif Hossain",
+                      "created_at": "2026-12-15T06:00:00Z",
+                      "id": "2b3c4d5e-6f70-4182-9394-a5b6c7d8e9f0",
+                      "kind": "RESTRICTION",
+                      "sanction_id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "status": "FILED",
+                      "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SanctionAppealQueue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Appeals of sanctions",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sanction-appeals/{appeal_id}/claim": {
+      "post": {
+        "description": "A senior admin who didn't issue it.",
+        "operationId": "claim_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__claim_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appeal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Appeal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "no_conflict": true
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ClaimIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Take an appeal of a sanction",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sanction-appeals/{appeal_id}/decision": {
+      "post": {
+        "description": "Step-up required. The sanction stays, ends, or is replaced by a milder one; an appeal never\nmakes it harder.",
+        "operationId": "decide_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "appeal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Appeal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "The comments were quotes, and the warning they followed was about another matter.",
+                "result": "REVERSED"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SanctionAppealDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Decide an appeal of a sanction",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/sanctions/{sanction_id}/lift": {
+      "post": {
+        "description": "Step-up required; a ban needs a senior admin, and a final ban stays.",
+        "operationId": "lift_sanction_api_v1_admin_sanctions__sanction_id__lift_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sanction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sanction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "They apologised and removed them."
+              },
+              "schema": {
+                "$ref": "#/components/schemas/LiftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Lift a sanction",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/session": {
       "get": {
         "description": "Used by the admin UI to confirm access before loading its bundle.",
@@ -49603,7 +51708,7 @@
     },
     "/api/v1/admin/users/{user_id}/restore": {
       "post": {
-        "description": "Step-up required; reason 20–500. The person can sign in again and is emailed; nothing\nelse is undone automatically.",
+        "description": "Step-up required; reason 20–500. Lifts the suspension or the ban (a ban: senior admins only,\nand never a final one). The person is told; nothing else is undone automatically.",
         "operationId": "restore_user_api_v1_admin_users__user_id__restore_post",
         "parameters": [
           {
@@ -49806,9 +51911,714 @@
         ]
       }
     },
+    "/api/v1/admin/users/{user_id}/sanctions": {
+      "get": {
+        "description": "The history, and earlier decisions that found against the person: a guide for the next one,\nnever a rule.",
+        "operationId": "user_sanctions_api_v1_admin_users__user_id__sanctions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A user's sanctions",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Step-up required; a ban needs a senior admin. With `dispute_id` it is a protective measure\nwhile that case is looked into: only its investigator can issue it, and the decision ends it.",
+        "operationId": "issue_sanction_api_v1_admin_users__user_id__sanctions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "days": 14,
+                "factors": {
+                  "cooperation": "Did not answer the admin's questions",
+                  "harm": "One teammate stopped taking part",
+                  "intent": "Deliberate, after two warnings",
+                  "remediation": "None so far",
+                  "repeat": "The third time in two months",
+                  "severity": "Insults aimed at two people"
+                },
+                "kind": "SUSPENSION",
+                "policy_sections": [
+                  "10.4"
+                ],
+                "reason": "Repeated abusive messages to teammates after two warnings from an admin.",
+                "scopes": []
+              },
+              "schema": {
+                "$ref": "#/components/schemas/DirectSanctionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Issue a sanction",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}/senior": {
+      "post": {
+        "description": "Step-up required; senior admins only. The last senior admin stays one.",
+        "operationId": "change_senior_api_v1_admin_users__user_id__senior_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "Reviews appeals from January.",
+                "senior": true
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SeniorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_ban": false,
+                  "can_change_senior": false,
+                  "can_issue": true,
+                  "display_name": "Arif Hossain",
+                  "findings": [],
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "can_claim_appeal": false,
+                      "can_decide_appeal": false,
+                      "can_lift": true,
+                      "decided_by": "Nadia Karim",
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "factors": {
+                        "cooperation": "Did not answer the admin's questions",
+                        "harm": "One teammate stopped taking part",
+                        "intent": "Deliberate, after two warnings",
+                        "remediation": "None so far",
+                        "repeat": "The third time in two months",
+                        "severity": "Insults aimed at two people"
+                      },
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "max_days": 90,
+                  "policy_sections": [
+                    {
+                      "heading": "Proportionality",
+                      "id": "10.4"
+                    }
+                  ],
+                  "senior": false,
+                  "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserSanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Make an admin senior, or not",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/users/{user_id}/suspend": {
       "post": {
-        "description": "Step-up required; reason 20–500. Every session ends at once and the person is emailed.\nNever yourself, never the last active admin (403).",
+        "description": "Step-up required. A suspension of 1 to 90 days with its reason, policy sections and the six\nfactors: every session ends at once, and the person is told why and how to appeal. Never\nyourself, the last active admin or the last senior admin (403).",
         "operationId": "suspend_user_api_v1_admin_users__user_id__suspend_post",
         "parameters": [
           {
@@ -49826,10 +52636,22 @@
           "content": {
             "application/json": {
               "example": {
-                "reason": "Repeated abusive messages to teammates after two warnings."
+                "days": 14,
+                "factors": {
+                  "cooperation": "Did not answer the admin's questions",
+                  "harm": "One teammate stopped taking part",
+                  "intent": "Deliberate, after two warnings",
+                  "remediation": "None so far",
+                  "repeat": "The third time in two months",
+                  "severity": "Insults aimed at two people"
+                },
+                "policy_sections": [
+                  "10.4"
+                ],
+                "reason": "Repeated abusive messages to teammates after two warnings from an admin."
               },
               "schema": {
-                "$ref": "#/components/schemas/AccountActionIn"
+                "$ref": "#/components/schemas/SuspensionIn"
               }
             }
           },
@@ -71239,6 +74061,570 @@
         "summary": "My role assessments",
         "tags": [
           "role-assessments"
+        ]
+      }
+    },
+    "/api/v1/me/sanctions": {
+      "get": {
+        "description": "Warnings, limits, suspensions and bans of your account, newest first: what applies, why,\nuntil when, and whether you can appeal.",
+        "operationId": "my_sanctions_api_v1_me_sanctions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "final": false,
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+                  "restricted": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MySanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your sanctions",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/sanctions/{sanction_id}/appeal": {
+      "post": {
+        "description": "Once, within the appeal period. A senior admin who didn't issue it reviews it, and can only\nend it, soften it or leave it. One that belongs to a dispute's decision is appealed there.",
+        "operationId": "appeal_sanction_api_v1_me_sanctions__sanction_id__appeal_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sanction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sanction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "grounds": "The two comments were quotes from the client's own message, and I removed them the same day."
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SanctionAppealIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "final": false,
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+                  "restricted": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MySanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Appeal a sanction",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/sanctions/{sanction_id}/appeal/withdraw": {
+      "post": {
+        "description": "Before anyone reviews it.",
+        "operationId": "withdraw_sanction_appeal_api_v1_me_sanctions__sanction_id__appeal_withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sanction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sanction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "final": false,
+                  "items": [
+                    {
+                      "appeal_until": "2026-12-21T06:00:00Z",
+                      "appeal_with_case": false,
+                      "can_appeal": true,
+                      "ends_at": "2026-12-28T06:00:00Z",
+                      "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+                      "kind": "RESTRICTION",
+                      "policy_sections": [
+                        {
+                          "heading": "Conduct",
+                          "id": "8.1"
+                        }
+                      ],
+                      "protective": false,
+                      "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+                      "scopes": [
+                        "MESSAGING"
+                      ],
+                      "source": "DIRECT",
+                      "starts_at": "2026-12-14T06:00:00Z",
+                      "status": "ACTIVE"
+                    }
+                  ],
+                  "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+                  "restricted": false
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MySanctions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Withdraw an appeal of a sanction",
+        "tags": [
+          "me"
         ]
       }
     },

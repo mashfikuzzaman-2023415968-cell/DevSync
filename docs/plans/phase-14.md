@@ -37,6 +37,7 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D426 | What a dispute may hold and ask for: five categories can hold money, nobody asks for a named sanction, `client_id` in the team view | item 5's forms need them |
 | D427 | What offers and decisions do: directions don't block work, a handover applies at once, four results can't be settled between the sides | §25.6.3 leaves them open |
 | D428 | Who sees what of a case: no names in a conduct case, no result before the end, one owner per label | an allegation is not a finding |
+| D429–D434 | Item 6's details: a sanction's length in days, one table for what a restriction closes, restricted mode closed by default, what a suspended person can do in their case, appeals can only soften, sanctions in decisions, deletable ban digests, screen 61 | see `DECISIONS.md` |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 

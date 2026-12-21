@@ -2,7 +2,7 @@
 
 - **Session (5):** reads `__Host-ds_session`, loads the server-side session, rotates the
   token when it is 15 minutes old (sending the new cookie), and places a `Principal`
-  in `request.state.principal`. Suspended/deleted accounts are treated as signed out.
+  in `request.state.principal`. Deleted accounts are treated as signed out.
 - **CSRF (6):** every unsafe `/api/` request needs a matching, valid `X-CSRF-Token`
   and an Origin/Referer equal to `PUBLIC_ORIGIN`.
 - **Rate limit (7):** global per-user (120/min) or per-IP (60/min) limit; route-level
@@ -12,9 +12,11 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from http.cookies import SimpleCookie
 from typing import Any
 
+from sqlalchemy import select
 from starlette.routing import Match
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -23,19 +25,23 @@ from app.core.authz import Principal
 from app.core.clock import get_clock
 from app.core.config import Settings
 from app.core.errors import SESSION_ENDED_STATE, DomainError, ErrorCode, error_body
+from app.core.fair_work_types import SanctionKind, SanctionStatus
 from app.core.logging import get_logger
 from app.core.ratelimit import RateLimited, RateLimiter, RateLimitUnavailable, Rule
 from app.core.redis import get_redis
+from app.core.restricted import is_allowed
 from app.core.security import derive_key
 from app.core.sessions import SESSION_COOKIE, SessionPolicy, SessionStore
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext, set_context
 from app.db.session import open_session
+from app.models.fair_work import UserSanction
 
 log = get_logger(__name__)
 API_PREFIX = "/api/"
 EXEMPT_FROM_GLOBAL_LIMIT = ("/api/v1/health",)
-INACTIVE_STATUSES = frozenset({"SUSPENDED", "DELETED"})
+SUSPENDED = "SUSPENDED"
+INACTIVE_STATUSES = frozenset({"DELETED"})
 MAX_TOKEN_LENGTH = 128  # 32 random bytes are 43 characters; anything far longer is junk
 
 
@@ -144,10 +150,7 @@ class SessionMiddleware:
             data = await store.load(db, token, now)
             if data is None or data.status in INACTIVE_STATUSES:
                 cookies.extend(signed_out_cookies(self.settings))
-                # Lets a 401 say why (errors.SESSION_ENDED_STATE); a deleted account reads as
-                # an ended session, never "suspended".
-                suspended = data is not None and data.status == "SUSPENDED"
-                state[SESSION_ENDED_STATE] = "SUSPENDED" if suspended else "EXPIRED"
+                state[SESSION_ENDED_STATE] = "EXPIRED"  # lets a 401 say why
                 return
             await set_context(db, DbContext(user_id=data.user_id, role=data.role))
             due = self.policy.needs_rotation(data, now)
@@ -220,6 +223,47 @@ class CsrfMiddleware:
             await send_error(send, DomainError(code=ErrorCode.CSRF_FAILED))
             return
         await self.app(scope, receive, send)
+
+
+class RestrictedModeMiddleware:
+    """Step 8 (§25.7.4, D403): a suspended session reaches only `core/restricted.py`'s list.
+
+    Until here its principal reads as SUSPENDED, which every policy refuses; on a listed route it is
+    replaced by one that reads as active and `restricted`. So a route is closed if this middleware
+    is missing, and closed if nobody listed it."""
+
+    def __init__(self, app: ASGIApp, extra_allowed: tuple[str, ...] = ()) -> None:
+        self.app = app
+        # Only the test environment passes its test-only router here (app.main).
+        self.extra = extra_allowed
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        state = scope.get("state", {})
+        principal = state.get("principal") if scope["type"] == "http" else None
+        if principal is None or principal.status != SUSPENDED:
+            await self.app(scope, receive, send)
+            return
+        path = str(scope.get("path", ""))
+        if not (self.extra and path.startswith(self.extra)) and not is_allowed(
+            str(scope.get("method", "GET")), path, final=await _final_ban(principal)
+        ):
+            await send_error(send, DomainError(code=ErrorCode.ACCOUNT_SUSPENDED))
+            return
+        state["principal"] = replace(principal, status="ACTIVE", restricted=True)
+        await self.app(scope, receive, send)
+
+
+async def _final_ban(principal: Principal) -> bool:
+    ctx = DbContext(user_id=principal.user_id, role=principal.role)
+    async with open_session(ctx) as db:
+        found = await db.scalar(
+            select(UserSanction.id)
+            .where(UserSanction.user_id == principal.user_id,
+                   UserSanction.kind == SanctionKind.BAN,
+                   UserSanction.status == SanctionStatus.FINAL)
+            .limit(1)
+        )  # fmt: skip
+        return found is not None
 
 
 class GlobalRateLimitMiddleware:

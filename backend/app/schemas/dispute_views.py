@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from app.schemas.dispute_process import (
     AppealOut,
     AssignmentOut,
+    CaseSanction,
     DecisionOut,
     InfoRequestOut,
     NoteOut,
@@ -95,6 +96,8 @@ class AdminCaseProcess(BaseModel):
     offers: list[OfferOut]
     questions: list[InfoRequestOut]
     decisions: list[DecisionOut]
+    sanctions: list[CaseSanction]  # active ones of this case, the protective ones included
+    can_ban: bool
     appeals: list[AppealOut]
     accepted_by: list[str]
     notes: list[NoteOut]

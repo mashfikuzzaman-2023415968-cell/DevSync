@@ -31,11 +31,11 @@ from app.models.fair_work import Appeal, DecisionAcceptance, DisputeDecision
 from app.models.money import Dispute
 from app.schemas.dispute_process import AppealDecisionIn, AppealIn
 from app.schemas.disputes import OutcomeIn, PreviewOut
+from app.services import case_sanctions, disputes
 from app.services import dispute_decisions as decisions
 from app.services import dispute_engine as engine
 from app.services import dispute_investigation as cases
 from app.services import dispute_stages as stages
-from app.services import disputes
 from app.services.context import Ctx, require_step_up
 from app.services.dispute_offers import after_commit
 from app.services.dispute_outcomes import Plan
@@ -233,8 +233,14 @@ async def decide(
         act = engine.Act(ctx.uid, ctx.now, body.summary.strip(), settings)
         record, shown = await _result(db, d, first, body, act)
         d = await stages.load(db, case_id, lock=True)
-        row = await decisions.write_record(db, d, body, record, preview_hash=shown, admin=ctx.uid,
-                                           now=ctx.now, result=body.result)  # fmt: skip
+        measures = await case_sanctions.apply(db, d, body.sanctions, admin_id=ctx.uid, now=ctx.now,
+                                              settings=settings)  # fmt: skip
+        ended = await case_sanctions.overturn(db, d.id, body, ctx.uid, ctx.now,
+                                              keep={m["id"] for m in measures})  # fmt: skip
+        row = await decisions.write_record(
+            db, d, body, {**record, "sanctions": measures, "sanctions_ended": ended},
+            preview_hash=shown, admin=ctx.uid, now=ctx.now, result=body.result,
+        )  # fmt: skip
         for one in await decisions.open_appeals(db, d.id):
             one.status, one.reviewer_id = AppealStatus.DECIDED.value, ctx.uid
             one.result, one.decision_id_out, one.decided_at = body.result.value, row.id, ctx.now

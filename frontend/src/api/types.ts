@@ -369,3 +369,23 @@ export type ClientTrustHistory = Schemas["ClientTrustHistory"];
 export type SearchPreferences = Schemas["SearchPreferences-Output"];
 export type SearchPreferencesInput = Schemas["SearchPreferences-Input"];
 export type CardClient = Schemas["CardClient"];
+
+// Sanctions, their appeals and restricted mode (§25.7)
+export type SanctionKind = Schemas["SanctionKind"];
+export type SanctionScope = Schemas["SanctionScope"];
+export type SanctionStatus = Schemas["SanctionStatus"];
+export type SanctionFactors = Schemas["FactorsIn"];
+export type SanctionBody = Schemas["SanctionIn"];
+export type SuspensionBody = Schemas["SuspensionIn"];
+export type DirectSanctionBody = Schemas["DirectSanctionIn"];
+export type DecisionSanctionBody = Schemas["DecisionSanctionIn"];
+export type Sanction = Schemas["SanctionOut"];
+export type SanctionAppeal = Schemas["SanctionAppealOut"];
+export type SanctionAppealBody = Schemas["SanctionAppealIn"];
+export type SanctionAppealDecisionBody = Schemas["SanctionAppealDecisionIn"];
+export type SanctionAppealQueue = Schemas["SanctionAppealQueue"];
+export type MySanctions = Schemas["MySanctions"];
+export type AdminSanction = Schemas["AdminSanctionOut"];
+export type AdminUserSanctions = Schemas["AdminUserSanctions"];
+export type CaseSanction = Schemas["CaseSanction"];
+export type SectionName = Schemas["SectionOut"];

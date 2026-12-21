@@ -32,8 +32,9 @@ export function usePolicies() {
 }
 
 /** One version, or the current one. */
-export function usePolicy(kind: PolicyKind, version: number | null = null) {
+export function usePolicy(kind: PolicyKind, version: number | null = null, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: policyKeys.one(kind, version),
     queryFn: () =>
       api<Policy>(

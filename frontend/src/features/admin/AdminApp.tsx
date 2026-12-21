@@ -19,7 +19,7 @@ import { PaymentsPage, TransactionPage, WalletPage } from "./payments/AdminPayme
 import { ProjectList, ProjectPage } from "./projects/AdminProjects";
 import { ReputationPage, ReputationSearch } from "./reputation/AdminReputation";
 import AdminSettings from "./settings/AdminSettings";
-import { UserList, UserPage, Verifications } from "./users/AdminUsers";
+import { SanctionAppeals, UserList, UserPage, Verifications } from "./users/AdminUsers";
 import { ADMIN_NAV } from "./nav";
 
 export default function AdminApp() {
@@ -34,6 +34,7 @@ export default function AdminApp() {
         <Route path="disputes/:disputeId" element={<DisputeCasePage />} />
         <Route path="users" element={<UserList />} />
         <Route path="users/verifications" element={<Verifications />} />
+        <Route path="users/appeals" element={<SanctionAppeals />} />
         <Route path="users/:userId" element={<UserPage />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="policies" element={<PolicyList />} />

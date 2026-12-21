@@ -1,4 +1,4 @@
-/** "Session expired" / "Suspended" and the maintenance page (spec §13.4, §13.5 #8). */
+/** "Session expired", a suspension while the app is open (D386), and the maintenance page (spec §13.4, §13.5 #8). */
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -10,6 +10,7 @@ import { pageLoad } from "@/lib/redirects";
 import {
   clearSignedOutReason,
   parseReason,
+  RESTRICTED_EVENT,
   SIGNED_OUT_EVENT,
   signedOutReason,
 } from "@/lib/sessionNotice";
@@ -36,6 +37,11 @@ const ME = {
 };
 const ended = (code: string) =>
   HttpResponse.json({ error: { code, message: "ended" } }, { status: 401 });
+const suspended = () =>
+  HttpResponse.json(
+    { error: { code: "ACCOUNT_SUSPENDED", message: "suspended" } },
+    { status: 403 },
+  );
 
 afterEach(() => {
   clearSignedOutReason();
@@ -59,6 +65,7 @@ function shell() {
             </RequireAuth>
           ),
         },
+        { path: "/sanctions", element: <Probe label="sanctions page" /> },
         { path: "/login", element: <LoginPage /> },
         { path: "/maintenance", element: <MaintenancePage /> },
       ],
@@ -83,36 +90,41 @@ function ProjectsProbe() {
 }
 
 describe("fetch wrapper announcements", () => {
-  it("notes an expired or suspended session, but not the sign-in form's own answer", async () => {
+  it("notes an ended session and a suspension, but not the sign-in form's own answer", async () => {
     const events: string[] = [];
     const listener = (e: Event) => {
       events.push((e as CustomEvent<{ reason: string }>).detail.reason);
     };
+    let restricted = 0;
+    const onRestricted = () => {
+      restricted += 1;
+    };
     window.addEventListener(SIGNED_OUT_EVENT, listener);
+    window.addEventListener(RESTRICTED_EVENT, onRestricted);
     server.use(
       http.get(`${API}/a`, () => ended("SESSION_EXPIRED")),
-      http.get(`${API}/b`, () => ended("ACCOUNT_SUSPENDED")),
+      http.get(`${API}/b`, () => suspended()),
       http.get(`${API}/c`, () => ended("UNAUTHENTICATED")),
       http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-      http.post(`${API}/auth/login`, () => ended("ACCOUNT_SUSPENDED")),
+      http.post(`${API}/auth/login`, () => ended("SESSION_EXPIRED")),
     );
     try {
       await expect(api("/c")).rejects.toBeInstanceOf(ApiError);
       expect(signedOutReason()).toBeNull(); // a plain "please sign in" says nothing more
       await expect(api("/auth/login", { method: "POST", body: {} })).rejects.toMatchObject({
-        code: "ACCOUNT_SUSPENDED",
+        code: "SESSION_EXPIRED",
       });
       expect(signedOutReason()).toBeNull();
+      // Suspended: still signed in, so nothing says "signed out" (D386).
+      await expect(api("/b")).rejects.toMatchObject({ code: "ACCOUNT_SUSPENDED", status: 403 });
+      expect(signedOutReason()).toBeNull();
+      expect(restricted).toBe(1);
       await expect(api("/a")).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
       expect(signedOutReason()).toBe("session_expired");
-      await expect(api("/b")).rejects.toMatchObject({ code: "ACCOUNT_SUSPENDED" });
-      expect(signedOutReason()).toBe("account_suspended");
-      // A parallel request's "expired" never hides a suspension.
-      await expect(api("/a")).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
-      expect(signedOutReason()).toBe("account_suspended");
-      expect(events).toEqual(["session_expired", "account_suspended", "session_expired"]);
+      expect(events).toEqual(["session_expired"]);
     } finally {
       window.removeEventListener(SIGNED_OUT_EVENT, listener);
+      window.removeEventListener(RESTRICTED_EVENT, onRestricted);
     }
   });
 
@@ -138,9 +150,9 @@ describe("fetch wrapper announcements", () => {
     }
   });
 
-  it("accepts only the two known reasons from the address bar", () => {
+  it("accepts only the known reason from the address bar", () => {
     expect(parseReason("session_expired")).toBe("session_expired");
-    expect(parseReason("account_suspended")).toBe("account_suspended");
+    expect(parseReason("account_suspended")).toBeNull();
     expect(parseReason("<script>")).toBeNull();
     expect(parseReason("")).toBeNull();
     expect(parseReason(null)).toBeNull();
@@ -168,11 +180,20 @@ describe("a session that ends while the app is open", () => {
     expect(signedOutReason()).toBeNull(); // shown once
   });
 
-  it("says the account is suspended", async () => {
-    server.use(http.get(`${API}/me`, () => ended("ACCOUNT_SUSPENDED")));
-    renderRoutes(shell(), "/client/x");
-    expect(await screen.findByText("This account is suspended")).toBeInTheDocument();
-    expect(screen.getByText(/Contact support/)).toBeInTheDocument();
+  it("opens restricted mode when the account is suspended meanwhile", async () => {
+    let now = "ACTIVE";
+    server.use(
+      http.get(`${API}/me`, () => HttpResponse.json({ ...ME, status: now })),
+      http.get(`${API}/projects`, () => {
+        now = "SUSPENDED";
+        return suspended();
+      }),
+    );
+    const user = userEvent.setup();
+    const { router } = renderRoutes(shell(), "/client/x");
+    await user.click(await screen.findByRole("button", { name: "Load projects" }));
+    expect(await screen.findByText("sanctions page")).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/sanctions");
   });
 
   it("shows no notice for an unknown reason in the address", async () => {

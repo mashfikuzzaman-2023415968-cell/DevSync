@@ -37,6 +37,7 @@ from app.services import (
     monitoring,
     platform_settings,
     reputation_update,
+    sanctions,
 )
 from app.services.context import Ctx
 from app.services.testing import coding_jobs, old_disputes, role_attempts, seed
@@ -439,6 +440,13 @@ async def advance_disputes(body: AsOfRequest) -> dict[str, int]:
     """`disputes.advance` at a given time."""
     now = utc_bound(body.as_of) if body.as_of is not None else get_clock().now()
     return {**await dispute_stages.advance_due(now), **await dispute_decisions.finish_due(now)}
+
+
+@router.post("/sanctions/expire")
+async def expire_sanctions(body: AsOfRequest) -> dict[str, int]:
+    """`sanctions.expire` at a given time."""
+    now = utc_bound(body.as_of) if body.as_of is not None else get_clock().now()
+    return await sanctions.expire_due(now)
 
 
 class StageDeadlineIn(StrictRequest):

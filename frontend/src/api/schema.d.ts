@@ -1195,7 +1195,7 @@ export interface paths {
     /**
      * Confirm an integrity flag
      * @description Step-up required. The flagged reviews stop counting and affected projects are re-run.
-     *     `sanction` also suspends everyone the flag names; if any one can't be suspended (you, or
+     *     `suspension` also suspends everyone the flag names; if any one can't be suspended (you, or
      *     the last admin) nothing is done.
      */
     post: operations["confirm_flag_api_v1_admin_flags__flag_id__confirm_post"];
@@ -1709,6 +1709,87 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/sanction-appeals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Appeals of sanctions
+     * @description Those that aren't part of a dispute, still to be decided, the oldest first.
+     */
+    get: operations["sanction_appeals_api_v1_admin_sanction_appeals_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sanction-appeals/{appeal_id}/claim": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take an appeal of a sanction
+     * @description A senior admin who didn't issue it.
+     */
+    post: operations["claim_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__claim_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sanction-appeals/{appeal_id}/decision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide an appeal of a sanction
+     * @description Step-up required. The sanction stays, ends, or is replaced by a milder one; an appeal never
+     *     makes it harder.
+     */
+    post: operations["decide_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__decision_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/sanctions/{sanction_id}/lift": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Lift a sanction
+     * @description Step-up required; a ban needs a senior admin, and a final ban stays.
+     */
+    post: operations["lift_sanction_api_v1_admin_sanctions__sanction_id__lift_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/session": {
     parameters: {
       query?: never;
@@ -1909,10 +1990,56 @@ export interface paths {
     put?: never;
     /**
      * Restore a suspended user
-     * @description Step-up required; reason 20–500. The person can sign in again and is emailed; nothing
-     *     else is undone automatically.
+     * @description Step-up required; reason 20–500. Lifts the suspension or the ban (a ban: senior admins only,
+     *     and never a final one). The person is told; nothing else is undone automatically.
      */
     post: operations["restore_user_api_v1_admin_users__user_id__restore_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/sanctions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A user's sanctions
+     * @description The history, and earlier decisions that found against the person: a guide for the next one,
+     *     never a rule.
+     */
+    get: operations["user_sanctions_api_v1_admin_users__user_id__sanctions_get"];
+    put?: never;
+    /**
+     * Issue a sanction
+     * @description Step-up required; a ban needs a senior admin. With `dispute_id` it is a protective measure
+     *     while that case is looked into: only its investigator can issue it, and the decision ends it.
+     */
+    post: operations["issue_sanction_api_v1_admin_users__user_id__sanctions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users/{user_id}/senior": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make an admin senior, or not
+     * @description Step-up required; senior admins only. The last senior admin stays one.
+     */
+    post: operations["change_senior_api_v1_admin_users__user_id__senior_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1930,8 +2057,9 @@ export interface paths {
     put?: never;
     /**
      * Suspend a user
-     * @description Step-up required; reason 20–500. Every session ends at once and the person is emailed.
-     *     Never yourself, never the last active admin (403).
+     * @description Step-up required. A suspension of 1 to 90 days with its reason, policy sections and the six
+     *     factors: every session ends at once, and the person is told why and how to appeal. Never
+     *     yourself, the last active admin or the last senior admin (403).
      */
     post: operations["suspend_user_api_v1_admin_users__user_id__suspend_post"];
     delete?: never;
@@ -4163,6 +4291,68 @@ export interface paths {
     get: operations["my_history_api_v1_me_role_assessments_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/sanctions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Your sanctions
+     * @description Warnings, limits, suspensions and bans of your account, newest first: what applies, why,
+     *     until when, and whether you can appeal.
+     */
+    get: operations["my_sanctions_api_v1_me_sanctions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/sanctions/{sanction_id}/appeal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Appeal a sanction
+     * @description Once, within the appeal period. A senior admin who didn't issue it reviews it, and can only
+     *     end it, soften it or leave it. One that belongs to a dispute's decision is appealed there.
+     */
+    post: operations["appeal_sanction_api_v1_me_sanctions__sanction_id__appeal_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/sanctions/{sanction_id}/appeal/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw an appeal of a sanction
+     * @description Before anyone reviews it.
+     */
+    post: operations["withdraw_sanction_appeal_api_v1_me_sanctions__sanction_id__appeal_withdraw_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -6436,6 +6626,8 @@ export interface components {
       assignments: components["schemas"]["AssignmentOut"][];
       /** Can Assign */
       can_assign: boolean;
+      /** Can Ban */
+      can_ban: boolean;
       /** Can Claim */
       can_claim: boolean;
       /** Can Claim Appeal */
@@ -6484,6 +6676,8 @@ export interface components {
       questions: components["schemas"]["InfoRequestOut"][];
       /** Requested Text */
       requested_text: string | null;
+      /** Sanctions */
+      sanctions: components["schemas"]["CaseSanction"][];
       /** Senior Review */
       senior_review: boolean;
       /** Waiting To Run */
@@ -6931,6 +7125,59 @@ export interface components {
       /** Verified */
       verified: boolean | null;
     };
+    /** AdminSanctionOut */
+    AdminSanctionOut: {
+      appeal: components["schemas"]["SanctionAppealOut"] | null;
+      /** Appeal Conflict */
+      appeal_conflict: string | null;
+      /** Appeal Until */
+      appeal_until: string | null;
+      /** Appeal With Case */
+      appeal_with_case: boolean;
+      /** Can Appeal */
+      can_appeal: boolean;
+      /** Can Claim Appeal */
+      can_claim_appeal: boolean;
+      /** Can Decide Appeal */
+      can_decide_appeal: boolean;
+      /** Can Lift */
+      can_lift: boolean;
+      /** Decided By */
+      decided_by: string;
+      /** Dispute Id */
+      dispute_id: string | null;
+      /** Ends At */
+      ends_at: string | null;
+      /** Factors */
+      factors: {
+        [key: string]: string;
+      };
+      /** Final At */
+      final_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["SanctionKind"];
+      /** Lifted Reason */
+      lifted_reason: string | null;
+      /** Policy Sections */
+      policy_sections: components["schemas"]["SectionOut"][];
+      /** Protective */
+      protective: boolean;
+      /** Reason */
+      reason: string;
+      /** Scopes */
+      scopes: components["schemas"]["SanctionScope"][];
+      source: components["schemas"]["SanctionSource"];
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      status: components["schemas"]["SanctionStatus"];
+    };
     /**
      * AdminSession
      * @description A live session as the screen shows it: device, address, last seen (no token).
@@ -7094,6 +7341,34 @@ export interface components {
       status: string;
       /** Title */
       title: string;
+    };
+    /** AdminUserSanctions */
+    AdminUserSanctions: {
+      /** Can Ban */
+      can_ban: boolean;
+      /** Can Change Senior */
+      can_change_senior: boolean;
+      /** Can Issue */
+      can_issue: boolean;
+      /** Cannot Reason */
+      cannot_reason: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Findings */
+      findings: components["schemas"]["FindingLine"][];
+      /** Items */
+      items: components["schemas"]["AdminSanctionOut"][];
+      /** Max Days */
+      max_days: number;
+      /** Policy Sections */
+      policy_sections: components["schemas"]["SectionOut"][];
+      /** Senior */
+      senior: boolean;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
     };
     /** AdminWallet */
     AdminWallet: {
@@ -7494,8 +7769,9 @@ export interface components {
     };
     /**
      * AppealDecisionIn
-     * @description CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed;
-     *     RETURNED sends the case to a different investigator, once.
+     * @description CONFIRMED keeps the decision; MODIFIED and REVERSED carry a new outcome, previewed, or
+     *     change only its sanctions; RETURNED sends the case to a different investigator, once. REVERSED
+     *     and RETURNED end every sanction of the decision; MODIFIED ends those it names.
      */
     AppealDecisionIn: {
       /** Checklist */
@@ -7512,11 +7788,15 @@ export interface components {
       /** Findings */
       findings: string;
       outcome?: components["schemas"]["OutcomeIn"] | null;
+      /** Overturn Sanctions */
+      overturn_sanctions?: string[];
       /** Policy Sections */
       policy_sections: string[];
       /** Preview Hash */
       preview_hash?: string | null;
       result: components["schemas"]["AppealResult"];
+      /** Sanctions */
+      sanctions?: components["schemas"]["DecisionSanctionIn"][];
       /** Summary */
       summary: string;
       /** Template Key */
@@ -8689,6 +8969,8 @@ export interface components {
       policy_sections: string[];
       /** Preview Hash */
       preview_hash: string;
+      /** Sanctions */
+      sanctions?: components["schemas"]["DecisionSanctionIn"][];
       /** Summary */
       summary: string;
       /** Template Key */
@@ -8830,6 +9112,30 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /**
+     * CaseSanction
+     * @description A sanction as a decision recorded it. A party reads only their own; admins read all.
+     */
+    CaseSanction: {
+      /** Ends At */
+      ends_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["SanctionKind"];
+      /** Name */
+      name: string;
+      /**
+       * Protective
+       * @default false
+       */
+      protective: boolean;
+      /** Scopes */
+      scopes: components["schemas"]["SanctionScope"][];
+      status?: components["schemas"]["SanctionStatus"] | null;
+    };
     /** CaseView */
     CaseView: {
       /** Blocks Project */
@@ -8934,7 +9240,8 @@ export interface components {
       | "reputation"
       | "policies"
       | "agreement"
-      | "questions";
+      | "questions"
+      | "sanctions";
     /** CategoryAverage */
     CategoryAverage: {
       /**
@@ -9837,15 +10144,14 @@ export interface components {
      * @enum {string}
      */
     Confidentiality: "STANDARD" | "STRICT";
-    /** ConfirmIn */
+    /**
+     * ConfirmIn
+     * @description `suspension` also suspends everyone the flag names; its reason is what they read.
+     */
     ConfirmIn: {
       /** Reason */
       reason: string;
-      /**
-       * Sanction
-       * @default false
-       */
-      sanction: boolean;
+      suspension?: components["schemas"]["SuspensionIn"] | null;
     };
     /** ConfirmOut */
     ConfirmOut: {
@@ -10228,6 +10534,8 @@ export interface components {
       outcome: components["schemas"]["OutcomeFacts"];
       /** Policy Sections */
       policy_sections: string[];
+      /** Sanctions */
+      sanctions: components["schemas"]["CaseSanction"][];
       /** Sha256 */
       sha256: string;
       /** Summary */
@@ -10238,6 +10546,27 @@ export interface components {
     /** DecisionPreviewIn */
     DecisionPreviewIn: {
       outcome: components["schemas"]["OutcomeIn"];
+    };
+    /**
+     * DecisionSanctionIn
+     * @description One person's sanction inside a decision; the finding must be about them.
+     */
+    DecisionSanctionIn: {
+      /** Days */
+      days?: number | null;
+      factors: components["schemas"]["FactorsIn"];
+      kind: components["schemas"]["SanctionKind"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Reason */
+      reason: string;
+      /** Scopes */
+      scopes?: components["schemas"]["SanctionScope"][];
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
     };
     /** DecisionShareIn */
     DecisionShareIn: {
@@ -10594,6 +10923,25 @@ export interface components {
        * Format: uuid
        */
       skill_id: string;
+    };
+    /**
+     * DirectSanctionIn
+     * @description From the Users screen, or a protective measure while a case is investigated: then
+     *     `dispute_id` names the case, and only its investigator can issue it.
+     */
+    DirectSanctionIn: {
+      /** Days */
+      days?: number | null;
+      /** Dispute Id */
+      dispute_id?: string | null;
+      factors: components["schemas"]["FactorsIn"];
+      kind: components["schemas"]["SanctionKind"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Reason */
+      reason: string;
+      /** Scopes */
+      scopes?: components["schemas"]["SanctionScope"][];
     };
     /** DismissIn */
     DismissIn: {
@@ -10982,6 +11330,7 @@ export interface components {
       | "REVISION_LIMIT_REACHED"
       | "CONTENT_REJECTED"
       | "NOT_INACTIVE"
+      | "RESTRICTED"
       | "CONFLICT_OF_INTEREST"
       | "NO_ELIGIBLE_REVIEWER"
       | "APPEAL_WINDOW_CLOSED"
@@ -11275,6 +11624,24 @@ export interface components {
       /** Source */
       source?: string | null;
     };
+    /**
+     * FactorsIn
+     * @description The six factors of policy 10.4. Each is weighed in words; none is a score.
+     */
+    FactorsIn: {
+      /** Cooperation */
+      cooperation: string;
+      /** Harm */
+      harm: string;
+      /** Intent */
+      intent: string;
+      /** Remediation */
+      remediation: string;
+      /** Repeat */
+      repeat: string;
+      /** Severity */
+      severity: string;
+    };
     /** Fairness */
     Fairness: {
       /** Applied K */
@@ -11393,6 +11760,26 @@ export interface components {
      * @enum {string}
      */
     FindingAgainst: "CLIENT" | "DEVELOPER" | "BOTH" | "NONE";
+    /**
+     * FindingLine
+     * @description An earlier decision that found against this person: a guide, never a rule.
+     */
+    FindingLine: {
+      /** Category */
+      category: string;
+      /**
+       * Decided At
+       * Format: date-time
+       */
+      decided_at: string;
+      /**
+       * Dispute Id
+       * Format: uuid
+       */
+      dispute_id: string;
+      /** Summary */
+      summary: string;
+    };
     /** FlagDecisionOut */
     FlagDecisionOut: {
       /**
@@ -12160,6 +12547,11 @@ export interface components {
        */
       note: string;
     };
+    /** LiftIn */
+    LiftIn: {
+      /** Reason */
+      reason: string;
+    };
     /** ListBlock */
     ListBlock: {
       /** Items */
@@ -12222,6 +12614,11 @@ export interface components {
       /** Redirect To */
       redirect_to?: string | null;
       /**
+       * Restricted
+       * @default false
+       */
+      restricted: boolean;
+      /**
        * Status
        * @enum {string}
        */
@@ -12271,7 +12668,7 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status: "PENDING" | "ACTIVE";
+      status: "PENDING" | "ACTIVE" | "SUSPENDED";
       /** Totp Enabled */
       totp_enabled: boolean;
       /** Totp Verified */
@@ -12688,6 +13085,17 @@ export interface components {
       status: string;
       /** Title */
       title: string;
+    };
+    /** MySanctions */
+    MySanctions: {
+      /** Final */
+      final: boolean;
+      /** Items */
+      items: components["schemas"]["SanctionOut"][];
+      /** Legal Boundary */
+      legal_boundary: string;
+      /** Restricted */
+      restricted: boolean;
     };
     /** NamedAdmin */
     NamedAdmin: {
@@ -15543,6 +15951,170 @@ export interface components {
       /** Stdin */
       stdin: string;
     };
+    /**
+     * SanctionAppealDecisionIn
+     * @description CONFIRMED keeps it, REVERSED ends it, MODIFIED replaces it with a milder one.
+     */
+    SanctionAppealDecisionIn: {
+      /** Reason */
+      reason: string;
+      replacement?: components["schemas"]["SanctionIn"] | null;
+      /**
+       * Result
+       * @enum {string}
+       */
+      result: "CONFIRMED" | "MODIFIED" | "REVERSED";
+    };
+    /** SanctionAppealIn */
+    SanctionAppealIn: {
+      /** Grounds */
+      grounds: string;
+      /** Overlooked Evidence */
+      overlooked_evidence?: string | null;
+      /** Procedural Issue */
+      procedural_issue?: string | null;
+    };
+    /** SanctionAppealItem */
+    SanctionAppealItem: {
+      /** Appellant */
+      appellant: string;
+      /** Conflict */
+      conflict: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["SanctionKind"];
+      /** Reviewer */
+      reviewer: string | null;
+      /**
+       * Sanction Id
+       * Format: uuid
+       */
+      sanction_id: string;
+      /** Status */
+      status: string;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** SanctionAppealOut */
+    SanctionAppealOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Grounds */
+      grounds: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Overlooked Evidence */
+      overlooked_evidence: string | null;
+      /** Procedural Issue */
+      procedural_issue: string | null;
+      result: components["schemas"]["AppealResult"] | null;
+      /** Result Reason */
+      result_reason: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "FILED" | "UNDER_REVIEW" | "DECIDED" | "WITHDRAWN";
+    };
+    /** SanctionAppealQueue */
+    SanctionAppealQueue: {
+      /** Items */
+      items: components["schemas"]["SanctionAppealItem"][];
+    };
+    /** SanctionIn */
+    SanctionIn: {
+      /** Days */
+      days?: number | null;
+      factors: components["schemas"]["FactorsIn"];
+      kind: components["schemas"]["SanctionKind"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Reason */
+      reason: string;
+      /** Scopes */
+      scopes?: components["schemas"]["SanctionScope"][];
+    };
+    /**
+     * SanctionKind
+     * @enum {string}
+     */
+    SanctionKind: "INFORMAL_WARNING" | "FORMAL_WARNING" | "RESTRICTION" | "SUSPENSION" | "BAN";
+    /**
+     * SanctionOut
+     * @description As the person reads it: what, why, how long and what they can do. Not who decided it.
+     */
+    SanctionOut: {
+      appeal: components["schemas"]["SanctionAppealOut"] | null;
+      /** Appeal Until */
+      appeal_until: string | null;
+      /** Appeal With Case */
+      appeal_with_case: boolean;
+      /** Can Appeal */
+      can_appeal: boolean;
+      /** Dispute Id */
+      dispute_id: string | null;
+      /** Ends At */
+      ends_at: string | null;
+      /** Final At */
+      final_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      kind: components["schemas"]["SanctionKind"];
+      /** Lifted Reason */
+      lifted_reason: string | null;
+      /** Policy Sections */
+      policy_sections: components["schemas"]["SectionOut"][];
+      /** Protective */
+      protective: boolean;
+      /** Reason */
+      reason: string;
+      /** Scopes */
+      scopes: components["schemas"]["SanctionScope"][];
+      source: components["schemas"]["SanctionSource"];
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      status: components["schemas"]["SanctionStatus"];
+    };
+    /**
+     * SanctionScope
+     * @enum {string}
+     */
+    SanctionScope: "BIDDING" | "PUBLISHING" | "MESSAGING" | "REVIEWING" | "OPENING_CASES";
+    /**
+     * SanctionSource
+     * @enum {string}
+     */
+    SanctionSource: "DISPUTE" | "REPORT" | "FLAG" | "DIRECT";
+    /**
+     * SanctionStatus
+     * @enum {string}
+     */
+    SanctionStatus: "ACTIVE" | "EXPIRED" | "LIFTED" | "OVERTURNED" | "FINAL";
     /** Schedule */
     Schedule: {
       /**
@@ -15611,6 +16183,20 @@ export interface components {
       heading: string;
       /** Id */
       id: string;
+    };
+    /** SectionOut */
+    SectionOut: {
+      /** Heading */
+      heading: string;
+      /** Id */
+      id: string;
+    };
+    /** SeniorIn */
+    SeniorIn: {
+      /** Reason */
+      reason: string;
+      /** Senior */
+      senior: boolean;
     };
     /**
      * SessionContent
@@ -16702,6 +17288,19 @@ export interface components {
        * @description Third-party components and their licences; needed with the last milestone.
        */
       third_party_components?: string | null;
+    };
+    /**
+     * SuspensionIn
+     * @description A suspension with its basis, for the routes that only suspend (D275, D272).
+     */
+    SuspensionIn: {
+      /** Days */
+      days: number;
+      factors: components["schemas"]["FactorsIn"];
+      /** Policy Sections */
+      policy_sections: string[];
+      /** Reason */
+      reason: string;
     };
     /** SyncOut */
     SyncOut: {
@@ -29675,8 +30274,7 @@ export interface operations {
       content: {
         /**
          * @example {
-         *       "reason": "The three projects were separate tenders, won fairly.",
-         *       "sanction": false
+         *       "reason": "The three projects were separate tenders, won fairly."
          *     }
          */
         "application/json": components["schemas"]["ConfirmIn"];
@@ -34796,6 +35394,873 @@ export interface operations {
       };
     };
   };
+  sanction_appeals_api_v1_admin_sanction_appeals_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "items": [
+           *         {
+           *           "appellant": "Arif Hossain",
+           *           "created_at": "2026-12-15T06:00:00Z",
+           *           "id": "2b3c4d5e-6f70-4182-9394-a5b6c7d8e9f0",
+           *           "kind": "RESTRICTION",
+           *           "sanction_id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "status": "FILED",
+           *           "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *         }
+           *       ]
+           *     }
+           */
+          "application/json": components["schemas"]["SanctionAppealQueue"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  claim_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__claim_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "no_conflict": true
+         *     }
+         */
+        "application/json": components["schemas"]["ClaimIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  decide_sanction_appeal_api_v1_admin_sanction_appeals__appeal_id__decision_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appeal_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "The comments were quotes, and the warning they followed was about another matter.",
+         *       "result": "REVERSED"
+         *     }
+         */
+        "application/json": components["schemas"]["SanctionAppealDecisionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  lift_sanction_api_v1_admin_sanctions__sanction_id__lift_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sanction_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "They apologised and removed them."
+         *     }
+         */
+        "application/json": components["schemas"]["LiftIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   admin_session_api_v1_admin_session_get: {
     parameters: {
       query?: never;
@@ -36856,6 +38321,699 @@ export interface operations {
       };
     };
   };
+  user_sanctions_api_v1_admin_users__user_id__sanctions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  issue_sanction_api_v1_admin_users__user_id__sanctions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "days": 14,
+         *       "factors": {
+         *         "cooperation": "Did not answer the admin's questions",
+         *         "harm": "One teammate stopped taking part",
+         *         "intent": "Deliberate, after two warnings",
+         *         "remediation": "None so far",
+         *         "repeat": "The third time in two months",
+         *         "severity": "Insults aimed at two people"
+         *       },
+         *       "kind": "SUSPENSION",
+         *       "policy_sections": [
+         *         "10.4"
+         *       ],
+         *       "reason": "Repeated abusive messages to teammates after two warnings from an admin.",
+         *       "scopes": []
+         *     }
+         */
+        "application/json": components["schemas"]["DirectSanctionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  change_senior_api_v1_admin_users__user_id__senior_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Reviews appeals from January.",
+         *       "senior": true
+         *     }
+         */
+        "application/json": components["schemas"]["SeniorIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "can_ban": false,
+           *       "can_change_senior": false,
+           *       "can_issue": true,
+           *       "display_name": "Arif Hossain",
+           *       "findings": [],
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "can_claim_appeal": false,
+           *           "can_decide_appeal": false,
+           *           "can_lift": true,
+           *           "decided_by": "Nadia Karim",
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "factors": {
+           *             "cooperation": "Did not answer the admin's questions",
+           *             "harm": "One teammate stopped taking part",
+           *             "intent": "Deliberate, after two warnings",
+           *             "remediation": "None so far",
+           *             "repeat": "The third time in two months",
+           *             "severity": "Insults aimed at two people"
+           *           },
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "max_days": 90,
+           *       "policy_sections": [
+           *         {
+           *           "heading": "Proportionality",
+           *           "id": "10.4"
+           *         }
+           *       ],
+           *       "senior": false,
+           *       "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f"
+           *     }
+           */
+          "application/json": components["schemas"]["AdminUserSanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   suspend_user_api_v1_admin_users__user_id__suspend_post: {
     parameters: {
       query?: never;
@@ -36869,10 +39027,22 @@ export interface operations {
       content: {
         /**
          * @example {
-         *       "reason": "Repeated abusive messages to teammates after two warnings."
+         *       "days": 14,
+         *       "factors": {
+         *         "cooperation": "Did not answer the admin's questions",
+         *         "harm": "One teammate stopped taking part",
+         *         "intent": "Deliberate, after two warnings",
+         *         "remediation": "None so far",
+         *         "repeat": "The third time in two months",
+         *         "severity": "Insults aimed at two people"
+         *       },
+         *       "policy_sections": [
+         *         "10.4"
+         *       ],
+         *       "reason": "Repeated abusive messages to teammates after two warnings from an admin."
          *     }
          */
-        "application/json": components["schemas"]["AccountActionIn"];
+        "application/json": components["schemas"]["SuspensionIn"];
       };
     };
     responses: {
@@ -57512,6 +59682,568 @@ export interface operations {
            *     }
            */
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  my_sanctions_api_v1_me_sanctions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "final": false,
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+           *       "restricted": false
+           *     }
+           */
+          "application/json": components["schemas"]["MySanctions"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  appeal_sanction_api_v1_me_sanctions__sanction_id__appeal_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sanction_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "grounds": "The two comments were quotes from the client's own message, and I removed them the same day."
+         *     }
+         */
+        "application/json": components["schemas"]["SanctionAppealIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "final": false,
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+           *       "restricted": false
+           *     }
+           */
+          "application/json": components["schemas"]["MySanctions"];
+        };
+      };
+      /** @description The request could not be understood. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "BAD_REQUEST",
+           *         "message": "The request could not be understood.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
+        };
+      };
+      /** @description Too many requests. Please wait and try again. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "RATE_LIMITED",
+           *         "message": "Too many requests. Please wait and try again.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  withdraw_sanction_appeal_api_v1_me_sanctions__sanction_id__appeal_withdraw_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        sanction_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "final": false,
+           *       "items": [
+           *         {
+           *           "appeal_until": "2026-12-21T06:00:00Z",
+           *           "appeal_with_case": false,
+           *           "can_appeal": true,
+           *           "ends_at": "2026-12-28T06:00:00Z",
+           *           "id": "7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+           *           "kind": "RESTRICTION",
+           *           "policy_sections": [
+           *             {
+           *               "heading": "Conduct",
+           *               "id": "8.1"
+           *             }
+           *           ],
+           *           "protective": false,
+           *           "reason": "Repeated insulting comments in the project discussion after a formal warning.",
+           *           "scopes": [
+           *             "MESSAGING"
+           *           ],
+           *           "source": "DIRECT",
+           *           "starts_at": "2026-12-14T06:00:00Z",
+           *           "status": "ACTIVE"
+           *         }
+           *       ],
+           *       "legal_boundary": "DevSync's administrators make platform decisions under these rules. They are not courts and their decisions are not legal judgments. Nothing in this policy waives a right you have under the law of Bangladesh or stops you from seeking a remedy from a court or a competent authority.",
+           *       "restricted": false
+           *     }
+           */
+          "application/json": components["schemas"]["MySanctions"];
+        };
+      };
+      /** @description Please sign in to continue. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNAUTHENTICATED",
+           *         "message": "Please sign in to continue.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Your account can't do this. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "ROLE_NOT_ALLOWED",
+           *         "message": "Your account can't do this.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description We couldn't find that. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "NOT_FOUND",
+           *         "message": "We couldn't find that.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description This can't be done in the current state. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "INVALID_STATE",
+           *         "message": "This can't be done in the current state.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description The request is too large. */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "PAYLOAD_TOO_LARGE",
+           *         "message": "The request is too large.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Send the request body as JSON. */
+      415: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "UNSUPPORTED_MEDIA_TYPE",
+           *         "message": "Send the request body as JSON.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Some fields need attention. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "VALIDATION_ERROR",
+           *         "message": "Some fields need attention.",
+           *         "request_id": "req_123"
+           *       }
+           *     }
+           */
+          "application/json": components["schemas"]["ValidationErrorResponse"];
         };
       };
       /** @description Too many requests. Please wait and try again. */

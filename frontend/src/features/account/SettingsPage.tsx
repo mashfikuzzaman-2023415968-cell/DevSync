@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { LaptopMinimal, LogOut, Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import { Link } from "react-router";
 import type { z } from "zod";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, Skeleton } from "@/components/ui/Display";
@@ -287,6 +288,18 @@ export default function SettingsPage() {
           <DevicesCard />
           <PasswordCard />
           <LegalCard />
+          <Card className="p-5">
+            <h2 className="text-body font-semibold text-text">Warnings and limits</h2>
+            <p className="mt-0.5 text-body-sm text-text-muted">
+              Any sanction on your account, why it applies and how to appeal.
+            </p>
+            <Link
+              to="/sanctions"
+              className="mt-2 inline-flex min-h-11 items-center text-body-sm font-medium text-primary hover:underline"
+            >
+              Open your sanctions
+            </Link>
+          </Card>
           <ExportCard />
           <DeleteAccountCard />
         </div>

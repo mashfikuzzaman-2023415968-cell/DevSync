@@ -39,6 +39,7 @@ from app.api.v1 import (
     admin_money,
     admin_policies,
     admin_projects,
+    admin_sanctions,
     admin_settings,
     admin_users,
     agreements,
@@ -71,6 +72,7 @@ from app.api.v1 import (
     reputation,
     reviews,
     role_assessments,
+    sanctions,
     skill_tests,
     splits,
     submissions,
@@ -78,7 +80,12 @@ from app.api.v1 import (
     team,
     wallet,
 )
-from app.core.auth_middleware import CsrfMiddleware, GlobalRateLimitMiddleware, SessionMiddleware
+from app.core.auth_middleware import (
+    CsrfMiddleware,
+    GlobalRateLimitMiddleware,
+    RestrictedModeMiddleware,
+    SessionMiddleware,
+)
 from app.core.config import (
     Environment,
     InsecureConfigurationError,
@@ -278,6 +285,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_money,
         admin_users,
         admin_projects,
+        admin_sanctions,
+        sanctions,
         admin_settings,
         admin_policies,
         agreements,
@@ -313,6 +322,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # The developer SMS inbox is polled by its page every few seconds; like the test router it
     # exists only where `sms_sandbox_enabled`.
     sandbox_prefix = (f"{API_PREFIX}/dev-sandbox",) if settings.sms_sandbox_enabled else ()
+    app.add_middleware(RestrictedModeMiddleware, extra_allowed=test_prefix)  # 7a
     app.add_middleware(GlobalRateLimitMiddleware, extra_exempt=test_prefix + sandbox_prefix)  # 7
     app.add_middleware(CsrfMiddleware, settings=settings)  # 6
     app.add_middleware(SessionMiddleware, settings=settings)  # 5

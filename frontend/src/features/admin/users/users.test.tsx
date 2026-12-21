@@ -1,6 +1,6 @@
 /** Users on screen (§13.5 screen 44; D270, D275, D294): the list sends its filters and has its
- * empty and error states; a user's page shows their sessions and history; suspending needs a
- * reason, their name typed and an authenticator code; your own account (or the last admin)
+ * empty and error states; a user's page shows their sessions and history; suspending needs its full
+ * basis (D386), their name typed and an authenticator code; your own account (or the last admin)
  * can't be suspended and the page says why; inviting an admin asks for a code; a rejection needs
  * a reason, a verification doesn't. */
 import { screen, waitFor } from "@testing-library/react";
@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminUserDetail, VerificationItem } from "@/api/types";
 import { Toaster } from "@/components/ui/Toaster";
 import { renderRoutes } from "@/test/render";
+import { fillSanction, userSanctions } from "@/test/sanctions";
 import { server } from "@/test/server";
 import { UserList, UserPage, Verifications } from "./AdminUsers";
 
@@ -75,6 +76,7 @@ function showUser(u: AdminUserDetail) {
   server.use(
     csrf(),
     http.get(`${API}/admin/users/${UID}`, () => HttpResponse.json(u)),
+    http.get(`${API}/admin/users/${UID}/sanctions`, () => HttpResponse.json(userSanctions())),
   );
   return renderRoutes(
     [
@@ -130,7 +132,7 @@ describe("the user list", () => {
 });
 
 describe("a user", () => {
-  it("shows sessions and history, and suspends with a reason, their name and a code", async () => {
+  it("shows sessions and history, and suspends with a basis, their name and a code", async () => {
     const u = userEvent.setup();
     const bodies: unknown[] = [];
     server.use(
@@ -147,7 +149,7 @@ describe("a user", () => {
     expect(screen.getByText("auth.login")).toBeInTheDocument();
     expect(screen.getByText(/Performance 82, competency 76, teamwork 88/)).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: "Suspend account" }));
-    await u.type(screen.getByRole("textbox", { name: /Reason/ }), REASON);
+    const basis = await fillSanction(u, "14");
     const go = screen.getByRole("button", { name: "Suspend account" });
     expect(go).toBeDisabled(); // the name isn't typed yet
     await u.type(screen.getByRole("textbox", { name: /Type “Arif Hossain”/ }), "Arif Hossain");
@@ -156,7 +158,7 @@ describe("a user", () => {
     await u.keyboard("123456");
     await u.click(confirm);
     expect(await screen.findByText("Account suspended")).toBeInTheDocument();
-    expect(bodies[1]).toEqual({ reason: REASON });
+    expect(bodies[1]).toEqual({ days: 14, ...basis });
   });
 
   it("says why an account can't be suspended", async () => {

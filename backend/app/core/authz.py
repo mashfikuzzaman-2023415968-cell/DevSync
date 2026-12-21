@@ -36,6 +36,9 @@ class Principal:
     session_id: uuid.UUID
     totp_verified: bool
     step_up_until: datetime | None
+    # A suspended person on a route of the restricted-mode list (§25.7.4): only there does their
+    # status read as active, set by `RestrictedModeMiddleware`.
+    restricted: bool = False
 
     @property
     def is_admin(self) -> bool:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal, cast
 
 from app.core.audit import write_audit
 from app.core.authz import Principal, authorize
@@ -36,7 +37,7 @@ def _me_view(
         phone_e164=user.phone_e164,
         display_name=user.display_name,
         role=user.role.value,
-        status="PENDING" if user.status.value == "PENDING" else "ACTIVE",
+        status=cast(Literal["PENDING", "ACTIVE", "SUSPENDED"], user.status.value),
         email_verified=user.email_verified_at is not None,
         phone_verified=user.phone_verified_at is not None,
         totp_enabled=totp_enabled,

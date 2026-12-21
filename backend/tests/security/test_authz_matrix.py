@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 
 from app.core.config import Environment, Settings
+from app.core.fair_work_types import SANCTION_FACTORS
 from app.main import create_app
 from app.schemas.dispute_process import CHECKS
 from tests.agreements import UNMET
@@ -72,6 +73,9 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/policies/{kind}/versions/{version}"): (EVERYONE, "", True),
     ("GET", "/api/v1/policies/{kind}/versions/{version}/download"): (EVERYONE, "", True),
     ("GET", "/api/v1/me/policy-status"): (SIGNED_IN, "auth", False),
+    ("GET", "/api/v1/me/sanctions"): (SIGNED_IN, "auth", False),
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal"): (SIGNED_IN, "auth", True),
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal/withdraw"): (SIGNED_IN, "auth", True),
     ("POST", "/api/v1/me/policy-acceptances"): (SIGNED_IN, "auth", False),
     ("GET", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
@@ -319,6 +323,15 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/users/{user_id}/suspend"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/users/{user_id}/restore"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/admins"): ({ADMIN}, HIDDEN, False),
+    # Sanctions, their appeals and senior admins (D386): every write but taking an appeal needs a
+    # step-up.
+    ("GET", "/api/v1/admin/users/{user_id}/sanctions"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/sanctions"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/senior"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/sanctions/{sanction_id}/lift"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/sanction-appeals"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/verifications"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/certificates/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
@@ -429,6 +442,12 @@ DECISION_RECORD = {
     "findings": REASON_20,
     "finding_against": "NONE",
     "explanation": "The records show what was agreed and what was delivered for this milestone.",
+}
+SUSPENSION: dict[str, Any] = {
+    "days": 14,
+    "policy_sections": ["10.4"],
+    "reason": "A reason of more than fifty characters, as the policy asks for.",
+    "factors": dict.fromkeys(SANCTION_FACTORS, "Weighed"),
 }
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/invitations/{invitation_id}/accept"): {"agreement_version": 1},
@@ -556,8 +575,22 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "outcome": "REJECTED",
         "reason": "A reason of more than twenty characters.",
     },
-    ("POST", "/api/v1/admin/users/{user_id}/suspend"): {
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): SUSPENSION,
+    ("POST", "/api/v1/admin/users/{user_id}/sanctions"): {"kind": "SUSPENSION", **SUSPENSION},
+    ("POST", "/api/v1/admin/users/{user_id}/senior"): {
+        "senior": True,
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/sanctions/{sanction_id}/lift"): {
         "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): {
+        "result": "REVERSED",
+        "reason": "A reason of more than fifty characters, as the policy asks for.",
+    },
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal"): {
+        "grounds": "A reason of more than fifty characters, as the policy asks for."
     },
     ("POST", "/api/v1/admin/users/{user_id}/restore"): {
         "reason": "A reason of more than twenty characters."

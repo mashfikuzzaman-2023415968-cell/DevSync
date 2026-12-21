@@ -21,6 +21,7 @@ import {
   offer,
 } from "@/test/disputes";
 import { renderRoutes } from "@/test/render";
+import { FACTORS } from "@/features/sanctions/labels";
 import { server } from "@/test/server";
 import { DisputeCasePage, DisputeQueue } from "./AdminDisputes";
 
@@ -280,6 +281,91 @@ const RECORD = {
   finding_against: "DEVELOPER",
   finding_subjects: ["a"],
 };
+
+const MEASURE = {
+  id: "s1",
+  name: "Arif Hossain",
+  kind: "SUSPENSION" as const,
+  scopes: [],
+  ends_at: "2026-12-28T06:00:00Z",
+  status: "ACTIVE" as const,
+  protective: false,
+};
+
+describe("sanctions in a decision (D386)", () => {
+  it("are given to the person the finding is about, and sent with the record", async () => {
+    const user = userEvent.setup();
+    const sent = show(adminCase(), {
+      [`${AT}/decision/preview`]: () => HttpResponse.json(PREVIEW),
+    });
+    await user.click(await screen.findByRole("button", { name: "Write the decision" }));
+    await user.click(screen.getByRole("radio", { name: "Release part, refund the rest" }));
+    await screen.findByRole("combobox", { name: /template/ });
+    expect(screen.queryByRole("checkbox", { name: /Issue a sanction/ })).toBeNull();
+    await fillRecord(user);
+    await user.click(screen.getByRole("checkbox", { name: "Issue a sanction for Arif Hossain" }));
+    expect(screen.queryByRole("radio", { name: /^Ban/ })).toBeNull(); // not a senior admin
+    expect(screen.getByText(/Still needed: Arif Hossain’s sanction/)).toBeInTheDocument();
+    const reason = screen.getByRole("textbox", { name: /Reason for the sanction/ });
+    await user.click(reason);
+    await user.paste("Two threats in the project chat on 14 December, after a warning.");
+    await choose(
+      user,
+      screen.getByRole("combobox", { name: /Policy sections it rests on/ }),
+      "9.4 Decisions",
+    );
+    for (const label of FACTORS.map(([, words]) => words)) {
+      await user.click(screen.getByRole("textbox", { name: label }));
+      await user.paste("Weighed");
+    }
+    await user.click(screen.getByRole("button", { name: "Preview the effect" }));
+    await screen.findByText("Escrow of “Inventory API”");
+    await user.click(screen.getByRole("button", { name: "Decide" }));
+    expect(await screen.findByText("Dispute decided")).toBeInTheDocument();
+    expect(sent.at(-1)?.body.sanctions).toEqual([
+      {
+        user_id: "a",
+        kind: "FORMAL_WARNING",
+        scopes: [],
+        days: null,
+        reason: "Two threats in the project chat on 14 December, after a warning.",
+        policy_sections: ["9.4"],
+        factors: Object.fromEntries(FACTORS.map(([k]) => [k, "Weighed"])),
+      },
+    ]);
+  });
+
+  it("can be all that an appeal changes", async () => {
+    const user = userEvent.setup();
+    const sent = show(
+      adminCase({
+        status: "APPEALED",
+        process: adminProcess({
+          decisions: [decision({ sanctions: [MEASURE], decided_by: "Farhana Islam" })],
+          sanctions: [MEASURE],
+          appeals: [appeal({ id: "ap1", status: "UNDER_REVIEW" })],
+          can_decide_now: false,
+          can_investigate: false,
+          can_decide_appeal: true,
+        }),
+      }),
+    );
+    expect(await screen.findByText(/Sanction for Arif Hossain: Suspension/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Decide the appeal" }));
+    expect(screen.getByText("The sanctions of the decision stay.")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Changed" }));
+    await screen.findByRole("combobox", { name: /template/ });
+    await fillRecord(user);
+    await user.click(screen.getByRole("checkbox", { name: /Keep the outcome/ }));
+    expect(screen.getByText(/the sanction that changes/)).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "End Arif Hossain’s suspension" }));
+    await user.click(screen.getByRole("button", { name: "Decide appeal" }));
+    expect(await screen.findByText("Appeal decided")).toBeInTheDocument();
+    const body = sent.at(-1)?.body;
+    expect(body).toMatchObject({ result: "MODIFIED", overturn_sanctions: ["s1"], sanctions: [] });
+    expect(body).not.toHaveProperty("outcome");
+  });
+});
 
 describe("the decision record", () => {
   it("needs every part, keeps the draft between tabs, and decides after a step-up", async () => {

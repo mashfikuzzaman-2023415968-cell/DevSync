@@ -13,7 +13,7 @@ from datetime import datetime
 
 from app.core.audit import write_audit
 from app.core.authz import Principal
-from app.core.errors import DomainError, ErrorCode
+from app.core.errors import DomainError, ErrorCode, ForbiddenError
 from app.core.ratelimit import RateLimited
 from app.core.security import (
     constant_time_equals,
@@ -28,7 +28,7 @@ from app.integrations.sms import deliver_sms
 from app.models.identity import EmailTokenPurpose, OtpPurpose, User, UserStatus
 from app.repositories import users as repo
 from app.schemas.policies import PolicyVersions
-from app.services import outbox, policies
+from app.services import outbox, policies, sanctions
 from app.services.auth.common import (
     OTP_MAX_ATTEMPTS,
     OTP_RESEND_SECONDS,
@@ -41,6 +41,9 @@ from app.services.auth.common import (
 )
 
 UNIFORM_MESSAGE = "Check your email and phone to verify your account."
+
+
+BANNED_MESSAGE = "We can't create an account with these details. Contact support."
 
 
 def reject_weak_password(password: str, user_inputs: list[str]) -> None:
@@ -72,6 +75,9 @@ async def register(
     accepted = await policies.check_versions(deps.db, versions, now)
     reject_weak_password(password, [email, display_name, phone])
     password_hash = await hash_password_async(password)  # always hashed: uniform timing
+    if await sanctions.is_banned(email, phone):
+        # D387: the same words whatever matched, and nothing about a ban.
+        raise ForbiddenError(BANNED_MESSAGE)
     db = deps.db
     user_id = await repo.create_pending_user(
         db,
