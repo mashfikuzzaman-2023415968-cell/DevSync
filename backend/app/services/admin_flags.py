@@ -58,7 +58,7 @@ from app.schemas.admin_flags import (
 from app.schemas.disputes import ResolveIn
 from app.services import admin_users, contests, dispute_outcomes, integrity, reviews
 from app.services.context import Ctx, require_step_up
-from app.services.reviews import display_names
+from app.services.people import display_names
 
 PAGE = 25
 REVIEW_LIMIT = 50

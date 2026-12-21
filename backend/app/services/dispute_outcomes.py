@@ -80,10 +80,10 @@ from app.schemas.disputes import (
     SplitMember,
     StateChange,
 )
-from app.services import activity, disputes, monitoring
+from app.services import activity, client_trust, disputes, monitoring
 from app.services.context import Ctx, require_step_up
 from app.services.notifications import EmailSpec, notify
-from app.services.reviews import display_names
+from app.services.people import display_names
 
 BP = 10_000
 MONEY = frozenset({DisputeOutcome.RELEASE_FULL, DisputeOutcome.PARTIAL, DisputeOutcome.REFUND})
@@ -634,6 +634,7 @@ async def resolve(
     if rerun is not None:
         reviews.after_completion(rerun)
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 

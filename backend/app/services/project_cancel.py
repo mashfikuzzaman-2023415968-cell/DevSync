@@ -42,7 +42,7 @@ from app.models.formation import RepairProposal, RepairStatus, TeamStatus
 from app.models.money import Dispute, DisputeCategory, DisputeOrigin
 from app.models.projects import MilestoneStatus, Project, ProjectStatus
 from app.schemas.admin_projects import CancelOut
-from app.services import disputes, money_notify, monitoring, payouts, reviews
+from app.services import client_trust, disputes, money_notify, monitoring, payouts, reviews
 from app.services.context import Ctx, require_step_up
 from app.services.notifications import notify
 
@@ -153,6 +153,7 @@ async def cancel_in_progress(
     for case_id in done.cases:
         money_notify.queue_admin_notice(case_id)
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 

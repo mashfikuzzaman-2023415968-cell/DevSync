@@ -599,7 +599,7 @@ function PHASE11_SCREENS(): StatefulScreen[] {
   const KINDS = {
     CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
     DEV_TO_DEV: ["collaboration", "reliability", "help"],
-    DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+    DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
   } as const;
   async function windowOpen(page: Page, baseURL: string) {
     const started = await startedProject(page, baseURL);
@@ -622,6 +622,7 @@ function PHASE11_SCREENS(): StatefulScreen[] {
         reviewee_id: reviewee,
         overall: 4,
         scores: Object.fromEntries(KINDS[kind].map((c) => [c, 4])),
+        ...(kind === "DEV_TO_CLIENT" ? { would_work_again: true } : {}),
       });
     };
     for (const m of team.members) {
@@ -663,6 +664,16 @@ function PHASE11_SCREENS(): StatefulScreen[] {
       prepare: async (page, baseURL) => {
         const { projectId } = await allReviews(page, baseURL);
         return { path: `/w/${projectId}/post-mortem` };
+      },
+    },
+    {
+      // Phase 14 (screen 56): the client's own profile, with "Respond" under each review.
+      name: "client-profile",
+      randomContent: true, // months, dates and the smoothed rating move with the platform
+      prepare: async (page, baseURL) => {
+        await allReviews(page, baseURL);
+        const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+        return { path: `/clients/${me.id}` };
       },
     },
   ];

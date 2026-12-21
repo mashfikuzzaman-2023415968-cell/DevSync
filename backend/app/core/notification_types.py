@@ -181,6 +181,7 @@ class NotificationType(StrEnum):
     PLAN_CHANGE_EXPIRED = "PLAN_CHANGE_EXPIRED"
     QUESTION_ASKED = "QUESTION_ASKED"
     REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"
+    REVIEW_RESPONSE = "REVIEW_RESPONSE"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -255,6 +256,7 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.PLAN_CHANGE_EXPIRED: Category.AGREEMENT,
     NotificationType.QUESTION_ASKED: Category.QUESTIONS,
     NotificationType.REVISION_LIMIT_REACHED: Category.MILESTONE_DECISION,
+    NotificationType.REVIEW_RESPONSE: Category.REVIEWS,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row

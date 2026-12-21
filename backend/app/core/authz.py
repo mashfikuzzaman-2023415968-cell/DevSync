@@ -679,6 +679,18 @@ def _review_contest(p: Principal, _r: Any) -> None:
         raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
 
 
+@policy("review.respond")
+def _review_respond(p: Principal, _r: Any) -> None:
+    """A client's answer to a review about them (decided per review, D377)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("search_preferences")
+def _search_preferences(p: Principal, _r: Any) -> None:
+    """A developer's saved client filters (D378)."""
+    _require_role(p, "DEVELOPER")
+
+
 @policy("postmortem.read")
 def _postmortem_read(p: Principal, _r: Any) -> None:
     """The post-mortem: the project's participants and admins (decided per project, D233)."""

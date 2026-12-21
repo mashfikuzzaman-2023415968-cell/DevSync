@@ -49,7 +49,7 @@ from app.models.workspace import (
     TaskEvidence,
 )
 from app.services import github_evidence
-from app.services.reviews import display_names
+from app.services.people import display_names
 
 SOURCE = "OPENING"
 NOT_CAPTURED = "Not captured for this dispute."

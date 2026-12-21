@@ -19,6 +19,7 @@ from app.core.task_queue import ON_FAILURE
 from app.jobs import (
     bid_notice_jobs,
     bidding_jobs,
+    client_trust_jobs,
     dispute_jobs,
     email_jobs,
     github_jobs,
@@ -180,6 +181,18 @@ def enqueue_housekeeping() -> None:
     )
 
 
+def enqueue_client_trust() -> None:
+    """`client_trust.refresh_all` nightly at 02:30 Asia/Dhaka (D393), after the integrity scan:
+    waiting payments that became late, and the platform's averages."""
+    get_queue("low").enqueue(
+        client_trust_jobs.refresh_all_job,
+        job_timeout=600,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
 def enqueue_disputes_advance() -> None:
     """`disputes.advance` every 15 minutes (D393): deadlines of cases and plan changes."""
     get_queue("default").enqueue(
@@ -200,6 +213,10 @@ def build_scheduler() -> BlockingScheduler:
     scheduler.add_job(
         enqueue_integrity_scan, "cron", hour=2, minute=0, id="integrity.scan", coalesce=True,
         max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_client_trust, "cron", hour=2, minute=30, id="client_trust.refresh_all",
+        coalesce=True, max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
         enqueue_housekeeping, "cron", minute=17, id="admin.housekeeping", coalesce=True,

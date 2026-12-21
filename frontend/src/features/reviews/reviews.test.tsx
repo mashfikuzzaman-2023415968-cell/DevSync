@@ -115,6 +115,15 @@ describe("review vocabulary", () => {
     expect(buildReview(pendingNusrat, full, 4, "  Great  ")).toEqual({
       kind: "DEV_TO_DEV", reviewee_id: "dev-2", overall: 4, scores: full, comment: "Great",
     }); // prettier-ignore
+    const client: PendingReview = {
+      reviewee: { id: "c1", name: "Rahim" }, kind: "DEV_TO_CLIENT", can_review: true,
+      categories: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
+    }; // prettier-ignore
+    const marks = { payment_reliability: 5, communication: 4, requirement_clarity: 3, fairness: 4 };
+    expect(buildReview(client, marks, 4, "")).toEqual({ missing: "would_work_again" });
+    expect(buildReview(client, marks, 4, "", false)).toEqual({
+      kind: "DEV_TO_CLIENT", reviewee_id: "c1", overall: 4, scores: marks, would_work_again: false,
+    }); // prettier-ignore
     expect(reasonError("too short")).toBeTruthy();
     expect(reasonError("x".repeat(20))).toBeUndefined();
   });

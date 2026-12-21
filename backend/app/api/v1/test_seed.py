@@ -26,7 +26,15 @@ from app.core.review_types import FlagRule
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.schemas.common import StrictRequest
-from app.services import checkins, github_sync, integrity, monitoring, reputation_update
+from app.services import (
+    checkins,
+    client_trust,
+    github_sync,
+    integrity,
+    monitoring,
+    platform_settings,
+    reputation_update,
+)
 from app.services.testing import coding_jobs, role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
@@ -402,6 +410,16 @@ async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str
     if status is None:
         raise HTTPException(status_code=404)
     return {"status": status}
+
+
+@router.post("/client-trust/{user_id:uuid}/refresh", status_code=204)
+async def refresh_client_trust(user_id: uuid.UUID, body: AsOfRequest) -> Response:
+    """Recompute one client's record now, as `client_trust.refresh` does (no worker here)."""
+    async with open_session(DbContext.system(), job=True) as db:
+        _version, settings = await platform_settings.get_active(db)
+        await client_trust.refresh(db, user_id, settings, body.as_of or get_clock().now())
+        await db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/coding/judge-pending")

@@ -7,7 +7,7 @@ import type { ReviewKind, ReviewView } from "@/api/types";
 export const CATEGORIES: Record<ReviewKind, readonly string[]> = {
   CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
   DEV_TO_DEV: ["collaboration", "reliability", "help"],
-  DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+  DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -17,9 +17,9 @@ export const CATEGORY_LABELS: Record<string, string> = {
   collaboration: "Collaboration",
   reliability: "Reliability",
   help: "Helping teammates",
-  clarity: "Clear requirements",
+  payment_reliability: "Payment reliability",
+  requirement_clarity: "Clear requirements",
   fairness: "Fairness",
-  timely_approvals: "Timely approvals",
 };
 
 export const KIND_LABELS: Record<ReviewKind, string> = {

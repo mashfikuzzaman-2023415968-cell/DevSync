@@ -4910,3 +4910,20 @@ rating result (D220). (14) The Agreement tab opens before the start, Plan change
 wizard draft may keep short requirements; the Agreement step asks for 50 characters before Review.
 Rejected: accepting without a version (people could accept terms they never saw), and a change order
 as a share of the budget (it would change every other milestone's price).
+
+**D424 · How client trust was built (D374–D378, D408's details).** (1) A dispute the client opened and
+then withdrew, or one between developers, doesn't change a payment record after it ends. Otherwise a
+client could hide a late payment by opening a case and withdrawing it. (2) One more route,
+`GET /me/search-preferences`: the page has to read the defaults it saves. They only fill the filter
+form, once per visit, so a shared link wins and cleared filters stay cleared. (3)
+`include_new_clients=false` leaves new clients out even without a minimum: §25.3.7 defines it only
+beside the two minimums, but a switch that did nothing on its own would mislead. (4) Three more
+history reasons, because §25.3.3's seven don't cover every change: "Payment made on time",
+"Records recalculated", and D408's "Platform average updated". The reason is worked out from the old
+and new values, so a delayed or repeated job still names the right one, and a change in stars is
+recorded only when the shown decimal changes. (5) Payment records are listed for completed projects
+only: a running project's milestone names stay with its team; the counts include running projects.
+(6) The number of counted reviews is stored inside `category_avgs` under `overall`, so 0021 needs no
+further column. (7) Guests see nothing about the client on a card, as on the project page (D50). (8) A
+review card in the workspace links the client to their profile, the one place to respond. Rejected:
+computing the trust block when a page is read (cards and filters could disagree, D408).

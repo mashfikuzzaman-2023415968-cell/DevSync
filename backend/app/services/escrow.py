@@ -51,7 +51,7 @@ from app.models.projects import (
     ProjectStatus,
 )
 from app.schemas.money import EscrowOut
-from app.services import ledger, monitoring, platform_settings
+from app.services import client_trust, ledger, monitoring, platform_settings
 from app.services.context import Ctx
 
 # §8 "FUNDED → ACTIVE when all predecessors are PAID (or APPROVED)"; a milestone REFUNDED by a
@@ -436,6 +436,7 @@ async def fund_milestone(
         )
         await db.commit()
     await monitoring.mark_dirty(project_id, ctx.now)  # (the rows expired with the session)
+    client_trust.touch(project_id)
     return out
 
 

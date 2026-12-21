@@ -27,7 +27,6 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms import communication as comm
@@ -35,7 +34,6 @@ from app.algorithms import review_rules as rr
 from app.algorithms import teamwork, weeks
 from app.algorithms.filtering import Mode
 from app.algorithms.reputation import ProjectRecord
-from app.algorithms.trust import weighted_mean
 from app.core.audit import write_audit
 from app.core.github_rules import reviews_on_teammates
 from app.core.logging import get_logger
@@ -43,12 +41,11 @@ from app.core.notification_types import NotificationType
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.formation import MemberStatus, TeamMember
-from app.models.money import Dispute, MilestoneSubmission, Payout, SubmissionDecision
+from app.models.money import Payout
 from app.models.profiles import ExternalReview, Skill, VerificationStatus
 from app.models.projects import Milestone, Project, ProjectSlot, ProjectStatus
 from app.models.reputation import ReputationHistory, ReputationSnapshot, ReputationSource
 from app.models.reviews import (
-    ClientReputation,
     FlagRule,
     MilestoneRating,
     Review,
@@ -60,6 +57,7 @@ from app.models.workspace import ActivityEvent, Checkin, Task
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.schemas.reputation import Contribution, MilestoneWorked
 from app.services import (
+    client_trust,
     github_sync,
     integrity,
     notifications,
@@ -426,73 +424,6 @@ async def upsert_history(
     return row
 
 
-# --------------------------------------------------------------------------- client reputation
-
-
-async def client_reputation(
-    db: AsyncSession, client_id: uuid.UUID, settings: PlatformSettingsValues
-) -> ClientReputation:
-    """D231, recomputed from the client's completed projects and decisions."""
-    rows = (
-        await db.execute(
-            select(Review.overall, Review.weight)
-            .join(Project, Project.id == Review.project_id)
-            .where(Review.reviewee_id == client_id, Review.kind == ReviewKind.DEV_TO_CLIENT,
-                   Review.visibility == ReviewVisibility.VISIBLE,
-                   Project.status == ProjectStatus.COMPLETED)
-        )
-    ).all()  # fmt: skip
-    values = [rr.normalize(o) for o, _w in rows]
-    weights = [w for _o, w in rows]
-    avg = weighted_mean(values, weights)
-    decided = (
-        await db.execute(
-            select(MilestoneSubmission.submitted_at, MilestoneSubmission.decided_at,
-                   MilestoneSubmission.auto)
-            .join(Project, Project.id == MilestoneSubmission.project_id)
-            .where(Project.client_id == client_id, MilestoneSubmission.decided_at.is_not(None),
-                   MilestoneSubmission.decision != SubmissionDecision.PENDING)
-        )
-    ).all()  # fmt: skip
-    window = timedelta(days=settings.pay.auto_approve_days)
-    on_time = sum(1 for s, d, auto in decided if not auto and d is not None and d - s <= window)
-    milestones = await db.scalar(
-        select(func.count())
-        .select_from(Milestone)
-        .join(Project, Project.id == Milestone.project_id)
-        .where(Project.client_id == client_id,
-               Project.status.in_((ProjectStatus.IN_PROGRESS, ProjectStatus.REVIEW_WINDOW,
-                                   ProjectStatus.COMPLETED)))
-    )  # fmt: skip
-    disputes = await db.scalar(
-        select(func.count()).select_from(Dispute).join(Project, Project.id == Dispute.project_id)
-        .where(Project.client_id == client_id, Dispute.milestone_id.is_not(None),
-               Dispute.opened_by != client_id)
-    )  # fmt: skip
-    completed = await db.scalar(
-        select(func.count()).select_from(Project)
-        .where(Project.client_id == client_id, Project.status == ProjectStatus.COMPLETED)
-    )  # fmt: skip
-    data = {
-        "avg_rating": q4(avg) if avg is not None else None,
-        "rating_weight": q4(sum(weights, ZERO)),
-        "on_time_approval_rate": q4(Decimal(on_time) / len(decided)) if decided else None,
-        "dispute_rate": q4(min(Decimal(1), Decimal(disputes or 0) / milestones))
-        if milestones
-        else None,
-        "completed_projects": int(completed or 0),
-    }
-    await db.execute(
-        insert(ClientReputation)
-        .values(client_id=client_id, **data)
-        .on_conflict_do_update(index_elements=["client_id"], set_=data)
-    )
-    row = await db.scalar(select(ClientReputation).where(ClientReputation.client_id == client_id))
-    if row is None:  # pragma: no cover - the upsert above wrote it
-        raise RuntimeError("client reputation was not stored")
-    return row
-
-
 # --------------------------------------------------------------------------- the run
 
 
@@ -579,7 +510,7 @@ async def run(db: AsyncSession, project_id: uuid.UUID, *, now: datetime) -> RunR
                 body=f"“{project.title}” is complete. See what changed and why.",
                 link="/dev/reputation", at=now,
             )  # fmt: skip
-    await client_reputation(db, project.client_id, settings)
+    await client_trust.refresh(db, project.client_id, settings, now)
     if added or changed:
         await write_audit(
             db, action="reputation.update_project", entity_type="project",

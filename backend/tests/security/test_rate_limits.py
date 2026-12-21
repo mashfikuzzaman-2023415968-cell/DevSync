@@ -70,6 +70,7 @@ TESTED_SCOPES = {
     "bid": "test_bid_create_and_edit_limit_is_per_user",
     "project_create": "test_project_create_limit_is_per_day_per_user",
     "test_start": "test_skill_test_start_limit_is_per_user",
+    "review_response": "test_review_response_limit_is_per_user",
     "upload": "test_upload_limit_is_per_user",
     "coding_practice": "test_coding_run_limit_is_per_user",
     "coding_submit": "test_coding_submission_limit_is_per_user",
@@ -679,7 +680,9 @@ def test_review_limit_is_per_user(api: Api, api2: Api) -> None:
     api.sign_in_as("DEVELOPER")
     api2.sign_in_as("DEVELOPER")
     body = {"kind": "DEV_TO_CLIENT", "reviewee_id": str(uuid.uuid4()), "overall": 4,
-            "scores": {"clarity": 4, "fairness": 4, "timely_approvals": 4}}  # fmt: skip
+            "would_work_again": True,
+            "scores": {"payment_reliability": 4, "communication": 4,
+                       "requirement_clarity": 4, "fairness": 4}}  # fmt: skip
     review = f"/api/v1/projects/{uuid.uuid4()}/reviews"
     contest = f"/api/v1/reviews/{uuid.uuid4()}/contest"
     sent = [0]
@@ -691,6 +694,21 @@ def test_review_limit_is_per_user(api: Api, api2: Api) -> None:
         return api.post(contest, json={"reason": "The review describes another project."})
 
     _per_user("review", send, lambda: api2.post(review, json=body), 30, HOUR)
+
+
+def test_review_response_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Responses to reviews: 10/day per client; an unknown review is a 404 and still counts."""
+    api.sign_in_as("CLIENT")
+    api2.sign_in_as("CLIENT")
+    path = f"/api/v1/reviews/{uuid.uuid4()}/response"
+    body = {"body": "Thank you, the late answer was our fault."}
+    _per_user(
+        "review_response",
+        lambda: api.post(path, json=body),
+        lambda: api2.post(path, json=body),
+        10,
+        24 * HOUR,
+    )
 
 
 def test_formation_run_limit_is_per_user(api: Api, api2: Api) -> None:

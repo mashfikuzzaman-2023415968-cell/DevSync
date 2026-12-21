@@ -68,6 +68,7 @@ from app.schemas.money import (
 from app.services import (
     activity,
     agreements,
+    client_trust,
     escrow,
     money_notify,
     monitoring,
@@ -323,6 +324,7 @@ async def submit(ctx: Ctx, milestone_id: uuid.UUID, body: SubmitIn) -> Submissio
         out = _out(sub, await _unfinished(db, milestone_id), ctx.now)
         await db.commit()
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 
@@ -420,6 +422,7 @@ async def request_changes(ctx: Ctx, submission_id: uuid.UUID, body: ChangesIn) -
         project_id = locked.project.id
         await db.commit()
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 
@@ -612,6 +615,7 @@ async def approve(
         project_id = locked.project.id
         await db.commit()
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 
@@ -689,6 +693,7 @@ async def auto_approve_due(now: datetime) -> int:
             )  # fmt: skip
             await db.commit()
         await monitoring.mark_dirty(project_id, now)
+        client_trust.touch(project_id)
         done += 1
     return done
 

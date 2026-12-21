@@ -61,6 +61,7 @@ TASKS: dict[str, TaskSpec] = {
     # these retries are for a crash of our own.
     "github.sync": TaskSpec("app.jobs.github_jobs.sync_job", "default", 120, 3),
     # Phase 14 (§25.4.4): idempotent per user and version.
+    "client_trust.refresh": TaskSpec("app.jobs.client_trust_jobs.refresh_job", "default", 60, 3),
     "policy.notify": TaskSpec("app.jobs.policy_jobs.notify_job", "low", 600, 1),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.

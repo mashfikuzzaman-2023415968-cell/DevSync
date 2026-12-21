@@ -53,6 +53,7 @@ FREE: frozenset[tuple[str, str]] = frozenset({
     ("POST", f"{P}/me/certificates"),
     ("PATCH", f"{P}/me/certificates/{{cert_id}}"),
     ("DELETE", f"{P}/me/certificates/{{cert_id}}"),
+    ("PUT", f"{P}/me/search-preferences"),
     ("POST", f"{P}/me/external-reviews"),
     ("PATCH", f"{P}/me/external-reviews/{{review_id}}"),
     ("DELETE", f"{P}/me/external-reviews/{{review_id}}"),
@@ -150,6 +151,7 @@ GATED: frozenset[tuple[str, str]] = frozenset({
     ("POST", f"{P}/splits/{{split_id}}/agree"),
     ("POST", f"{P}/splits/{{split_id}}/object"),
     ("POST", f"{P}/projects/{{project_id}}/reviews"),
+    ("POST", f"{P}/reviews/{{review_id}}/response"),
     ("POST", f"{P}/disputes"),
     # Every admin write.
     ("POST", f"{P}/admin/assessments/{{attempt_id}}/void"),

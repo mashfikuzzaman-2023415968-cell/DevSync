@@ -44,6 +44,7 @@ function useRefresh(projectId: string) {
     void Promise.all([
       qc.invalidateQueries({ queryKey: ["projects", projectId] }),
       qc.invalidateQueries({ queryKey: ["projects", "mine"] }),
+      qc.invalidateQueries({ queryKey: ["clients"] }),
     ]);
   };
 }

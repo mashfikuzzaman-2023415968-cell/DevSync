@@ -16,7 +16,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictInt
+from pydantic import BaseModel, Field, StrictBool, StrictInt
 
 from app.core.review_types import ContestStatus, ReviewKind, ReviewStatus, ReviewVisibility
 from app.schemas.common import StrictRequest
@@ -39,9 +39,10 @@ class DevToDevScores(StrictRequest):
 
 
 class DevToClientScores(StrictRequest):
-    clarity: Stars
+    payment_reliability: Stars
+    communication: Stars
+    requirement_clarity: Stars
     fairness: Stars
-    timely_approvals: Stars
 
 
 class _ReviewIn(StrictRequest):
@@ -69,6 +70,8 @@ class DevToClientReviewIn(_ReviewIn):
 
     kind: Literal["DEV_TO_CLIENT"]
     scores: DevToClientScores
+    # Shown only as a percentage over at least three answers (§25.3.4).
+    would_work_again: StrictBool
 
 
 # A plain union: each variant's `kind` is a distinct literal and unknown fields are forbidden, so
@@ -113,10 +116,11 @@ class ReviewOut(BaseModel):
     reviewee: PersonRef
     scores: dict[Literal[
         "communication", "quality", "timeliness", "collaboration", "reliability", "help",
-        "clarity", "fairness", "timely_approvals",
+        "payment_reliability", "requirement_clarity", "fairness",
     ], int]  # fmt: skip
     overall: int
     comment: str | None
+    comment_hidden_reason: str | None = None  # an administrator hid it (§25.3.5)
     visibility: ReviewVisibility
     status: ReviewStatus
     submitted_at: datetime

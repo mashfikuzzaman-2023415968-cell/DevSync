@@ -30,6 +30,7 @@ ROUTE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         rf"/projects/{_SEGMENT}/agreement",
         rf"/p/{_SEGMENT}",
         rf"/d/{_SEGMENT}",
+        rf"/clients/{_SEGMENT}",
         r"/verify",
         r"/settings",
         r"/notifications",

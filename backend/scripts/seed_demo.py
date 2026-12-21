@@ -59,6 +59,7 @@ from app.core.clock import get_clock
 from app.core.config import Settings, get_settings
 from app.core.fair_work_types import AgreementRole
 from app.core.money_types import PayoutCase
+from app.core.review_types import CLIENT_CATEGORIES
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -2097,7 +2098,7 @@ async def _p11_team(
 def _scores(kind: str, stars: int) -> Any:
     cats = {"CLIENT_TO_DEV": ("communication", "quality", "timeliness"),
             "DEV_TO_DEV": ("collaboration", "reliability", "help"),
-            "DEV_TO_CLIENT": ("clarity", "fairness", "timely_approvals")}[kind]  # fmt: skip
+            "DEV_TO_CLIENT": CLIENT_CATEGORIES}[kind]  # fmt: skip
     return dict.fromkeys(cats, stars)
 
 
@@ -2111,6 +2112,7 @@ async def _review(who: uuid.UUID, role: str, pid: uuid.UUID, *, at: datetime, ki
     body: Any = TypeAdapter(ReviewIn).validate_python({
         "kind": kind, "reviewee_id": str(reviewee), "overall": stars,
         "scores": _scores(kind, stars), **({"comment": comment} if comment else {}),
+        **({"would_work_again": stars >= 3} if kind == "DEV_TO_CLIENT" else {}),
     })  # fmt: skip
     await _as_ctx_at(who, role, at, lambda ctx: reviews_svc.submit(ctx, pid, body))
 

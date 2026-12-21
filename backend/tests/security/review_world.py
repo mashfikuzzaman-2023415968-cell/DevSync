@@ -35,8 +35,11 @@ def review_body(kind: str, reviewee: str, overall: int = 4, **extra: Any) -> dic
     scores = {
         "CLIENT_TO_DEV": {"communication": overall, "quality": overall, "timeliness": overall},
         "DEV_TO_DEV": {"collaboration": overall, "reliability": overall, "help": overall},
-        "DEV_TO_CLIENT": {"clarity": overall, "fairness": overall, "timely_approvals": overall},
-    }[kind]
+        "DEV_TO_CLIENT": {"payment_reliability": overall, "communication": overall,
+                          "requirement_clarity": overall, "fairness": overall},
+    }[kind]  # fmt: skip
+    if kind == "DEV_TO_CLIENT":
+        extra.setdefault("would_work_again", True)
     return {"kind": kind, "reviewee_id": reviewee, "scores": scores, "overall": overall, **extra}
 
 

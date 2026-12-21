@@ -10,10 +10,13 @@ import { RatingStars, starWords } from "@/components/RatingStars";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Feedback";
 import { FormField, Textarea } from "@/components/ui/Field";
+import { RadioGroup } from "@/components/ui/Choice";
 import { Dialog } from "@/components/ui/Overlay";
 import { toast } from "@/components/ui/toast-store";
 import { useSubmitReview } from "./api";
 import { CATEGORIES, CATEGORY_LABELS, reviewPrompt, VERBS } from "./labels";
+
+const AGAIN = "would_work_again";
 
 type Scores = Record<string, number | null>;
 
@@ -27,17 +30,21 @@ export function buildReview(
   scores: Scores,
   overall: number | null,
   comment: string,
+  again: boolean | null = null,
 ): ReviewBody | { missing: string } {
   for (const c of CATEGORIES[pending.kind]) {
     if (scores[c] == null) return { missing: c };
   }
   if (overall == null) return { missing: "overall" };
+  const client = pending.kind === "DEV_TO_CLIENT";
+  if (client && again === null) return { missing: AGAIN };
   const text = comment.trim();
   return {
     kind: pending.kind,
     reviewee_id: pending.reviewee.id,
     overall,
     scores: Object.fromEntries(CATEGORIES[pending.kind].map((c) => [c, scores[c] ?? 0])),
+    ...(client ? { would_work_again: again } : {}),
     ...(text ? { comment: text } : {}),
   } as ReviewBody;
 }
@@ -55,13 +62,14 @@ export function ReviewDialog({
 }) {
   const [scores, setScores] = useState<Scores>(() => emptyScores(pending.kind));
   const [overall, setOverall] = useState<number | null>(null);
+  const [again, setAgain] = useState<boolean | null>(null);
   const [comment, setComment] = useState("");
   const [missing, setMissing] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const submit = useSubmitReview(projectId);
   const error = submit.error instanceof ApiError ? submit.error : null;
   const name = pending.reviewee.name;
-  const built = buildReview(pending, scores, overall, comment);
+  const built = buildReview(pending, scores, overall, comment, again);
 
   function close(o: boolean) {
     onOpenChange(o);
@@ -137,6 +145,12 @@ export function ReviewDialog({
             ))}
             <dt className="font-medium text-text">Overall</dt>
             <dd className="font-medium text-text">{starWords(built.overall)}</dd>
+            {"would_work_again" in built ? (
+              <>
+                <dt className="text-text-muted">Would work with them again</dt>
+                <dd className="text-text">{built.would_work_again ? "Yes" : "No"}</dd>
+              </>
+            ) : null}
           </dl>
           {built.comment ? (
             <p className="whitespace-pre-wrap rounded-md bg-surface-2 p-3 text-body-sm text-text">
@@ -169,9 +183,37 @@ export function ReviewDialog({
             }}
             error={missing === "overall" ? "Choose an overall rating." : undefined}
           />
+          {pending.kind === "DEV_TO_CLIENT" ? (
+            <div>
+              <RadioGroup
+                legend={`Would you work with ${name} again?`}
+                value={again === null ? "" : again ? "yes" : "no"}
+                onValueChange={(v) => {
+                  setAgain(v === "yes");
+                  if (missing === AGAIN) setMissing(null);
+                }}
+                options={[
+                  { value: "yes", label: "Yes" },
+                  { value: "no", label: "No" },
+                ]}
+              />
+              <p className="mt-1 text-caption text-text-muted">
+                Your answer is never shown on its own: only a percentage, from three answers.
+              </p>
+              {missing === AGAIN ? (
+                <p role="alert" className="mt-1 text-body-sm text-danger">
+                  Choose yes or no.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <FormField
             label="Comment (optional)"
-            hint="Plain text. It’s shown to the project’s participants once reviews are revealed."
+            hint={
+              pending.kind === "DEV_TO_CLIENT"
+                ? "Plain text, shown on the client’s public profile once reviews are revealed. Leave out phone numbers, email addresses and passwords."
+                : "Plain text. It’s shown to the project’s participants once reviews are revealed."
+            }
           >
             <Textarea
               value={comment}

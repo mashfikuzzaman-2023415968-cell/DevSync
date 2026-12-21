@@ -53,6 +53,7 @@ from app.schemas.plan_changes import PlanChangeAnswerIn, PlanChangeIn, PlanChang
 from app.services import (
     activity,
     agreements,
+    client_trust,
     escrow,
     money_notify,
     monitoring,
@@ -476,6 +477,7 @@ async def _answer(
         await db.commit()
     if verb == "approve":
         await monitoring.mark_dirty(project_id, ctx.now)
+        client_trust.touch(project_id)
     return out
 
 

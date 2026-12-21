@@ -58,7 +58,7 @@ from app.schemas.post_mortem import (
     PostMortemForMember,
     TeamChange,
 )
-from app.services import earnings, escrow, reviews
+from app.services import earnings, escrow, people, reviews
 from app.services.context import Ctx
 from app.services.workspace import team_of
 
@@ -247,7 +247,7 @@ async def post_mortem(ctx: Ctx, project_id: uuid.UUID) -> PostMortemForClient | 
             await db.scalars(select(TeamMember).where(TeamMember.team_id == team.id)
                              .order_by(TeamMember.id))
         ) if team is not None else []  # fmt: skip
-        names = await reviews.display_names(
+        names = await people.display_names(
             db, [project.client_id, *(m.developer_id for m in members)]
         )
         slots = {

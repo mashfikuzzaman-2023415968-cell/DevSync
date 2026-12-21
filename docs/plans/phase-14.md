@@ -32,6 +32,7 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D419 | A Payment case about a change request leaves that submission as CHANGES. The milestone goes to DISPUTED, then PAID on release or ACTIVE when the request is upheld (not counted as a revision) | a CHANGES submission is final (D266 trigger) |
 | D420–D422 | Recorded while building items 1 and 2: small schema additions, export and gate details, how the policy gate is built | see `DECISIONS.md` |
 | D423 | Item 3's details: `PATCH …/agreement` and `GET …/questions` added; an invitation answer names the version; SYSTEM inserts an approved change's rows; a change order pays its exact price; five plan changes a day counted in the service | see `DECISIONS.md` |
+| D424 | Item 4's details: a case the client opened and withdrew never hides a late payment; `GET /me/search-preferences` added; "include new clients" off excludes them by itself; three more history reasons; records listed for completed projects only | see `DECISIONS.md` |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 

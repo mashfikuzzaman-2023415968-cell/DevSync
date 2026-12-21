@@ -45,6 +45,7 @@ from app.api.v1 import (
     bids,
     captcha,
     checkins,
+    clients,
     coding,
     comments,
     discussion,
@@ -278,6 +279,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         agreements,
         policies,
         reviews,
+        clients,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
     if settings.DEVSYNC_ENV is Environment.TEST:

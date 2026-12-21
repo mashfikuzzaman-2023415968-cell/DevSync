@@ -341,3 +341,17 @@ export type PlanChanges = Schemas["PlanChanges"];
 export type PlanChangeBody = Schemas["PlanChangeIn"];
 export type PaymentEvent = Schemas["PaymentEvent"];
 export type PaymentTimeline = Schemas["PaymentTimeline"];
+
+// Client trust (§25.3)
+export type ClientTrust = Schemas["ClientTrust"];
+export type ClientRecord = Schemas["ClientRecordOut"];
+export type ClientReview = Schemas["ClientReviewOut"];
+export type ClientReviewPage = Schemas["Page_ClientReviewOut_"];
+export type ReviewResponse = Schemas["ReviewResponseOut"];
+export type ProjectPayments = Schemas["ProjectPayments"];
+export type ProjectPaymentsPage = Schemas["Page_ProjectPayments_"];
+export type PaymentRecord = Schemas["PaymentRecordOut"];
+export type ClientTrustHistory = Schemas["ClientTrustHistory"];
+export type SearchPreferences = Schemas["SearchPreferences-Output"];
+export type SearchPreferencesInput = Schemas["SearchPreferences-Input"];
+export type CardClient = Schemas["CardClient"];

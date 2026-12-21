@@ -387,6 +387,14 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/disputes/DisputePage")).default,
             }),
           },
+          // A client's public record for every signed-in user (screen 56, §25.3.6).
+          {
+            path: "clients/:clientId",
+            handle: { title: "Client profile" },
+            lazy: async () => ({
+              Component: (await import("@/features/clients/ClientProfilePage")).default,
+            }),
+          },
           // The agreement for bidders, invited developers and the client (screen 58, §25.5.2).
           {
             path: "projects/:projectId/agreement",

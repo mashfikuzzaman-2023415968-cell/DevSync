@@ -82,10 +82,10 @@ from app.schemas.disputes import (
     StatementOut,
 )
 from app.schemas.money import DisputeIn, DisputeOut
-from app.services import activity, dispute_evidence, money_notify, monitoring
+from app.services import activity, client_trust, dispute_evidence, money_notify, monitoring
 from app.services.context import Ctx
 from app.services.notifications import EmailSpec, notify
-from app.services.reviews import display_names
+from app.services.people import display_names
 
 HOLDABLE = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
 # Categories whose hold sets the milestone DISPUTED (§8 "any of ACTIVE/SUBMITTED → DISPUTED").
@@ -414,6 +414,7 @@ async def open_dispute(ctx: Ctx, body: DisputeIn) -> DisputeOut:
         await db.commit()
     money_notify.queue_admin_notice(out.id)
     await monitoring.mark_dirty(project_id, ctx.now)
+    client_trust.touch(project_id)
     return out
 
 
@@ -916,6 +917,7 @@ async def withdraw(
 
         reviews.after_completion(rerun)  # the review counts again (D269)
     await monitoring.mark_dirty(pid, ctx.now)
+    client_trust.touch(pid)
     return out
 
 

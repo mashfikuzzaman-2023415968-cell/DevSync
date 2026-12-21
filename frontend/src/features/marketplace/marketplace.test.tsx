@@ -1,6 +1,6 @@
 /** Marketplace: Find Projects (filters, results) and the project bid sheet with live eligibility. */
 import { focusManager } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse, type JsonBodyType } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -8,7 +8,8 @@ import { Toaster } from "@/components/ui/Toaster";
 import { server } from "@/test/server";
 import { Probe, renderRoutes } from "@/test/render";
 import FindProjectsPage from "./FindProjectsPage";
-import ProjectBidPage, { clientRatingSentence } from "./ProjectBidPage";
+import { parseFilters } from "./filters";
+import ProjectBidPage from "./ProjectBidPage";
 
 const API = "https://testserver/api/v1";
 const PID = "7a0f6b2c-1d3e-4f5a-8b6c-9d0e1f2a3b4c";
@@ -42,11 +43,23 @@ const BACKEND_SLOT = "1c8e5d2f-3a4b-4c5d-9e0f-1a2b3c4d5e6f";
 const PLAN_DAYS = 15;
 const M1 = "m-design";
 const M2 = "m-build";
+const TRUST = {
+  client_id: "5b7c9d1e-2f3a-4b5c-8d6e-7f8a9b0c1d2e", new_client: false, stars: "4.32",
+  review_count: 6, completed_projects: 3, payment_reliability_percent: 80,
+  payments: { on_time: 4, late: 1, pending: 0, disputed: 1, resolved: 0 },
+  open_payment_disputes: 1, would_work_again_percent: null, would_work_again_answers: 2,
+}; // prettier-ignore
+const NO_FILTER = {
+  client_min_rating: null, client_min_projects: null, client_no_open_disputes: false,
+  include_new_clients: true,
+}; // prettier-ignore
 const PLANNED_DETAIL = {
   ...DETAIL,
   client: {
+    id: TRUST.client_id,
     name: "Dhaka Bites Ltd",
     reputation: { new_client: false, rating_display: "4.32", completed_projects: 3 },
+    trust: TRUST,
   },
   // The API slot comes first from the server; my skill (React) should still be listed first.
   slots: [
@@ -76,7 +89,10 @@ const PROFILE = {
 };
 
 beforeEach(() => {
-  server.use(http.get(`${API}/me/developer-profile`, () => HttpResponse.json(PROFILE)));
+  server.use(
+    http.get(`${API}/me/developer-profile`, () => HttpResponse.json(PROFILE)),
+    http.get(`${API}/me/search-preferences`, () => HttpResponse.json(NO_FILTER)),
+  );
 });
 
 function routes(path: string, element: React.ReactNode, init: string) {
@@ -86,6 +102,15 @@ function routes(path: string, element: React.ReactNode, init: string) {
       { path: "*", element: <Probe label="elsewhere" /> },
     ],
     init,
+  );
+}
+
+function details(body: JsonBodyType) {
+  server.use(
+    http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
+    http.get(`${API}/public/projects/${PID}`, () => HttpResponse.json(body)),
+    http.get(`${API}/me/bids`, () => HttpResponse.json({ items: [], next_cursor: null })),
+    http.get(`${API}/me/portfolio`, () => HttpResponse.json([])),
   );
 }
 
@@ -719,15 +744,6 @@ describe("Find Projects filters", () => {
 });
 
 describe("Project details", () => {
-  function details(body: JsonBodyType) {
-    server.use(
-      http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
-      http.get(`${API}/public/projects/${PID}`, () => HttpResponse.json(body)),
-      http.get(`${API}/me/bids`, () => HttpResponse.json({ items: [], next_cursor: null })),
-      http.get(`${API}/me/portfolio`, () => HttpResponse.json([])),
-    );
-  }
-
   it("shows the client, description, milestones and a mini Gantt", async () => {
     details(PLANNED_DETAIL);
     routes("/dev/projects/:id", <ProjectBidPage />, `/dev/projects/${PID}`);
@@ -791,16 +807,95 @@ describe("Project details", () => {
   });
 });
 
-describe("client rating on project details (screen 11, D231)", () => {
-  it("says the rating in plain words, or New client", () => {
-    expect(
-      clientRatingSentence({ new_client: false, rating_display: "4.32", completed_projects: 3 }),
-    ).toBe("Client rating 4.3 out of 5, from 3 completed projects");
-    expect(
-      clientRatingSentence({ new_client: false, rating_display: "5.00", completed_projects: 1 }),
-    ).toBe("Client rating 5.0 out of 5, from 1 completed project");
-    expect(
-      clientRatingSentence({ new_client: true, rating_display: null, completed_projects: 0 }),
-    ).toBe("New client");
+describe("the client on project details (screen 11, §25.3.6)", () => {
+  it("shows the compact record with a link to the profile", async () => {
+    details(PLANNED_DETAIL);
+    routes("/dev/projects/:id", <ProjectBidPage />, `/dev/projects/${PID}`);
+    const block = await screen.findByRole("region", { name: "About the client, Dhaka Bites Ltd" });
+    expect(block).toHaveTextContent("4.3 out of 5 from 6 reviews");
+    expect(block).toHaveTextContent("80% on time");
+    expect(block).toHaveTextContent("Not enough answers yet");
+    expect(block).toHaveTextContent("3 completed projects");
+    expect(block).toHaveTextContent("An open dispute isn’t a finding against anyone.");
+    expect(within(block).getByRole("link", { name: "See client profile" })).toHaveAttribute(
+      "href",
+      `/clients/${TRUST.client_id}`,
+    );
+  });
+});
+
+describe("client filters (§25.3.7)", () => {
+  const show = (saved: Record<string, unknown>, init = "/dev/find") => {
+    const seen: string[] = [];
+    server.use(
+      http.get(`${API}/skills`, () => HttpResponse.json(SKILLS)),
+      http.get(`${API}/projects/recommended`, () => HttpResponse.json([])),
+      http.get(`${API}/me/search-preferences`, () => HttpResponse.json({ ...NO_FILTER, ...saved })),
+      http.get(`${API}/projects/search`, ({ request }) => {
+        seen.push(new URL(request.url).search);
+        return HttpResponse.json({
+          items: [
+            { ...CARD, client_trust: { id: "c1", new_client: false, stars: "4.32" } },
+            { ...CARD, id: "p2", client_trust: { id: "c2", new_client: true, stars: null } },
+          ],
+          next_cursor: null,
+        });
+      }),
+    );
+    return { seen, ...routes("/dev/find", <FindProjectsPage />, init) };
+  };
+
+  it("starts from the saved defaults, and clearing them stays cleared", async () => {
+    const user = userEvent.setup();
+    const { seen, router } = show({ client_min_rating: "4.0", include_new_clients: false });
+    await waitFor(() => {
+      expect(seen.at(-1)).toContain("client_min_rating=4&include_new_clients=false");
+    });
+    expect(screen.getByRole("checkbox", { name: /Include new clients/ })).not.toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    await waitFor(() => {
+      expect(seen.at(-1)).not.toContain("client_min_rating");
+    });
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("leaves a shared link’s client filters alone", async () => {
+    const { router } = show({ client_min_rating: "4.0" }, "/dev/find?client_no_open_disputes=true");
+    await screen.findByText("Client rated 4.3 out of 5");
+    expect(screen.getByText("New client")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?client_no_open_disputes=true");
+  });
+
+  it("saves the current filters as defaults", async () => {
+    const user = userEvent.setup();
+    let sent: unknown = null;
+    show({});
+    server.use(
+      http.get("*/api/v1/auth/csrf", () => {
+        document.cookie = "__Host-ds_csrf=t.s; path=/; secure";
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.put(`${API}/me/search-preferences`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(sent as Record<string, unknown>);
+      }),
+    );
+    await screen.findByText("New client");
+    expect(screen.queryByRole("button", { name: "Save as my defaults" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "No unresolved payment disputes" }));
+    await user.click(await screen.findByRole("button", { name: "Save as my defaults" }));
+    await waitFor(() => {
+      expect(sent).toEqual({ ...NO_FILTER, client_no_open_disputes: true });
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: "Save as my defaults" })).not.toBeInTheDocument();
+    });
+  });
+
+  it("drops an invalid value from the query and says why", () => {
+    const got = parseFilters(new URLSearchParams("client_min_projects=99&client_min_rating=4.2"));
+    expect(got.errors.client_min_projects).toBe("Use a whole number from 0 to 50.");
+    expect(got.api.client_min_projects).toBeUndefined();
+    expect(got.api.client_min_rating).toBeUndefined();
   });
 });

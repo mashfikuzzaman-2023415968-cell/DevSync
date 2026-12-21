@@ -358,6 +358,14 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/reviews/{review_id}/contest"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/post-mortem"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/clients/{client_id}/reputation"): (ACTIVE, "auth", True),
+    # Phase 14 (§25.3): a client's public record; only the reviewed client answers a review.
+    ("GET", "/api/v1/clients/{client_id}/profile"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/reviews"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/payment-records"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/reputation/history"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/reviews/{review_id}/response"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/me/search-preferences"): ({DEV}, "auth", False),
+    ("PUT", "/api/v1/me/search-preferences"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/client-analytics"): ({CLIENT}, "auth", False),
     # Phase 14 (§25.5): agreements, plan changes and the payment timeline; the project decides.
     ("GET", "/api/v1/projects/{project_id}/agreement"): (ACTIVE, "auth", True),
@@ -504,13 +512,23 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "comment": "Fix it",
         "unmet_criteria": UNMET,
     },
+    ("POST", "/api/v1/reviews/{review_id}/response"): {
+        "body": "Thank you. The late answer was our fault.",
+    },
+    ("PUT", "/api/v1/me/search-preferences"): {"client_min_rating": 4},
     ("POST", "/api/v1/reviews/{review_id}/contest"): {
         "reason": "The delay was caused by the client's late answers.",
     },
     ("POST", "/api/v1/projects/{project_id}/reviews"): {
         "kind": "DEV_TO_CLIENT",
         "reviewee_id": str(uuid.uuid4()),
-        "scores": {"clarity": 4, "fairness": 4, "timely_approvals": 4},
+        "scores": {
+            "payment_reliability": 4,
+            "communication": 4,
+            "requirement_clarity": 4,
+            "fairness": 4,
+        },
+        "would_work_again": True,
         "overall": 4,
     },
     ("POST", "/api/v1/projects/{project_id}/bidding-terms/preview"): {"budget_paisa": 13_000_000},

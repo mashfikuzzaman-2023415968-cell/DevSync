@@ -35,11 +35,11 @@ from app.core.audit import write_audit
 from app.core.authz import authorize
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.notification_types import NotificationType
+from app.core.review_types import client_scores
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.bidding import AvailabilityReservation, ReservationStatus
 from app.models.formation import MemberStatus, Team, TeamMember, TeamStatus
-from app.models.identity import User
 from app.models.money import MilestoneSubmission
 from app.models.projects import Milestone, Project, ProjectStatus
 from app.models.reviews import (
@@ -52,6 +52,7 @@ from app.models.reviews import (
     ReviewVisibility,
 )
 from app.schemas.reviews import (
+    DevToClientReviewIn,
     PendingReview,
     ReviewIn,
     ReviewList,
@@ -61,6 +62,8 @@ from app.schemas.reviews import (
 from app.schemas.tasks import PersonRef
 from app.services import integrity, notifications, platform_settings, splits
 from app.services.context import Ctx
+from app.services.people import display_names
+from app.services.review_responses import check_text
 from app.services.workspace import team_of
 
 Viewer = Literal["CLIENT", "MEMBER", "ADMIN"]
@@ -154,14 +157,6 @@ async def _members(db: AsyncSession, team: Team | None, statuses: tuple[MemberSt
         .order_by(TeamMember.id)
     )
     return list(rows.all())
-
-
-async def display_names(db: AsyncSession, ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
-    wanted = list(set(ids))
-    if not wanted:
-        return {}
-    rows = await db.execute(select(User.id, User.display_name).where(User.id.in_(wanted)))
-    return {row[0]: row[1] for row in rows.all()}
 
 
 async def viewer_of(db: AsyncSession, project: Project, ctx: Ctx) -> Viewer:
@@ -411,6 +406,7 @@ async def submit(ctx: Ctx, project_id: uuid.UUID, body: ReviewIn) -> ReviewOut:
         )
         if existing is not None:
             raise DomainError(code=ErrorCode.REVIEW_EXISTS)
+        check_text(body.comment, "comment")
         review = Review(
             project_id=project_id,
             reviewer_id=ctx.uid,
@@ -419,6 +415,10 @@ async def submit(ctx: Ctx, project_id: uuid.UUID, body: ReviewIn) -> ReviewOut:
             scores=body.scores.model_dump(),
             overall=body.overall,
             comment=body.comment or None,
+            scores_version=2 if isinstance(body, DevToClientReviewIn) else 1,
+            would_work_again=body.would_work_again
+            if isinstance(body, DevToClientReviewIn)
+            else None,
             created_at=ctx.now,
         )
         db.add(review)
@@ -473,9 +473,12 @@ def _out(
         kind=review.kind,
         reviewer=_person(review.reviewer_id, names),
         reviewee=_person(review.reviewee_id, names),
-        scores=dict(review.scores),
+        scores=client_scores(review.scores_version, review.scores)
+        if review.kind is ReviewKind.DEV_TO_CLIENT
+        else dict(review.scores),
         overall=review.overall,
-        comment=review.comment,
+        comment=None if review.comment_hidden else review.comment,
+        comment_hidden_reason=review.comment_hidden_reason if review.comment_hidden else None,
         visibility=review.visibility,
         status=review.status,
         submitted_at=review.created_at,

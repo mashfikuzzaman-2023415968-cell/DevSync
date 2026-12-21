@@ -102,7 +102,7 @@ class Shots {
 const SCORES = {
   CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
   DEV_TO_DEV: ["collaboration", "reliability", "help"],
-  DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+  DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
 } as const;
 
 async function review(
@@ -115,7 +115,13 @@ async function review(
   const scores = Object.fromEntries(SCORES[kind].map((c) => [c, 5]));
   const r = await page.request.post(`/api/v1/projects/${projectId}/reviews`, {
     headers: await csrfHeaders(page.request, base),
-    data: { kind, reviewee_id: revieweeId, overall: 5, scores },
+    data: {
+      kind,
+      reviewee_id: revieweeId,
+      overall: 5,
+      scores,
+      ...(kind === "DEV_TO_CLIENT" ? { would_work_again: true } : {}),
+    },
   });
   expect(r.status()).toBe(201);
 }
