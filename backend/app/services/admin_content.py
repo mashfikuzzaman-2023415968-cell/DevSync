@@ -123,12 +123,24 @@ def _read(raw: bytes) -> list[dict[str, str]]:
     except UnicodeDecodeError as exc:
         raise DomainError("Save the file as UTF-8 CSV.", code=ErrorCode.VALIDATION_ERROR,
                           fields={"file": "Encoding"}) from exc  # fmt: skip
-    reader = csv.DictReader(io.StringIO(text))
-    missing = [c for c in REQUIRED if c not in (reader.fieldnames or [])]
-    if missing:
-        raise DomainError(f"Missing columns: {', '.join(missing)}.",
-                          code=ErrorCode.VALIDATION_ERROR, fields={"file": "Columns"})  # fmt: skip
-    rows = list(reader)
+    # newline="" as the csv module requires; a file it still can't parse (a stray carriage
+    # return in an unquoted field, found by the contract fuzzing) is a 422, not a 500.
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    try:
+        missing = [c for c in REQUIRED if c not in (reader.fieldnames or [])]
+        if missing:
+            raise DomainError(
+                f"Missing columns: {', '.join(missing)}.",
+                code=ErrorCode.VALIDATION_ERROR,
+                fields={"file": "Columns"},
+            )
+        rows = list(reader)
+    except csv.Error as exc:
+        raise DomainError(
+            "The file isn't valid CSV. Save it again as CSV (UTF-8).",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields={"file": "Format"},
+        ) from exc
     if not rows or len(rows) > MAX_ROWS:
         raise DomainError(f"Between 1 and {MAX_ROWS} questions per file.",
                           code=ErrorCode.VALIDATION_ERROR, fields={"file": "Rows"})  # fmt: skip

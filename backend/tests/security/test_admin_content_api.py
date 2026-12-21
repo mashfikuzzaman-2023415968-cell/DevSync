@@ -83,9 +83,15 @@ def test_the_question_csv_is_all_or_nothing_and_drafts_stay_inactive(
     assert "already has this question" in again["problems"][0]["errors"][0]
     for files in ({"file": ("q.csv", b"x" * (1024 * 1024 + 1), "text/csv")},
                   {"file": ("q.csv", b"skill,text\nReact,hi\n", "text/csv")},
-                  {"file": ("q.csv", HEADER.encode(), "text/csv")}):  # fmt: skip
-        assert api2.post(f"{BASE}/admin/question-bank/import/preview",
-                         files=files).status_code == 422  # fmt: skip
+                  {"file": ("q.csv", HEADER.encode(), "text/csv")},
+                  # Found by the contract fuzzing (Phase 13 gate p13c): a carriage return inside an
+                  # unquoted header field, and a field over the csv module's size limit, were 500s.
+                  {"file": ("q.csv", b"skill\rx,text\n", "text/csv")},
+                  {"file": ("q.csv", HEADER.encode() + b'"' + b"x" * 140_000 + b'"\n',
+                            "text/csv")}):  # fmt: skip
+        for route in ("import/preview", "import"):
+            r = api2.post(f"{BASE}/admin/question-bank/{route}", files=files)
+            assert r.status_code == 422, (route, r.text)
 
     export = api2.get(f"{BASE}/admin/question-bank.csv")
     assert export.status_code == 200
