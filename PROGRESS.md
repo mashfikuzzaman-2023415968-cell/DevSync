@@ -1,8 +1,22 @@
 # DevSync progress
 
 ## Current state
-- **Phase 14 (fair work and client trust) is designed; Steps 0–3 are done and the plan is next
-  (2026-12-21).** Taeen added it
+- **Phase 14 is being built: items 1–8 of D395 are done; item 9 (finish) is next (2026-12-22).**
+  Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md` (approved); decisions D396–D444.
+  - **Done:** foundations (migration 0021), policies and acceptance, the project agreement and plan
+    changes, client trust, disputes v2 with offers, decisions and appeals, sanctions and restricted
+    mode, reports, evidence integrity (manifest, verify, retention, the senior export).
+  - **Checked on 2026-12-22 (Salwa's laptop):** full backend suite 4,320 passed; Vitest 1,170; E2E
+    on Chromium 131 passed (3 GPU tests skip); Demo 2 walkthrough on Chromium; a11y 64; fuzz 1,869;
+    ZAP High 0, Medium 0 (same as Phase 13); gate steps lint, types, static security, forbidden and
+    migrations pass.
+  - **Item 9 left:** the stage 3 seed, `phase14_check.py`, `e2e/phase14.spec.ts`, the security
+    review, the documents.
+  - **Not checked here:** `make demo-reset` on the demo stack (it would replace the running
+    development containers); visual baselines, Firefox, WebKit and the GPU step (gate laptop).
+  - **The test stack runs without a worker:** starting its worker races the E2E test routes
+    (found 2026-12-22).
+- **Phase 14 (fair work and client trust) was designed on 2026-12-21 (Steps 0–3).** Taeen added it
   (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
   Dispute Resolution Policy, in full. Spec §25 and §17 Phase 14; decisions D366–D395; the source
   briefs in `docs/policy/briefs/`. The old Phases 14 and 15 are now 15 and 16. Builder: Salwa, on
@@ -512,6 +526,11 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-22 — Salwa (with Claude Code), Phase 14 items 5–8 and pre-push checks
+- Items 6 (sanctions), 7 (reports) and 8 (evidence integrity) built; item 5 verified. The full suite
+  found two export bugs and a test that left unposted escrows; fixed. Pre-push: `parse5` forced to
+  8.1.1 under jsdom 25 (D444), semgrep fixes, module-test names. The laptop slept and restarted
+  during runs: set "Sleep after: Never" while testing.
 ### 2026-12-21 — Salwa (with Claude Code), Phase 14 preparation
 - **Done:** Steps 0–3 of the Phase 14 start prompt. `phase-14` holds `phase-13` up to `570f4cc`;
   unit tests 1,953 passed, Vitest 1,005 passed; the dev database is at `0020_integrations`; the
