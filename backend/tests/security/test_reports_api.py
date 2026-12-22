@@ -205,3 +205,23 @@ def test_workspace_items_are_reported_only_by_people_who_can_read_them(
     api3.sign_in_as("DEVELOPER")
     assert _report(api3, "DISCUSSION_POST", str(post), "OTHER").status_code == 404
     assert _report(api, "DISCUSSION_POST", str(post), "OTHER").status_code == 201
+
+
+def test_whoever_reported_it_never_takes_the_case_made_from_their_report(
+    api: Api, api2: Api, api3: Api, completed: dict[str, Any], migration_url: str,  # noqa: F811
+) -> None:  # fmt: skip
+    """An admin may report someone; the misconduct case another admin opens from that report is
+    never theirs to investigate or decide (REPORTED_IT, §25.8)."""
+    admin_in(api2, migration_url)
+    mine = _report(api2, "USER", completed["lead"].user_id, "OTHER")
+    assert mine.status_code == 201, mine.text
+    admin_in(api3, migration_url)
+    about = "An admin reviewed a report about conduct in this project and opens this case."
+    r = api3.post(f"{BASE}/admin/reports/{mine.json()['id']}/action", json={
+        "note": NOTE, "action": "MISCONDUCT_CASE", "description": about,
+        "project_id": completed["pid"]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    case = r.json()["misconduct_case_id"]
+    taken = api2.post(f"{BASE}/admin/disputes/{case}/claim", json={"no_conflict": True})
+    assert (taken.status_code, _code(taken)) == (403, "CONFLICT_OF_INTEREST"), taken.text
+    assert taken.json()["error"]["fields"]["conflict"] == "REPORTED_IT"

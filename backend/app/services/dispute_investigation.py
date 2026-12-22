@@ -33,6 +33,7 @@ from app.core.fair_work_types import (
     DecisionKind,
     InfoRequestStatus,
     OfferStatus,
+    ReportAction,
 )
 from app.core.money_types import (
     AlertSeverity,
@@ -50,6 +51,7 @@ from app.models.fair_work import (
     DisputeDecision,
     DisputeInfoRequest,
     DisputeNote,
+    Report,
     SettlementOffer,
 )
 from app.models.formation import Team, TeamMember
@@ -136,11 +138,17 @@ async def facts(db: AsyncSession, d: Dispute, role: CaseRole) -> CaseFacts:
         if since is not None:
             q = q.where(DisputeAssignment.at <= since)
         investigators = stepped_back | set(await db.scalars(q))
+    # Whoever reported what became this case (§25.8): never its investigator, decider or senior.
+    made_from = select(Report.reporter_id).where(
+        Report.action == ReportAction.MISCONDUCT_CASE.value, Report.action_ref == d.id
+    )
+    reporters = set(await db.scalars(made_from))
     return CaseFacts(
         parties=frozenset(stages.parties(d)),
         participants=frozenset(people | ({client} if client is not None else set())),
         openers=frozenset({d.opened_by}),
         deciders=frozenset(deciders), investigators=frozenset(investigators),
+        reporters=frozenset(reporters),
         senior_only=d.senior_review,
     )  # fmt: skip
 
