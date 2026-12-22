@@ -27,6 +27,15 @@ project's bidding through the deadline job, so it is FORMING and ready for team 
 (Phase 7, D116). The rest of the Demo 2 seed
 (in-progress, completed and disputed projects) arrives with Phases 8–12.
 
+STAGE=3 (Demo 3, §18.4; DECISIONS D445) is stage 2 plus Phase 14: every account has accepted
+the current policies and every project has its agreement (both as in stage 2); Sabbir's "Pharmacy
+stock app" holds a case in each of the five stages (direct resolution with an open offer, a formal
+case, one under investigation, one decided and in its appeal window, one appealed and waiting for
+the senior admin) and a settled one, a late funding and an on-time approval; Nabila is a new
+client with a project open for bids; a second, non-senior admin decides the cases and the first
+admin is the senior one; Kamal has a restriction on reviews; Rina reported Sabbir; every client's
+trust summary is computed. The script asserts each of these.
+
 Passwords are random per account and printed once (§18.1); `make demo-reset` saves the output to
 `runs/demos/accounts-N.txt` (gitignored, owner-only). For rehearsals, `DEMO_PASSWORD` (12+
 characters) gives every demo account that one password.
@@ -98,6 +107,9 @@ from app.models.reputation import ReputationHistory, ReputationSnapshot, Reputat
 from app.models.workspace import CommentTarget, ForecastSnapshot, Risk, RiskStatus
 from app.schemas.checkins import CheckinCreate
 from app.schemas.comments import CommentCreate
+from app.schemas.dispute_opening import CaseIn
+from app.schemas.dispute_process import CHECKS, AppealIn, CaseDecisionIn, OfferIn
+from app.schemas.disputes import OutcomeIn, StatementIn
 from app.schemas.formation import FormationRunCreate
 from app.schemas.money import (
     ApproveIn,
@@ -109,15 +121,18 @@ from app.schemas.money import (
     SubmitIn,
     UnmetCriterion,
 )
+from app.schemas.reports import ReportIn
+from app.schemas.sanctions import DirectSanctionIn
 from app.schemas.tasks import TaskCreate, TaskMove
 from app.schemas.team import AcceptIn, ChooseLeadIn, DeclineIn
 from app.services import agreements as agreements_svc
-from app.services import bids as bids_svc
-from app.services import checkins as checkins_svc
-from app.services import comments as comments_svc
-from app.services import escrow as escrow_svc
-from app.services import formation as formation_svc
 from app.services import (
+    appeals,
+    dispute_decisions,
+    dispute_investigation,
+    dispute_offers,
+    dispute_opening,
+    dispute_stages,
     formation_runner,
     ledger_verify,
     monitoring,
@@ -125,6 +140,12 @@ from app.services import (
     reputation_engine,
     role_assessments,
 )
+from app.services import bids as bids_svc
+from app.services import checkins as checkins_svc
+from app.services import comments as comments_svc
+from app.services import disputes as disputes_svc
+from app.services import escrow as escrow_svc
+from app.services import formation as formation_svc
 from app.services import splits as splits_svc
 from app.services import submissions as submissions_svc
 from app.services import tasks as tasks_svc
@@ -419,7 +440,7 @@ MARKET_PROJECTS: list[
         "rahim",
         "Restaurant website refresh",
         "A faster, clearer website with the menu, opening hours and online table requests.",
-        "UI/UX design, React pages, mobile first.",
+        "UI/UX design, React pages built mobile first, and a table request form.",
         4_500_000,
         14,
         5,
@@ -1154,14 +1175,23 @@ def _print_accounts(
         print(f"developer    {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
     for slug in NEWCOMERS:
         print(f"newcomer     {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
-    if stage == 2:  # the stage number: Phase 11's people (D238)
+    if stage >= 2:  # the stage number: Phase 11's people (D238)
         print(f"client       {P11_CLIENT[0]}@devsync.local          {pw[P11_CLIENT[0]]}")
         for slug in P11_DEVELOPERS:
             print(f"newcomer     {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
+    if stage >= 3:  # the stage number: Phase 14's clients (§18.4)
+        for slug in (FAIR_CLIENT[0], NEW_CLIENT[0]):
+            print(f"client       {slug}@devsync.local{' ' * (18 - len(slug))}{pw[slug]}")
+    senior = "   senior admin" if stage >= 3 else ""  # the stage number
     print(
         f"admin        admin@devsync.local            {pw['admin']}   "
-        f"TOTP secret: {admin['totp_secret']}"
+        f"TOTP secret: {admin['totp_secret']}{senior}"
     )
+    if stage >= 3:  # the stage number
+        print(
+            f"admin        {SECOND_ADMIN}@devsync.local           {pw[SECOND_ADMIN]}   "
+            f"TOTP secret: {admin['admin2_totp_secret']}"
+        )
     print("=== END DEMO ACCOUNTS ===")
     print(
         f"cycle draft  {origin}/client/projects/new?draft={cycle_id}&step={MILESTONES_STEP}"
@@ -1278,7 +1308,7 @@ async def seed_stage(stage: int, *, write_golden: bool = False, day: int = 12) -
     if stage == 1:
         await _seed_reputation(ids)
     await _seed_dev_data(ids, skills)
-    if stage == 2:  # the stage number
+    if stage >= 2:  # the stage number: stage 3 is stage 2 plus Phase 14 (§18.4)
         await _seed_computed_reputation(ids)
     await _seed_client_profile(ids["rahim"])
     pid, slot_ids = await _seed_project(ids, skills)
@@ -1289,7 +1319,7 @@ async def seed_stage(stage: int, *, write_golden: bool = False, day: int = 12) -
     await _seed_market(ids, skills)
     cycle_id = await _seed_cycle_draft(ids["rahim"], skills)
     await _assert_filter(pid, stage)
-    if stage == 2:  # the stage number
+    if stage >= 2:  # the stage number
         print(f"seed-demo STAGE=2: {await seed_challenges(skills)} coding challenges")
         await _assert_golden(ids, write_golden)
         await _close_ordering_bidding(pid)
@@ -1297,6 +1327,11 @@ async def seed_stage(stage: int, *, write_golden: bool = False, day: int = 12) -
         await _seed_inventory(ids, skills, day)
         pw.update(demo_passwords([P11_CLIENT[0], *P11_DEVELOPERS], os.environ.get("DEMO_PASSWORD")))
         await _seed_phase11(ids, skills, settings, pw)
+    if stage >= 3:  # the stage number
+        pw.update(demo_passwords([FAIR_CLIENT[0], NEW_CLIENT[0], SECOND_ADMIN],
+                                 os.environ.get("DEMO_PASSWORD")))  # fmt: skip
+        await _seed_fair_work(ids, skills, settings, pw)
+        admin["admin2_totp_secret"] = _FW_TOTP[SECOND_ADMIN]
     _print_accounts(admin, pw, settings.PUBLIC_ORIGIN.rstrip("/"), cycle_id, stage)
 
 
@@ -2229,6 +2264,284 @@ async def _seed_phase11(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID],
     )
 
 
+# --------------------------------------------------------------------------- Phase 14 (STAGE=3)
+
+FAIR_CLIENT = ("sabbir", "Sabbir (Sabbir Pharma)", "+8801711234561", "Sabbir Pharma")
+NEW_CLIENT = ("nabila", "Nabila (Nabila Crafts)", "+8801711234562", "Nabila Crafts")
+SECOND_ADMIN = "admin2"
+FAIR_PROJECT = "Pharmacy stock app"
+NEW_CLIENT_PROJECT = "Craft shop catalogue"
+FAIR_START_DAYS_AGO = 20
+_FW_TOTP: dict[str, str] = {}  # the second admin's authenticator secret, printed once
+# Seven milestones, all but one with no order between them, so each can carry its own case at
+# once. The first is approved on time; "Staff accounts" follows it and is funded late; the other
+# six each hold a case.
+FAIR_PLAN: list[Any] = [
+    ("Project setup", 3, 1000, [], ["React", "FastAPI"]),
+    ("Stock database", 5, 1500, [], ["FastAPI"]),
+    ("Barcode scanning", 5, 1500, [], ["React"]),
+    ("Reorder alerts", 5, 1500, [], ["FastAPI"]),
+    ("Sales reports", 5, 1500, [], ["React"]),
+    ("Staff accounts", 5, 1500, [0], ["FastAPI"]),
+    ("Handover notes", 3, 1500, [], ["React", "FastAPI"]),
+]
+FAIR_CLAIM = (
+    "The delivered screens don't match the agreed acceptance criteria: two of the listed cases "
+    "fail in the review environment."
+)
+FAIR_WHY = (
+    "The submission, the agreed criteria and both statements were compared; the record shows "
+    "what was agreed and what was delivered."
+)
+
+
+def _actor(uid: uuid.UUID, role: str, at: datetime, db: AsyncSession | None = None) -> Ctx:
+    """A signed-in person at `at`; admins have just confirmed with their authenticator (the seed
+    stands in for the step-up the screens ask for). The case services open their own sessions;
+    `db` is the person's own session, for a service that reads through it."""
+    principal = Principal(
+        user_id=uid, role=role, status="ACTIVE", session_id=uuid.uuid4(),
+        totp_verified=role == "ADMIN",
+        step_up_until=at + timedelta(hours=1) if role == "ADMIN" else None,
+    )  # fmt: skip
+    return Ctx(db=db, settings=get_settings(), principal=principal, now=at)  # type: ignore[arg-type]
+
+
+async def _fw_people(settings: Settings, pw: dict[str, str]) -> dict[str, uuid.UUID]:
+    """Sabbir (the client with late and disputed records), Nabila (a new client) and a second,
+    non-senior admin; the first admin becomes the senior one (D385)."""
+    ids: dict[str, uuid.UUID] = {}
+    for slug, name, phone, org in (FAIR_CLIENT, NEW_CLIENT):
+        res = await create_user(settings, role="CLIENT", email=f"{slug}@devsync.local",
+                                phone=phone, password=pw[slug], display_name=name, verified=True,
+                                with_totp=False)  # fmt: skip
+        ids[slug] = uuid.UUID(res["user_id"])
+        async with _as(ids[slug], "CLIENT") as db:
+            user = await db.get(User, ids[slug])
+            if user is None:
+                raise SystemExit("client row missing after create_user")
+            user.payment_verified_at = get_clock().now()
+            db.add(ClientProfile(user_id=ids[slug], organization=org,
+                                 description="A small business in Dhaka."))  # fmt: skip
+            await db.commit()
+    res = await create_user(settings, role="ADMIN", email=f"{SECOND_ADMIN}@devsync.local",
+                            phone=None, password=pw[SECOND_ADMIN],
+                            display_name="Second administrator", verified=True,
+                            with_totp=True)  # fmt: skip
+    ids[SECOND_ADMIN] = uuid.UUID(res["user_id"])
+    _FW_TOTP[SECOND_ADMIN] = res["totp_secret"] or ""
+    async with open_session(DbContext.system(), job=True) as db:
+        first = await db.scalar(select(User).where(User.email == "admin@devsync.local"))
+        if first is None:
+            raise SystemExit("seed assertion failed: the first admin is missing")
+        first.admin_senior = True
+        ids["admin"] = first.id
+        await db.commit()
+    return ids
+
+
+async def _fw_new_client_project(nabila: uuid.UUID, skills: dict[str, uuid.UUID]) -> uuid.UUID:
+    """Nabila's first project, open for bids: developers see "New client" on it (§25.3)."""
+    async with _as(nabila, "CLIENT") as db:
+        project = Project(
+            client_id=nabila, title=NEW_CLIENT_PROJECT,
+            summary="An online catalogue for handmade crafts with a simple order form.",
+            requirements="React catalogue pages, a FastAPI order form API, tested and handed over.",
+            budget_paisa=3_000_000, deadline_days=14, team_size=2, status=ProjectStatus.BIDDING,
+            start_date=get_clock().now().date() + timedelta(days=5),
+            bidding_deadline=datetime.now(UTC) + timedelta(days=6),
+        )  # fmt: skip
+        db.add(project)
+        await db.flush()
+        for name in ("React", "FastAPI"):
+            db.add(ProjectSlot(project_id=project.id, skill_id=skills[name],
+                               label=f"{name} developer", count=1))  # fmt: skip
+        await _add_plan(db, project.id, [("Catalogue", 7, 5000, []), ("Order form", 6, 5000, [0])])
+        pid = project.id
+        await db.commit()
+    await _agree(pid)
+    return pid
+
+
+async def _fw_case(client: uuid.UUID, pid: uuid.UUID, mid: uuid.UUID, at: datetime) -> uuid.UUID:
+    form = CaseIn.model_validate({
+        "category": "MILESTONE_QUALITY", "project_id": pid, "milestone_id": mid,
+        "description": FAIR_CLAIM, "requested_outcome": "REFUND",
+        "events": [{"date": at.astimezone(DHAKA).date(), "text": "The submission arrived."}],
+    })  # fmt: skip
+    return await dispute_opening.open_case(_actor(client, "CLIENT", at), form)
+
+
+async def _fw_offer(by: uuid.UUID, did: uuid.UUID, at: datetime, release_bp: int) -> uuid.UUID:
+    ctx = _actor(by, "DEVELOPER", at)
+    order = OutcomeIn.model_validate({"kind": "PARTIAL", "release_bp": release_bp})
+    shown = await dispute_offers.preview(ctx, did, order)
+    return await dispute_offers.make(ctx, did, OfferIn.model_validate({
+        "outcome": order.model_dump(exclude_none=True),
+        "message": "We fix the two cases this week; part of the payment now.",
+        "preview_hash": shown.preview_hash,
+    }))  # fmt: skip
+
+
+async def _fw_formal(client: uuid.UUID, lead: uuid.UUID | None, did: uuid.UUID, at: datetime
+                     ) -> None:  # fmt: skip
+    """Either party asks for a formal case; the client states it, and the lead answers (then the
+    case goes to investigation) unless `lead` is None (then it stays in the formal stage)."""
+    await dispute_stages.escalate(_actor(client, "CLIENT", at), did)
+    words = StatementIn.model_validate({"body": FAIR_CLAIM})
+    await disputes_svc.add_statement(
+        _actor(client, "CLIENT", at + timedelta(minutes=30)), did, words
+    )
+    if lead is not None:
+        answer = StatementIn.model_validate({
+            "body": "Both cases pass on the staging server; the review used old test data.",
+        })  # fmt: skip
+        await disputes_svc.add_statement(_actor(lead, "DEVELOPER", at + timedelta(hours=2)), did,
+                                         answer)  # fmt: skip
+
+
+def _fw_record(**changes: Any) -> dict[str, Any]:
+    return {
+        "template_key": "payment_client_responsible",
+        "summary": "The client disputed a delivery that meets the agreed acceptance criteria.",
+        "evidence_considered": [{"kind": "SNAPSHOT", "ref": "SUBMISSIONS"},
+                                {"kind": "SNAPSHOT", "ref": "AGREEMENT"}],
+        "policy_sections": ["9.5"], "checklist": dict.fromkeys(CHECKS, True),
+        "findings": "The milestone met the documented acceptance criteria.",
+        "finding_against": "NONE", "finding_subjects": [], "explanation": FAIR_WHY, **changes,
+    }  # fmt: skip
+
+
+async def _fw_decide(admin: uuid.UUID, did: uuid.UUID, at: datetime, outcome: dict[str, Any]
+                     ) -> None:  # fmt: skip
+    ctx = _actor(admin, "ADMIN", at)
+    await dispute_investigation.claim(ctx, did)
+    order = OutcomeIn.model_validate(outcome)
+    shown = await dispute_decisions.preview(ctx, did, order)
+    form = CaseDecisionIn.model_validate(
+        _fw_record(outcome=outcome, preview_hash=shown.preview_hash)
+    )
+    await dispute_decisions.decide(ctx, did, form, str(uuid.uuid4()))
+
+
+async def _seed_fair_work(ids: dict[str, uuid.UUID], skills: dict[str, uuid.UUID],
+                          settings: Settings, pw: dict[str, str]) -> None:  # fmt: skip
+    """Stage 3's Phase 14 part (§18.4): acceptances come with every account (create_user);
+    agreements with every project (`_agree`, legacy rows from the migration on none here). Adds
+    Sabbir's project with a case in each stage, Nabila's first project, two admins (one senior),
+    a restriction, a report, and every client's trust summary."""
+    from app.services import client_trust, reports, sanction_cases  # noqa: PLC0415
+
+    ids.update(await _fw_people(settings, pw))
+    sabbir, rina, omar = ids[FAIR_CLIENT[0]], ids["rina"], ids["omar"]
+    admin, admin2 = ids["admin"], ids[SECOND_ADMIN]
+    await _fw_new_client_project(ids[NEW_CLIENT[0]], skills)
+    now = get_clock().now()
+    start = now.astimezone(DHAKA).date() - timedelta(days=FAIR_START_DAYS_AGO)
+    pid, ms, lead = await _p11_team(sabbir, FAIR_PROJECT, [("React", rina), ("FastAPI", omar)],
+                                    plan=FAIR_PLAN, skills=skills, start=start,
+                                    seed=20261222)  # fmt: skip
+    # Money: starting funds every milestone that is ready. "Staff accounts" waits for "Project
+    # setup" (approved on day 4, so funding is due on day 7) and is funded on day 8: late (§25.3).
+    sub = await _submit(lead, ms["Project setup"], _at(start, 3, 15), "Repository, CI and staging.")
+    await _approve(sabbir, sub, _at(start, 4, 10), 5)  # on time
+    await _fund(sabbir, pid, "Staff accounts", _at(start, 8, 9))
+
+    def ago(days: float) -> datetime:
+        return now - timedelta(days=days)
+
+    async def submitted(name: str, at: datetime) -> uuid.UUID:
+        await _submit(lead, ms[name], at - timedelta(hours=20), f"{name}: ready for review.")
+        return ms[name]
+
+    # 1. Settled: the lead's offer accepted in direct resolution.
+    did = await _fw_case(sabbir, pid, await submitted("Stock database", ago(8)), ago(8))
+    offer = await _fw_offer(lead, did, ago(7.8), 7000)
+    await dispute_offers.accept(_actor(sabbir, "CLIENT", ago(7.5)), offer, str(uuid.uuid4()))
+    # 2. Decided, in its appeal window (decided two days ago, seven days to appeal).
+    did = await _fw_case(sabbir, pid, await submitted("Barcode scanning", ago(6)), ago(6))
+    await _fw_formal(sabbir, lead, did, ago(5.5))
+    await _fw_decide(admin2, did, ago(2), {"kind": "RELEASE_FULL"})
+    # 3. Appealed by the client; the senior admin (who had no part) decides it live.
+    did = await _fw_case(sabbir, pid, await submitted("Reorder alerts", ago(6)), ago(6))
+    await _fw_formal(sabbir, lead, did, ago(5.5))
+    await _fw_decide(admin2, did, ago(3), {"kind": "RELEASE_FULL"})
+    await appeals.file(_actor(sabbir, "CLIENT", ago(2)), did, AppealIn.model_validate({
+        "parts": ["FINDINGS", "OUTCOME"],
+        "grounds": "The decision overlooked that two agreed cases still fail with real data.",
+    }))  # fmt: skip
+    # 4. Under investigation, taken by the second admin.
+    did = await _fw_case(sabbir, pid, await submitted("Sales reports", ago(3)), ago(3))
+    await _fw_formal(sabbir, lead, did, ago(2.5))
+    await dispute_investigation.claim(_actor(admin2, "ADMIN", ago(1)), did)
+    # 5. A formal case waiting for the team's statement.
+    did = await _fw_case(sabbir, pid, await submitted("Staff accounts", ago(2)), ago(2))
+    await _fw_formal(sabbir, None, did, ago(1))
+    # 6. Direct resolution with an offer waiting for the client's answer.
+    did = await _fw_case(sabbir, pid, await submitted("Handover notes", ago(0.3)), ago(0.3))
+    await _fw_offer(lead, did, ago(0.1), 6000)
+
+    # A restriction on reviews for Kamal, the subject of the R1 rating flag (§25.9).
+    await sanction_cases.issue_direct(_actor(admin, "ADMIN", ago(1)), ids["kamal"],
+                                      DirectSanctionIn.model_validate({
+        "kind": "RESTRICTION", "scopes": ["REVIEWING"], "days": 30, "policy_sections": ["10.4"],
+        "reason": "Every rating Kamal received came from one client across three quick projects; "
+                  "reviews are paused while the integrity flag is looked at.",
+        "factors": dict.fromkeys(
+            ("severity", "intent", "harm", "repeat", "cooperation", "remediation"),
+            "Weighed from the integrity flag and the review history.",
+        ),
+    }))  # fmt: skip
+    # A report: Rina about Sabbir (payment outside DevSync); Sabbir never learns who sent it.
+    report = ReportIn.model_validate({
+        "target_type": "USER", "target_id": sabbir, "category": "PAYMENT_CIRCUMVENTION",
+        "description": "Sabbir asked us to take the next milestone's payment by bKash instead.",
+    })  # fmt: skip
+    async with _as(rina, "DEVELOPER") as db:
+        await reports.create(_actor(rina, "DEVELOPER", ago(0.5), db), report)
+    refreshed = await client_trust.refresh_all(now)
+    await _fw_assert(pid, sabbir, ids[NEW_CLIENT[0]])
+    print(f"seed-demo STAGE=3: “{FAIR_PROJECT}” with a case in each stage; {refreshed} client "
+          "trust summaries; 2 admins (1 senior); 1 restriction; 1 report")  # fmt: skip
+
+
+async def _fw_assert(pid: uuid.UUID, sabbir: uuid.UUID, nabila: uuid.UUID) -> None:
+    """The demo's promises (§18.4): one case in each stage, Sabbir's late and disputed records,
+    Nabila new; every seeded user has accepted the current policies."""
+    from app.models.fair_work import Report, UserSanction  # noqa: PLC0415
+    from app.models.policies import PolicyAcceptance  # noqa: PLC0415
+    from app.services import client_trust  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        states = sorted(str(s.value) for s in await db.scalars(
+            select(Dispute.status).where(Dispute.project_id == pid)))  # fmt: skip
+        users = await db.scalar(select(func.count()).select_from(User))
+        accepted = await db.scalar(select(func.count(func.distinct(PolicyAcceptance.user_id))))
+        restrictions = await db.scalar(select(func.count()).select_from(UserSanction))
+        report_count = await db.scalar(select(func.count()).select_from(Report))
+        project = await db.get(Project, pid)
+        if project is None:
+            raise SystemExit(f"seed assertion failed: {FAIR_PROJECT!r} vanished")
+        records = await client_trust.records_of(db, sabbir, [project], get_clock().now())
+        new_projects = await db.scalar(select(func.count()).select_from(Project).where(
+            Project.client_id == nabila, Project.status == ProjectStatus.BIDDING))  # fmt: skip
+    want = sorted(["SETTLED", "APPEAL_WINDOW", "APPEALED", "UNDER_REVIEW", "EVIDENCE",
+                   "NEGOTIATION"])  # fmt: skip
+    if states != want:
+        raise SystemExit(f"seed assertion failed: case stages {states}, want {want}")
+    if accepted != users:
+        raise SystemExit(
+            f"seed assertion failed: {accepted} of {users} users accepted the policies"
+        )
+    kinds = {str(r.status.value) for rows in records.values() for _m, r in rows}
+    if not {"LATE", "DISPUTED"} <= kinds:
+        raise SystemExit(f"seed assertion failed: Sabbir's records are {sorted(kinds)}")
+    if (restrictions, report_count, new_projects) != (1, 1, 1):
+        raise SystemExit(
+            "seed assertion failed: want 1 restriction, 1 report, 1 new client project"
+        )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="DevSync demo seed")
     parser.add_argument("--stage", type=int, default=1)
@@ -2251,10 +2564,10 @@ def main() -> int:
     day = DEFAULT_DAY if args.day is None else args.day
     if not DAY_RANGE[0] <= day <= DAY_RANGE[1]:
         raise SystemExit(f"DAY must be {DAY_RANGE[0]}–{DAY_RANGE[1]} (D170)")
-    if stage not in (1, 2):
+    if stage not in (1, 2, 3):
         raise SystemExit(f"stage {stage} is not available yet")
-    if args.write_golden and stage != 2:  # the stage number
-        raise SystemExit("--write-golden applies to stage 2 only")
+    if args.write_golden and stage == 1:
+        raise SystemExit("--write-golden applies to stages 2 and 3 (stage 2's reputations)")
     asyncio.run(seed_stage(stage, write_golden=args.write_golden, day=day))
     return 0
 

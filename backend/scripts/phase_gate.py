@@ -1269,17 +1269,34 @@ def phase13_checks(g: Gate) -> str:
     return f"{p12}; {judge0}; Phase 13 tests"
 
 
+def _phase14_check(flag: str, where: str) -> str:
+    """`scripts/phase14_check.py` (D445): sealed records, audited admin writes, anonymous reports,
+    public policy pages, one version in effect; `--seeded` adds acceptances, agreements, client
+    counts and a case in each stage."""
+    proc = in_tests(["python", "scripts/phase14_check.py", flag])
+    line = next((x for x in proc.stdout.splitlines() if x.startswith("phase14-check:")), "")
+    if "PASS" not in line:
+        raise StepFailed(f"phase 14 check failed on {where}: {line or proc.stdout[-500:]}")
+    return line.removeprefix("phase14-check: PASS ")
+
+
 def phase14_checks(g: Gate) -> str:
-    """Phase 14 checks (spec §17 Phase 14, §25.16, D395): everything of Phase 13 first, then the
-    records the tests and the E2E left (`phase14_check.py`), the named tests, the documents."""
+    """Phase 14 checks (spec §17 Phase 14, §25.16, D395, D445): first what the tests and the E2E
+    left (decisions and appeals sealed, admin writes audited, no reporter exposed), before anything
+    reloads the database; then everything of Phase 13 (which loads the stage-2 seed); then the
+    stage-3 seed with its own checks and its money; the named tests; the documents."""
+    tested = _phase14_check("--tested", "the test database")
     p13 = phase13_checks(g)
-    in_tests(["python", "scripts/phase14_check.py"])
+    in_tests(["python", "scripts/demo_reset.py"])
+    in_tests(["python", "scripts/seed_demo.py", "--stage", "3"])
+    seeded = _phase14_check("--seeded", "the stage-3 seed")
+    money = _ledger_check("the stage-3 seed")
     in_tests(
         [
             "pytest", "-q", "-p", "no:cacheprovider",
             "tests/unit/test_workdays.py", "tests/unit/test_canonical.py",
             "tests/unit/test_policy_texts.py", "tests/unit/test_fair_work_labels.py",
-            "tests/integration/test_rls_fair_work.py",
+            "tests/integration/test_rls_fair_work.py", "tests/integration/test_phase14_check.py",
         ]
     )  # fmt: skip
     for doc in (
@@ -1292,7 +1309,8 @@ def phase14_checks(g: Gate) -> str:
     ):
         if not (ROOT / doc).exists():
             raise StepFailed(f"{doc} is missing")
-    return f"{p13}; Phase 14 records and tests"
+    return (f"{p13}; E2E: {tested}; stage 3: {seeded}, ledger {money}; "
+            "Phase 14 tests")  # fmt: skip
 
 
 def role_assessment_checks() -> str:

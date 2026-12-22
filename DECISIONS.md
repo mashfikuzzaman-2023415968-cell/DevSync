@@ -5125,3 +5125,44 @@ production bundle. Rejected: upgrading to `jsdom` 31.3.0 (its `File` and `FormDa
 upload tests under msw, which would mean changing the test set-up); `npm audit fix --force`
 (the same upgrade); lowering the audit level (never weakened). Revisit when Vitest's environment
 moves to jsdom 31 cleanly.
+
+**D445 · The stage-3 seed and the Phase 14 gate check (2026-12-22).** §18.4's STAGE=3 is stage 2
+plus a Phase 14 part in `seed_demo.py` (it reuses stage 2's helpers, so it isn't a module of its
+own). Acceptances and agreements already come with every seeded account and project (item 2,
+item 3), so the part adds: a new client, Sabbir, whose "Pharmacy stock app" (Rina and Omar, built
+by `_p11_team`) has one milestone approved on time, one funded late, and six cases built through
+the real services: settled by an offer, in direct resolution with an open offer, in the formal
+stage, under investigation, decided and in its appeal window, and appealed; a new client, Nabila,
+with a project open for bids; a second, non-senior admin who decides the cases, with the first
+admin made senior (so the senior can decide the appeal live, D385); a 30-day restriction on
+reviews for Kamal (the subject of stage 2's R1 flag); one report (Rina about Sabbir); and every
+client's trust summary. Deadlines are counted from the real clock, so a running scheduler leaves
+the cases where they are. The seed asserts each promise. `scripts/phase14_check.py` has two modes,
+as Phase 12's check does: `--tested` runs first in `phase14_checks`, on what the tests and the E2E
+left (before the Phase 13 chain reloads the database), and needs a decision and a decided appeal;
+`--seeded` runs after `demo_reset` + `seed_demo.py --stage 3`, followed by the ledger check on the
+seed. Both verify the audit chain, every decision and appeal against its sealed hash, an audit
+entry by the admin for each decision, sanction, policy draft and handled report, that no notice to
+a report's target names or identifies the reporter, that the policy pages answer signed out, and
+that exactly one published version of each policy is in effect. `--seeded` adds: every active
+user has accepted, every project that started (running, finished, or cancelled with escrow
+money) has an ACCEPTED agreement, each client's stored payment counts and on-time rate equal the
+pure function's for the stored computation time, and a case in each of the five stages. A project
+has no start column, so a cancelled one counts as started when it has an escrow. Rejected: a
+third, separate seed module (circular imports with `seed_demo.py`); checking the E2E's records
+after the Phase 13 chain (they would be gone); checking the one-version rule by publishing a
+version in a test (forbidden on the shared database, §25.16).
+
+**D446 · `demo-reset STAGE=3` against its 30 s target can only be measured on the gate laptop
+(2026-12-22).** Spec §17.0 and the Phase 14 prompt ask for `make demo-reset STAGE=N` under 30 s.
+Measured here (WSL laptop, inside the test container, a throwaway database): the whole stage-3
+seed takes 58 s, of which the Phase 14 part is 11.7 s (six cases about 6.5 s, the team 2.1 s,
+three accounts 1.2 s); stage 2's Inventory and Phase 11 parts take about 19 s each. Earlier
+measurements (D219, D261, PROGRESS) put this laptop at about 2.3 times slower than the gate
+laptop, so stage 3 there should be stage 2 plus about 5 s. Stage 2 there was already close to 30 s
+after Phase 11, so the target may be missed with or without Phase 14; Taeen measures it at the
+Phase 14 gate. It is no gate step and no limit was changed. Running stage 2 for the first time
+since item 3 also showed that "Restaurant website refresh" had too short a scope for its agreement
+(`MIN_SCOPE`, 50 characters): its seeded requirements text was lengthened; the rule is unchanged.
+Rejected: trimming the Phase 14 part below §18.4's list (a case in each stage, both clients, both
+admins); speeding up earlier phases' seed parts in this phase (their assertions guard Demo 2).

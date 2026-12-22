@@ -42,6 +42,8 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D439–D442 | Item 8's details: one hash recipe per record kind, the manifest's scope, views logged once a day, agreement and payments snapshots, the senior export as the admin's own one-hour file, nightly retention per case keeping hashes and decisions, the data export's new sections | see `DECISIONS.md` |
 | D443 | Items 7 and 8 committed together: they share the router, authz, policy-gate and OpenAPI files | see `DECISIONS.md` |
 | D444 | `parse5` 8.1.1 forced under `jsdom` 25 for a high advisory; no new package, all Vitest tests pass | see `DECISIONS.md` |
+| D445 | Stage 3 = stage 2 + Sabbir's project with a case in each stage, Nabila, two admins (one senior), a restriction, a report; `phase14_check.py --tested` before the Phase 13 chain, `--seeded` after loading stage 3 | see `DECISIONS.md` |
+| D446 | `demo-reset STAGE=3` < 30 s is measured on the gate laptop (58 s here, Phase 14 part 11.7 s); a seeded scope text lengthened to meet `MIN_SCOPE` | see `DECISIONS.md` |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 
