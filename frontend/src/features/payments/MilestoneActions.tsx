@@ -394,14 +394,16 @@ export function RevisionCount({
   }
   return (
     <Alert tone="info" title="No included revisions are left">
-      You can approve the work, open a dispute if it fails an agreed criterion, or{" "}
-      <Link
-        to={`/w/${projectId}/plan-changes`}
-        className="font-medium text-primary underline-offset-2 hover:underline"
-      >
-        propose a plan change
-      </Link>{" "}
-      for new work.
+      <p>
+        You can approve the work, open a dispute if it fails an agreed criterion, or{" "}
+        <Link
+          to={`/w/${projectId}/plan-changes`}
+          className="font-medium text-primary underline-offset-2 hover:underline"
+        >
+          propose a plan change
+        </Link>{" "}
+        for new work.
+      </p>
     </Alert>
   );
 }

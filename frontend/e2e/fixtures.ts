@@ -52,6 +52,8 @@ export interface SeedOptions {
   withTotp?: boolean;
   /** Accepted the current policies (the default); `false` meets the acceptance screen. */
   acceptPolicies?: boolean;
+  /** An admin who may decide appeals and referred cases (§25.7). */
+  senior?: boolean;
 }
 
 export async function seedUser(
@@ -59,7 +61,7 @@ export async function seedUser(
   baseURL: string,
   role: "CLIENT" | "DEVELOPER" | "ADMIN",
   displayName = "Test User",
-  { verified = true, withTotp = true, acceptPolicies = true }: SeedOptions = {},
+  { verified = true, withTotp = true, acceptPolicies = true, senior = false }: SeedOptions = {},
 ): Promise<Seeded> {
   const email = uniqueEmail(role.toLowerCase());
   const response = await request.post("/api/v1/__test__/seed/user", {
@@ -72,6 +74,7 @@ export async function seedUser(
       verified,
       with_totp: withTotp,
       accept_policies: acceptPolicies,
+      senior,
       display_name: displayName,
     },
   });
