@@ -28,3 +28,5 @@ spec IDs. This table is completed as each phase implements the features.
 | FR-DIS-1..4 | Disputes, evidence, admin decisions | §8 Dispute | 12 |
 | FR-POST-1..2 | Post-mortem | §13.5 #41 | 11 |
 | FR-ADM-1..5 | Admin dashboard, users, queues, runs, fairness analytics | §13.5 #43–55 | 12 |
+| FR-TRUST-1..4 | Client payment records, profile, responses, client filters (new in Phase 14, D447) | §25.3–§25.4 | 14 |
+| FR-FAIR-1..8 | Policies, agreement, plan changes, disputes, appeals, sanctions, reports, evidence (new in Phase 14, D447) | §25.2, §25.5–§25.9 | 14 |

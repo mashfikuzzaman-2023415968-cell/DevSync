@@ -253,3 +253,32 @@ with visual baselines (`make visual-update`, review the diff).
   one session with `Saved version`, both sources side by side).
 - **Labels** for all of them are in `features/challenges/labels.ts` and
   `features/workspace/githubLabels.ts`, the same words as `app/core/coding_labels.py` (tested).
+
+## 16. Phase 14 screens
+
+- **The stage line** (`features/disputes/StageLine.tsx`) is the one memorable element of a case:
+  five named steps, the current one marked, its target date and who acts next; on phones it sits on
+  top and the case's actions go in a sticky bar. Everything else uses the existing kit.
+- **Policies:** `PolicyDocument` renders structured sections (contents list as a menu on phones,
+  tables scroll inside); every page carries the "proposed policy" banner until a legal review is
+  recorded. Registration and the acceptance screen enable the policy box only after it was opened.
+- **Agreement (58):** sections as accordions, a sticky "Accept agreement" on phones, "Replaced by
+  version N" for old versions. The wizard's Agreement step edits each milestone's deliverables and
+  criteria in an accordion.
+- **Reviewing work:** `CriteriaPicker` lists the criteria as cards to tick; the card counts "1 of 2
+  included revisions used"; at the limit an alert explains the three ways forward (its sentence
+  is a paragraph, so the inline link counts as a link in text).
+- **Client trust (56):** `TrustBlock` on the bid sheet, cards and the profile: stars or "New
+  client", payment record in words, would-work-again only from 3 answers. Charts have "View as
+  table".
+- **Disputes (27, 42, 60) and the admin case (49):** offers show their effect on the money before
+  sending; the decision form is in steps with a preview; the Records tab lists fingerprints.
+- **Sanctions (61) and restricted mode:** a single column with what is limited, until when, why and
+  how to appeal. **Reports (59):** threats first. `ReportButton` sits on profiles, reviews,
+  responses, comments, posts and statements.
+- **The legal boundary** is one constant, `LEGAL_BOUNDARY` in `features/disputes/labels.ts`
+  (mirroring `app/core/legal_text.py`), shown on the policy, every decision and appeal. Never
+  rephrase it.
+- **Labels:** `features/disputes/labels.ts`, `features/sanctions/labels.ts`,
+  `features/reports/labels.ts`, `features/clients/labels.ts`, compared with the backend's
+  `*_labels.py` by tests.

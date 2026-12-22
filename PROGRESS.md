@@ -1,21 +1,24 @@
 # DevSync progress
 
 ## Current state
-- **Phase 14 is being built: items 1–8 of D395 are done; item 9 (finish) is next (2026-12-22).**
-  Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md` (approved); decisions D396–D444.
+- **Phase 14 is built: all nine items of D395 (2026-12-22); the pre-push checks and the push of
+  item 9 follow, then Taeen's gate.** Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md`
+  (approved, with its OpenAPI change note and hand-over to Phase 15); decisions D396–D447; review
+  `docs/security-reviews/phase-14.md` (unresolved high findings: 0).
   - **Done:** foundations (migration 0021), policies and acceptance, the project agreement and plan
     changes, client trust, disputes v2 with offers, decisions and appeals, sanctions and restricted
-    mode, reports, evidence integrity (manifest, verify, retention, the senior export).
-  - **Checked on 2026-12-22 (Salwa's laptop):** full backend suite 4,320 passed; Vitest 1,170; E2E
-    on Chromium 131 passed (3 GPU tests skip); Demo 2 walkthrough on Chromium; a11y 64; fuzz 1,869;
-    ZAP High 0, Medium 0 (same as Phase 13); gate steps lint, types, static security, forbidden and
-    migrations pass.
-  - **Item 9 left:** the stage 3 seed, `phase14_check.py`, `e2e/phase14.spec.ts`, the security
-    review, the documents.
-  - **Not checked here:** `make demo-reset` on the demo stack (it would replace the running
-    development containers); visual baselines, Firefox, WebKit and the GPU step (gate laptop).
-  - **The test stack runs without a worker:** starting its worker races the E2E test routes
-    (found 2026-12-22).
+    mode, reports, evidence integrity; item 9: `e2e/phase14.spec.ts`, the new screens in the axe,
+    layout, CSP and visual lists, `seed_demo.py --stage 3` (D445), `scripts/phase14_check.py` in
+    the gate's `phase14_checks`, the security review and the documents (D447).
+  - **Checked for items 1–8 (2026-12-22, Salwa's laptop):** full backend suite 4,320 passed;
+    Vitest 1,170; E2E on Chromium 131; Demo 2 walkthrough; a11y 64; fuzz 1,869; ZAP High 0,
+    Medium 0; gate steps lint, types, static security, forbidden, migrations.
+  - **Checked for item 9:** `phase14.spec.ts` 3 passed (2.4 min); the new screens' 12 checks;
+    `phase14_check.py --tested` and `--seeded` PASS; `ledger_check` on stage 3 PASS.
+  - **Only on the gate laptop:** visual baselines for the new screens, Firefox, WebKit, the GPU step,
+    `make demo-reset STAGE=3` against its 30 s target (58 s here, D446), then `make gate PHASE=14`
+    after Phase 13 is tagged and `main` is merged in.
+  - **The test stack runs without a worker:** starting its worker races the E2E test routes.
 - **Phase 14 (fair work and client trust) was designed on 2026-12-21 (Steps 0–3).** Taeen added it
   (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
   Dispute Resolution Policy, in full. Spec §25 and §17 Phase 14; decisions D366–D395; the source

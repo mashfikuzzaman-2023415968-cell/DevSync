@@ -60,9 +60,13 @@ authority; proposal IDs are mapped in `FR_MAPPING.md`.
 | P13-2 | Coding practice, scored sessions, integrity review (D312, D331) | 13 | Expected | built (gate pending) | Salwa |
 | P13-3 | GitHub evidence, also in splits and disputes (D316–D322) | 13 | Expected | built (gate pending) | Salwa |
 | P13-4 | Email hardening; webhook verifier (D323, D324) | 13 | Expected | built (gate pending) | Salwa |
-| P13-5 | GitHub push webhook route (§14.23; the verifier exists) | 14 | Stretch | todo | — |
-| P13-7 | Prove a GitHub username before it counts in a split (D364) | 14 | Expected | todo | Taeen decides |
+| P13-5 | GitHub push webhook route (§14.23; the verifier exists) | 15 | Stretch | todo | — (Phase 14 became fair work, D366) |
+| P13-7 | Prove a GitHub username before it counts in a split (D364) | 15 | Expected | todo | Taeen decides (Phase 14 became fair work, D366) |
 | P13-6 | Judge0's privileged workers on their own machine | 15 | Expected | todo | — |
+| P14-1 | Legal review of the three policies by a qualified lawyer in Bangladesh (§23 item 14); then "Record the legal review" | — | Core | todo | Taeen |
+| P14-2 | `make demo-reset STAGE=3` measured against the 30 s target on the gate laptop (D446) | 14 | Expected | todo | Taeen |
+| P14-3 | Load test of `client_trust.refresh_all`, `disputes.advance`, the client profile and the case view | 15 | Expected | todo | — |
+| P14-4 | Public holidays of Bangladesh in the working-day calendar (settings hold none yet) | 15 | Expected | todo | — |
 
 ## Functional requirements (proposal FR-IDs, see `FR_MAPPING.md`)
 
@@ -151,6 +155,18 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | built (gate pending) | D272, D274 |
 | FR-ADM-4 | Formation runs with exact check | 7, 12 | Expected | built (gate pending) | D279 |
 | FR-ADM-5 | Fairness analytics | 12 | Expected | built (gate pending) | Real data + E3 simulation (D280) |
+| FR-TRUST-1 | Client payment records from the agreement's periods, counted only when settled | 14 | Core | built (gate pending) | Spec §25.3; IDs new in Phase 14 (D447) |
+| FR-TRUST-2 | Client profile: stars, four categories, payment record, would-work-again from 3 answers | 14 | Core | built (gate pending) | D374–D376, D408 |
+| FR-TRUST-3 | One client response per review, with content checks | 14 | Expected | built (gate pending) | D377 |
+| FR-TRUST-4 | Developer search filters on a client's record, saved as defaults | 14 | Expected | built (gate pending) | D378, D424 |
+| FR-FAIR-1 | Versioned policies, acceptance at registration and on change, the policy gate | 14 | Core | built (gate pending) | D368, D369, D415 |
+| FR-FAIR-2 | Project agreement: deliverables, acceptance criteria, periods, accepted by everyone before the start | 14 | Core | built (gate pending) | D370, D371 |
+| FR-FAIR-3 | Plan changes and change orders; revision limits; questions with due times | 14 | Core | built (gate pending) | D372, D373, D396, D397 |
+| FR-FAIR-4 | Five-stage disputes with offers, investigation by an eligible admin, decision records and templates | 14 | Core | built (gate pending) | D379–D384 |
+| FR-FAIR-5 | Appeals to a senior admin; money held during the appeal window | 14 | Core | built (gate pending) | D384, D385 |
+| FR-FAIR-6 | Sanctions with their basis and limits, restricted mode, sanction appeals, banned identities | 14 | Core | built (gate pending) | D386, D387, D429–D434 |
+| FR-FAIR-7 | Reports with reporter anonymity and the admin report queue | 14 | Core | built (gate pending) | D388, D435–D438 |
+| FR-FAIR-8 | Evidence integrity: hashed records, verify, retention, lawful-request export, payment timeline | 14 | Expected | built (gate pending) | D389, D390, D439–D442 |
 
 Spec-only items not in the proposal (spec §1.4): data export and account deletion (Phase 12),
 notification inbox and preferences (Phase 9; notifications are already written since Phase 5),

@@ -160,6 +160,43 @@ Without Judge0 the `sandbox` tests skip; with `JUDGE0_REQUIRED=1`, as in the gat
    paste, submit, the result.
 4. **As an admin:** open that session, move through the saved versions, void it.
 
+### Phase 14: fair work and client trust
+
+- **Pure (unit):** `algorithms/test_client_payments.py` (every row of the plan's §6 table, ±1 s),
+  `algorithms/test_case_eligibility.py`, `test_workdays.py`, `test_canonical.py`,
+  `test_content_checks.py` (refused and allowed lists), `test_change_order_money.py`,
+  `test_decision_templates.py` (every policy 10.2 row), `test_fair_work_labels.py`,
+  `test_policy_texts.py` (the draft's text with only §25.12's edits; no claim of compliance with a
+  law), `test_agreement_terms.py`, `test_seed_stage3.py`.
+- **Database:** `test_rls_fair_work.py` (each new table as each role), `test_dispute_stages.py`,
+  `test_dispute_opening.py`, `test_dispute_process.py`, `test_phase14_check.py` (the gate check
+  fails on a changed decision, an unaudited sanction and a notice naming the reporter).
+- **Security and API:** `test_policies_api.py`, `test_admin_policies_api.py`, `test_policy_gate.py`
+  (every write route listed), `test_restricted_mode.py` (every route), `test_agreements_api.py`,
+  `test_plan_changes_api.py`, `test_questions_api.py`, `test_client_trust_api.py`,
+  `test_client_filters.py`, `test_dispute_cases_api.py`, `test_case_sanctions_api.py`,
+  `test_sanctions_api.py`, `test_reports_api.py`, `test_case_evidence_api.py`,
+  `test_step_up_routes.py`; the ten policy scenarios in `tests/api/test_fair_work_scenarios.py`.
+- **Jobs:** `tests/jobs/test_phase14_jobs.py` (idempotent and retry-safe).
+- **E2E:** `e2e/phase14.spec.ts` (three Chromium tests, about 2.4 minutes): acceptance before a
+  bid; a policy draft saved and previewed, never published; the long journey from agreement to an
+  appeal confirmed by a senior admin and the client's response to a review.
+- **Shared test database rule (§25.16):** no test, fuzz run or E2E publishes a policy version that
+  becomes current on the real clock. Drafts are previewed only, publication tests use a frozen
+  clock and dates ten years ahead, and `phase14_check.py` fails if more than one version of a
+  policy is in effect.
+
+### Manual check of Phase 14
+
+1. Register as a new client: the policy box enables only after opening the policy.
+2. Publish a project with criteria; as a developer, read the client profile and the agreement from
+   the bid sheet, then bid. Accept the invitation and start; request changes up to the limit.
+3. Open a case, decline an offer, ask for a formal case; as admin2 take it, decide from a template;
+   appeal as the other party and confirm as the senior admin. The held money moves once.
+4. Suspend a user: only the policy, export, deletion, their case and the appeal open.
+5. Report a comment; as its author, check nothing names who reported it.
+6. Repeat 2–5 at 390 px and in dark mode; `make demo-reset STAGE=3` (target 30 s, D446).
+
 ## Module → tests → coverage (refreshed at each gate)
 
 The tables below are **generated** by `backend/scripts/check_module_tests.py` (gate step 6,
@@ -268,7 +305,7 @@ covered nor listed here.
 `smoke` (2), `auth` (6), `shell` (7), `home` (11), `csp` (2), `a11y` (2, every screen in
 `e2e/screens.ts`), `responsive` (3, viewport matrix), `visual` (4) + `kit` (2) (130 baselines),
 `perf` (1, `@gpu`), `phase3` (4), `phase4` (3), `phase5` (6), `role-assessment` (6), `demos/demo-1` (1, the Demo 1
-walkthrough). The axe, responsive and visual specs each add one run over the screens that need
+walkthrough), `phase14` (3). The axe, responsive and visual specs each add one run over the screens that need
 state (`e2e/stateful-screens.ts`).
 
 ## Latest gate results

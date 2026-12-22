@@ -18,10 +18,19 @@ and completeness come first.
 
 ## Review
 
-_(at sprint end)_
+_(Phase 14 side, 2026-12-22; the gate items are Taeen's)_
+
+- **Items 1–8** built, tested and pushed (`origin/phase-14` at `1c75e13`). **Item 9** built: the
+  Phase 14 E2E (3 tests, 2.4 min), screens registered for axe, layout, CSP and baselines, the
+  stage 3 seed and `phase14_check.py`, the security review (no high findings; one lower gap
+  fixed), the documents. Its push follows the pre-push checks.
+- **Not done here:** visual baselines, Firefox and WebKit, the stage 3 timing (D446) and the gate,
+  all on the gate laptop; the legal review.
 
 ## Retrospective
 
-- **Went well:**
-- **To improve:**
-- **Actions:**
+- **Went well:** one table for gated routes, one for restricted mode and one for step-up, each
+  checked against every route, found missing entries at once.
+- **To improve:** the laptop slept during long runs three times; runs stalled and had to restart.
+- **Actions:** turn off sleep before a full suite or E2E run; run the seed of every stage after a
+  change to validation rules (stage 2 broke silently in item 3).

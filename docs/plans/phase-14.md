@@ -44,6 +44,7 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D444 | `parse5` 8.1.1 forced under `jsdom` 25 for a high advisory; no new package, all Vitest tests pass | see `DECISIONS.md` |
 | D445 | Stage 3 = stage 2 + Sabbir's project with a case in each stage, Nabila, two admins (one senior), a restriction, a report; `phase14_check.py --tested` before the Phase 13 chain, `--seeded` after loading stage 3 | see `DECISIONS.md` |
 | D446 | `demo-reset STAGE=3` < 30 s is measured on the gate laptop (58 s here, Phase 14 part 11.7 s); a seeded scope text lengthened to meet `MIN_SCOPE` | see `DECISIONS.md` |
+| D447 | Phase 14 requirement IDs FR-TRUST-1..4 and FR-FAIR-1..8; P13-5 and P13-7 move to Phase 15 | §25 defines none; those two rows predate D366 | see `DECISIONS.md` |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 
@@ -174,6 +175,16 @@ Conventions: `StrictRequest`; `ErrorResponse` for 401, 403, 404, 409, 422, 429; 
 **Test-only:** `seed/user` gains `accept_policies` (default true) and `senior`; new `POST /__test__/disputes/advance`, `/sanctions/expire`, `/client-trust/{user_id}/refresh`, `/disputes/{id}/stage-deadline`, `/projects/{id}/agreement/accept-all`. Each gets its own API test (D264).
 
 **OpenAPI change note:** additive except `accept_terms`, the request-changes body, DEV_TO_CLIENT scores and `ACCOUNT_SUSPENDED` (401 → 403).
+
+**OpenAPI change note (as built, `docs/api/openapi.json`):** the Phase 14 operations are listed in
+`docs/API.md` under "Phase 14 endpoints". Breaking for an older client, each covered by a rewritten
+test: `POST /auth/register` takes `accept_policy`, `accept_role` and `policy_versions` instead of
+`accept_terms`; request changes requires `unmet_criteria`; DEV_TO_CLIENT reviews use the v2
+categories and `would_work_again`; `ACCOUNT_SUSPENDED` is 403 (was 401); every gated write may
+answer 403 `POLICY_ACCEPTANCE_REQUIRED`. Additive: the login answer's `restricted`, a submission's
+`third_party_components`, threads' `kind`, `due_at` and `answered_at`, invitation answers'
+agreement version, project and milestone agreement fields. `/admin/disputes/{id}/resolve` and
+`/preview` now serve only cases opened before 0021 (D409).
 
 ## 5. Migration `0021_fair_work` (`down_revision = "0020_integrations"`)
 
@@ -448,4 +459,28 @@ python3 backend/scripts/phase_gate.py --phase 14 --only migrations   # last: res
 
 ## 18. Hand-over to Phase 15
 
-Written at the end of the build: load-test notes for `client_trust.refresh_all`, `disputes.advance`, the client profile and the case view; measured job times; anything left over.
+Written for whoever builds Phase 15 (performance, scaling and hardening).
+
+**Measured job times** (this laptop, stage 3 data: 4 clients, 7 cases; each run twice, the second
+changed nothing):
+
+| Job | Time | Notes for load tests |
+|---|---|---|
+| `client_trust.refresh_all` | 0.39–0.41 s | Recomputes every client from records; linear in clients × milestones. Its limit is 10 min; batch it by client if a k6 world with thousands of clients nears that |
+| `disputes.advance` | 0.13 s | Indexed on `(status, stage_deadline)` and `(status, held_until)`; every 15 minutes, `max_instances=1` |
+| `sanctions.expire` | 0.04 s | Indexed on `(user_id, status)` |
+| `retention.purge` | 0.04 s | Nothing due in the seed; a large first run after 5 years should be checked |
+
+**Load-test targets for §15 (not done here, BACKLOG P14-3):** the client profile
+(`/clients/{id}/profile`, `/reviews`, `/payment-records`: read-heavy and a good fit for cache-aside,
+invalidated by `client_trust.refresh`), the developer search with client filters (one joined
+query; check its plan with many clients), and the admin case view (`/admin/disputes/{id}` with its
+evidence kinds and manifest: several queries per request, worth a query-count test).
+
+**Seed:** stage 3 takes 58 s here, 11.7 s of it Phase 14's part; the 30 s reset target is measured
+on the gate laptop (D446, P14-2).
+
+**Left over:** the legal review of the policies (P14-1); public holidays in the working-day
+calendar (P14-4); P13-5 and P13-7 moved to Phase 15 (D447); the Phase 14 visual baselines,
+Firefox and WebKit runs and `make gate PHASE=14` on the gate laptop after Phase 13 is tagged and
+merged into `main`.

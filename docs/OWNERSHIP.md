@@ -8,7 +8,8 @@ Sequential ownership (spec §0.5). Updated at each hand-off.
 | Salwa Baki | Backend developer | 4–5 | 2026-10-18 | 2026-10-21 | (add) |
 | Raisa Tabassum | Frontend developer | 6–8 | 2026-11-21 | 2026-11-25 | (add) |
 | Sara Binte Shafayet | Tester | 9–11 | 2026-11-27 | — | (add) |
-| Salwa Baki | Backend developer | 13 | 2026-12-19 | — | (add) |
+| Salwa Baki | Backend developer | 13 | 2026-12-19 | 2026-12-21 | (add) |
+| Salwa Baki | Backend developer | 14 | 2026-12-21 | — | (add) |
 
 ## Hand-offs
 
@@ -20,4 +21,4 @@ Sequential ownership (spec §0.5). Updated at each hand-off.
 | — | Sara Binte Shafayet (Phase 9 gate by Taeen) | Sara Binte Shafayet | 2026-11-29 | Phase 10 (from `main` after the Phase 9 gate, `0c5bb16`) | Phase 10 start prompt (kept by Sara, not in the repository); plan `docs/plans/phase-10.md` with its hand-over to Phases 11 and 12 |
 | 04 | Sara Binte Shafayet (Phase 10 gate by Taeen) | Raisa Tabassum | 2026-12-01 | Phase 11 (from `origin/phase-10` before its gate, D222 item 15) | Phase 11 start prompt (kept by Raisa, not in the repository); plan `docs/plans/phase-11.md` with its hand-over to Phase 12 |
 
-Questions about Phases 0–3 and the role assessment go to Taeen, about Phases 4–5 to Salwa; both stay available during Phases 6–7 (§0.5). Questions about Phases 6–8 and 11 go to Raisa, about Phases 9–10 to Sara, and the gate runs on Taeen's native Linux laptop.
+Questions about Phases 0–3 and the role assessment go to Taeen, about Phases 4–5 to Salwa; both stay available during Phases 6–7 (§0.5). Questions about Phases 6–8 and 11 go to Raisa, about Phases 9–10 to Sara, about Phases 13–14 to Salwa, and the gate runs on Taeen's native Linux laptop.

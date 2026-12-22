@@ -5166,3 +5166,15 @@ since item 3 also showed that "Restaurant website refresh" had too short a scope
 (`MIN_SCOPE`, 50 characters): its seeded requirements text was lengthened; the rule is unchanged.
 Rejected: trimming the Phase 14 part below §18.4's list (a case in each stage, both clients, both
 admins); speeding up earlier phases' seed parts in this phase (their assertions guard Demo 2).
+
+**D447 · Requirement IDs for Phase 14, and two Phase 13 backlog rows moved to Phase 15
+(2026-12-22).** Spec §25 defines no proposal FR-IDs, but `BACKLOG.md` and `FR_MAPPING.md` track
+every phase by them. Phase 14 adds FR-TRUST-1..4 (client trust, §25.3–§25.4) and FR-FAIR-1..8
+(policies, agreement, plan changes, disputes, appeals, sanctions, reports, evidence; §25.2,
+§25.5–§25.9), each pointing at its binding decisions. P13-5 (GitHub push webhook) and P13-7 (proving
+a GitHub username) said Phase 14, written before D366 renumbered the phases; neither is in §25, so
+they now say 15. New rows P14-1..4: the legal review (§23 item 14), the stage-3 timing (D446), load
+tests, and public holidays in the working-day calendar.
+*Rejected:* leaving Phase 14 out of the requirement tables (they would no longer cover every
+phase); inventing IDs inside the proposal's existing families (FR-DIS-5…), which would read as the
+proposal's own; building P13-5 or P13-7 now (not in the approved plan).
