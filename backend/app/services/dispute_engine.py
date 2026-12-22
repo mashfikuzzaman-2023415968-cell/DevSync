@@ -39,6 +39,11 @@ FUND_BY_MAX_DAYS = 30
 BP = 10_000
 
 
+# The reason a preview carries. A review's removal or kept contest checks its reason's length
+# (20 characters) even in a preview, which is rolled back; the hash never includes the reason.
+PREVIEW_REASON = "A preview of this decision; it changes nothing."
+
+
 @dataclass(frozen=True)
 class Act:
     """Who carries it out, when, and why, in words people read. `settled`: both sides agreed."""

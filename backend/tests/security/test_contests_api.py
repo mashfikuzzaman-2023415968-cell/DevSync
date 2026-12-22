@@ -154,3 +154,100 @@ def test_phase_12_removes_a_review(
     run_update(api, pid)
     w, flags, status = weight(migration_url, rid)
     assert (w, flags, status) == (Decimal(0), ["INVALIDATED"], "INVALIDATED")
+
+
+# --------------------------------------------------------------------------- a review case (§25.6)
+
+
+def _review_case(world: dict[str, Any], reviewee: str, rid: str) -> tuple[uuid.UUID, Any]:
+    """The reviewee opens an Unfair review case; it reaches investigation, claimed by an admin."""
+    from datetime import date  # noqa: PLC0415
+
+    from app.schemas.dispute_opening import CaseIn  # noqa: PLC0415
+    from app.services import dispute_opening  # noqa: PLC0415
+    from tests.integration.test_dispute_process import claimed, ctx  # noqa: PLC0415
+
+    form = CaseIn.model_validate({
+        "category": "UNFAIR_REVIEW", "project_id": world["pid"], "review_id": rid,
+        "description": "The three stars ignore the delivered work and the client's late answers.",
+        "events": [{"date": date(2026, 11, 1), "text": "The reviews appeared"}],
+        "requested_outcome": "REMOVE_REVIEW",
+    })  # fmt: skip
+    did = _job(dispute_opening.open_case(ctx(uuid.UUID(reviewee), "DEVELOPER", datetime.now(UTC)),
+                                         form))  # fmt: skip
+    return _job(claimed(did))  # type: ignore[no-any-return]
+
+
+def _decide_review(world: dict[str, Any], did: uuid.UUID, admin: Any, kind: str) -> datetime:
+    from app.schemas.dispute_process import CaseDecisionIn  # noqa: PLC0415
+    from app.schemas.disputes import OutcomeIn  # noqa: PLC0415
+    from app.services import dispute_decisions as decisions  # noqa: PLC0415
+    from tests.integration.test_dispute_process import CHECKS, WHY  # noqa: PLC0415
+
+    shown = _job(decisions.preview(admin, did, OutcomeIn(kind=kind)))
+    against = "CLIENT" if kind == "REMOVE_REVIEW" else "NONE"
+    form = CaseDecisionIn.model_validate({
+        "summary": "Whether the client's review of this developer was fair.",
+        "evidence_considered": [{"kind": "SNAPSHOT", "ref": "REVIEW"}],
+        "policy_sections": ["9.5"], "checklist": dict.fromkeys(CHECKS, True),
+        "findings": "The records show the rating against what was delivered and when.",
+        "finding_against": against,
+        "finding_subjects": [world["client"].user_id] if against == "CLIENT" else [],
+        "explanation": WHY, "outcome": {"kind": kind}, "preview_hash": shown.preview_hash,
+    })  # fmt: skip
+    _job(decisions.decide(admin, did, form, str(uuid.uuid4())))
+    return admin.now  # type: ignore[no-any-return]
+
+
+def _finish(url: str, did: uuid.UUID, decided: datetime) -> None:
+    import asyncio  # noqa: PLC0415
+    from datetime import timedelta  # noqa: PLC0415
+
+    from app.services import dispute_decisions as decisions  # noqa: PLC0415
+
+    due = decided + timedelta(days=7, seconds=1)
+
+    async def two_workers() -> None:
+        await asyncio.gather(decisions.finish_due(due), decisions.finish_due(due))
+
+    _job(two_workers())
+    status = _sql(url, "SELECT status::text, held_outcome FROM disputes WHERE id = :d", d=did)
+    assert status[0] == ("RESOLVED", None)
+
+
+def test_a_removed_review_stays_until_the_appeal_window_ends_then_stops_counting_once(
+    api: Api,
+    completed: dict[str, Any],  # noqa: F811
+    migration_url: str,
+) -> None:
+    pid, other = completed["pid"], completed["other"].user_id
+    rid = review_about(migration_url, pid, other, "CLIENT_TO_DEV")
+    did, admin = _review_case(completed, other, rid)
+    assert weight(migration_url, rid)[2] == "CONTESTED"  # the case files the contest
+    decided = _decide_review(completed, did, admin, "REMOVE_REVIEW")
+    assert weight(migration_url, rid)[2] == "CONTESTED"  # nothing changes in the window
+    _finish(migration_url, did, decided)
+    run_update(api, pid)
+    assert weight(migration_url, rid) == (Decimal(0), ["INVALIDATED"], "INVALIDATED")
+    entries = _sql(migration_url, "SELECT count(*) FROM audit_log WHERE entity_id = :r "
+                                  "AND action = 'review.invalidate'", r=rid)  # fmt: skip
+    assert entries[0][0] == 1  # two workers, one removal
+
+
+def test_a_kept_review_counts_again_after_the_appeal_window(
+    api: Api,
+    completed: dict[str, Any],  # noqa: F811
+    migration_url: str,
+) -> None:
+    pid, lead = completed["pid"], completed["lead"].user_id
+    rid = review_about(migration_url, pid, lead, "CLIENT_TO_DEV")
+    did, admin = _review_case(completed, lead, rid)
+    decided = _decide_review(completed, did, admin, "KEEP_REVIEW")
+    assert weight(migration_url, rid)[2] == "CONTESTED"
+    _finish(migration_url, did, decided)
+    run_update(api, pid)
+    w, _flags, status = weight(migration_url, rid)
+    assert (status, w > 0) == ("ACTIVE", True)
+    contest_row = _sql(migration_url, "SELECT status::text FROM review_contests "
+                                      "WHERE review_id = :r", r=rid)  # fmt: skip
+    assert contest_row[0][0] == "REJECTED"

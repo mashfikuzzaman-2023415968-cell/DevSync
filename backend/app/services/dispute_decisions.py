@@ -186,7 +186,7 @@ async def preview(ctx: Ctx, dispute_id: uuid.UUID, order: OutcomeIn) -> PreviewO
         await engine.load(db, dispute_id, lock=True)  # the money first, then the case
         await _ready(db, ctx, dispute_id)
         out, _record = await engine.preview(
-            db, dispute_id, order, _act(ctx, await _settings(db), "Preview")
+            db, dispute_id, order, _act(ctx, await _settings(db), engine.PREVIEW_REASON)
         )
         await db.rollback()
     return out

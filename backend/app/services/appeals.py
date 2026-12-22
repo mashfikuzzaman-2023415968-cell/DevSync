@@ -196,7 +196,7 @@ async def preview(ctx: Ctx, appeal_id: uuid.UUID, order: OutcomeIn) -> PreviewOu
     async with _system() as db:
         _appeal, d = await _mine(db, ctx, appeal_id)
         settings = await decisions._settings(db)
-        act = engine.Act(ctx.uid, ctx.now, "Preview", settings)
+        act = engine.Act(ctx.uid, ctx.now, engine.PREVIEW_REASON, settings)
         out, _record = await engine.preview(db, d.id, order, act)
         await db.rollback()
     return out

@@ -125,8 +125,9 @@ async def senior_admin() -> uuid.UUID:
     return uid
 
 
-async def world(*, answered: bool = False) -> dict[str, Any]:
-    """§9.12.1's M2 with its money, handed in; `answered`: the client asked for changes."""
+async def world(*, answered: bool = False, proposed: bool = False) -> dict[str, Any]:
+    """§9.12.1's M2 with its money, handed in; `answered`: the client asked for changes;
+    `proposed`: the split is still a proposal (objectable)."""
     w = await funded_world(with_bonus=False)
     STARTED.append(w["pid"])
     async with system() as db:
@@ -140,7 +141,9 @@ async def world(*, answered: bool = False) -> dict[str, Any]:
                       funded_at=NOW - 9 * DAY))  # fmt: skip
         db.add(ContributionSplit(
             project_id=w["pid"], milestone_id=w["m2"], proposed_by=w["dev_a"],
-            members=[w["member_a"], w["member_b"]], status=SplitStatus.AGREED,
+            members=[w["member_a"], w["member_b"]],
+            status=SplitStatus.PROPOSED if proposed else SplitStatus.AGREED,
+            deadline_at=NOW + DAY if proposed else None,
             shares={str(w["member_a"]): 6000, str(w["member_b"]): 4000}))  # fmt: skip
         state = MilestoneStatus.CHANGES_REQUESTED if answered else MilestoneStatus.SUBMITTED
         await db.execute(update(Milestone).where(Milestone.id == w["m2"]).values(
@@ -185,7 +188,11 @@ async def money(w: dict[str, Any]) -> tuple[int, int, int, int]:
 
 async def in_review(w: dict[str, Any], category: str = "MILESTONE_QUALITY", **extra: Any) -> Any:
     """A case under investigation, claimed by an admin: (case id, the admin's context)."""
-    did = await opened(w, category, **extra)
+    return await claimed(await opened(w, category, **extra))
+
+
+async def claimed(did: uuid.UUID) -> Any:
+    """An opened case moved to investigation and claimed by a new admin."""
     async with system() as db:
         _v, settings = 0, await decisions._settings(db)
         d = await stages.load(db, did, lock=True)
@@ -380,6 +387,76 @@ async def test_ending_the_project_pauses_it_first_and_ends_it_after_the_window()
     assert (await get(Project, w["pid"])).status is ProjectStatus.CANCELLED
     assert await money(w) == (HELD, 0, 0, 0)
     await assert_ledger_invariants()
+
+
+async def test_a_rejected_claim_waits_for_the_appeal_then_restarts_the_review_once() -> None:
+    w = await world()
+    did, admin = await in_review(w)
+    order = OutcomeIn(kind="CLAIM_REJECTED")
+    shown = await decisions.preview(admin, did, order)
+    form = CaseDecisionIn.model_validate(record(
+        w, outcome={"kind": "CLAIM_REJECTED"}, preview_hash=shown.preview_hash,
+        finding_against="CLIENT", finding_subjects=[w["client"]]))  # fmt: skip
+    await decisions.decide(admin, did, form, str(uuid.uuid4()))
+    end = NOW + 7 * DAY
+    assert (await get(Dispute, did)).held_outcome["kind"] == "CLAIM_REJECTED"
+    held = await get(Escrow, await escrow_id(w))
+    assert ((await get(Milestone, w["m2"])).status, held.status) == (
+        MilestoneStatus.DISPUTED, EscrowStatus.FROZEN)  # fmt: skip
+
+    await asyncio.gather(*(decisions.finish_due(end + SECOND) for _ in range(2)))
+    d = await get(Dispute, did)
+    assert (d.status, d.held_outcome, d.outcome["kind"]) == (S.RESOLVED, None, "CLAIM_REJECTED")
+    m = await get(Milestone, w["m2"])
+    assert m.status is MilestoneStatus.SUBMITTED  # the review goes on where it stopped
+    assert (await get(Escrow, await escrow_id(w))).status is EscrowStatus.FUNDED
+    assert await money(w) == (0, 0, 0, HELD)  # nothing paid, nothing refunded
+    await assert_ledger_invariants()
+
+
+async def test_a_new_split_waits_for_the_appeal_then_is_set_once() -> None:
+    w = await world(proposed=True)
+    form = CaseIn.model_validate({
+        "category": "PAYMENT_SPLIT", "project_id": w["pid"], "milestone_id": w["m2"],
+        "description": TEXT, "events": [{"date": date(2026, 11, 1), "text": "The split arrived"}],
+        "requested_outcome": "NEW_SPLIT", "requested_text": "Equal shares",
+    })  # fmt: skip
+    did, admin = await claimed(await opening.open_case(ctx(w["dev_b"], "DEVELOPER"), form))
+    shares = [{"member_id": w["member_a"], "share_bp": 3000},
+              {"member_id": w["member_b"], "share_bp": 7000}]  # fmt: skip
+    shown = await decisions.preview(admin, did, OutcomeIn.model_validate(
+        {"kind": "NEW_SPLIT", "shares": shares}))  # fmt: skip
+    decided = CaseDecisionIn.model_validate(
+        record(w, outcome={"kind": "NEW_SPLIT", "shares": shares}, preview_hash=shown.preview_hash)
+    )
+    await decisions.decide(admin, did, decided, str(uuid.uuid4()))
+
+    async def split() -> ContributionSplit:
+        async with system() as db:
+            row = await db.scalar(select(ContributionSplit).where(
+                ContributionSplit.milestone_id == w["m2"]))  # fmt: skip
+            assert row is not None
+            db.expunge(row)
+            return row
+
+    assert (await split()).status is SplitStatus.DISPUTED  # nothing changes in the window
+    await asyncio.gather(*(decisions.finish_due(NOW + 7 * DAY + SECOND) for _ in range(2)))
+    row = await split()
+    assert (row.status, row.shares, row.version) == (SplitStatus.OVERRIDDEN, {
+        str(w["member_a"]): 3000, str(w["member_b"]): 7000}, 3)  # fmt: skip
+    # version 3: proposed, disputed at the opening, overridden once (two workers ran)
+    d = await get(Dispute, did)
+    assert (d.status, d.held_outcome) == (S.RESOLVED, None)
+    assert (await get(Milestone, w["m2"])).status is MilestoneStatus.SUBMITTED  # not approved yet
+    assert await money(w) == (0, 0, 0, HELD)
+    await assert_ledger_invariants()
+
+
+async def escrow_id(w: dict[str, Any]) -> uuid.UUID:
+    async with system() as db:
+        found = await db.scalar(select(Escrow.id).where(Escrow.milestone_id == w["m2"]))
+        assert found is not None
+        return found
 
 
 async def test_a_result_that_cannot_run_stays_held_and_alerts_once() -> None:
