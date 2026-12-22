@@ -68,7 +68,7 @@ def _plain(value: Any) -> Any:
 
 
 def _row(obj: Any) -> dict[str, Any]:
-    return {c.name: _plain(getattr(obj, c.key)) for c in obj.__mapper__.column_attrs}
+    return {c.columns[0].name: _plain(getattr(obj, c.key)) for c in obj.__mapper__.column_attrs}
 
 
 async def _senior(db: Any, uid: uuid.UUID) -> bool:
@@ -126,20 +126,25 @@ async def latest(ctx: Ctx, dispute_id: uuid.UUID) -> CaseExportOut:
         )  # fmt: skip
         if row is None:
             raise NotFoundError
-        job = await db.get(Job, row.job_id) if row.job_id else None
+        job_status = (
+            await db.scalar(select(Job.status).where(Job.id == row.job_id)) if row.job_id else None
+        )
+        # Read every column before the session closes: closing expires the loaded objects.
+        export_id, job_id, file_id = row.id, row.job_id, row.file_id
+        expires_at, created_at = row.expires_at, row.created_at
     status = "QUEUED"
     url = None
-    if job is not None and job.status is JobStatus.FAILED:
+    if job_status is JobStatus.FAILED:
         status = "FAILED"
-    elif row.file_id is not None and row.expires_at is not None:
-        status = "READY" if ctx.now < row.expires_at else "EXPIRED"
+    elif file_id is not None and expires_at is not None:
+        status = "READY" if ctx.now < expires_at else "EXPIRED"
         if status == "READY":
             try:
-                url = await files.download_url(ctx.db, ctx.settings, row.file_id, ctx.now)
+                url = await files.download_url(ctx.db, ctx.settings, file_id, ctx.now)
             except NotFoundError:
                 status = "EXPIRED"
-    return CaseExportOut(id=row.id, job_id=row.job_id, status=status, download_url=url,
-                         expires_at=row.expires_at, created_at=row.created_at)  # fmt: skip
+    return CaseExportOut(id=export_id, job_id=job_id, status=status, download_url=url,
+                         expires_at=expires_at, created_at=created_at)  # fmt: skip
 
 
 async def _collect(db: Any, d: Dispute) -> dict[str, Any]:

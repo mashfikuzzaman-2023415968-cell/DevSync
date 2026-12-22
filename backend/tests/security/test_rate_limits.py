@@ -103,6 +103,9 @@ TESTED_SCOPES = {
     "github_sync": "tests/security/test_github_api.py::test_one_manual_sync_per_ten_minutes",
     # Phase 14 (§25.10).
     "policy_acceptance": "test_policy_acceptance_limit_is_per_user",
+    "report": "test_report_limit_is_per_user",
+    # Appeals of a decision and of a sanction share one scope.
+    "appeal": "test_appeal_limit_is_per_user_and_shared",
     # Phase 12: two data exports a day; the third is 429.
     "data_export": (
         "tests/security/test_me_data_api.py::test_an_export_holds_your_data_only_and_expires"
@@ -709,6 +712,46 @@ def test_review_response_limit_is_per_user(api: Api, api2: Api) -> None:
         10,
         24 * HOUR,
     )
+
+
+def test_report_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Reports: 5/day per user (§25.10). A report of something unknown is a 404 and still counts,
+    so probing for targets can't go around the limit."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    body = {"target_type": "USER", "target_id": str(uuid.uuid4()), "category": "OTHER",
+            "description": "This profile copies another developer's work history."}  # fmt: skip
+    _per_user(
+        "report",
+        lambda: api.post("/api/v1/reports", json=body),
+        lambda: api2.post("/api/v1/reports", json=body),
+        5,
+        24 * HOUR,
+    )
+
+
+def test_appeal_limit_is_per_user_and_shared(api: Api, api2: Api) -> None:
+    """Appeals: 3/day per user (§25.10), counted together for decisions and sanctions; an
+    unknown case or sanction is a 404 and still counts."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    grounds = "The decision overlooked the merged pull request that met every criterion."
+    case = {"parts": ["OUTCOME"], "grounds": grounds}
+
+    def appeal_case(client: Api = api) -> Any:
+        return client.post(f"/api/v1/disputes/{uuid.uuid4()}/appeals", json=case)
+
+    def appeal_sanction() -> Any:
+        return api.post(f"/api/v1/me/sanctions/{uuid.uuid4()}/appeal", json={"grounds": grounds})
+
+    _clear()
+    assert 429 not in {appeal_case().status_code, appeal_case().status_code}
+    assert appeal_sanction().status_code != 429  # the third, through the other route
+    _assert_limited(appeal_case(), 24 * HOUR)
+    _assert_limited(appeal_sanction(), 24 * HOUR)
+    assert appeal_case(api2).status_code != 429
+    _age("appeal", 24 * HOUR)
+    assert appeal_sanction().status_code != 429
 
 
 def test_formation_run_limit_is_per_user(api: Api, api2: Api) -> None:

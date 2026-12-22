@@ -238,7 +238,8 @@ def test_fr_dis_1_a_dispute_about_the_project_closes_with_a_reason_only(
     did = opened.json()["id"]
     view = api.get(f"{BASE}/disputes/{did}").json()
     assert view["side"] == "RESPONDENT"  # a member's claim answers to the client
-    assert view["evidence"][-1]["kind"] == "GITHUB"
+    # D439: every new snapshot ends with GitHub, then the agreement and the payments.
+    assert [e["kind"] for e in view["evidence"]][-3:] == ["GITHUB", "AGREEMENT", "PAYMENTS"]
     assert api.get(f"{BASE}/projects/{live['pid']}/disputes").json()["open_count"] == 1
     assert api3.get(f"{BASE}/projects/{live['pid']}/disputes").status_code == 401  # anonymous
     # Both parties speak: the case goes to an admin at once (the deadline path is tested in

@@ -49,11 +49,14 @@ def test_a_review_comment_is_reported_and_hidden_without_naming_anyone(
     rid = _review_of(migration_url, completed["pid"], lead.user_id)
     assert _report(api2, "REVIEW", rid).status_code == 422  # one's own
     assert _report(api, "REVIEW", str(uuid.uuid4())).status_code == 404
+    # Malformed bodies, sent by another developer: every attempt counts towards the 5 reports a
+    # day (tested in test_rate_limits.py), and the client still has reports to make below.
+    api3.sign_in_as("DEVELOPER")
     for bad in ({"description": "Too short"}, {"category": "SPAM"}, {"target_type": "FILE"},
                 {"reporter_id": lead.user_id}, {"file_ids": [str(uuid.uuid4())] * 6}):  # fmt: skip
         body = {"target_type": "REVIEW", "target_id": rid, "category": "OTHER",
                 "description": TEXT, **bad}  # fmt: skip
-        assert api.post(f"{BASE}/reports", json=body).status_code == 422, bad
+        assert api3.post(f"{BASE}/reports", json=body).status_code == 422, bad
     stranger = {"target_type": "REVIEW", "target_id": rid, "category": "OTHER",
                 "description": TEXT, "file_ids": [str(uuid.uuid4())]}  # fmt: skip
     assert api.post(f"{BASE}/reports", json=stranger).status_code == 422  # not the reporter's file

@@ -71,10 +71,12 @@ def test_the_manifest_hashes_every_record_and_verify_finds_a_change(
 
     # Someone with database access changes a statement behind the triggers' back.
     statement = next(i for i in items if i["kind"] == "STATEMENT")
-    _sql(migration_url,
-         "ALTER TABLE dispute_statements DISABLE TRIGGER USER; "
-         "UPDATE dispute_statements SET body = 'I never said that.' WHERE id = :s; "
-         "ALTER TABLE dispute_statements ENABLE TRIGGER USER", s=statement["id"])  # fmt: skip
+    _sql(migration_url, "ALTER TABLE dispute_statements DISABLE TRIGGER USER")
+    try:
+        _sql(migration_url, "UPDATE dispute_statements SET body = 'I never said that.' "
+             "WHERE id = :s", s=statement["id"])  # fmt: skip
+    finally:
+        _sql(migration_url, "ALTER TABLE dispute_statements ENABLE TRIGGER USER")
     found = api3.post(f"{case.at}/verify").json()
     assert found["ok"] is False
     assert found["mismatches"] == [{"id": statement["id"], "kind": "STATEMENT"}]

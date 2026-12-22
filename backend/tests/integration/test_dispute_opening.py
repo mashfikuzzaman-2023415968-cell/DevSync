@@ -47,6 +47,7 @@ from app.services import dispute_opening as opening
 from app.services import dispute_stages as stages
 from app.services.context import Ctx
 from tests.helpers import stack_available
+from tests.integration.test_ledger_db import PLATFORM, deposit, e, escrow, system_post, user
 from tests.integration.test_rls_workspace import _workspace
 
 pytestmark = pytest.mark.integration
@@ -99,6 +100,11 @@ async def world(
     """The workspace with its project started and `m2` in the given state."""
     w = await _workspace()
     STARTED.append(w["pid"])
+    if funded:  # funded through the ledger, so the escrow row matches its posting (invariant 3)
+        await deposit(w["client"], 2_400_000)
+        await system_post("ESCROW_FUND", "milestone", w["m2"], [
+            e(user(w["client"]), -2_400_000), e(PLATFORM, 120_000),
+            e(escrow(w["m2"]), 2_280_000)], idem=f"fund:{w['m2']}")  # fmt: skip
     async with system() as db:
         await db.execute(update(Project).where(Project.id == w["pid"]).values(status=project))
         await db.execute(
