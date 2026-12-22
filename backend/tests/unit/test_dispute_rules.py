@@ -177,12 +177,12 @@ def test_d267_parties_never_see_deleted_messages_history_weights_or_flags() -> N
 def test_d267_tabs_by_category() -> None:
     ml = dispute_evidence.kinds_for(C.MEMBER_LEFT, has_milestone=False, has_split=False)
     assert "SUBMISSIONS" not in ml
-    assert ml[-1] == "GITHUB"
+    assert ml[-3:] == ["GITHUB", "AGREEMENT", "PAYMENTS"]  # §25.9: the agreement and payments
     ps = dispute_evidence.kinds_for(C.PAYMENT_SPLIT, has_milestone=True, has_split=True)
     assert "SPLIT" in ps
     assert "APPROVALS" in ps
     review = dispute_evidence.kinds_for(C.UNFAIR_REVIEW, has_milestone=False, has_split=False)
-    assert review == ["REQUIREMENTS", "REVIEW", "DISCUSSION", "GITHUB"]
+    assert review == ["REQUIREMENTS", "REVIEW", "DISCUSSION", "GITHUB", "AGREEMENT"]
 
 
 # --------------------------------------------------------------------------- request schemas

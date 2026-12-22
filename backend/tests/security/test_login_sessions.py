@@ -67,7 +67,12 @@ def test_login_success_sets_hardened_cookies(api: Api) -> None:
     user = api.seed("DEVELOPER")
     r = login(api, user.email, user.password)
     assert r.status_code == 200
-    assert r.json() == {"status": "SIGNED_IN", "redirect_to": "/dev", "pre_auth": None}
+    assert r.json() == {
+        "status": "SIGNED_IN",
+        "redirect_to": "/dev",
+        "pre_auth": None,
+        "restricted": False,  # D403
+    }
     cookies = r.headers.get_list("set-cookie")
     session = next(c for c in cookies if c.startswith("__Host-ds_session="))
     for flag in ("HttpOnly", "Secure", "SameSite=Lax", "Path=/"):

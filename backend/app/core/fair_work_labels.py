@@ -14,6 +14,7 @@ from app.core.fair_work_types import (
     AppealResult,
     AppealStatus,
     Confidentiality,
+    ContentRule,
     FindingAgainst,
     IpOwnership,
     OfferStatus,
@@ -153,6 +154,14 @@ REPORT_ACTION_LABELS: dict[ReportAction, str] = {
     ReportAction.NONE: "No action",
 }
 
+# Shown after "Hidden by an administrator: ", and kept as the public reason (20 or more characters).
+CONTENT_RULE_LABELS: dict[ContentRule, str] = {
+    ContentRule.THREATS: "Threats or harassment",
+    ContentRule.PRIVATE_INFORMATION: "Private information about someone",
+    ContentRule.DISCRIMINATION: "Discriminatory language",
+    ContentRule.ABUSE: "Abusive or insulting language",
+}
+
 ALL: tuple[tuple[type[enum.StrEnum], Mapping[Any, str]], ...] = (
     (PolicyKind, POLICY_LABELS),
     (AgreementStatus, AGREEMENT_LABELS),
@@ -171,6 +180,7 @@ ALL: tuple[tuple[type[enum.StrEnum], Mapping[Any, str]], ...] = (
     (ReportCategory, REPORT_CATEGORY_LABELS),
     (ReportStatus, REPORT_STATUS_LABELS),
     (ReportAction, REPORT_ACTION_LABELS),
+    (ContentRule, CONTENT_RULE_LABELS),
 )
 
 if any(set(labels) != set(kind) for kind, labels in ALL):  # import-time guard

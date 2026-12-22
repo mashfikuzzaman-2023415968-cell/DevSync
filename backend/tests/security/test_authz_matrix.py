@@ -291,6 +291,12 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/admin/decision-templates"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/appeals"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): ({ADMIN}, HIDDEN, True),
+    # Evidence (§25.9): the manifest, verifying it, the lawful export, the retention dry run.
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/manifest"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/export"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/export"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/retention/upcoming"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): ({ADMIN}, HIDDEN, True),
@@ -332,6 +338,14 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/admin/sanction-appeals"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): ({ADMIN}, HIDDEN, True),
+    # Reports (D388): anyone active reports; the queue and its actions are admins'.
+    ("POST", "/api/v1/reports"): (ACTIVE, "auth", True),  # a target you can't see is 404
+    ("GET", "/api/v1/me/reports"): (ACTIVE, "auth", False),
+    ("GET", "/api/v1/admin/reports"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/reports/{report_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/reports/{report_id}/action"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/reviews/{review_id}/hide-comment"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/review-responses/{response_id}/hide"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/verifications"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/certificates/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
@@ -527,6 +541,7 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "grounds": "The decision leaves out the change request that lists both screens.",
     },
     ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/export"): {"reason": "R" * 60},
     ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): {"admin_id": str(uuid.uuid4())},
     ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): {"reason": REASON_20},
     ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): {"reason": REASON_20},
@@ -585,6 +600,26 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "reason": "A reason of more than twenty characters."
     },
     ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/reports"): {
+        "target_type": "USER",
+        "target_id": "00000000-0000-4000-8000-000000000001",
+        "category": "OTHER",
+        "description": "A description of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/reports/{report_id}/action"): {
+        "action": "NONE",
+        "note": "A note of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/reviews/{review_id}/hide-comment"): {
+        "report_id": "00000000-0000-4000-8000-000000000001",
+        "reason_category": "ABUSE",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/review-responses/{response_id}/hide"): {
+        "report_id": "00000000-0000-4000-8000-000000000001",
+        "reason_category": "ABUSE",
+        "reason": "A reason of more than twenty characters.",
+    },
     ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): {
         "result": "REVERSED",
         "reason": "A reason of more than fifty characters, as the policy asks for.",

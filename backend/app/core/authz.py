@@ -712,6 +712,12 @@ def _client_analytics_read(p: Principal, _r: Any) -> None:
     _require_role(p, "CLIENT")
 
 
+@policy("report.create")
+def _report_create(p: Principal, _r: Any) -> None:
+    """Any active account reports what it can see (§25.8); the services check what that is."""
+    _require_active(p)
+
+
 @policy("policy.accept")
 def _policy_accept(p: Principal, _r: Any) -> None:
     """Reading one's own policy status and accepting: any signed-in account (§25.4.5)."""
@@ -732,6 +738,6 @@ for _action in (
     "admin.reputation.read", "admin.reputation.recalculate", "admin.payments.read",
     "admin.payments.verify", "admin.analytics.read", "admin.analytics.simulate",
     "admin.content.read", "admin.content.update", "admin.coding.read", "admin.coding.review",
-    "admin.coding.void",
+    "admin.coding.void", "admin.report.read", "admin.report.act",
 ):  # fmt: skip
     policy(_action)(lambda p, _r: _require_admin(p))

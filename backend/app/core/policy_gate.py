@@ -214,6 +214,14 @@ GATED: frozenset[tuple[str, str]] = frozenset({
     ("POST", f"{P}/admin/users/{{user_id}}/sanctions"),
     ("POST", f"{P}/admin/users/{{user_id}}/senior"),
     ("POST", f"{P}/admin/sanctions/{{sanction_id}}/lift"),
+    # Reports (§25.8): reporting, and every admin action on one.
+    ("POST", f"{P}/reports"),
+    ("POST", f"{P}/admin/reports/{{report_id}}/action"),
+    ("POST", f"{P}/admin/reviews/{{review_id}}/hide-comment"),
+    ("POST", f"{P}/admin/review-responses/{{response_id}}/hide"),
+    # Evidence (§25.9): verifying writes an audit entry and may alert; the export is a disclosure.
+    ("POST", f"{P}/admin/disputes/{{dispute_id}}/verify"),
+    ("POST", f"{P}/admin/disputes/{{dispute_id}}/export"),
     ("POST", f"{P}/admin/sanction-appeals/{{appeal_id}}/claim"),
     ("POST", f"{P}/admin/sanction-appeals/{{appeal_id}}/decision"),
     ("POST", f"{P}/admin/certificates/{{item_id}}/verify"),

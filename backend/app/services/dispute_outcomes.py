@@ -768,7 +768,12 @@ async def admin_evidence(ctx: Ctx, dispute_id: uuid.UUID, kind: str) -> DisputeE
         row = await db.scalar(select(DisputeEvidence).where(
             DisputeEvidence.dispute_id == dispute_id, DisputeEvidence.kind == kind))  # fmt: skip
         snap = row.snapshot if row is not None else {"items": [], "total": 0}
-        return disputes.evidence_out(kind, row, snap)
+        out = disputes.evidence_out(kind, row, snap)
+        from app.services import case_manifest  # noqa: PLC0415 - it reads the dispute services
+
+        await case_manifest.viewed(db, ctx, dispute_id)
+        await db.commit()
+        return out
 
 
 async def admin_list(

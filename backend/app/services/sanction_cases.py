@@ -17,7 +17,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.algorithms.case_eligibility import AdminFacts, CaseFacts, CaseRole, Conflict, refusal
 from app.core.audit import write_audit
 from app.core.authz import authorize
-from app.core.canonical import sha256_hex
 from app.core.errors import (
     DomainError,
     ErrorCode,
@@ -57,9 +56,9 @@ from app.schemas.sanctions import (
     SanctionOut,
     SectionOut,
 )
+from app.services import case_records, sanctions
 from app.services import dispute_investigation as cases
 from app.services import dispute_stages as stages
-from app.services import sanctions
 from app.services.context import Ctx, require_step_up
 from app.services.notifications import EmailSpec, notify
 from app.services.people import display_names
@@ -391,9 +390,8 @@ async def file_appeal(ctx: Ctx, sanction_id: uuid.UUID, body: SanctionAppealIn) 
             parts=[AppealPart.SANCTION.value], grounds=body.grounds.strip(),
             overlooked_evidence=body.overlooked_evidence, procedural_issue=body.procedural_issue,
             created_at=ctx.now,
-            sha256=sha256_hex({"sanction_id": str(row.id), "appellant_id": str(ctx.uid),
-                               **body.model_dump(mode="json")}),
         )  # fmt: skip
+        appeal.sha256 = case_records.seal(appeal)
         db.add(appeal)
         try:
             await db.flush()

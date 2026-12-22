@@ -5022,3 +5022,95 @@ suspended account: the sanction, its reason and dates, the appeal, their open ca
 data export and deletion. `/settings` is closed there. The sign-in page no longer says "account
 suspended", because signing in works now. E2E for it is part of `phase14.spec.ts` in item 9, as the
 plan lists.
+
+**D435 · What a person may report, and who sees the report (D388's details).** (1) "Can see" follows
+each item's own rules: a revealed review and its response, a comment or post in a workspace the
+reporter belongs to, a statement of a case the reporter is a party to, any active or suspended
+account. Anything else answers 404, so a report reveals nothing about an item the reporter couldn't
+read. Nobody can report themselves. (2) Attached files must be the reporter's own. (3) A restriction
+on opening cases stops reports too, except reports of harassment or threats. A suspended person can't
+report; their open case and their appeal stay open to them. (4) An admin can report, can't handle
+their own report, and never sees a report about themselves: the queue leaves it out and the page
+answers 404. Rejected: letting the reported admin read it (the reporter's name is on it).
+
+**D436 · How a report is handled (D388's details).** (1) The first eligible admin to open a report
+moves it to "Under review"; nothing else is claimed. (2) One action ends it, always with a note of
+20–1000 characters that only admins read. (3) Only a review's comment or a response can be hidden
+(§25.3.5); other content is dealt with by a sanction or a case. The two hide routes do the same as
+the report's action and need the report. (4) A sanction from a report has `source = REPORT`. (5) A
+misconduct case opens in the reported item's project, or, for a report about a person, in a project
+they took part in, chosen by the admin; without one, the case can't be opened. (6) Rating
+manipulation isn't sent anywhere automatically. The report shows the person's open integrity flags,
+and the admin acts there. Rejected: a new flag rule for reports (it would need a schema change and
+would double-count what the nightly check finds).
+
+**D437 · The words around a hidden text and a report's outcome (§25.3.5, §25.8).** (1) Four content
+rules: threats or harassment, private information, discrimination, abuse. The public reason stored on
+the review or response is the rule's label, at least 20 characters as the column requires, and
+readers see "Hidden by an administrator: <rule>". The admin's own reason goes in the report and the
+audit log. (2) The reporter reads "took action" or "no breach", never which action. (3) The reported
+person gets no notice of the report. A sanction or case tells them what they need to know, without
+the reporter. (4) Report notices have their own category, which can be switched off: they concern only
+the reporter's own reports. Rejected: showing the admin's reason to readers (it would often describe
+the report).
+
+**D438 · Where reporting lives on the screen (screen 59).** "Report" is a small flag button on
+profiles, reviews, responses, task comments, discussion posts and dispute statements, never on your
+own and never for admins, who act through the console. Your reports are at `/reports`, linked from
+Settings. The admin queue is "Reports" in the admin menu. Its E2E is part of `phase14.spec.ts` in item
+9, as the plan lists.
+
+**D439 · One place for every case-record hash, and what the manifest covers (§25.9, D402's
+follow-up).** (1) `app/services/case_records.py` holds one content recipe per record kind (opening,
+snapshot, statement, offer, note, decision, appeal), built from the stored row, and every writer
+seals with it. Verification uses the same recipe, so a writer and a checker can't disagree. A
+consequence: rows written on `phase-14` before this commit (development data only) may not match, and
+snapshots made before it have no hash at all and are counted as "skipped". (2) The manifest lists the
+case's records, every version of the project's agreement (hash of its terms, D402), and the files
+named by the case, its statements and appeals (their stored SHA-256, recomputed from the bytes when
+checked). (3) A mismatch raises one CRITICAL `evidence.mismatch` alert listing the records, and every
+check is audited. (4) Reading a case or its manifest writes `dispute.evidence_viewed` once per admin,
+case and Dhaka day; every read would flood the audit log. (5) New snapshots gain two kinds, AGREEMENT
+(every version, hash and acceptances) and PAYMENTS (the payment timeline as the client sees it,
+milestone amounts, never one member's own payout); an unfair-review case gets the agreement only.
+Rejected: hashing an API response (its shape changes between releases); recording every read.
+
+**D440 · The lawful-request export (§25.9, policy 11.3).** (1) Senior admins only, after a step-up,
+with an `Idempotency-Key` and a reason of 50–1000 characters naming the request. The service checks
+the step-up before it looks anything up, so a non-senior gets 403 `ROLE_NOT_ALLOWED` only after the
+step-up. (2) A `case.export` job (low queue, 10 minutes, 1 retry) writes a ZIP: `case.json` with every
+record of the case including admin notes, assignments and acceptances, `manifest.json`, the attached
+files up to 200 MB in all (the rest is named as left out in `README.txt`). (3) The ZIP is a file owned
+by the admin who asked, stored as a DATA_EXPORT file, so the existing 24-hour purge removes it. The
+`case_exports` row's `expires_at` is one hour, and after it `GET …/export` gives no link. (4) Each
+admin sees only their own latest export. Rejected: a link for the whole admin team (a disclosure
+should have one owner); emailing the ZIP.
+
+**D441 · Retention (§25.9; `retention.case_years`, default 5).** (1) `retention.purge` runs nightly at
+03:40 (low queue, 10 minutes, 1 retry). For each case CLOSED more than the period ago, statement and
+note bodies become "Removed after the retention period", snapshots become `{"removed": …}`,
+`purged_at` is set, and the bytes of the files the case, its statements and appeals name are deleted
+(their rows marked deleted). One transaction per case, at most 50 cases a night, so a failure stops at
+one case and the next run continues. (2) Hashes, opening forms, decisions, appeals, offers and the
+audit log stay, so the manifest still proves what existed; a removed record is "skipped" by the check.
+(3) A year is a calendar year; 29 February counts to 28 February. (4) `GET /admin/retention/upcoming`
+lists the cases due in the next 30 days. The disputes page shows it only when something is due.
+Rejected: deleting the rows (decisions and the audit trail must outlive the texts).
+
+**D442 · What the personal data export adds for Phase 14 (§14.12, D325).** New sections: policy,
+agreement and decision acceptances, plan changes you proposed, settlement offers you made, your
+appeals, sanctions given to you, your responses to reviews, and reports you made (with their target,
+which you chose). Left out with a reason: the admin who decided or handled anything and their notes,
+internal hashes and references (a sanction's source id, an appeal's resulting decision), and a hidden
+response's hiding details. A review comment an admin hid is exported without its text in "reviews
+about you". The checkbox text's hash is left out because the export test refuses any `sha256` column;
+the version accepted identifies the text. Rejected: exporting reports about you (§25.8: the reporter
+stays anonymous).
+
+**D443 · Items 7 and 8 share one commit (2026-12-22, a deviation from the plan's "each item ≥ 1
+commit").** The two items touch the same shared files: the router list in `main.py`, the authz
+actions, the policy gate's route table, the authz matrix, the step-up list, the OpenAPI document and
+its generated types. Neither item alone builds or passes the route-listing tests without the other's
+lines in those files. So they are committed together, and the commit message names both items.
+Rejected: splitting the shared files line by line (each half-commit would fail the route-table test
+and could not be checked).

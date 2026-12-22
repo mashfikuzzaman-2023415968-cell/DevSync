@@ -11,6 +11,8 @@ import { Sheet } from "@/components/ui/Overlay";
 import { toast } from "@/components/ui/toast-store";
 import { CATEGORY_LABELS } from "@/features/reviews/labels";
 import { formatDate } from "@/lib/format";
+import { useMe } from "@/features/auth/api";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { useRespond } from "./api";
 import { CATEGORY_ORDER } from "./labels";
 
@@ -82,6 +84,9 @@ function RespondSheet({ clientId, review }: { clientId: string; review: ClientRe
 
 export function ReviewItem({ clientId, review }: { clientId: string; review: ClientReview }) {
   const { response } = review;
+  const me = useMe().data;
+  // Others' words can be reported (§25.8); a text an admin hid has nothing left to report.
+  const canReport = me !== undefined && me !== null && me.role !== "ADMIN";
   return (
     <li>
       <article aria-label={`Review by ${review.reviewer.name}`} className="py-5">
@@ -97,6 +102,9 @@ export function ReviewItem({ clientId, review }: { clientId: string; review: Cli
           <div className="flex items-center gap-2">
             {review.being_checked ? <Badge tone="warning">Being checked</Badge> : null}
             <RatingStars readOnly value={review.overall} />
+            {canReport && review.comment && me.id !== review.reviewer.id ? (
+              <ReportButton compact targetType="REVIEW" targetId={review.id} />
+            ) : null}
           </div>
         </div>
         {review.hidden_reason ? (
@@ -121,9 +129,14 @@ export function ReviewItem({ clientId, review }: { clientId: string; review: Cli
         </dl>
         {response ? (
           <div className="mt-4 rounded-md bg-surface-2 p-4">
-            <p className="text-body-sm font-medium text-text">
-              Response from the client, {formatDate(response.created_at)}
-            </p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-body-sm font-medium text-text">
+                Response from the client, {formatDate(response.created_at)}
+              </p>
+              {canReport && response.body && me.id !== clientId ? (
+                <ReportButton compact targetType="REVIEW_RESPONSE" targetId={response.id} />
+              ) : null}
+            </div>
             <p className="mt-1 max-w-prose whitespace-pre-wrap text-body-sm text-text [overflow-wrap:anywhere]">
               {response.body ?? `Hidden by an administrator: ${response.hidden_reason ?? ""}`}
             </p>

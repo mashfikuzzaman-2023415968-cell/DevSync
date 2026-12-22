@@ -202,6 +202,15 @@ class ReportStatus(enum.StrEnum):
     NO_ACTION = "NO_ACTION"
 
 
+class ContentRule(enum.StrEnum):
+    """The content rules a hidden review comment or response broke (§25.3.5, policy 12.1)."""
+
+    THREATS = "THREATS"
+    PRIVATE_INFORMATION = "PRIVATE_INFORMATION"
+    DISCRIMINATION = "DISCRIMINATION"
+    ABUSE = "ABUSE"
+
+
 class ReportAction(enum.StrEnum):
     HIDE_CONTENT = "HIDE_CONTENT"
     SANCTION = "SANCTION"

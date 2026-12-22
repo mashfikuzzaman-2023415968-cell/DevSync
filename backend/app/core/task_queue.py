@@ -51,6 +51,8 @@ TASKS: dict[str, TaskSpec] = {
     ),
     # D282: a user's data export (5 minutes, one retry).
     "export.user_data": TaskSpec("app.jobs.data_jobs.export_job", "low", 300, 1),
+    # §25.9 (D389): a lawful-request export of one case; a retry rebuilds the same ZIP.
+    "case.export": TaskSpec("app.jobs.evidence_jobs.export_job", "low", 600, 1),
     # D280: §19 E3 on simulated jobs (10 minutes, no retry; an admin re-runs).
     "analytics.simulate": TaskSpec("app.jobs.data_jobs.simulate_job", "low", 600, 0),
     # Phase 13 (§11; D312, D327, D331): idempotent by attempt or challenge id.

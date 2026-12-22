@@ -26,7 +26,6 @@ from app.core import dispute_cases as rules
 from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import DisputeSide, authorize
-from app.core.canonical import sha256_hex
 from app.core.clock import display_time
 from app.core.decision_templates import BY_KEY
 from app.core.errors import DomainError, ErrorCode, NotFoundError
@@ -51,7 +50,7 @@ from app.models.projects import Project
 from app.schemas.dispute_process import CaseDecisionIn, RecordIn
 from app.schemas.disputes import OutcomeIn, PreviewOut
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import agreements, case_sanctions, disputes, policies
+from app.services import agreements, case_records, case_sanctions, disputes, policies
 from app.services import dispute_engine as engine
 from app.services import dispute_investigation as cases
 from app.services import dispute_stages as stages
@@ -139,11 +138,6 @@ async def write_record(
     preview_hash: str, admin: uuid.UUID, now: datetime, result: AppealResult | None = None,
 ) -> DisputeDecision:  # fmt: skip
     kind = DecisionKind.DECISION if result is None else DecisionKind.APPEAL
-    content = {
-        "dispute_id": str(d.id), "kind": kind.value, "decided_by": str(admin),
-        **body.model_dump(mode="json", include=set(RecordIn.model_fields)),
-        "outcome": outcome, "appeal_result": result.value if result else None,
-    }  # fmt: skip
     row = DisputeDecision(
         dispute_id=d.id, kind=kind.value, decided_by=admin, template_key=body.template_key,
         summary=body.summary.strip(), terms_cited=body.terms_cited,
@@ -152,8 +146,9 @@ async def write_record(
         findings=body.findings.strip(), finding_against=body.finding_against.value,
         finding_subjects=body.finding_subjects, outcome=outcome, preview_hash=preview_hash,
         explanation=body.explanation.strip(), appeal_result=result.value if result else None,
-        sha256=sha256_hex(content), created_at=now,
+        created_at=now,
     )  # fmt: skip
+    row.sha256 = case_records.seal(row)
     db.add(row)
     await db.flush()
     await write_audit(

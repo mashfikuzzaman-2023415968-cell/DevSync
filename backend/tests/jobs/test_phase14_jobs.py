@@ -3,7 +3,8 @@ its limits, moves a case whose stage has ended by exactly one stage, records eac
 nothing when a retry runs it again. `sanctions.expire` ends a suspension once and gives the account
 back.
 
-Modules driven: `app/jobs/dispute_jobs.py`, `app/jobs/sanction_jobs.py`, `app/jobs/scheduler.py`.
+Modules driven: `app/jobs/dispute_jobs.py`, `app/jobs/sanction_jobs.py`,
+`app/jobs/evidence_jobs.py`, `app/jobs/scheduler.py`.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ from app.core.config import Environment
 from app.core.fair_work_types import SANCTION_FACTORS, SanctionKind, SanctionStatus
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.jobs import dispute_jobs, sanction_jobs, scheduler
+from app.jobs import dispute_jobs, evidence_jobs, sanction_jobs, scheduler
 from app.models.fair_work import UserSanction
 from app.models.identity import User
 from app.services import dispute_stages
@@ -121,6 +122,24 @@ def test_expire_ends_a_suspension_once_and_a_retry_changes_nothing(migration_url
     assert told[0][0] == 1
 
 
+def test_retention_purge_is_recorded_and_a_retry_changes_nothing() -> None:
+    """Nothing here is five years old: both runs remove nothing and both are recorded (§25.9)."""
+    for _ in range(2):
+        assert _work("app.jobs.evidence_jobs.purge_job")["cases"] == 0
+    found = _run(_count_runs("retention.purge"))
+    assert found >= 2
+
+
+async def _count_runs(job_type: str) -> int:
+    from sqlalchemy import func, select  # noqa: PLC0415
+
+    from app.models.foundation import Job, JobStatus  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        return int(await db.scalar(select(func.count()).select_from(Job).where(
+            Job.type == job_type, Job.status == JobStatus.SUCCEEDED)) or 0)  # fmt: skip
+
+
 def test_a_failed_run_is_recorded_and_raised(
     migration_url: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -135,19 +154,21 @@ def test_a_failed_run_is_recorded_and_raised(
 
 
 @pytest.mark.parametrize(
-    ("enqueue", "job"),
+    ("enqueue", "job", "timeout"),
     [
-        (scheduler.enqueue_disputes_advance, dispute_jobs.advance_job),
-        (scheduler.enqueue_sanctions_expire, sanction_jobs.expire_job),
+        (scheduler.enqueue_disputes_advance, dispute_jobs.advance_job, 300),
+        (scheduler.enqueue_sanctions_expire, sanction_jobs.expire_job, 300),
+        (scheduler.enqueue_retention_purge, evidence_jobs.purge_job, 600),
     ],
 )
 def test_the_scheduler_queues_it_with_its_limits(
-    monkeypatch: pytest.MonkeyPatch, enqueue: Callable[[], None], job: Callable[..., Any]
-) -> None:
+    monkeypatch: pytest.MonkeyPatch, enqueue: Callable[[], None], job: Callable[..., Any],
+    timeout: int,
+) -> None:  # fmt: skip
     queued: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
     monkeypatch.setattr("rq.Queue.enqueue", lambda _self, *args, **kw: queued.append((args, kw)))
     enqueue()
     [(args, kw)] = queued
     assert args == (job,)
-    assert kw["job_timeout"] == 300
+    assert kw["job_timeout"] == timeout
     assert kw["retry"].max == 1

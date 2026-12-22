@@ -14,7 +14,6 @@ from sqlalchemy import func, select
 
 from app.core.audit import write_audit
 from app.core.authz import DisputeSide, authorize
-from app.core.canonical import sha256_hex
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.fair_work_types import InfoRequestStatus, StatementKind
 from app.core.money_types import DISPUTE_STATEMENTS_PER_PARTY
@@ -23,7 +22,7 @@ from app.core.notification_types import NotificationType as N
 from app.models.fair_work import DisputeInfoRequest
 from app.models.money import Dispute, DisputeStatement
 from app.schemas.disputes import StatementIn, StatementOut
-from app.services import activity, disputes, money_notify
+from app.services import activity, case_records, disputes, money_notify
 from app.services import dispute_decisions as decisions
 from app.services import dispute_stages as stages
 from app.services.context import Ctx
@@ -57,10 +56,8 @@ async def post(db: AsyncSession, ctx: Ctx, d: Dispute, body: StatementIn) -> Sta
     row = DisputeStatement(
         dispute_id=d.id, author_id=ctx.uid, body=text, file_ids=body.file_ids, kind=kind.value,
         refs=refs, created_at=ctx.now,
-        sha256=sha256_hex({"dispute_id": str(d.id), "author_id": str(ctx.uid), "body": text,
-                           "kind": kind.value, "refs": refs,
-                           "file_ids": [str(f) for f in body.file_ids]}),
     )  # fmt: skip
+    row.sha256 = case_records.seal(row)
     db.add(row)
     await db.flush()
     if question is not None:

@@ -38,6 +38,9 @@ Repository `~/FairCrew/DevSync`, branch `phase-14` (head `7371fd4`, contains `ph
 | D427 | What offers and decisions do: directions don't block work, a handover applies at once, four results can't be settled between the sides | §25.6.3 leaves them open |
 | D428 | Who sees what of a case: no names in a conduct case, no result before the end, one owner per label | an allegation is not a finding |
 | D429–D434 | Item 6's details: a sanction's length in days, one table for what a restriction closes, restricted mode closed by default, what a suspended person can do in their case, appeals can only soften, sanctions in decisions, deletable ban digests, screen 61 | see `DECISIONS.md` |
+| D435–D438 | Item 7's details: what “can see” means per item, threats pass a restriction, an admin never sees a report about themselves, one action with a note ends a report, only review comments and responses can be hidden, the rule's label is the public reason, flags shown rather than created | see `DECISIONS.md` |
+| D439–D442 | Item 8's details: one hash recipe per record kind, the manifest's scope, views logged once a day, agreement and payments snapshots, the senior export as the admin's own one-hour file, nightly retention per case keeping hashes and decisions, the data export's new sections | see `DECISIONS.md` |
+| D443 | Items 7 and 8 committed together: they share the router, authz, policy-gate and OpenAPI files | see `DECISIONS.md` |
 
 ## 2. Data flow of untrusted and sensitive input (final)
 

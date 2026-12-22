@@ -100,6 +100,7 @@ def test_admin_without_totp_must_set_it_up(api: Api) -> None:
         "status": "TOTP_SETUP_REQUIRED",
         "redirect_to": "/admin/setup-2fa",
         "pre_auth": None,
+        "restricted": False,  # D403: restricted mode is named in every login answer
     }
     assert api.get("/api/v1/admin/session").status_code == 404  # no admin powers yet
     setup = api.post("/api/v1/auth/totp/setup")

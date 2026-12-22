@@ -62,6 +62,15 @@ SECTIONS: tuple[tuple[str, str, str], ...] = (
     ("reviews_written", "reviews", "reviewer_id"),
     ("disputes_opened", "disputes", "opened_by"),
     ("dispute_statements", "dispute_statements", "author_id"),
+    ("policy_acceptances", "policy_acceptances", "user_id"),
+    ("agreement_acceptances", "agreement_acceptances", "user_id"),
+    ("decision_acceptances", "decision_acceptances", "user_id"),
+    ("plan_changes_proposed", "plan_change_requests", "proposed_by"),
+    ("settlement_offers", "settlement_offers", "offered_by"),
+    ("appeals", "appeals", "appellant_id"),
+    ("sanctions", "user_sanctions", "user_id"),
+    ("review_responses", "review_responses", "author_id"),
+    ("reports_made", "reports", "reporter_id"),
     ("notifications", "notifications", "user_id"),
     ("notification_preferences", "notification_preferences", "user_id"),
     ("reputation", "reputation_snapshots", "developer_id"),
@@ -108,7 +117,12 @@ async def collect(db: Any, uid: uuid.UUID) -> dict[str, Any]:
     about = _select("reviews").where(
         reviews.c.reviewee_id == uid, reviews.c.visibility == "VISIBLE"
     )
-    out["reviews_about_you"] = _rows(await db.execute(about))
+    hidden = set(await db.scalars(select(reviews.c.id).where(
+        reviews.c.reviewee_id == uid, reviews.c.comment_hidden.is_(True))))  # fmt: skip
+    out["reviews_about_you"] = [
+        {**r, "comment": None} if uuid.UUID(r["id"]) in hidden else r  # hidden by an admin (§25.8)
+        for r in _rows(await db.execute(about))
+    ]
     attempts, saved = tables["coding_attempts"], tables["coding_attempt_snapshots"]
     mine = select(attempts.c.id).where(attempts.c.user_id == uid)
     out["coding_autosaves"] = _rows(await db.execute(

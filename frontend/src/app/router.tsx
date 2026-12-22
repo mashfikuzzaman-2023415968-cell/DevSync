@@ -387,6 +387,14 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/sanctions/SanctionsPage")).default,
             }),
           },
+          // What you reported and what happened, in general terms (§25.8).
+          {
+            path: "reports",
+            handle: { title: "Your reports" },
+            lazy: async () => ({
+              Component: (await import("@/features/reports/ReportsPage")).default,
+            }),
+          },
           // A dispute for its parties, in every role's shell (D266): a member who left reads here.
           {
             path: "disputes/:disputeId",

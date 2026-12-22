@@ -18,6 +18,7 @@ import { PolicyList, PolicyVersionPage } from "./policies/AdminPolicies";
 import { PaymentsPage, TransactionPage, WalletPage } from "./payments/AdminPayments";
 import { ProjectList, ProjectPage } from "./projects/AdminProjects";
 import { ReputationPage, ReputationSearch } from "./reputation/AdminReputation";
+import { ReportPage, ReportQueue } from "./reports/AdminReports";
 import AdminSettings from "./settings/AdminSettings";
 import { SanctionAppeals, UserList, UserPage, Verifications } from "./users/AdminUsers";
 import { ADMIN_NAV } from "./nav";
@@ -53,6 +54,8 @@ export default function AdminApp() {
         <Route path="alerts/:alertId" element={<AlertPage />} />
         <Route path="projects" element={<ProjectList />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
+        <Route path="reports" element={<ReportQueue />} />
+        <Route path="reports/:reportId" element={<ReportPage />} />
         <Route path="flags" element={<FlagQueue />} />
         <Route path="flags/:flagId" element={<FlagPage />} />
         <Route path="contests" element={<ContestQueue />} />

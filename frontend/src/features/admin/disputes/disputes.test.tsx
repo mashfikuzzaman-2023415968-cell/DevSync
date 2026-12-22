@@ -99,6 +99,7 @@ beforeEach(() => {
     ),
     http.get(`${API}/admin/disputes/overview`, () => HttpResponse.json(OVERVIEW)),
     http.get(`${API}/admin/appeals`, () => HttpResponse.json(NO_APPEALS)),
+    http.get(`${API}/admin/retention/upcoming`, () => HttpResponse.json({ years: 5, items: [] })),
   );
 });
 

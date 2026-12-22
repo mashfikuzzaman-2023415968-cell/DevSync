@@ -39,6 +39,7 @@ class Category(StrEnum):
     AGREEMENT = "agreement"
     QUESTIONS = "questions"
     SANCTIONS = "sanctions"
+    REPORTS = "reports"
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,7 @@ CATEGORIES: dict[Category, CategoryInfo] = {
         "Warnings, limits and suspensions of your account", True, True, True, always_on=True
     ),
     Category.POLICIES: CategoryInfo("Policy updates", True, True, True, always_on=True),
+    Category.REPORTS: CategoryInfo("What happened to your reports", True, True, True),
     Category.AGREEMENT: CategoryInfo(
         "Changes to the project agreement and plan changes", True, True, True
     ),
@@ -202,6 +204,8 @@ class NotificationType(StrEnum):
     QUESTION_ASKED = "QUESTION_ASKED"
     REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"
     REVIEW_RESPONSE = "REVIEW_RESPONSE"
+    REPORT_RECEIVED = "REPORT_RECEIVED"
+    REPORT_OUTCOME = "REPORT_OUTCOME"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -292,6 +296,8 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.QUESTION_ASKED: Category.QUESTIONS,
     NotificationType.REVISION_LIMIT_REACHED: Category.MILESTONE_DECISION,
     NotificationType.REVIEW_RESPONSE: Category.REVIEWS,
+    NotificationType.REPORT_RECEIVED: Category.REPORTS,
+    NotificationType.REPORT_OUTCOME: Category.REPORTS,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row
@@ -335,6 +341,7 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "agreement_changed": NotificationType.AGREEMENT_CHANGED,
     "plan_change": NotificationType.PLAN_CHANGE_PROPOSED,
     "question_asked": NotificationType.QUESTION_ASKED,
+    "report_notice": NotificationType.REPORT_RECEIVED,
 }
 
 

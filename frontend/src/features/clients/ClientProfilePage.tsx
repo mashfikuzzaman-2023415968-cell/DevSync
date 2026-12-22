@@ -16,6 +16,8 @@ import { CATEGORY_LABELS } from "@/features/reviews/labels";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { useClientHistory, useClientProfile, useClientReviews, usePaymentRecords } from "./api";
 import { HowNumbers } from "./HowNumbers";
+import { useMe } from "@/features/auth/api";
+import { ReportButton } from "@/features/reports/ReportButton";
 import {
   againWords,
   CATEGORY_ORDER,
@@ -274,6 +276,7 @@ function Reviews({ id }: { id: string }) {
 export default function ClientProfilePage() {
   const { clientId = "" } = useParams();
   const q = useClientProfile(clientId);
+  const me = useMe();
   if (q.isPending)
     return (
       <div role="status" aria-label="Loading the client’s profile" className="space-y-6">
@@ -299,7 +302,18 @@ export default function ClientProfilePage() {
   const c = q.data;
   return (
     <>
-      <PageHeader title={c.name} description="Client on DevSync" action={<HowNumbers />}>
+      <PageHeader
+        title={c.name}
+        description="Client on DevSync"
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <HowNumbers />
+            {me.data && me.data.id !== clientId && me.data.role !== "ADMIN" ? (
+              <ReportButton targetType="USER" targetId={clientId} />
+            ) : null}
+          </div>
+        }
+      >
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-body-sm text-text-muted">
           <li className="inline-flex items-center gap-1.5 font-medium text-text">
             {c.stars === null ? null : (

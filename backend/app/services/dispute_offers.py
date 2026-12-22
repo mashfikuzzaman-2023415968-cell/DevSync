@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import write_audit
 from app.core.authz import DisputeSide, authorize
-from app.core.canonical import sha256_hex
 from app.core.dispute_cases import CaseState, outcomes
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.fair_work_types import OfferStatus
@@ -34,7 +33,7 @@ from app.models.money import Dispute
 from app.schemas.dispute_process import OfferIn
 from app.schemas.disputes import OutcomeIn, Posting, PreviewOut
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import client_trust, money_notify, monitoring
+from app.services import case_records, client_trust, money_notify, monitoring
 from app.services import dispute_engine as engine
 from app.services import dispute_stages as stages
 from app.services.context import Ctx
@@ -146,9 +145,8 @@ async def make(ctx: Ctx, dispute_id: uuid.UUID, body: OfferIn) -> uuid.UUID:
         offer = SettlementOffer(
             dispute_id=d.id, offered_by=ctx.uid, outcome=record, preview_hash=out.preview_hash,
             message=message, created_at=ctx.now,
-            sha256=sha256_hex({"dispute_id": str(d.id), "offered_by": str(ctx.uid),
-                               "outcome": record, "message": message}),
         )  # fmt: skip
+        offer.sha256 = case_records.seal(offer)
         db.add(offer)
         try:
             await db.flush()

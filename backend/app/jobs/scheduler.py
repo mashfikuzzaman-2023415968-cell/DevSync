@@ -22,6 +22,7 @@ from app.jobs import (
     client_trust_jobs,
     dispute_jobs,
     email_jobs,
+    evidence_jobs,
     github_jobs,
     money_jobs,
     profile_jobs,
@@ -206,6 +207,17 @@ def enqueue_disputes_advance() -> None:
     )
 
 
+def enqueue_retention_purge() -> None:
+    """`retention.purge` nightly (§25.9, D393): closed cases past `retention.case_years`."""
+    get_queue("low").enqueue(
+        evidence_jobs.purge_job,
+        job_timeout=600,
+        result_ttl=3600,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
 def enqueue_sanctions_expire() -> None:
     """`sanctions.expire` every 15 minutes (D393): what ends, and bans that become final."""
     get_queue("default").enqueue(
@@ -238,6 +250,10 @@ def build_scheduler() -> BlockingScheduler:
     scheduler.add_job(
         enqueue_disputes_advance, "interval", minutes=DISPUTES_ADVANCE_MINUTES,
         id="disputes.advance", coalesce=True, max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_retention_purge, "cron", hour=3, minute=40, id="retention.purge", coalesce=True,
+        max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
         enqueue_sanctions_expire, "interval", minutes=SANCTIONS_EXPIRE_MINUTES,

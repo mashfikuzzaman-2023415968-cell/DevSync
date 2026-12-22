@@ -153,6 +153,45 @@ EXPORTED: dict[str, Fields] = {
     "dispute_statements": _fields(
         "id dispute_id author_id kind body refs file_ids created_at purged_at", internal="sha256"
     ),
+    # Phase 14 (§25.9, D439): what you accepted, proposed, offered, appealed and reported, and
+    # the sanctions given to you. A report's target is yours to know; the admin's note is not.
+    "policy_acceptances": _fields(
+        "id user_id document_id kind version role accepted_at role_ack_keys",
+        internal="checkbox_text_sha256",
+    ),
+    "agreement_acceptances": _fields("id agreement_id user_id role accepted_at"),
+    "decision_acceptances": _fields("id decision_id user_id accepted_at"),
+    "plan_change_requests": _fields(
+        f"project_id proposed_by changes status kind milestone_id description added_deliverables "
+        f"added_criteria extra_days extra_paisa respond_by responded_by responded_at "
+        f"response_note agreement_version {STAMPS}"
+    ),
+    "settlement_offers": _fields(
+        "id dispute_id offered_by outcome message status responded_at created_at",
+        internal="preview_hash sha256",
+    ),
+    "appeals": _fields(
+        "id subject dispute_id decision_id sanction_id appellant_id parts grounds "
+        "overlooked_evidence procedural_issue file_ids status result result_reason decided_at "
+        "created_at",
+        admin="reviewer_id",
+        internal="decision_id_out sha256",
+    ),
+    "user_sanctions": _fields(
+        "id user_id kind scopes starts_at ends_at reason policy_sections factors source "
+        "protective status final_at lifted_reason created_at",
+        admin="decided_by",
+        internal="source_id",
+    ),
+    "review_responses": _fields(
+        "id review_id author_id body status created_at", admin="hidden_by hidden_reason hidden_at"
+    ),
+    "reports": _fields(
+        "id reporter_id target_type target_id target_user_id category description file_ids "
+        "status action created_at handled_at",
+        admin="handled_by outcome_note",
+        internal="action_ref",
+    ),
     "notifications": _fields(f"user_id type title body link_path read_at {STAMPS}"),
     "notification_preferences": _fields(f"user_id type in_app email {STAMPS}"),
     "reputation_snapshots": _fields(

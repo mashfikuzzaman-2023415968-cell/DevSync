@@ -64,6 +64,7 @@ import { StageLine } from "@/features/disputes/StageLine";
 import { formatDate, formatDateTime, formatMoney, formatRelative } from "@/lib/format";
 import { textLength } from "@/lib/text";
 import { CaseDesk, Notes } from "./CaseDesk";
+import { CaseIntegrity, RetentionCard } from "./Integrity";
 import { Appeals, DisputeOverviewCard } from "./Overview";
 import { RecordForm, newRecord, type RecordDraft } from "./RecordForm";
 
@@ -104,6 +105,7 @@ export function DisputeQueue() {
       <div className="mb-6 flex flex-col gap-6">
         <DisputeOverviewCard />
         <Appeals />
+        <RetentionCard />
       </div>
       <FilterBar
         search={{ label: "Search by project" }}
@@ -613,6 +615,11 @@ export function DisputeCasePage() {
                 ),
               },
               ...(p ? processTabs(c, p, words) : []),
+              {
+                value: "records",
+                label: "Records",
+                content: <CaseIntegrity caseId={c.id} senior={p?.you_are_senior ?? false} />,
+              },
               ...(p && deciding
                 ? [
                     {

@@ -11,6 +11,7 @@ import {
   House,
   Library,
   Medal,
+  MessageSquareWarning,
   ScrollText,
   Settings,
   Siren,
@@ -27,6 +28,7 @@ const sidebar: NavItem[] = [
   { label: "Team formation runs", to: "/admin/formation-runs", icon: Workflow },
   { label: "Assessments", to: "/admin/assessments", icon: ClipboardCheck },
   { label: "Integrity flags", to: "/admin/flags", icon: Flag },
+  { label: "Reports", to: "/admin/reports", icon: MessageSquareWarning },
   { label: "Platform alerts", to: "/admin/alerts", icon: Siren },
   { label: "Disputes", to: "/admin/disputes", icon: Gavel },
   // Recalculation moves to the Phase 12 admin console with the jobs API (DECISIONS D92).

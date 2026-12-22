@@ -18,7 +18,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.algorithms.case_eligibility import AdminFacts, CaseFacts, CaseRole, Conflict, refusal
 from app.core.audit import write_audit
 from app.core.authz import authorize
-from app.core.canonical import sha256_hex
 from app.core.clock import display_time, to_display
 from app.core.errors import (
     DomainError,
@@ -58,8 +57,8 @@ from app.models.identity import User, UserRole, UserStatus
 from app.models.money import Dispute, DisputeEvidence, DisputeStatement
 from app.models.projects import Project
 from app.schemas.dispute_process import EvidenceRef, InfoRequestIn, MisconductIn
+from app.services import case_records, money_notify
 from app.services import dispute_stages as stages
-from app.services import money_notify
 from app.services.context import Ctx
 
 CONFLICT_TEXT = {
@@ -344,8 +343,8 @@ async def note(ctx: Ctx, dispute_id: uuid.UUID, body: str) -> uuid.UUID:
         if d.status is S.CLOSED:
             raise stages.refuse(d, "This case is closed.")
         text = body.strip()
-        row = DisputeNote(dispute_id=d.id, author_id=ctx.uid, body=text, created_at=ctx.now,
-                          sha256=sha256_hex({"dispute_id": str(d.id), "body": text}))  # fmt: skip
+        row = DisputeNote(dispute_id=d.id, author_id=ctx.uid, body=text, created_at=ctx.now)
+        row.sha256 = case_records.seal(row)
         db.add(row)
         await db.flush()
         await write_audit(

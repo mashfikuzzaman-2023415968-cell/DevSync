@@ -300,6 +300,18 @@ export default function SettingsPage() {
               Open your sanctions
             </Link>
           </Card>
+          <Card className="p-5">
+            <h2 className="text-body font-semibold text-text">Your reports</h2>
+            <p className="mt-0.5 text-body-sm text-text-muted">
+              What you reported and whether an admin acted.
+            </p>
+            <Link
+              to="/reports"
+              className="mt-2 inline-flex min-h-11 items-center text-body-sm font-medium text-primary hover:underline"
+            >
+              Open your reports
+            </Link>
+          </Card>
           <ExportCard />
           <DeleteAccountCard />
         </div>

@@ -229,6 +229,7 @@ export default function DisputePage() {
                 <StatementsThread
                   statements={v.statements}
                   empty="Statements from both sides appear here."
+                  reportable={v.view === "PARTY"}
                 />
                 {v.can_post_statement ? (
                   <div className="border-t border-border p-5">

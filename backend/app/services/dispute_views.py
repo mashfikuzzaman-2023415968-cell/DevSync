@@ -84,13 +84,13 @@ from app.schemas.dispute_views import (
     TemplateOut,
 )
 from app.schemas.disputes import OutcomeOut, SplitMember
+from app.services import case_manifest, disputes
 from app.services import dispute_decisions as decisions
 from app.services import dispute_engine as engine
 from app.services import dispute_investigation as cases
 from app.services import dispute_offers as offers
 from app.services import dispute_outcomes as old
 from app.services import dispute_stages as stages
-from app.services import disputes
 from app.services.context import Ctx
 from app.services.people import display_names
 
@@ -411,23 +411,30 @@ async def admin_case(ctx: Ctx, dispute_id: uuid.UUID) -> AdminCaseDetail:
     """`GET /admin/disputes/{id}`."""
     authorize(ctx.principal, "admin.dispute.read")
     async with _system() as db:
-        case = await old.load_case(db, dispute_id, lock=False)
-        base = await old._detail(db, ctx, case)
-        if case.d.process_version == 1:
-            return AdminCaseDetail(**base.model_dump(), process=None)
-        d = case.d
-        process = await _admin_process(db, ctx, d)
-        possible: list[Any] = []
-        if d.status in (S.EVIDENCE, S.UNDER_REVIEW, S.APPEALED):
-            possible = [o.value for o in rules.outcomes(await engine.state_of(db, case))]
-        opener = await display_names(db, [d.opened_by])
-        changes = {
-            "stage_deadline": d.stage_deadline, "allowed_outcomes": possible,
-            "opener": opener.get(d.opened_by, GONE),
-            "outcome": await _result(db, d, party=True), "can_decide": process.can_decide_now,
-            "cannot_decide_reason": None if process.can_decide_now else _why_not_now(d, process),
-        }  # fmt: skip
-        return AdminCaseDetail(**{**base.model_dump(), **changes}, process=process)
+        out = await _admin_case(db, ctx, dispute_id)
+        await case_manifest.viewed(db, ctx, dispute_id)  # §25.9: reading a case is logged
+        await db.commit()
+        return out
+
+
+async def _admin_case(db: Any, ctx: Ctx, dispute_id: uuid.UUID) -> AdminCaseDetail:
+    case = await old.load_case(db, dispute_id, lock=False)
+    base = await old._detail(db, ctx, case)
+    if case.d.process_version == 1:
+        return AdminCaseDetail(**base.model_dump(), process=None)
+    d = case.d
+    process = await _admin_process(db, ctx, d)
+    possible: list[Any] = []
+    if d.status in (S.EVIDENCE, S.UNDER_REVIEW, S.APPEALED):
+        possible = [o.value for o in rules.outcomes(await engine.state_of(db, case))]
+    opener = await display_names(db, [d.opened_by])
+    changes = {
+        "stage_deadline": d.stage_deadline, "allowed_outcomes": possible,
+        "opener": opener.get(d.opened_by, GONE),
+        "outcome": await _result(db, d, party=True), "can_decide": process.can_decide_now,
+        "cannot_decide_reason": None if process.can_decide_now else _why_not_now(d, process),
+    }  # fmt: skip
+    return AdminCaseDetail(**{**base.model_dump(), **changes}, process=process)
 
 
 def _why_not_now(d: Dispute, p: AdminCaseProcess) -> str:

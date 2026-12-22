@@ -24,7 +24,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core import dispute_cases as rules
 from app.core.audit import write_audit
 from app.core.authz import authorize
-from app.core.canonical import sha256_hex
 from app.core.clock import display_time, to_display
 from app.core.errors import (
     DomainError,
@@ -55,6 +54,7 @@ from app.schemas.money import DisputeOut
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.services import (
     activity,
+    case_records,
     client_trust,
     dispute_evidence,
     disputes,
@@ -348,19 +348,6 @@ async def check_abandoned(
 # --------------------------------------------------------------------------- writing the case
 
 
-def content(case: NewCase, project_id: uuid.UUID) -> dict[str, Any]:
-    """What the opening says, as hashed (§25.9): the same words give the same hash."""
-    return {
-        "project_id": str(project_id), "category": case.category.value,
-        "milestone_id": str(case.milestone_id) if case.milestone_id else None,
-        "review_id": str(case.review_id) if case.review_id else None,
-        "task_id": str(case.task_id) if case.task_id else None,
-        "opened_by": str(case.opened_by), "respondent_id": str(case.respondent_id),
-        "claim": case.claim, "events": case.events, "requested_outcome": case.wish,
-        "requested_text": case.wish_text, "file_ids": [str(f) for f in case.file_ids],
-    }  # fmt: skip
-
-
 async def start(
     db: AsyncSession, project: Project, case: NewCase, *, now: datetime,
     settings: PlatformSettingsValues,
@@ -374,8 +361,9 @@ async def start(
         category=case.category, origin=case.origin.value, claim=case.claim,
         requested_outcome=case.wish, requested_text=case.wish_text, events=case.events,
         file_ids=case.file_ids, task_id=case.task_id, linked_dispute_id=case.linked_dispute_id,
-        sha256=sha256_hex(content(case, project.id)), process_version=2, created_at=now,
+        process_version=2, created_at=now,
     )  # fmt: skip
+    d.sha256 = case_records.seal(d)
     db.add(d)
     try:
         await db.flush()

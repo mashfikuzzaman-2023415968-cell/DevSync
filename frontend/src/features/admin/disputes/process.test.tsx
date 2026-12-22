@@ -504,7 +504,9 @@ describe("the dispute dashboard", () => {
   it("counts what waits, each count opening its queue, and lists the appeals", async () => {
     server.use(
       cases,
+      http.get(`${API}/admin/retention/upcoming`, () => HttpResponse.json({ years: 5, items: [] })),
       http.get(`${API}/admin/disputes/overview`, () => HttpResponse.json(OVERVIEW)),
+      http.get(`${API}/admin/retention/upcoming`, () => HttpResponse.json({ years: 5, items: [] })),
       http.get(`${API}/admin/appeals`, () =>
         HttpResponse.json({
           items: [
@@ -535,6 +537,7 @@ describe("the dispute dashboard", () => {
     let broken = true;
     server.use(
       cases,
+      http.get(`${API}/admin/retention/upcoming`, () => HttpResponse.json({ years: 5, items: [] })),
       http.get(`${API}/admin/disputes/overview`, () =>
         broken ? refuse(500, "INTERNAL_ERROR", "x") : HttpResponse.json(OVERVIEW),
       ),

@@ -259,6 +259,12 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>$detail</p>"
         '<p><a href="$link">Read it and see what you can do</a></p>',
     ),
+    # §25.8: the reporter's acknowledgement and outcome, in general terms only.
+    "report_notice": EmailTemplate(
+        subject="$title",
+        text="Hi $name,\n\n$detail\n\nYour reports: $link",
+        html='<p>Hi $name,</p><p>$detail</p><p><a href="$link">Your reports</a></p>',
+    ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",
         text="Hi $name,\n\nA dispute was opened about “$milestone” on “$project”. The money "

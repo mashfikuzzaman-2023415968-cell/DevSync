@@ -10,6 +10,7 @@ import type { DisputeEvidence, DisputeStatus, EvidenceKind, EvidenceTabInfo } fr
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { Tabs } from "@/components/ui/Disclosure";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/Feedback";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { useEvidence } from "./api";
 import {
@@ -299,9 +300,12 @@ export interface ThreadEntry {
 export function StatementsThread({
   statements,
   empty,
+  reportable = false,
 }: {
   statements: ThreadEntry[];
   empty: string;
+  /** A party reads it: others' statements can be reported (§25.8). */
+  reportable?: boolean;
 }) {
   if (statements.length === 0) {
     return <EmptyState title="No statements yet" description={empty} />;
@@ -321,6 +325,11 @@ export function StatementsThread({
             <span className="text-caption text-text-muted" data-volatile>
               {formatDateTime(s.created_at)}
             </span>
+            {reportable && !s.mine ? (
+              <span className="ml-auto">
+                <ReportButton compact targetType="DISPUTE_STATEMENT" targetId={s.id} />
+              </span>
+            ) : null}
           </p>
           <p className="mt-1 whitespace-pre-line text-body text-text [overflow-wrap:anywhere]">
             {s.body}

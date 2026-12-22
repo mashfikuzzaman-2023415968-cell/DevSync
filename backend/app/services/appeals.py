@@ -19,7 +19,6 @@ from app.algorithms.case_eligibility import CaseRole
 from app.core import idempotency
 from app.core.audit import write_audit
 from app.core.authz import DisputeSide, authorize
-from app.core.canonical import sha256_hex
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.fair_work_types import AppealResult, AppealStatus, AppealSubject
 from app.core.legal_text import LEGAL_BOUNDARY
@@ -31,7 +30,7 @@ from app.models.fair_work import Appeal, DecisionAcceptance, DisputeDecision
 from app.models.money import Dispute
 from app.schemas.dispute_process import AppealDecisionIn, AppealIn
 from app.schemas.disputes import OutcomeIn, PreviewOut
-from app.services import case_sanctions, disputes
+from app.services import case_records, case_sanctions, disputes
 from app.services import dispute_decisions as decisions
 from app.services import dispute_engine as engine
 from app.services import dispute_investigation as cases
@@ -83,9 +82,8 @@ async def file(ctx: Ctx, dispute_id: uuid.UUID, body: AppealIn) -> uuid.UUID:
             appellant_id=ctx.uid, parts=[p.value for p in dict.fromkeys(body.parts)],
             grounds=body.grounds.strip(), overlooked_evidence=body.overlooked_evidence,
             procedural_issue=body.procedural_issue, file_ids=body.file_ids, created_at=ctx.now,
-            sha256=sha256_hex({"decision_id": str(row.id), "appellant_id": str(ctx.uid),
-                               **body.model_dump(mode="json")}),
         )  # fmt: skip
+        appeal.sha256 = case_records.seal(appeal)
         db.add(appeal)
         try:
             await db.flush()

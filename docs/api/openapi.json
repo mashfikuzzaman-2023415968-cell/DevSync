@@ -1962,6 +1962,260 @@
         "title": "AdminProjectMilestone",
         "type": "object"
       },
+      "AdminReport": {
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "can_act": {
+            "title": "Can Act",
+            "type": "boolean"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ReportCategory"
+          },
+          "conflict": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "File Ids",
+            "type": "array"
+          },
+          "handled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled At"
+          },
+          "handled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "misconduct_case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Misconduct Case Id"
+          },
+          "open_flags": {
+            "description": "The person's open integrity flags",
+            "items": {
+              "$ref": "#/components/schemas/OpenFlag"
+            },
+            "title": "Open Flags",
+            "type": "array"
+          },
+          "outcome_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Note"
+          },
+          "projects": {
+            "description": "Projects the reported person took part in, for a misconduct case",
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Projects",
+            "type": "array"
+          },
+          "reporter_id": {
+            "format": "uuid",
+            "title": "Reporter Id",
+            "type": "string"
+          },
+          "reporter_name": {
+            "title": "Reporter Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RECEIVED",
+              "UNDER_REVIEW",
+              "ACTIONED",
+              "NO_ACTION"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/ReportTargetView"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ReportTarget"
+          },
+          "target_user_name": {
+            "title": "Target User Name",
+            "type": "string"
+          },
+          "urgent": {
+            "title": "Urgent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "status",
+          "target_type",
+          "target_user_name",
+          "urgent",
+          "created_at",
+          "reporter_id",
+          "reporter_name",
+          "description",
+          "file_ids",
+          "target",
+          "projects",
+          "open_flags",
+          "action",
+          "outcome_note",
+          "handled_by",
+          "handled_at",
+          "can_act",
+          "conflict",
+          "misconduct_case_id"
+        ],
+        "title": "AdminReport",
+        "type": "object"
+      },
+      "AdminReportItem": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ReportCategory"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RECEIVED",
+              "UNDER_REVIEW",
+              "ACTIONED",
+              "NO_ACTION"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ReportTarget"
+          },
+          "target_user_name": {
+            "title": "Target User Name",
+            "type": "string"
+          },
+          "urgent": {
+            "title": "Urgent",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "status",
+          "target_type",
+          "target_user_name",
+          "urgent",
+          "created_at"
+        ],
+        "title": "AdminReportItem",
+        "type": "object"
+      },
+      "AdminReportList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AdminReportItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AdminReportList",
+        "type": "object"
+      },
       "AdminReputation": {
         "properties": {
           "developer_id": {
@@ -6944,6 +7198,92 @@
         "title": "CaseEventIn",
         "type": "object"
       },
+      "CaseExportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "The lawful request it answers",
+            "maxLength": 1000,
+            "minLength": 50,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CaseExportIn",
+        "type": "object"
+      },
+      "CaseExportOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "status": {
+            "enum": [
+              "QUEUED",
+              "READY",
+              "EXPIRED",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "status",
+          "download_url",
+          "expires_at",
+          "created_at"
+        ],
+        "title": "CaseExportOut",
+        "type": "object"
+      },
       "CaseIn": {
         "additionalProperties": false,
         "description": "Open a dispute. `respondent_id` names the other side where the category allows more than one\nperson; otherwise the service knows who it is. `serious`: threats, harassment, fraud or a\nsecurity risk; the case then skips direct resolution.",
@@ -7630,7 +7970,8 @@
           "policies",
           "agreement",
           "questions",
-          "sanctions"
+          "sanctions",
+          "reports"
         ],
         "title": "Category",
         "type": "string"
@@ -10013,6 +10354,17 @@
         ],
         "title": "ConstraintCheck",
         "type": "object"
+      },
+      "ContentRule": {
+        "description": "The content rules a hidden review comment or response broke (§25.3.5, policy 12.1).",
+        "enum": [
+          "THREATS",
+          "PRIVATE_INFORMATION",
+          "DISCRIMINATION",
+          "ABUSE"
+        ],
+        "title": "ContentRule",
+        "type": "string"
       },
       "ContestDecideIn": {
         "additionalProperties": false,
@@ -15027,6 +15379,33 @@
         "title": "HeartbeatOut",
         "type": "object"
       },
+      "HideIn": {
+        "additionalProperties": false,
+        "description": "`/admin/reviews/{id}/hide-comment` and `/admin/review-responses/{id}/hide`.",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Reason",
+            "type": "string"
+          },
+          "reason_category": {
+            "$ref": "#/components/schemas/ContentRule"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "reason_category",
+          "reason"
+        ],
+        "title": "HideIn",
+        "type": "object"
+      },
       "HistoryItemOut": {
         "properties": {
           "attempt_id": {
@@ -16047,6 +16426,115 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "Manifest": {
+        "properties": {
+          "dispute_id": {
+            "format": "uuid",
+            "title": "Dispute Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ManifestItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dispute_id",
+          "items"
+        ],
+        "title": "Manifest",
+        "type": "object"
+      },
+      "ManifestItem": {
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "description": "The snapshot's kind, the agreement's version, a file's name",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "OPENING",
+              "SNAPSHOT",
+              "STATEMENT",
+              "OFFER",
+              "NOTE",
+              "DECISION",
+              "APPEAL",
+              "AGREEMENT",
+              "FILE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "removed": {
+            "description": "Its text was removed after the retention period",
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None for a record older than Phase 14",
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "detail",
+          "project_id",
+          "actor_id",
+          "at",
+          "sha256",
+          "removed"
+        ],
+        "title": "ManifestItem",
+        "type": "object"
+      },
       "MeResponse": {
         "description": "The caller's own account (never includes hashes or secrets).",
         "properties": {
@@ -16852,6 +17340,36 @@
         "title": "MisconductIn",
         "type": "object"
       },
+      "Mismatch": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "OPENING",
+              "SNAPSHOT",
+              "STATEMENT",
+              "OFFER",
+              "NOTE",
+              "DECISION",
+              "APPEAL",
+              "AGREEMENT",
+              "FILE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "Mismatch",
+        "type": "object"
+      },
       "MoveOption": {
         "description": "Whether the caller may move the task to `status` now, and why not (§13.5 refused\ndrop targets say why).",
         "properties": {
@@ -17179,6 +17697,81 @@
           "health"
         ],
         "title": "MyProject",
+        "type": "object"
+      },
+      "MyReport": {
+        "description": "What the reporter reads: the outcome in general terms only.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ReportCategory"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "handled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handled At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RECEIVED",
+              "UNDER_REVIEW",
+              "ACTIONED",
+              "NO_ACTION"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_label": {
+            "description": "What was reported, in words; never a hidden text",
+            "title": "Target Label",
+            "type": "string"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ReportTarget"
+          }
+        },
+        "required": [
+          "id",
+          "target_type",
+          "target_label",
+          "category",
+          "status",
+          "created_at",
+          "handled_at"
+        ],
+        "title": "MyReport",
+        "type": "object"
+      },
+      "MyReports": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyReport"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "MyReports",
         "type": "object"
       },
       "MySanctions": {
@@ -17645,6 +18238,31 @@
           "outcome"
         ],
         "title": "OfferPreviewIn",
+        "type": "object"
+      },
+      "OpenFlag": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "created_at"
+        ],
+        "title": "OpenFlag",
         "type": "object"
       },
       "OpenSession": {
@@ -20813,7 +21431,7 @@
             "items": {
               "$ref": "#/components/schemas/PreferenceSet"
             },
-            "maxItems": 26,
+            "maxItems": 27,
             "minItems": 1,
             "title": "Items",
             "type": "array"
@@ -23506,6 +24124,234 @@
         "title": "RepoIn",
         "type": "object"
       },
+      "ReportAction": {
+        "enum": [
+          "HIDE_CONTENT",
+          "SANCTION",
+          "MISCONDUCT_CASE",
+          "NONE"
+        ],
+        "title": "ReportAction",
+        "type": "string"
+      },
+      "ReportActionIn": {
+        "additionalProperties": false,
+        "description": "One of four actions, with a note for the record (never shown to the reported person).",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ReportAction"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 50,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "hide_rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContentRule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Note",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "sanction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SanctionIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "note"
+        ],
+        "title": "ReportActionIn",
+        "type": "object"
+      },
+      "ReportCategory": {
+        "description": "One per item of policy Part 8 (§25.8).",
+        "enum": [
+          "HARASSMENT_OR_THREAT",
+          "DISCRIMINATION",
+          "FAKE_PROFILE_OR_HISTORY",
+          "PAYMENT_MANIPULATION",
+          "PLAGIARISM",
+          "UNAUTHORIZED_ACCESS",
+          "CREDENTIAL_OR_CONFIDENTIAL_SHARING",
+          "RETALIATORY_REVIEW_OR_FALSE_COMPLAINT",
+          "RATING_MANIPULATION",
+          "PAYMENT_CIRCUMVENTION",
+          "MALICIOUS_CODE",
+          "IMPERSONATION",
+          "INVESTIGATION_INTERFERENCE",
+          "REVIEW_CONTENT",
+          "OTHER"
+        ],
+        "title": "ReportCategory",
+        "type": "string"
+      },
+      "ReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/ReportCategory"
+          },
+          "description": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "title": "Description",
+            "type": "string"
+          },
+          "file_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "File Ids",
+            "type": "array"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ReportTarget"
+          }
+        },
+        "required": [
+          "target_type",
+          "target_id",
+          "category",
+          "description"
+        ],
+        "title": "ReportIn",
+        "type": "object"
+      },
+      "ReportTarget": {
+        "enum": [
+          "USER",
+          "REVIEW",
+          "REVIEW_RESPONSE",
+          "TASK_COMMENT",
+          "DISCUSSION_POST",
+          "DISPUTE_STATEMENT"
+        ],
+        "title": "ReportTarget",
+        "type": "string"
+      },
+      "ReportTargetView": {
+        "description": "The reported item as an admin reads it, with a link to where it lives.",
+        "properties": {
+          "can_hide": {
+            "title": "Can Hide",
+            "type": "boolean"
+          },
+          "dispute_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reported words, when the item has any",
+            "title": "Text"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ReportTarget"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "user_id",
+          "user_name",
+          "text",
+          "hidden",
+          "project_id",
+          "dispute_id",
+          "can_hide"
+        ],
+        "title": "ReportTargetView",
+        "type": "object"
+      },
       "ReputationChange": {
         "description": "One parameter's change after one project, with a plain-language reason.",
         "properties": {
@@ -23832,6 +24678,58 @@
           "reason"
         ],
         "title": "ResolveIn",
+        "type": "object"
+      },
+      "RetentionItem": {
+        "properties": {
+          "closed_at": {
+            "format": "date-time",
+            "title": "Closed At",
+            "type": "string"
+          },
+          "dispute_id": {
+            "format": "uuid",
+            "title": "Dispute Id",
+            "type": "string"
+          },
+          "project_title": {
+            "title": "Project Title",
+            "type": "string"
+          },
+          "purge_on": {
+            "format": "date-time",
+            "title": "Purge On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dispute_id",
+          "project_title",
+          "closed_at",
+          "purge_on"
+        ],
+        "title": "RetentionItem",
+        "type": "object"
+      },
+      "RetentionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetentionItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "years": {
+            "title": "Years",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "years",
+          "items"
+        ],
+        "title": "RetentionList",
         "type": "object"
       },
       "ReviewKind": {
@@ -30223,6 +31121,38 @@
           }
         },
         "title": "VerifyIn",
+        "type": "object"
+      },
+      "VerifyOut": {
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "integer"
+          },
+          "mismatches": {
+            "items": {
+              "$ref": "#/components/schemas/Mismatch"
+            },
+            "title": "Mismatches",
+            "type": "array"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "skipped": {
+            "description": "No hash to check: older than Phase 14, or removed",
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "checked",
+          "skipped",
+          "mismatches"
+        ],
+        "title": "VerifyOut",
         "type": "object"
       },
       "VerifyQueued": {
@@ -41028,6 +41958,347 @@
         ]
       }
     },
+    "/api/v1/admin/disputes/{dispute_id}/export": {
+      "get": {
+        "description": "Its state, and a fresh five-minute download link while the hour lasts.",
+        "operationId": "get_export_api_v1_admin_disputes__dispute_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-21T04:00:00Z",
+                  "id": "7c6b5a4f-3e2d-4c1b-8a9f-8e7d6c5b4a3f",
+                  "job_id": "8d7c6b5a-4f3e-4d2c-9b1a-0f9e8d7c6b5a",
+                  "status": "READY"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CaseExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your latest export of a case",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Senior admins only, with a step-up. The ZIP holds every record, the manifest and the\nattached files; its link works for one hour.",
+        "operationId": "start_export_api_v1_admin_disputes__dispute_id__export_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A UUID per decision; a repeat returns it.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A UUID per decision; a repeat returns it.",
+              "format": "uuid",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "Request from the investigating authority, reference 2026/114, received today."
+              },
+              "schema": {
+                "$ref": "#/components/schemas/CaseExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "created_at": "2026-12-21T04:00:00Z",
+                  "id": "7c6b5a4f-3e2d-4c1b-8a9f-8e7d6c5b4a3f",
+                  "job_id": "8d7c6b5a-4f3e-4d2c-9b1a-0f9e8d7c6b5a",
+                  "status": "QUEUED"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/CaseExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Export a case for a lawful request",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/disputes/{dispute_id}/info-requests": {
       "post": {
         "description": "During the investigation. The case goes on if nobody answers in time.",
@@ -41259,6 +42530,156 @@
           }
         },
         "summary": "Ask a party a question",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/manifest": {
+      "get": {
+        "description": "Every record of the case with its SHA-256. Reading it is logged once a day.",
+        "operationId": "get_manifest_api_v1_admin_disputes__dispute_id__manifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "dispute_id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                  "items": [
+                    {
+                      "actor_id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+                      "at": "2026-12-21T04:00:00Z",
+                      "detail": "EVIDENCE",
+                      "id": "5b0a9c8d-7e6f-4a5b-9c8d-7e6f5a4b3c2d",
+                      "kind": "STATEMENT",
+                      "removed": false,
+                      "sha256": "9f2c000000000000000000000000000000000000000000000000000000000000"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Manifest"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A case's evidence manifest",
         "tags": [
           "admin"
         ]
@@ -42601,6 +44022,165 @@
           }
         },
         "summary": "Refer a case to a senior admin",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/verify": {
+      "post": {
+        "description": "Recomputes every hash. A record that no longer matches raises a critical alert.",
+        "operationId": "verify_api_v1_admin_disputes__dispute_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispute_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Dispute Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "checked": 14,
+                  "mismatches": [],
+                  "ok": true,
+                  "skipped": 2
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Verify a case's evidence",
         "tags": [
           "admin"
         ]
@@ -48525,6 +50105,596 @@
         ]
       }
     },
+    "/api/v1/admin/reports": {
+      "get": {
+        "description": "Open reports with harassment and threats first, oldest first; or handled ones.",
+        "operationId": "report_queue_api_v1_admin_reports_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "show",
+            "required": false,
+            "schema": {
+              "default": "OPEN",
+              "enum": [
+                "OPEN",
+                "HANDLED"
+              ],
+              "title": "Show",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "category": "HARASSMENT_OR_THREAT",
+                      "created_at": "2026-12-14T06:00:00Z",
+                      "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                      "status": "UNDER_REVIEW",
+                      "target_type": "REVIEW",
+                      "target_user_name": "Arif Hossain",
+                      "urgent": true
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "The report queue",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{report_id}": {
+      "get": {
+        "description": "The report, the reported item and the person's open integrity flags. Opening it moves it to\n\"Under review\".",
+        "operationId": "report_detail_api_v1_admin_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_act": true,
+                  "category": "HARASSMENT_OR_THREAT",
+                  "created_at": "2026-12-14T06:00:00Z",
+                  "description": "The comment names my phone number and says people should call me at night.",
+                  "file_ids": [],
+                  "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                  "open_flags": [],
+                  "projects": [],
+                  "reporter_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "reporter_name": "Nadia Karim",
+                  "status": "UNDER_REVIEW",
+                  "target": {
+                    "can_hide": true,
+                    "hidden": false,
+                    "id": "8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+                    "text": "Call her on 017… any time after midnight.",
+                    "type": "REVIEW",
+                    "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f",
+                    "user_name": "Arif Hossain"
+                  },
+                  "target_type": "REVIEW",
+                  "target_user_name": "Arif Hossain",
+                  "urgent": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "A report",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/reports/{report_id}/action": {
+      "post": {
+        "description": "Hide the text, issue a sanction, open a misconduct case in your own name, or record that\nnothing is done. The reporter learns only whether action was taken.",
+        "operationId": "act_on_report_api_v1_admin_reports__report_id__action_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "action": "SANCTION",
+                "note": "Threatening message confirmed in the thread.",
+                "sanction": {
+                  "days": 14,
+                  "factors": {
+                    "cooperation": "Did not answer the admin's questions",
+                    "harm": "One teammate stopped taking part",
+                    "intent": "Deliberate, after two warnings",
+                    "remediation": "None so far",
+                    "repeat": "The third time in two months",
+                    "severity": "Insults aimed at two people"
+                  },
+                  "kind": "SUSPENSION",
+                  "policy_sections": [
+                    "10.4"
+                  ],
+                  "reason": "Repeated abusive messages to teammates after two warnings from an admin."
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ReportActionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_act": true,
+                  "category": "HARASSMENT_OR_THREAT",
+                  "created_at": "2026-12-14T06:00:00Z",
+                  "description": "The comment names my phone number and says people should call me at night.",
+                  "file_ids": [],
+                  "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                  "open_flags": [],
+                  "projects": [],
+                  "reporter_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "reporter_name": "Nadia Karim",
+                  "status": "UNDER_REVIEW",
+                  "target": {
+                    "can_hide": true,
+                    "hidden": false,
+                    "id": "8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+                    "text": "Call her on 017… any time after midnight.",
+                    "type": "REVIEW",
+                    "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f",
+                    "user_name": "Arif Hossain"
+                  },
+                  "target_type": "REVIEW",
+                  "target_user_name": "Arif Hossain",
+                  "urgent": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Act on a report",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/admin/reputation/recalculate": {
       "post": {
         "description": "Step-up required. One developer (`user_id`) or everyone (no body field); a second\n\"everyone\" while one is queued or running is 409. Follow the job at `/jobs/{id}`.",
@@ -48860,6 +51030,578 @@
           }
         },
         "summary": "A developer's reputation breakdown",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/retention/upcoming": {
+      "get": {
+        "description": "The retention dry run: nothing is removed here.",
+        "operationId": "upcoming_api_v1_admin_retention_upcoming_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "closed_at": "2021-12-30T04:00:00Z",
+                      "dispute_id": "3e2d1c0b-9a8f-4e7d-8c6b-5a4f3e2d1c0b",
+                      "project_title": "Inventory dashboard",
+                      "purge_on": "2026-12-30T04:00:00Z"
+                    }
+                  ],
+                  "years": 5
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RetentionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Cases whose texts are removed in the next 30 days",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/review-responses/{response_id}/hide": {
+      "post": {
+        "description": "Only with the report about it.",
+        "operationId": "hide_review_response_api_v1_admin_review_responses__response_id__hide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "response_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Response Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "The comment publishes the client's phone number.",
+                "reason_category": "PRIVATE_INFORMATION",
+                "report_id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/HideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_act": true,
+                  "category": "HARASSMENT_OR_THREAT",
+                  "created_at": "2026-12-14T06:00:00Z",
+                  "description": "The comment names my phone number and says people should call me at night.",
+                  "file_ids": [],
+                  "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                  "open_flags": [],
+                  "projects": [],
+                  "reporter_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "reporter_name": "Nadia Karim",
+                  "status": "UNDER_REVIEW",
+                  "target": {
+                    "can_hide": true,
+                    "hidden": false,
+                    "id": "8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+                    "text": "Call her on 017… any time after midnight.",
+                    "type": "REVIEW",
+                    "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f",
+                    "user_name": "Arif Hossain"
+                  },
+                  "target_type": "REVIEW",
+                  "target_user_name": "Arif Hossain",
+                  "urgent": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Hide a response to a review",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/reviews/{review_id}/hide-comment": {
+      "post": {
+        "description": "Only with the report about it. The stars stay; the text reads \"Hidden by an administrator\"\nwith the rule it broke.",
+        "operationId": "hide_review_comment_api_v1_admin_reviews__review_id__hide_comment_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "reason": "The comment publishes the client's phone number.",
+                "reason_category": "PRIVATE_INFORMATION",
+                "report_id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/HideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "can_act": true,
+                  "category": "HARASSMENT_OR_THREAT",
+                  "created_at": "2026-12-14T06:00:00Z",
+                  "description": "The comment names my phone number and says people should call me at night.",
+                  "file_ids": [],
+                  "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                  "open_flags": [],
+                  "projects": [],
+                  "reporter_id": "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b",
+                  "reporter_name": "Nadia Karim",
+                  "status": "UNDER_REVIEW",
+                  "target": {
+                    "can_hide": true,
+                    "hidden": false,
+                    "id": "8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+                    "text": "Call her on 017… any time after midnight.",
+                    "type": "REVIEW",
+                    "user_id": "5a3d6c8e-1f7b-4c9d-8e0f-3a4b5c6d7e8f",
+                    "user_name": "Arif Hossain"
+                  },
+                  "target_type": "REVIEW",
+                  "target_user_name": "Arif Hossain",
+                  "urgent": true
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "INVALID_STATE",
+                    "message": "This can't be done in the current state.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "This can't be done in the current state."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Hide a review's comment",
         "tags": [
           "admin"
         ]
@@ -73756,6 +76498,125 @@
         ]
       }
     },
+    "/api/v1/me/reports": {
+      "get": {
+        "description": "Newest first, with what happened in general terms.",
+        "operationId": "my_reports_api_v1_me_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "category": "HARASSMENT_OR_THREAT",
+                      "created_at": "2026-12-14T06:00:00Z",
+                      "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                      "status": "RECEIVED",
+                      "target_label": "A discussion post",
+                      "target_type": "DISCUSSION_POST"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MyReports"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Your reports",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/me/reputation/history": {
       "get": {
         "description": "Newest project first, cursor-paged (§10.1), each with a plain-language reason per change.",
@@ -93665,6 +96526,189 @@
         "summary": "Invite a replacement",
         "tags": [
           "team"
+        ]
+      }
+    },
+    "/api/v1/reports": {
+      "post": {
+        "description": "Anything you can't see answers 404. Harassment and threats reach an admin first. A limit on\nopening cases stops reports too, except reports of harassment or threats.",
+        "operationId": "create_report_api_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "category": "HARASSMENT_OR_THREAT",
+                "description": "This post threatens to publish my home address if I don't agree.",
+                "file_ids": [],
+                "target_id": "8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e",
+                "target_type": "DISCUSSION_POST"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "category": "HARASSMENT_OR_THREAT",
+                  "created_at": "2026-12-14T06:00:00Z",
+                  "id": "3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c",
+                  "status": "RECEIVED",
+                  "target_label": "A discussion post",
+                  "target_type": "DISCUSSION_POST"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/MyReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "BAD_REQUEST",
+                    "message": "The request could not be understood.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request could not be understood."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNAUTHENTICATED",
+                    "message": "Please sign in to continue.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Please sign in to continue."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "ROLE_NOT_ALLOWED",
+                    "message": "Your account can't do this.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your account can't do this."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "NOT_FOUND",
+                    "message": "We couldn't find that.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "We couldn't find that."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "PAYLOAD_TOO_LARGE",
+                    "message": "The request is too large.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The request is too large."
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "UNSUPPORTED_MEDIA_TYPE",
+                    "message": "Send the request body as JSON.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Send the request body as JSON."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "VALIDATION_ERROR",
+                    "message": "Some fields need attention.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            },
+            "description": "Some fields need attention."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "error": {
+                    "code": "RATE_LIMITED",
+                    "message": "Too many requests. Please wait and try again.",
+                    "request_id": "req_123"
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests. Please wait and try again."
+          }
+        },
+        "summary": "Report a person or an item",
+        "tags": [
+          "reports"
         ]
       }
     },
