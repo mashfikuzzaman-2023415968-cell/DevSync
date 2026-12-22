@@ -15,6 +15,16 @@
     Medium 0; gate steps lint, types, static security, forbidden, migrations.
   - **Checked for item 9:** `phase14.spec.ts` 3 passed (2.4 min); the new screens' 12 checks;
     `phase14_check.py --tested` and `--seeded` PASS; `ledger_check` on stage 3 PASS.
+  - **Pre-push checks (2026-12-22 evening):** full backend suite with coverage 4,332 passed and 1
+    failed under load (below); backend coverage 94.0 %, every critical module ≥ 95 %; Vitest
+    1,170 passed, frontend coverage lines 88.8 %, branches 77.9 %, functions 83.8 %; gate lint,
+    types, static security and forbidden pass; npm audit 0; OpenAPI has no drift.
+  - **Found and fixed by them:** an Unfair review case could not be previewed, so not decided (the
+    preview's reason was too short for the review step); four held outcomes had no decision test
+    (now tested); the admin disputes queue overflowed at 768 px (two columns hidden below 1024 px).
+  - **Load-sensitive test:** `test_auto_approval.py::…two_workers_release_once` hit the 3 s lock
+    timeout once in a three-container run with coverage; alone it passes (both workers 0.6 s,
+    1.3 s with coverage). Nothing was changed; watch it in the gate.
   - **Only on the gate laptop:** visual baselines for the new screens, Firefox, WebKit, the GPU step,
     `make demo-reset STAGE=3` against its 30 s target (58 s here, D446), then `make gate PHASE=14`
     after Phase 13 is tagged and `main` is merged in.

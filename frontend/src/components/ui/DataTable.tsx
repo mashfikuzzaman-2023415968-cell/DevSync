@@ -17,6 +17,8 @@ export interface Column<T> {
   numeric?: boolean;
   /** Offered as a sort by the server's whitelist. */
   sortable?: boolean;
+  /** On the header and every cell of the column, e.g. `hidden lg:table-cell` to drop it at
+   * tablet width. */
   className?: string;
 }
 
@@ -68,6 +70,7 @@ export function DataTable<T>({
                     className={cn(
                       "px-3 py-3 font-medium first:pl-5 last:pr-5",
                       c.numeric && "text-right",
+                      c.className,
                     )}
                   >
                     {c.sortable && onSort ? (

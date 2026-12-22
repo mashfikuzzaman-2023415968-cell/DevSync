@@ -161,14 +161,26 @@ export function DisputeQueue() {
                   ),
                 },
                 { key: "category", header: "About", cell: (d) => disputeCategoryLabel(d.category) },
-                { key: "opener", header: "Opened by", cell: (d) => d.opener },
+                // Who opened and who handles it are on the case; at tablet width the table
+                // keeps what decides the order of work (seven columns don't fit).
+                {
+                  key: "opener",
+                  header: "Opened by",
+                  cell: (d) => d.opener,
+                  className: "hidden lg:table-cell",
+                },
                 {
                   key: "amount",
                   header: "Held",
                   numeric: true,
                   cell: (d) => (d.amount_paisa ? formatMoney(d.amount_paisa) : "None"),
                 },
-                { key: "admin", header: "Handled by", cell: (d) => d.assigned_to ?? "Nobody yet" },
+                {
+                  key: "admin",
+                  header: "Handled by",
+                  cell: (d) => d.assigned_to ?? "Nobody yet",
+                  className: "hidden lg:table-cell",
+                },
                 {
                   key: "age",
                   header: "Opened",
