@@ -44,4 +44,8 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   { name: "admin-home", path: "/admin", role: "ADMIN" },
   { name: "admin-policies", path: "/admin/policies", role: "ADMIN" },
   { name: "admin-sanction-appeals", path: "/admin/users/appeals", role: "ADMIN" },
+  // Phase 14: the reporter's own list (§25.8), the report queue (59) and the disputes dashboard.
+  { name: "my-reports-empty", path: "/reports", role: "DEVELOPER" },
+  { name: "admin-reports", path: "/admin/reports", role: "ADMIN" },
+  { name: "admin-disputes", path: "/admin/disputes", role: "ADMIN" },
 ];

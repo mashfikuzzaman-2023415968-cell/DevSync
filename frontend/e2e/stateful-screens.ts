@@ -282,6 +282,45 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
     },
   },
   {
+    // Phase 14 (§25.2): a user without an acceptance of the current versions lands here at sign-in.
+    name: "policy-acceptance",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "DEVELOPER", "Tanvir Ahmed", { acceptPolicies: false });
+      return { path: "/policies/accept" };
+    },
+  },
+  {
+    // Phase 14 (screen 58): the agreement on offer, as a developer reads it before bidding.
+    name: "project-agreement-bidding",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "CLIENT", "Rahim Uddin");
+      const id = await createOrderingProject(page, baseURL, { publish: true });
+      await apiSignIn(page, baseURL, "DEVELOPER", "Nadia Rahman");
+      return { path: `/projects/${id}/agreement` };
+    },
+  },
+  {
+    // Phase 14 (screen 57): the policies in effect. Fuzz runs and phase14.spec leave drafts in the
+    // shared test database (never published, §25.16), so the list is shown without them.
+    name: "admin-policies-published",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "ADMIN", "Farzana Haque");
+      await page.route(
+        (url) => url.pathname === "/api/v1/admin/policies",
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const answer = await route.fetch();
+          const body = (await answer.json()) as { items: { status: string }[] };
+          await route.fulfill({
+            response: answer,
+            json: { ...body, items: body.items.filter((i) => i.status !== "DRAFT") },
+          });
+        },
+      );
+      return { path: "/admin/policies" };
+    },
+  },
+  {
     // Team formation with a finished run (§13.5 #24): three bidders for a two-place React and
     // Testing team, one a qualified newcomer, the dial at 1, executed through the test-only
     // router (no worker). The team is exact-verified, so it is the same every run; the
