@@ -69,6 +69,23 @@ Unresolved high findings: 0
 - **Integrity:** decisions, appeals, statements, offers and notes are sealed with one canonical
   hash (`case_records`). Verifying a changed record raises one critical alert, and the gate checks
   every seal (`phase14_check.py`). The append-only tables are guarded by triggers.
+- **Held outcomes and jobs run twice:** a held result is carried out under the case lock and the
+  `dispute:{id}` ledger key, so two `finish_due` runs at the deadline move the money once
+  (`test_money_waits_for_the_appeal_and_then_moves_once`). `disputes.advance`, `sanctions.expire`
+  and `retention.purge` each change nothing when a retry runs them again
+  (`tests/jobs/test_phase14_jobs.py`).
+- **Change orders and settlements:** a change order is priced on its own (`milestone_gross`); its
+  fee, split and payout keep `ledger.verify`'s invariants (`test_a_change_order_is_its_own_price`).
+  An accepted offer pays once and closes the case. The stage-3 seed's ledger reconciles too.
+- **Content checks:** review comments and client responses go through `check_text` →
+  `content_checks.find_problems` (keys, tokens, passwords, emails, phone and ID numbers), which
+  gives 422 `CONTENT_REJECTED`. The texts that must pass (versions, amounts, dates, addresses)
+  are unit-tested.
+- **Case export link:** valid for one hour (`LINK_FOR`), after which its status is EXPIRED and the
+  file can't be fetched. Starting an export writes an audit entry with the reason.
+- **The legal boundary:** one constant (`core/legal_text.py`) is used in decision and appeal
+  notices, sanction notices and the policy, so it can't drift; `test_policy_texts.py` checks the
+  policy carries it and that no text claims compliance with a law.
 - **Agreements, responses, acceptances:** editing and accepting check the client or membership
   (404 otherwise). A review response is filtered on the reviewee. RLS ties a policy acceptance to
   the caller's own id and role and to a published document.
