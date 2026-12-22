@@ -1,8 +1,8 @@
 # DevSync progress
 
 ## Current state
-- **Phase 14 is built: all nine items of D395 (2026-12-22); the pre-push checks and the push of
-  item 9 follow, then Taeen's gate.** Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md`
+- **Phase 14 is built: all nine items of D395 (2026-12-22); pre-push checks pass; the push of
+  item 9 follows, then Taeen's gate.** Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md`
   (approved, with its OpenAPI change note and hand-over to Phase 15); decisions D396–D447; review
   `docs/security-reviews/phase-14.md` (unresolved high findings: 0).
   - **Done:** foundations (migration 0021), policies and acceptance, the project agreement and plan
@@ -18,7 +18,9 @@
   - **Pre-push checks (2026-12-22 evening):** full backend suite with coverage 4,332 passed and 1
     failed under load (below); backend coverage 94.0 %, every critical module ≥ 95 %; Vitest
     1,170 passed, frontend coverage lines 88.8 %, branches 77.9 %, functions 83.8 %; gate lint,
-    types, static security and forbidden pass; npm audit 0; OpenAPI has no drift.
+    types, static security, forbidden and migrations pass; npm audit 0; OpenAPI has no drift;
+    E2E on Chromium (every spec but the screenshots): 209 passed, 3 GPU tests skip, the one
+    failure (admin queue at 768 px) fixed and rerun.
   - **Found and fixed by them:** an Unfair review case could not be previewed, so not decided (the
     preview's reason was too short for the review step); four held outcomes had no decision test
     (now tested); the admin disputes queue overflowed at 768 px (two columns hidden below 1024 px).
@@ -539,6 +541,13 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-22 (evening) — Salwa (with Claude Code), Phase 14 item 9
+- Item 9 built: `e2e/phase14.spec.ts`, screens registered, the stage 3 seed and
+  `phase14_check.py` (D445, D446), the security review (one lower gap fixed: whoever reported an
+  item can't take the case made from it), the documents (D447).
+- The pre-push checks found an Unfair review case that couldn't be decided, four untested held
+  outcomes and the admin queue overflowing at tablet width; all fixed with tests. Screenshot tests
+  are left to the gate laptop; baselines Playwright wrote here for new screens were deleted.
 ### 2026-12-22 — Salwa (with Claude Code), Phase 14 items 5–8 and pre-push checks
 - Items 6 (sanctions), 7 (reports) and 8 (evidence integrity) built; item 5 verified. The full suite
   found two export bugs and a test that left unposted escrows; fixed. Pre-push: `parse5` forced to
