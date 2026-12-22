@@ -95,9 +95,8 @@ function Records({ caseId }: { caseId: string }) {
               {result.mismatches.length === 1
                 ? "One record no longer matches its fingerprint."
                 : `${String(result.mismatches.length)} records no longer match their fingerprints.`}{" "}
-              Don’t rely on{" "}
-              {result.mismatches.length === 1 ? "it" : "them"} until you know who changed what.
-              The admin team was alerted.
+              Don’t rely on {result.mismatches.length === 1 ? "it" : "them"} until you know who
+              changed what. The admin team was alerted.
             </Alert>
           )}
         </div>
@@ -129,10 +128,7 @@ function Records({ caseId }: { caseId: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-body-sm font-medium text-text">
                     {KIND_LABELS[item.kind]}
-                    <span className="font-normal text-text-muted">
-                      {" "}
-                      · {item.detail}
-                    </span>
+                    <span className="font-normal text-text-muted"> · {item.detail}</span>
                   </p>
                   <p className="text-caption text-text-muted" data-volatile>
                     {formatDateTime(item.at)}

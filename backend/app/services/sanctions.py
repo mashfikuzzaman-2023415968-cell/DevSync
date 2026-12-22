@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -514,14 +514,14 @@ async def on_deletion(db: AsyncSession, user: User, now: datetime) -> None:
 async def is_banned(email: str, phone: str) -> bool:
     """Whether a registration uses a banned identity. The web role can't read the table."""
     async with _system() as db:
+        # An indexed lookup of (kind, HMAC digest) pairs in the database: nothing secret is
+        # compared in Python, so no constant-time comparison applies.
+        pairs = [(kind.value, value) for kind, value in digests(email, phone)]
         found = await db.scalar(
             select(BannedIdentity.id)
-            .where(or_(*(
-                (BannedIdentity.kind == kind.value) & (BannedIdentity.digest == digest)
-                for kind, digest in digests(email, phone)
-            )))
+            .where(tuple_(BannedIdentity.kind, BannedIdentity.digest).in_(pairs))
             .limit(1)
-        )  # fmt: skip
+        )
         return found is not None
 
 

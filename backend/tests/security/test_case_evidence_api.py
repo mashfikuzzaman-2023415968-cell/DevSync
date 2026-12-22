@@ -4,7 +4,7 @@ texts removed after the retention period while the hashes stay.
 
 api is the client, api2 the lead, api3 an admin. Modules driven: `app/services/case_records.py`,
 `app/services/case_manifest.py`, `app/services/case_export.py`, `app/services/retention.py`,
-`app/services/dispute_evidence.py`, `app/jobs/evidence_jobs.py`."""
+`app/services/dispute_evidence.py`, `app/jobs/evidence_jobs.py`, `app/api/v1/admin_evidence.py`."""
 
 from __future__ import annotations
 

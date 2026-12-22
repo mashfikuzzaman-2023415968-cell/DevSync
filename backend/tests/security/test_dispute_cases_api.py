@@ -4,7 +4,11 @@ api is the client, api2 the lead (then a teammate, then a stranger), api3 an adm
 follows a Deliverable case from direct resolution to a decided appeal, so what each person reads at
 each stage is checked where it matters: the other member's pay, private notes, the investigator's
 name and the money that waits. The rules themselves are covered case by case in
-`tests/integration/test_dispute_process.py`."""
+`tests/integration/test_dispute_process.py`.
+
+Modules driven: `app/api/v1/admin_dispute_cases.py`, `app/services/dispute_statements.py`,
+`app/services/dispute_views.py`, `app/schemas/dispute_views.py`, `app/services/dispute_engine.py`
+(the settlement and the held outcome)."""
 
 from __future__ import annotations
 

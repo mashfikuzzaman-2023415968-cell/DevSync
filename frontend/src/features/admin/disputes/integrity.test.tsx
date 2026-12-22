@@ -42,7 +42,10 @@ function show(senior: boolean, exported: CaseExport | null = null) {
     http.get(`${AT}/export`, () =>
       exported
         ? HttpResponse.json(exported)
-        : HttpResponse.json({ error: { code: "NOT_FOUND", message: "Not found" } }, { status: 404 }),
+        : HttpResponse.json(
+            { error: { code: "NOT_FOUND", message: "Not found" } },
+            { status: 404 },
+          ),
     ),
   );
   renderRoutes([{ path: "/", element: <CaseIntegrity caseId="d1" senior={senior} /> }], "/");

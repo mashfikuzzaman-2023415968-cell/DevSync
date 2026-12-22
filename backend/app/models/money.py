@@ -30,6 +30,8 @@ from sqlalchemy import (
     SmallInteger,
     Text,
     UniqueConstraint,
+    and_,
+    column,
     func,
     text,
 )
@@ -429,6 +431,16 @@ OPEN_DISPUTES_SQL = ", ".join(f"'{s.value}'" for s in DisputeStatus if s in OPEN
 HOLDING_DISPUTES_SQL = ", ".join(f"'{c.value}'" for c in DisputeCategory if c in HOLDING_DISPUTES)
 
 
+def _open_values() -> list[str]:
+    """The open states, in enum order (the partial unique indexes below)."""
+    return [s.value for s in DisputeStatus if s in OPEN_DISPUTES]
+
+
+def _holding_values() -> list[str]:
+    """The categories that hold a milestone's money, in enum order."""
+    return [c.value for c in DisputeCategory if c in HOLDING_DISPUTES]
+
+
 class Dispute(UUIDPrimaryKey, Timestamps, Base):
     """§7.8 and §8 Dispute (D189, D266): opened by a party (or a cancellation), evidence frozen at
     opening, statements for 72 h, then an admin's decision."""
@@ -561,17 +573,18 @@ class Dispute(UUIDPrimaryKey, Timestamps, Base):
             "uq_disputes_open_milestone",
             "milestone_id",
             unique=True,
-            postgresql_where=text(  # forbidden-ok: constant DDL predicate
-                f"milestone_id IS NOT NULL AND category IN ({HOLDING_DISPUTES_SQL}) "
-                f"AND status IN ({OPEN_DISPUTES_SQL})"
+            postgresql_where=and_(
+                column("milestone_id").is_not(None),
+                column("category").in_(_holding_values()),
+                column("status").in_(_open_values()),
             ),
         ),
         Index(
             "uq_disputes_open_review",
             "review_id",
             unique=True,
-            postgresql_where=text(  # forbidden-ok: constant DDL predicate
-                f"review_id IS NOT NULL AND status IN ({OPEN_DISPUTES_SQL})"
+            postgresql_where=and_(
+                column("review_id").is_not(None), column("status").in_(_open_values())
             ),
         ),
     )

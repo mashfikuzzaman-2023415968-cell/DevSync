@@ -5114,3 +5114,14 @@ its generated types. Neither item alone builds or passes the route-listing tests
 lines in those files. So they are committed together, and the commit message names both items.
 Rejected: splitting the shared files line by line (each half-commit would fail the route-table test
 and could not be checked).
+
+**D444 · jsdom's parse5 is overridden to 8.1.1 (2026-12-22).** `npm audit --audit-level=high`
+(the gate's dependency step) found GHSA-wp8c-jm64-5g84 in `parse5` 7.x, which `jsdom` 25.0.1 (a
+test-only dependency of Vitest) requires. The fixed `parse5` is 8.1.1, and the first `jsdom`
+accepting it is 31. An override in `package.json` (`"jsdom": {"parse5": "8.1.1"}`) gives jsdom 25
+the fixed parser: Node 24 loads the ES module through `require`, the audit reports 0
+vulnerabilities and all 1,170 Vitest tests pass. No package is added; nothing reaches the
+production bundle. Rejected: upgrading to `jsdom` 31.3.0 (its `File` and `FormData` break six
+upload tests under msw, which would mean changing the test set-up); `npm audit fix --force`
+(the same upgrade); lowering the audit level (never weakened). Revisit when Vitest's environment
+moves to jsdom 31 cleanly.
