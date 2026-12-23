@@ -10,6 +10,7 @@ import pytest
 from scripts.check_layers import check_file
 from scripts.check_openapi import lint
 from scripts.check_rls import find_unprotected, load_exempt
+from scripts.phase_gate import audit_exceptions
 
 pytestmark = pytest.mark.unit
 
@@ -143,3 +144,18 @@ def test_a_passing_gate_command_saves_nothing(
     monkeypatch.setattr(phase_gate, "RUNS", tmp_path / "gates")
     phase_gate.run(["python3", "-c", "print('ok')"])
     assert not (tmp_path / "gates").exists()
+
+
+@pytest.mark.parametrize(
+    ("lock", "skipped"),
+    [
+        ("pillow==13.0.0 \\\n    --hash=sha256:aa\n", ["CVE-2026-137940"]),
+        ("pillow==13.0.0\n", ["CVE-2026-137940"]),
+        ("pillow==13.1.0 \\\n", []),  # an upgrade ends the exception
+        ("pillow==13.0.0.1 \\\n", []),
+        ("# pillow==13.0.0\n", []),
+        ("", []),
+    ],
+)
+def test_audit_exception_only_for_the_approved_version(lock: str, skipped: list[str]) -> None:
+    assert audit_exceptions(lock) == skipped

@@ -394,9 +394,21 @@ def step_structure(g: Gate) -> str:
     return ", ".join(notes)
 
 
+# Advisories with no fixed release, approved one by one in DECISIONS.md (D51). Each is skipped only
+# while that exact version is pinned, so the exception ends with the next upgrade.
+AUDIT_EXCEPTIONS = {"CVE-2026-137940": "pillow==13.0.0"}
+
+
+def audit_exceptions(lock: str) -> list[str]:
+    """The approved advisories whose exact pinned version is in the lock file."""
+    pins = {line.split()[0] for line in lock.splitlines() if line[:1].isalnum()}
+    return [vuln for vuln, pin in AUDIT_EXCEPTIONS.items() if pin in pins]
+
+
 def step_dependency_audit(g: Gate) -> str:
     if g.offline:
         raise NotApplicable("--offline: dependency databases need network (recorded)")
+    skipped = audit_exceptions((ROOT / "backend/requirements.lock").read_text(encoding="utf-8"))
     pip_audit = [
         "pip-audit",
         "--strict",
@@ -408,6 +420,7 @@ def step_dependency_audit(g: Gate) -> str:
         "requirements-dev.lock",
         "--require-hashes",
         "--disable-pip",
+        *(arg for vuln in skipped for arg in ("--ignore-vuln", vuln)),
     ]
     try:
         in_tests(pip_audit, no_deps=True)
@@ -446,7 +459,8 @@ def step_dependency_audit(g: Gate) -> str:
             ],
             timeout=1800,
         )
-    return "pip-audit, npm audit, trivy (backend, nginx) clean"
+    noted = f"; approved exception (D51): {', '.join(skipped)}" if skipped else ""
+    return f"pip-audit, npm audit, trivy (backend, nginx) clean{noted}"
 
 
 def step_migrations(g: Gate) -> str:
