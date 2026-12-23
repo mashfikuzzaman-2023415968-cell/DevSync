@@ -1,7 +1,8 @@
 # DevSync progress
 
 ## Current state
-- **Phase 13 (GitHub evidence, coding challenges, email hardening) is built, gate pending.** Owner:
+- **Phase 13 (GitHub evidence, coding challenges, email hardening) is done:** `PHASE 13 GATE: PASS` on
+  2026-12-23 (run p13l). Tagging and the merge into `main` are Taeen's decision. Built by
   Salwa Baki, from 2026-12-19, on `phase-13` (branched from `origin/phase-12` at `eb521d2`, before
   Phase 12's gate). Plan `docs/plans/phase-13.md`; decisions D308–D364; review
   `docs/security-reviews/phase-13.md`.
@@ -11,7 +12,9 @@
     the webhook verifier; allow-listed data export; the seed, E2E, `phase13_checks`, documents.
   - **For Taeen to decide:** D364. GitHub usernames aren't proven, and a milestone without an agreed
     split is paid by a suggestion that takes 30 % from GitHub.
-  - **Only on the gate laptop:**
+  - **Still open:** upgrade Pillow to 13.1.0 when it is released and remove the audit exception for
+    CVE-2026-137940 (D51); don't use `ImageMath` before then.
+  - **Only on the gate laptop (all done, kept for the next gate run):**
     1. Judge0 needs cgroup v1: boot with `systemd.unified_cgroup_hierarchy=0` if
        `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs`. Done on the gate laptop 2026-12-21
        (with `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`, which systemd 257 also needs). The kernel must
@@ -320,6 +323,7 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
 | 2026-12-23T09:47:31+00:00 | phase 13 | FAIL (step 17) | backend 3739 / frontend 1005 tests |
 | 2026-12-22T17:59:31+00:00 | phase 13 | FAIL (step 7) | backend - / frontend - tests |
 | 2026-12-21T12:04:22+00:00 | phase 13 | FAIL (step 18) | backend 3733 / frontend 1005 tests |
@@ -503,6 +507,16 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
+- Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
+  DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.
+- Earlier runs failed on: event streams that kept a draining API worker alive; role-assessment tests
+  that picked a skill without questions; CVE-2026-137940 in Pillow (no fix released, approved
+  exception, D51); Nginx's own error pages without security headers; Judge0 on a 6.14 kernel
+  without the cgroup v1 memory controller.
+- jsdom's parse5 is overridden to 8.1.1, so the frontend tests need Node 22 or newer (D51). ZAP's
+  client spider now opens 2 browsers, because 8 used up the laptop's memory.
+
 ### 2026-12-21 — Taeen (with Claude Code), Phase 12 gate PASS
 - Full gate run p12r passed every step (step 9 took 3010 s of 3600 s; step 13 117×3 in
   Chromium; DAST 0 high/medium/low). Earlier runs had stopped because of a forced power off,
