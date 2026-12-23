@@ -548,6 +548,13 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-23 — Taeen (with Claude Code), Phase 14 checks before its gate
+- Merged `main` (Phase 13, gate PASS) into `phase-14`; only `PROGRESS.md` conflicted.
+- Checked the build against §25: every route, error, setting and job is there. Three faults fixed
+  (D448): sanctions that can't be appealed said they could; the open workspace tab could be out of
+  view; the payment timeline ignored the plan's order.
+- Visual baselines written for the new screens and updated for the ones Phase 14 changed; a sample
+  of old and new images was compared by eye.
 ### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
 - Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
   DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.

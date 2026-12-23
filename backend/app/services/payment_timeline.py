@@ -217,8 +217,12 @@ async def lines(
                     PaymentEvent(at=txn.at, kind="PAID_TO_YOU", milestone_id=mid,
                                  milestone_name=name, amount_paisa=mine, transaction_ref=txn.id)
                 )  # fmt: skip
+    # The agreed amounts keep the plan's order (the sort is stable).
     out.sort(
-        key=lambda e: (e.at, _ORDER.index(e.kind), e.milestone_name or "", str(e.milestone_id))
+        key=lambda e: (
+            (e.at, _ORDER.index(e.kind))
+            + (("", "") if e.kind == "AGREED" else (e.milestone_name or "", str(e.milestone_id)))
+        )
     )
     return out
 

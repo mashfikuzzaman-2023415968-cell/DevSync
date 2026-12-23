@@ -240,6 +240,9 @@ def test_a_change_order_is_its_own_price(
     # The timeline: everything for the client, with the transaction of every movement.
     client = _timeline(api, pid)
     assert [e["at"] for e in client] == sorted(e["at"] for e in client)
+    terms = api.get(f"{BASE}/projects/{pid}/agreement/versions/1").json()["terms"]
+    agreed = [e["milestone_name"] for e in client if e.get("agreement_version") == 1]
+    assert agreed == [m["name"] for m in terms["milestones"]]  # in the plan's order
     kinds = [e["kind"] for e in client if e["milestone_name"] == "Loyalty points"]
     assert kinds == ["AGREED", "FUNDED", "SUBMITTED", "APPROVED", "RELEASED"]
     refunds = [e for e in client if e["kind"] == "REFUNDED"]

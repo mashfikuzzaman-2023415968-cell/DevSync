@@ -7,7 +7,8 @@
  * hasn't started yet shows only the Team tab. Tabs that later phases fill say which phase.
  */
 import { Users } from "lucide-react";
-import { Link, Navigate, NavLink, Outlet, useParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Link, Navigate, NavLink, Outlet, useLocation, useParams } from "react-router";
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Card, Skeleton } from "@/components/ui/Display";
@@ -46,6 +47,15 @@ export default function WorkspaceLayout() {
   // §13.4 "+ Disputes when any" (D300): the count also badges the tab while one is open.
   // One plain query shared with the tab (no `enabled` flip): a TEAM_PENDING project has none.
   const disputes = useProjectDisputes(projectId);
+  // The bar is wider than most screens: keep the open tab in sight, without moving the page.
+  const { pathname } = useLocation();
+  const bar = useRef<HTMLElement>(null);
+  const disputeCount = disputes.data?.items.length ?? 0;
+  useEffect(() => {
+    const open = bar.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!bar.current || !open) return;
+    bar.current.scrollLeft = open.offsetLeft - (bar.current.clientWidth - open.offsetWidth) / 2;
+  }, [pathname, q.isSuccess, disputeCount]);
   if (q.isPending) {
     return (
       <>
@@ -95,10 +105,10 @@ export default function WorkspaceLayout() {
       />
       {/* `relative`: the sr-only notes are absolutely positioned; without a positioned ancestor
           inside the scroller they escape its clipping and widen the page on phones. */}
-      <nav aria-label="Workspace" className="relative -mx-4 mb-6 overflow-x-auto px-4">
+      <nav ref={bar} aria-label="Workspace" className="relative -mx-4 mb-6 overflow-x-auto px-4">
         <ul className="flex min-w-max gap-1 border-b border-border">
           {visibleTabs(ctx.team.project_status, {
-            disputes: disputes.data?.items.length ?? 0,
+            disputes: disputeCount,
           }).map((tab) => {
             const open = BUILT.has(tab.path) && (ctx.started || BEFORE_START.has(tab.path));
             if (!open) {

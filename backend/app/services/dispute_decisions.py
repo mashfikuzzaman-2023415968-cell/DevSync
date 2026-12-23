@@ -224,14 +224,14 @@ async def decide(
         act = _act(ctx, settings, body.summary.strip())
         record = await previewed(db, dispute_id, body.outcome, act, body.preview_hash)
         d = await stages.load(db, dispute_id, lock=True)
+        final = await cases.was_returned(db, d.id)
         measures = await case_sanctions.apply(db, d, body.sanctions, admin_id=ctx.uid, now=ctx.now,
-                                              settings=settings)  # fmt: skip
+                                              settings=settings, appealable=not final)  # fmt: skip
         await case_sanctions.end_protection(db, d.id, ctx.uid, ctx.now)
         row = await write_record(
             db, d, body, {**record, "sanctions": measures}, preview_hash=body.preview_hash,
             admin=ctx.uid, now=ctx.now,
         )  # fmt: skip
-        final = await cases.was_returned(db, d.id)
         plan = await settle(db, d, record, act, final=final)
         if final:
             await case_sanctions.finalise(db, d.id, ctx.now)

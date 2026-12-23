@@ -158,7 +158,8 @@ async def issue(
     settings: PlatformSettingsValues, protective: bool = False, appealable: bool = True,
 ) -> UserSanction:  # fmt: skip
     """Write the sanction, apply it and tell the person. `user` is locked by the caller, after
-    `check_target`. `appealable` is False only for one that replaces another after its appeal."""
+    `check_target`. `appealable` is False for one that comes after an appeal: a milder replacement,
+    an appeal's own result, or the final decision of a returned case."""
     if user.status not in (UserStatus.ACTIVE, UserStatus.SUSPENDED):
         raise InvalidStateTransition(user.status.value, [], "This account can't be sanctioned.")
     if body.days is not None and body.days > settings.sanction.max_days:
@@ -237,7 +238,7 @@ def _issued_title(row: UserSanction) -> str:
     }[row.kind]
 
 
-def _effect(row: UserSanction) -> str:
+def _effect(row: UserSanction, *, appealable: bool) -> str:
     until = f" until {display_time(row.ends_at)}" if row.ends_at else ""
     if row.kind is SanctionKind.INFORMAL_WARNING:
         return "It is a note between you and DevSync. It changes nothing on your account."
@@ -249,22 +250,25 @@ def _effect(row: UserSanction) -> str:
     can = "You can still sign in to read this, appeal, answer an open case and get your data."
     if row.kind is SanctionKind.SUSPENSION:
         return f"The suspension lasts{until}. {can}"
+    if not appealable:
+        return f"The ban is final. {can}"
     return f"The ban becomes final when your time to appeal ends or the appeal is decided. {can}"
 
 
 def _issued_body(row: UserSanction, settings: PlatformSettingsValues, *, appealable: bool) -> str:
     sections = ", ".join(row.policy_sections)
-    text = f"{_effect(row)} Reason: {row.reason[:600]} Policy sections: {sections}."
+    effect = _effect(row, appealable=appealable)
+    text = f"{effect} Reason: {row.reason[:600]} Policy sections: {sections}."
     if row.protective:
         text += " This protects people while the case is looked into. It is not a finding."
     if row.kind is SanctionKind.INFORMAL_WARNING:
         return text
+    if not appealable:
+        return f"{text} This follows an appeal, so it can't be appealed again. {LEGAL_BOUNDARY}"
     if row.source == SanctionSource.DISPUTE.value and not row.protective:
         return (
             f"{text} You can appeal it with the decision, on the dispute's page. {LEGAL_BOUNDARY}"
         )
-    if not appealable:
-        return f"{text} This follows an appeal, so it can't be appealed again. {LEGAL_BOUNDARY}"
     until = display_time(row.created_at + timedelta(days=settings.dispute.appeal_days))
     return f"{text} You can appeal until {until}. {LEGAL_BOUNDARY}"
 

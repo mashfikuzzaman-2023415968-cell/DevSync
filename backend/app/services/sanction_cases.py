@@ -132,6 +132,16 @@ async def _rows(
             select(Appeal).where(Appeal.sanction_id.in_([r.id for r in rows]))
         )
     }
+    # Its case can still be appealed; after that a decision's sanction stands.
+    open_cases = set(
+        await db.scalars(
+            select(Dispute.id).where(
+                Dispute.id.in_([r.source_id for r in rows if with_case(r)]),
+                Dispute.status.in_([S.APPEAL_WINDOW, S.APPEALED]),
+                Dispute.stage_deadline >= now,
+            )
+        )
+    )
     headings = await sanctions.current_sections(db, now)
     out = []
     for r in rows:
@@ -148,7 +158,7 @@ async def _rows(
             lifted_reason=r.lifted_reason,
             can_appeal=appeal is None and r.status in APPEALABLE_STATES and until is not None
             and now <= until,
-            appeal_until=until, appeal_with_case=with_case(r),
+            appeal_until=until, appeal_with_case=r.source_id in open_cases,
             appeal=_appeal_out(appeal) if appeal is not None else None,
         )))  # fmt: skip
     return out

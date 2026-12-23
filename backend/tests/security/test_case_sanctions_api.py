@@ -104,6 +104,12 @@ def test_a_suspended_party_still_answers_appeals_and_wins(
     api2.login(lead)
     after = {s["kind"]: s["status"] for s in mine(api2)["items"]}
     assert after == {"SUSPENSION": "OVERTURNED", "FORMAL_WARNING": "ACTIVE"}
+    # The case is over: neither the page nor the notice offers another appeal.
+    assert not any(s["appeal_with_case"] or s["can_appeal"] for s in mine(api2)["items"])
+    told = "SELECT body FROM notifications WHERE user_id = :u AND type = 'SANCTION_ISSUED'"
+    bodies = [b for (b,) in _sql(migration_url, told, u=lead.user_id)]
+    assert sum("appeal it with the decision" in b for b in bodies) == 1  # the first decision's
+    assert sum("can't be appealed again" in b for b in bodies) == 1  # the appeal's own
     assert state(migration_url, live["design"]["milestone_id"])[1] == "REFUNDED"  # outcome kept
 
 

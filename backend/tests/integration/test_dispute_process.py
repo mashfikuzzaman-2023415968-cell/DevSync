@@ -30,7 +30,7 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.fair_work import DisputeDecision, DisputeInfoRequest, SettlementOffer
 from app.models.formation import MemberStatus, TeamMember
-from app.models.identity import User
+from app.models.identity import Notification, User
 from app.models.money import (
     ChangesReason,
     ContributionSplit,
@@ -67,6 +67,7 @@ from tests.integration.test_ledger_db import (
     user,
 )
 from tests.integration.test_rls_bids import make_user
+from tests.security.sanction_world import sanction
 
 pytestmark = pytest.mark.integration
 S = DisputeStatus
@@ -216,11 +217,13 @@ def record(w: dict[str, Any], **changes: Any) -> dict[str, Any]:
     }  # fmt: skip
 
 
-async def decide(w: dict[str, Any], did: uuid.UUID, admin: Ctx, **outcome: Any) -> None:
+async def decide(
+    w: dict[str, Any], did: uuid.UUID, admin: Ctx, *, sanctions: Any = (), **outcome: Any
+) -> None:
     order = OutcomeIn.model_validate(outcome)
     shown = await decisions.preview(admin, did, order)
     form = CaseDecisionIn.model_validate(
-        record(w, outcome=outcome, preview_hash=shown.preview_hash,
+        record(w, outcome=outcome, preview_hash=shown.preview_hash, sanctions=list(sanctions),
                **({"finding_against": "NONE", "finding_subjects": []}
                   if outcome["kind"] in ("NO_ACTION", "RELEASE_FULL") else {}))
     )  # fmt: skip
@@ -670,9 +673,19 @@ async def test_a_returned_case_gets_a_new_investigator_and_a_final_decision() ->
     assert refused.value.code is ErrorCode.CONFLICT_OF_INTEREST
     senior = ctx(senior.uid, "ADMIN", NOW + HOUR)
     await cases.claim(senior, did)  # the senior who sent it back may take it (D414)
-    await decide(w, did, senior, kind="RELEASE_FULL")
+    warning = {**sanction("FORMAL_WARNING"), "user_id": str(w["dev_a"])}
+    await decide(w, did, senior, sanctions=[warning], kind="REFUND")
     assert (await get(Dispute, did)).status is S.RESOLVED  # no second appeal
-    assert await money(w) == (0, 1_368_000, 912_000, 0)
+    async with system() as db:
+        told = await db.scalar(
+            select(Notification.body).where(
+                Notification.user_id == w["dev_a"], Notification.type == "SANCTION_ISSUED"
+            )
+        )
+    assert told is not None
+    assert "can't be appealed again" in told
+    assert "appeal it with the decision" not in told
+    assert await money(w) == (HELD, 0, 0, 0)
 
 
 async def test_an_appeal_after_the_window_or_twice_is_refused() -> None:

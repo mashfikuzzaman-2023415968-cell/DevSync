@@ -232,7 +232,7 @@ async def decide(
         record, shown = await _result(db, d, first, body, act)
         d = await stages.load(db, case_id, lock=True)
         measures = await case_sanctions.apply(db, d, body.sanctions, admin_id=ctx.uid, now=ctx.now,
-                                              settings=settings)  # fmt: skip
+                                              settings=settings, appealable=False)  # fmt: skip
         ended = await case_sanctions.overturn(db, d.id, body, ctx.uid, ctx.now,
                                               keep={m["id"] for m in measures})  # fmt: skip
         row = await decisions.write_record(

@@ -5187,3 +5187,14 @@ tests, and public holidays in the working-day calendar.
 *Rejected:* leaving Phase 14 out of the requirement tables (they would no longer cover every
 phase); inventing IDs inside the proposal's existing families (FR-DIS-5…), which would read as the
 proposal's own; building P13-5 or P13-7 now (not in the approved plan).
+
+**D448 · Fixes made on the gate laptop before Phase 14's gate (Taeen, 2026-12-23).** A check of the
+build against §25 found every route, error, setting and job in place, and these three faults:
+1. A sanction from an appeal's decision, or from the final decision of a returned case, can't be
+   appealed (§25.6.3), but its notice said it could, and "My sanctions" kept saying so after any case
+   had ended. `sanctions.issue` is told when no appeal can follow; `appeal_with_case` is true only
+   while the case can be appealed.
+2. The two new workspace tabs pushed the last ones out of view, so on "Reviews" or "Disputes" (and
+   most tabs on phones) the open tab wasn't visible. The bar now scrolls to the open tab.
+3. The payment timeline listed the agreed amounts by name; it now keeps the plan's order.
+*Rejected:* fewer tabs or a "More" menu (§13.4 fixes the tabs).

@@ -26,9 +26,10 @@ PROTECTION_OVER = "The case was decided, so the measure that protected people me
 
 async def apply(
     db: AsyncSession, d: Dispute, items: list[DecisionSanctionIn], *, admin_id: uuid.UUID,
-    now: datetime, settings: PlatformSettingsValues,
+    now: datetime, settings: PlatformSettingsValues, appealable: bool,
 ) -> list[dict[str, Any]]:  # fmt: skip
-    """Issue the decision's sanctions; returns them as its record keeps them."""
+    """Issue the decision's sanctions; returns them as its record keeps them. `appealable` is
+    False when no appeal can follow this decision."""
     from app.services.dispute_decisions import policy_sections  # noqa: PLC0415 - it calls this
 
     if not items:
@@ -42,7 +43,7 @@ async def apply(
         user = await sanctions.lock_user(db, item.user_id)
         row = await sanctions.issue(
             db, user, item, source=SanctionSource.DISPUTE, source_id=d.id, admin_id=admin_id,
-            now=now, settings=settings,
+            now=now, settings=settings, appealable=appealable,
         )  # fmt: skip
         record.append({
             "id": str(row.id), "user_id": str(user.id), "kind": row.kind.value,
