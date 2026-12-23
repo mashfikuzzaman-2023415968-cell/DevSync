@@ -364,6 +364,7 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-23T19:12:39+00:00 | phase 14 | FAIL (step 10) | backend 4353 / frontend - tests |
 | 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
 | 2026-12-23T09:47:31+00:00 | phase 13 | FAIL (step 17) | backend 3739 / frontend 1005 tests |
 | 2026-12-22T17:59:31+00:00 | phase 13 | FAIL (step 7) | backend - / frontend - tests |
@@ -555,6 +556,9 @@
   view; the payment timeline ignored the plan's order.
 - Visual baselines written for the new screens and updated for the ones Phase 14 changed; a sample
   of old and new images was compared by eye.
+- Gate run p14b stopped at step 10: `test_threats_come_first_…` expected its own report first in the
+  admin queue, but step 9 leaves an open threat report in the same database. The test now reads the
+  whole queue and checks that no other report comes before a threat; the app was right.
 ### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
 - Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
   DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.

@@ -32,6 +32,18 @@ def _report(api: Api, kind: str, target: str, category: str = "REVIEW_CONTENT") 
     return api.post(f"{BASE}/reports", json=body)
 
 
+def _queue(admin: Api) -> list[Any]:
+    """Every page of the open queue: other tests' reports may wait in the same database."""
+    items: list[Any] = []
+    params: dict[str, str] = {}
+    while True:
+        page = admin.get(f"{BASE}/admin/reports", params=params).json()
+        items += page["items"]
+        if not page["next_cursor"]:
+            return items
+        params = {"cursor": page["next_cursor"]}
+
+
 def _review_of(url: str, pid: str, dev: str) -> str:
     return str(_sql(url, "SELECT id FROM reviews WHERE project_id = :p AND reviewer_id = :d "
                          "AND kind = 'DEV_TO_CLIENT'", p=pid, d=dev)[0][0])  # fmt: skip
@@ -69,8 +81,7 @@ def test_a_review_comment_is_reported_and_hidden_without_naming_anyone(
 
     # The admin reads it with the reporter's name; opening it starts the review.
     admin = admin_in(api3, migration_url)
-    queued = api3.get(f"{BASE}/admin/reports").json()["items"]
-    assert mine["id"] in {i["id"] for i in queued}
+    assert mine["id"] in {i["id"] for i in _queue(api3)}
     seen = api3.get(f"{BASE}/admin/reports/{mine['id']}").json()
     assert (seen["status"], seen["reporter_id"], seen["target"]["can_hide"]) == (
         "UNDER_REVIEW", client.user_id, True)  # fmt: skip
@@ -124,8 +135,12 @@ def test_threats_come_first_raise_an_alert_and_pass_a_restriction(
     alerts = _sql(migration_url, alert, r=threat.json()["id"])
     assert alerts == [("HIGH",)]
     admin_in(api3, migration_url)
-    first = api3.get(f"{BASE}/admin/reports").json()["items"][0]
-    assert (first["id"], first["urgent"]) == (threat.json()["id"], True)
+    queue = _queue(api3)
+    ids = [i["id"] for i in queue]
+    assert ids.index(threat.json()["id"]) < ids.index(plain.json()["id"])  # though made later
+    urgent = [i["urgent"] for i in queue]
+    assert urgent[0] is True
+    assert urgent == sorted(urgent, reverse=True)  # no other report comes before a threat
     issue(api3, client.user_id, "RESTRICTION", scopes=["OPENING_CASES"], days=3)
     held = _report(api, "USER", lead.user_id, "OTHER")
     assert (held.status_code, _code(held)) == (403, "RESTRICTED")
@@ -187,7 +202,7 @@ def test_an_admin_never_handles_a_report_they_made_or_one_about_them(
                   json={"action": "NONE", "note": NOTE})  # fmt: skip
     assert (r.status_code, _code(r)) == (403, "CONFLICT_OF_INTEREST")
     about = _report(api, "USER", admin.user_id, "OTHER").json()["id"]
-    assert about not in {i["id"] for i in api3.get(f"{BASE}/admin/reports").json()["items"]}
+    assert about not in {i["id"] for i in _queue(api3)}
     assert api3.get(f"{BASE}/admin/reports/{about}").status_code == 404
     page = api3.get(f"{BASE}/admin/reports", params={"cursor": "nonsense"})
     assert page.status_code == 400
