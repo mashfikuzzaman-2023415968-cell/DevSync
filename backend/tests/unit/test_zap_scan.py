@@ -95,4 +95,6 @@ def test_the_plan_is_signed_in_and_stays_off_dangerous_urls() -> None:
     }
     assert {r["method"] for r in requests} == {"GET"}
     assert {j["type"] for j in plan["jobs"]} >= {"spider", "spiderClient", "passiveScan-wait"}
+    client = next(j for j in plan["jobs"] if j["type"] == "spiderClient")
+    assert client["parameters"]["numberOfBrowsers"] == 2
     assert "activeScan" not in {j["type"] for j in plan["jobs"]}

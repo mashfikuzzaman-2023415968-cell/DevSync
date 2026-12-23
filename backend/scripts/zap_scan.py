@@ -130,7 +130,14 @@ def _plan(cookie: str, workspace: str) -> str:
             },
             {
                 "type": "spiderClient",
-                "parameters": {"context": "devsync", "url": f"{TARGET}/dev", "maxDuration": 2},
+                # ZAP opens one Firefox per two CPU cores by default: 8 on the gate laptop, which
+                # ran out of memory and answered the scan with 5xx errors.
+                "parameters": {
+                    "context": "devsync",
+                    "url": f"{TARGET}/dev",
+                    "maxDuration": 2,
+                    "numberOfBrowsers": 2,
+                },
             },
             {"type": "passiveScan-wait", "parameters": {"maxDuration": 5}},
             *[
