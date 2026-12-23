@@ -80,7 +80,7 @@ def test_an_ignore_entry_needs_a_real_decision(
 
 
 def test_the_plan_is_signed_in_and_stays_off_dangerous_urls() -> None:
-    plan = json.loads(zap_scan._plan(COOKIE, "11111111-2222-4333-8444-555555555555"))
+    plan = json.loads(zap_scan._plan(COOKIE, "11111111-2222-4333-8444-555555555555", "u-1"))
     assert json.dumps(plan).count("s3cr3t-value") == 1  # only in the replacer rule
     replacer = next(j for j in plan["jobs"] if j["type"] == "replacer")
     assert replacer["rules"][0]["replacementString"] == COOKIE
@@ -94,6 +94,7 @@ def test_the_plan_is_signed_in_and_stays_off_dangerous_urls() -> None:
         "responseCode": 200,
     }
     assert {r["method"] for r in requests} == {"GET"}
+    assert "https://localhost:8443/api/v1/developers/u-1/reputation" in {r["url"] for r in requests}
     assert {j["type"] for j in plan["jobs"]} >= {"spider", "spiderClient", "passiveScan-wait"}
     client = next(j for j in plan["jobs"] if j["type"] == "spiderClient")
     assert client["parameters"]["numberOfBrowsers"] == 2
