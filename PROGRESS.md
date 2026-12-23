@@ -39,10 +39,9 @@
   start until Phase 13 is tagged, then `origin/main`. Her decisions start at D396. Phase 14's gate
   runs only after `phase-13` is tagged. Demo dates moved later (Demo 2 in January, Demo 3 after);
   record them here when confirmed.
-- **Phase 13's gate is stopped** after run p13e (steps 1–12 passed; step 13 failed once on the API
-  workers restarting together, see Known issues). Taeen decides the fix before the next run.
 
-- **Phase 13 (GitHub evidence, coding challenges, email hardening) is built, gate pending.** Owner:
+- **Phase 13 (GitHub evidence, coding challenges, email hardening) is done:** `PHASE 13 GATE: PASS` on
+  2026-12-23 (run p13l); tagged `phase-13`, merged into `main`. Built by
   Salwa Baki, from 2026-12-19, on `phase-13` (branched from `origin/phase-12` at `eb521d2`, before
   Phase 12's gate). Plan `docs/plans/phase-13.md`; decisions D308–D364; review
   `docs/security-reviews/phase-13.md`.
@@ -52,12 +51,16 @@
     the webhook verifier; allow-listed data export; the seed, E2E, `phase13_checks`, documents.
   - **For Taeen to decide:** D364. GitHub usernames aren't proven, and a milestone without an agreed
     split is paid by a suggestion that takes 30 % from GitHub.
-  - **Only on the gate laptop:**
+  - **Still open:** upgrade Pillow to 13.1.0 when it is released and remove the audit exception for
+    CVE-2026-137940 (D51); don't use `ImageMath` before then.
+  - **Only on the gate laptop (all done, kept for the next gate run):**
     1. Judge0 needs cgroup v1: boot with `systemd.unified_cgroup_hierarchy=0` if
        `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs`. Done on the gate laptop 2026-12-21
-       (with `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`, which systemd 257 also needs).
-    2. The isolation check and the `sandbox` tests (docs/TESTING.md, "The real Judge0"). Watch that
-       C++ compiles and that 1 GB is enough for four workers.
+       (with `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`, which systemd 257 also needs). The kernel must
+       also have the cgroup v1 memory controller: 6.8.0-163-generic does, 6.14 doesn't
+       (docs/TESTING.md).
+    2. The isolation check and the `sandbox` tests (docs/TESTING.md, "The real Judge0"): both passed
+       on the gate laptop on 2026-12-23 with kernel 6.8.
     3. Visual baselines. Changed: `skill-challenges`, `public-profile`, and any admin screen with the
        Assessments or Content page. New: `coding-practice`, `coding-result`, `admin-coding-session`,
        `workspace-evidence-github` (each 390, 768, 1440, light and dark).
@@ -352,8 +355,8 @@
 | 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
 | 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
 | 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
-| 13 GitHub, coding challenges, email | Salwa | built, gate pending | — | — | — |
-| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa | designed, not started | — | — | — |
+| 13 GitHub, coding challenges, email | Salwa (gate fixes: Taeen) | done | PASS | 2026-12-23 | phase-13 |
+| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa | built, gate pending | — | — | — |
 | 15 Performance, scaling, hardening (was 14) | — | not started | — | — | — |
 | 16 Experiments, docs, deployment, demo (was 15) | — | not started | — | — | — |
 
@@ -361,6 +364,10 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
+| 2026-12-23T09:47:31+00:00 | phase 13 | FAIL (step 17) | backend 3739 / frontend 1005 tests |
+| 2026-12-22T17:59:31+00:00 | phase 13 | FAIL (step 7) | backend - / frontend - tests |
+| 2026-12-21T12:04:22+00:00 | phase 13 | FAIL (step 18) | backend 3733 / frontend 1005 tests |
 | 2026-12-21T06:36:59+00:00 | phase 13 | FAIL (step 13) | backend 3725 / frontend 1005 tests |
 | 2026-12-21T04:30:58+00:00 | phase 13 | FAIL (step 9) | backend - / frontend - tests |
 | 2026-12-21T03:16:18+00:00 | phase 13 | FAIL (step 11) | backend 3725 / frontend - tests |
@@ -516,7 +523,7 @@
 | 2026-10-17T04:28:22+00:00 | phase 0 | FAIL (step 3) | backend - / frontend 52 tests |
 
 ## Known issues
-- **API workers can restart at the same moment (found by the Phase 13 gate, run p13e, 2026-12-21).** Gate step 13 failed once: `e2e/phase5.spec.ts:64` waited more than 5 s for `/api/v1/me`. Both gunicorn workers reached `max_requests` within 4 s (06:20:43 and 06:20:47 UTC) and drained together; a worker draining waits up to `graceful_timeout` (20 s) for open notification streams (SSE, which end only after `SSE_MAX_SECONDS`), so for a few seconds no worker answered. The same spec then passed 24/24. It is a real production gap as well as a flake. Options: end SSE streams when their worker begins shutting down, or recycle workers one at a time. Not fixed yet: Taeen decides before the next Phase 13 gate run.
+- **API workers can restart at the same moment (found by the Phase 13 gate, run p13e, 2026-12-21).** Gate step 13 failed once: `e2e/phase5.spec.ts:64` waited more than 5 s for `/api/v1/me`. Both gunicorn workers reached `max_requests` within 4 s (06:20:43 and 06:20:47 UTC) and drained together; a worker draining waits up to `graceful_timeout` (20 s) for open notification streams (SSE, which end only after `SSE_MAX_SECONDS`), so for a few seconds no worker answered. The same spec then passed 24/24. It is a real production gap as well as a flake. **Fixed 2026-12-21 (Taeen: end the streams on drain):** the Gunicorn worker is now `app.core.gunicorn_worker.DrainingUvicornWorker`, whose server marks the process as draining (`app.core.draining`) when shutdown starts; the notification and job streams check it every loop and end, and the browser reconnects to a live worker after `retry`. Measured with the real `gunicorn.conf.py` (one worker, `max_requests` 3, a stream open): before, the stream held the draining worker 26.5 s and a request arriving meanwhile waited 26.3 s; after, the stream ends cleanly in 0.1 s and the request waits 0.0 s. A replacement worker of the real app boots in about 2 s, so two workers recycling together now leave a gap of about 2 s instead of 20–30 s. `max_requests`, its jitter and `graceful_timeout` (spec §15.3) are unchanged. Also seen, not changed: Gunicorn 26 logs "Control server error: Read-only file system" once at start (its optional control socket can't be created on the read-only root; harmless, present before this fix).
 - **`make up` can fail on Raisa's WSL laptop with npm ECONNRESET inside the Docker build (2026-12-01).** Build the images with `docker build --network=host` (backend `--target runtime` and `--target dev`, nginx), then start compose without `--build`.
 - This laptop runs Apache on port 80: for `make up`, set `HTTP_PORT=8080` in `.env` or stop Apache.
 - `make certs` produced a self-signed certificate; install mkcert before Demo 1 (D3). Still open on 2026-10-27: `make demo-preflight` warns, and browsers will show a certificate warning until `mkcert -install && make certs FORCE=1` (then restart nginx).
@@ -541,6 +548,16 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
+- Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
+  DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.
+- Earlier runs failed on: event streams that kept a draining API worker alive; role-assessment tests
+  that picked a skill without questions; CVE-2026-137940 in Pillow (no fix released, approved
+  exception, D51); Nginx's own error pages without security headers; Judge0 on a 6.14 kernel
+  without the cgroup v1 memory controller.
+- jsdom's parse5 is overridden to 8.1.1, so the frontend tests need Node 22 or newer (D51). ZAP's
+  client spider now opens 2 browsers, because 8 used up the laptop's memory.
+
 ### 2026-12-22 (evening) — Salwa (with Claude Code), Phase 14 item 9
 - Item 9 built: `e2e/phase14.spec.ts`, screens registered, the stage 3 seed and
   `phase14_check.py` (D445, D446), the security review (one lower gap fixed: whoever reported an

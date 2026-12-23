@@ -98,7 +98,13 @@ class Mig:
 
     def any_skill(self) -> uuid.UUID:
         # Active only: the API fuzzing leaves switched-off skills named ")" or "000…" (D307).
-        sql = "SELECT id FROM skills WHERE active ORDER BY name LIMIT 1"
+        # With a bank: E2E runs leave active, empty "Brackets …" skills that sort first, and
+        # `role_bank_counts` then has nothing to return (Phase 13 gate p13f, step 18).
+        sql = (
+            "SELECT s.id FROM skills s WHERE s.active AND EXISTS (SELECT 1 FROM competencies c "
+            "JOIN question_bank q ON q.competency_id = c.id WHERE c.skill_id = s.id AND c.active "
+            "AND q.status = 'APPROVED') ORDER BY s.name LIMIT 1"
+        )
         return uuid.UUID(str(self.scalar(sql)))
 
     def competency(self, skill_id: uuid.UUID, tag: str) -> uuid.UUID:

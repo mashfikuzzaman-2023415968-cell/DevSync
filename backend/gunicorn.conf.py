@@ -4,7 +4,7 @@ import multiprocessing
 import os
 
 bind = "0.0.0.0:8000"
-worker_class = "uvicorn.workers.UvicornWorker"
+worker_class = "app.core.gunicorn_worker.DrainingUvicornWorker"  # ends event streams on drain
 _configured = int(os.environ.get("GUNICORN_WORKERS", "0") or 0)
 workers = _configured or multiprocessing.cpu_count() * 2 + 1
 timeout = int(os.environ.get("GUNICORN_TIMEOUT", "30"))

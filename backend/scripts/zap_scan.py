@@ -58,6 +58,9 @@ START_API = [
     # Phase 10 (D177, D197): the developer's money reads.
     "/api/v1/wallet", "/api/v1/wallet/transactions", "/api/v1/me/earnings",
     "/api/v1/me/earnings.csv",
+    # Asked for by name, so they don't depend on how far the client spider gets in its two minutes.
+    "/api/v1/me/certificates", "/api/v1/me/external-reviews", "/api/v1/me/reputation/history",
+    "/api/v1/coding-challenges",
 ]  # fmt: skip
 EXCLUDE = [
     r".*/api/v1/__test__/.*",  # the test-only router (resets limits, seeds data)
@@ -83,11 +86,12 @@ def redact(text: str, cookie: str) -> str:
     return SECRET_COOKIE.sub(r"\1<redacted>", text.replace(cookie, "<redacted>"))
 
 
-def _plan(cookie: str, workspace: str) -> str:
+def _plan(cookie: str, workspace: str, user_id: str) -> str:
     tabs = ("overview", "milestones", "payments")
     urls = [f"{TARGET}{p}" for p in [*START_PAGES, *(f"/w/{workspace}/{t}" for t in tabs)]]
     api = [f"{TARGET}{p}" for p in [*START_API, f"/api/v1/projects/{workspace}/dashboard",
-                                    f"/api/v1/projects/{workspace}/payments"]]  # fmt: skip
+                                    f"/api/v1/projects/{workspace}/payments",
+                                    f"/api/v1/developers/{user_id}/reputation"]]  # fmt: skip
     # `/me` answers 200 only when signed in: if the session didn't take, the plan fails here
     # instead of passing a scan that only ever saw sign-in pages.
     signed_in = {"url": f"{TARGET}/api/v1/me", "method": "GET", "responseCode": 200}
@@ -130,7 +134,14 @@ def _plan(cookie: str, workspace: str) -> str:
             },
             {
                 "type": "spiderClient",
-                "parameters": {"context": "devsync", "url": f"{TARGET}/dev", "maxDuration": 2},
+                # ZAP opens one Firefox per two CPU cores by default: 8 on the gate laptop, which
+                # ran out of memory and answered the scan with 5xx errors.
+                "parameters": {
+                    "context": "devsync",
+                    "url": f"{TARGET}/dev",
+                    "maxDuration": 2,
+                    "numberOfBrowsers": 2,
+                },
             },
             {"type": "passiveScan-wait", "parameters": {"maxDuration": 5}},
             *[
@@ -153,7 +164,7 @@ def _plan(cookie: str, workspace: str) -> str:
     return json.dumps(plan, indent=2)  # JSON is valid YAML for ZAP's plan loader
 
 
-def _session() -> str:
+def _session() -> tuple[str, str]:
     proc = subprocess.run(
         [*COMPOSE, "run", "--rm", "-T", "tests", "python", "scripts/zap_session.py"],
         cwd=ROOT,
@@ -166,7 +177,8 @@ def _session() -> str:
     if proc.returncode != 0 or not lines:
         # stderr only: the session never travels through a log.
         sys.exit(f"zap: could not get a session ({proc.returncode}): {proc.stderr.strip()[-400:]}")
-    return str(json.loads(lines[-1])["cookie"])
+    session = json.loads(lines[-1])
+    return str(session["cookie"]), str(session["user_id"])
 
 
 def _ignored() -> dict[str, str]:
@@ -226,8 +238,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     out.chmod(0o777)  # ZAP runs as its own user in the container
     plan = out / "plan.yaml"
-    cookie = _session()
-    plan.write_text(_plan(cookie, str(uuid.uuid4())), encoding="utf-8")
+    cookie, user_id = _session()
+    plan.write_text(_plan(cookie, str(uuid.uuid4()), user_id), encoding="utf-8")
     plan.chmod(0o644)
     try:
         proc = subprocess.run(

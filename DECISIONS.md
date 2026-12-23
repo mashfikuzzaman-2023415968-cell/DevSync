@@ -430,7 +430,16 @@ that day; found by the gate's pip-audit) under the same exception, only that pac
 (`uv pip compile … --upgrade-package opentelemetry-api==1.45.1`). *2026-10-24:* `filelock` 4.0.8 → 4.2.1
 (dev/test only, via schemathesis; CVE-2026-112907, CVE-2026-112913, CVE-2026-112940, found by the
 gate's pip-audit; 4.2.1 released 2026-10-17) under the same exception, only that package
-re-resolved.
+re-resolved. *2026-12-23:* `parse5` 7.3.0 → 8.1.1 (test only, via jsdom; GHSA-wp8c-jm64-5g84, found by
+`npm audit`) through the `package.json` override Salwa made on `phase-14`, taken over unchanged.
+parse5 8 is an ES module that jsdom loads with `require`, so Vitest needs the Node ≥ 22 that
+`package.json` already asks for; the gate laptop's system Node 20.18 fails, so gates run there with
+Node 22 first on `PATH`. *2026-12-23, temporary exception approved by Taeen:* the gate's pip-audit
+skips CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9, medium) while the lock pins `pillow==13.0.0`. The fix is
+in 13.1.0, which isn't released. The bug is a crash in Pillow's `ImageMath` divide and modulo;
+DevSync never uses `ImageMath` and the upload code doesn't load it. Every other advisory still fails
+the gate, and any other Pillow version ends the exception (`AUDIT_EXCEPTIONS` in `phase_gate.py`).
+Upgrade to 13.1.0 when it is out, and don't use `ImageMath` before then.
 
 **D52 · Phase 5 gate fixes (Taeen, before review fixes).**
 1. `/projects/{project_id}` (GET/PATCH/DELETE) uses Starlette's `uuid` path convertor, so the
