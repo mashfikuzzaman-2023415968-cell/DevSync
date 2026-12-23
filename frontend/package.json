@@ -105,6 +105,9 @@
     "vitest": "4.1.12"
   },
   "overrides": {
-    "playwright-core": "1.63.0"
+    "playwright-core": "1.63.0",
+    "jsdom": {
+      "parse5": "8.1.1"
+    }
   }
 }

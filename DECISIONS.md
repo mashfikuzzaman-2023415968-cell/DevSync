@@ -430,7 +430,11 @@ that day; found by the gate's pip-audit) under the same exception, only that pac
 (`uv pip compile … --upgrade-package opentelemetry-api==1.45.1`). *2026-10-24:* `filelock` 4.0.8 → 4.2.1
 (dev/test only, via schemathesis; CVE-2026-112907, CVE-2026-112913, CVE-2026-112940, found by the
 gate's pip-audit; 4.2.1 released 2026-10-17) under the same exception, only that package
-re-resolved.
+re-resolved. *2026-12-23:* `parse5` 7.3.0 → 8.1.1 (test only, via jsdom; GHSA-wp8c-jm64-5g84, found by
+`npm audit`) through the `package.json` override Salwa made on `phase-14`, taken over unchanged.
+parse5 8 is an ES module that jsdom loads with `require`, so Vitest needs the Node ≥ 22 that
+`package.json` already asks for; the gate laptop's system Node 20.18 fails, so gates run there with
+Node 22 first on `PATH`.
 
 **D52 · Phase 5 gate fixes (Taeen, before review fixes).**
 1. `/projects/{project_id}` (GET/PATCH/DELETE) uses Starlette's `uuid` path convertor, so the
