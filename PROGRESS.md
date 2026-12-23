@@ -14,9 +14,11 @@
   - **Only on the gate laptop:**
     1. Judge0 needs cgroup v1: boot with `systemd.unified_cgroup_hierarchy=0` if
        `stat -fc %T /sys/fs/cgroup` prints `cgroup2fs`. Done on the gate laptop 2026-12-21
-       (with `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`, which systemd 257 also needs).
-    2. The isolation check and the `sandbox` tests (docs/TESTING.md, "The real Judge0"). Watch that
-       C++ compiles and that 1 GB is enough for four workers.
+       (with `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`, which systemd 257 also needs). The kernel must
+       also have the cgroup v1 memory controller: 6.8.0-163-generic does, 6.14 doesn't
+       (docs/TESTING.md).
+    2. The isolation check and the `sandbox` tests (docs/TESTING.md, "The real Judge0"): both passed
+       on the gate laptop on 2026-12-23 with kernel 6.8.
     3. Visual baselines. Changed: `skill-challenges`, `public-profile`, and any admin screen with the
        Assessments or Content page. New: `coding-practice`, `coding-result`, `admin-coding-session`,
        `workspace-evidence-github` (each 390, 768, 1440, light and dark).

@@ -144,8 +144,15 @@ $C run --rm -T -e JUDGE0_REQUIRED=1 tests pytest -q -m sandbox tests/sandbox
 ```
 
 Judge0 1.13.1 needs **cgroup v1**. On a host with cgroup v2 (`stat -fc %T /sys/fs/cgroup` prints
-`cgroup2fs`) every program ends with `Failed to create control group`, and the checks fail. The gate
-laptop boots with `systemd.unified_cgroup_hierarchy=0` (Taeen sets it; undo it after the demo).
+`cgroup2fs`) every program ends with `Failed to create control group`, and the checks fail. Two things
+are needed (undo them after the demo):
+
+- the boot option `systemd.unified_cgroup_hierarchy=0` (systemd 257 also needs
+  `SYSTEMD_CGROUP_ENABLE_LEGACY_FORCE=1`);
+- a kernel that still has the cgroup v1 **memory** controller. `/sys/fs/cgroup/memory` must exist.
+  Ubuntu 25.04's 6.14 kernels are built without it (`CONFIG_MEMCG_V1` is off); Ubuntu 24.04's 6.8
+  kernel has it, and the gate laptop boots 6.8.0-163-generic for the gate.
+
 Without Judge0 the `sandbox` tests skip; with `JUDGE0_REQUIRED=1`, as in the gate, they fail.
 
 ### Manual check of Phase 13
