@@ -13,6 +13,8 @@ import ssl
 import httpx
 import pytest
 
+from app.core.middleware import API_SECURITY_HEADERS
+
 pytestmark = pytest.mark.edge
 
 BASE = os.environ.get("EDGE_BASE_URL", "")
@@ -134,6 +136,21 @@ def test_unknown_method_is_blocked(edge: httpx.Client) -> None:
 def test_oversize_body_is_413(edge: httpx.Client) -> None:
     r = edge.post("/api/v1/health", content=b"x" * (1024 * 1024 + 1))
     assert r.status_code == 413
+
+
+@pytest.mark.parametrize(
+    ("body", "status"),
+    [(b"", 405), (b"x" * (1024 * 1024 + 1), 413)],
+    ids=["from-the-api", "from-nginx-itself"],
+)
+def test_api_errors_carry_each_security_header_once(
+    edge: httpx.Client, body: bytes, status: int
+) -> None:
+    """Nginx's own errors (413, 429, 502, 504) never reach the API's header middleware."""
+    r = edge.post("/api/v1/health", content=body)
+    assert r.status_code == status
+    for name, value in API_SECURITY_HEADERS:
+        assert r.headers.get_list(name.decode()) == [value.decode()], name
 
 
 def test_spa_fallback_serves_index(edge: httpx.Client) -> None:
