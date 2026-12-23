@@ -364,6 +364,7 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-23T22:18:55+00:00 | phase 14 | FAIL (step 15) | backend 4353 / frontend 1171 tests |
 | 2026-12-23T19:12:39+00:00 | phase 14 | FAIL (step 10) | backend 4353 / frontend - tests |
 | 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
 | 2026-12-23T09:47:31+00:00 | phase 13 | FAIL (step 17) | backend 3739 / frontend 1005 tests |
@@ -559,6 +560,10 @@
 - Gate run p14b stopped at step 10: `test_threats_come_first_…` expected its own report first in the
   admin queue, but step 9 leaves an open threat report in the same database. The test now reads the
   whole queue and checks that no other report comes before a threat; the app was right.
+- Gate run p14c failed at steps 15 and 18. Step 15: 12 visual tests (homepage footer, registration,
+  settings, empty project list) still had Phase 13 baselines; updated. Step 18: a job test inserted a
+  sanction without the audit entry the app writes; the test now writes it. The rest of step 18 was
+  then run on its own and passed, so the check itself is unchanged.
 ### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
 - Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
   DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.

@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 from sqlalchemy import update
 
+from app.core.audit import write_audit
 from app.core.config import Environment
 from app.core.fair_work_types import SANCTION_FACTORS, SanctionKind, SanctionStatus
 from app.db.context import DbContext
@@ -105,6 +106,9 @@ def test_expire_ends_a_suspension_once_and_a_retry_changes_nothing(migration_url
                 ends_at=datetime.now(UTC) - timedelta(seconds=1),
             )  # fmt: skip
             db.add(row)
+            # As `sanctions.issue` does: the gate checks every sanction left here (phase14_check).
+            await write_audit(db, action="user.sanction", entity_type="user", entity_id=user,
+                              actor_id=admin, actor_role="ADMIN")  # fmt: skip
             await db.execute(update(User).where(User.id == user).values(status="SUSPENDED"))
             await db.commit()
             return user, row.id
