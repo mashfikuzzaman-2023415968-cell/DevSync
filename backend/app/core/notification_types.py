@@ -104,6 +104,7 @@ class NotificationType(StrEnum):
     BIDDING_REOPENED = "BIDDING_REOPENED"
     SLOT_CLOSED = "SLOT_CLOSED"
     ROLE_ASSESSMENT_VOIDED = "ROLE_ASSESSMENT_VOIDED"
+    CODING_ASSESSMENT_VOIDED = "CODING_ASSESSMENT_VOIDED"  # Phase 13 (D331)
     # Phase 7–8: formation and the team
     FORMATION_FINISHED = "FORMATION_FINISHED"
     REPAIR_READY = "REPAIR_READY"
@@ -174,6 +175,7 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.SLOT_CLOSED: Category.BID_UPDATES,
     NotificationType.BID_NOT_SELECTED: Category.BID_UPDATES,
     NotificationType.ROLE_ASSESSMENT_VOIDED: Category.VERIFICATION,
+    NotificationType.CODING_ASSESSMENT_VOIDED: Category.VERIFICATION,
     NotificationType.FORMATION_FINISHED: Category.FORMATION,
     NotificationType.REPAIR_READY: Category.FORMATION,
     NotificationType.INVITATION_SELECTED: Category.SELECTED,

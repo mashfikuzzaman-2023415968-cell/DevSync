@@ -190,6 +190,22 @@ def _test_take(p: Principal, resource: Any) -> None:
         raise NotFoundError
 
 
+@policy("coding.take")
+def _coding_take(p: Principal, resource: Any) -> None:
+    """Practice runs and scored coding sessions (D312): a developer's own, others' are 404."""
+    _test_take(p, resource)
+
+
+@policy("coding.view")
+def _coding_view(p: Principal, resource: Any) -> None:
+    """The result of a run or session: its developer and admins. A client sees only the score, on
+    the profile (D314)."""
+    if p.role != "ADMIN":
+        _test_take(p, resource)
+        return
+    _require_active(p)
+
+
 @policy("assessment.take")
 def _assessment_take(p: Principal, resource: Any) -> None:
     """Role assessments (role assessment spec §6.2, §9): developers only — clients and admins get
@@ -432,6 +448,12 @@ def _workspace_read(p: Principal, _r: Any) -> None:
     _require_active(p)
 
 
+@policy("github.sync")
+def _github_sync(p: Principal, _r: Any) -> None:
+    """Sync the project's repository now: its participants and admins (§10.2 Monitoring)."""
+    _require_active(p)
+
+
 @policy("workspace.task.lead")
 def _workspace_task_lead(p: Principal, _r: Any) -> None:
     """Create, edit, delete tasks and dependencies: the project's lead (decided per project)."""
@@ -653,6 +675,7 @@ for _action in (
     "admin.settings.read", "admin.settings.update", "admin.audit.read",
     "admin.reputation.read", "admin.reputation.recalculate", "admin.payments.read",
     "admin.payments.verify", "admin.analytics.read", "admin.analytics.simulate",
-    "admin.content.read", "admin.content.update",
+    "admin.content.read", "admin.content.update", "admin.coding.read", "admin.coding.review",
+    "admin.coding.void",
 ):  # fmt: skip
     policy(_action)(lambda p, _r: _require_admin(p))

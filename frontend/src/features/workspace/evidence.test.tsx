@@ -37,6 +37,14 @@ function showEvidence(members: MemberEvidence[], pages: ActivityItem[][]) {
   server.use(
     http.get(`${API}/projects/${PID}/team`, () => HttpResponse.json(team)),
     http.get(`${API}/projects/${PID}/evidence`, () => HttpResponse.json({ members })),
+    http.get(
+      `${API}/projects/${PID}/github`,
+      () =>
+      HttpResponse.json({
+        repo_url: null, can_link: false, can_sync: false, members: [], unlinked: [],
+        sync: { status: "NEVER", last_synced_at: null, next_try_at: null, manual_allowed_at: null },
+      }), // prettier-ignore
+    ),
     http.get(`${API}/projects/${PID}/activity`, ({ request }) => {
       const cursor = new URL(request.url).searchParams.get("cursor");
       const page = cursor ? Number(cursor) : 0;

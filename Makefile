@@ -10,7 +10,7 @@ PYTEST       := $(COMPOSE_TEST) run --rm tests pytest
 PHASE ?= $(shell p=$$(cat .phase 2>/dev/null); [ "$$p" = "none" -o -z "$$p" ] && echo 0 || echo $$p)
 
 .DEFAULT_GOAL := help
-.PHONY: help env certs up down logs migrate build lock openapi seed-demo create-admin \
+.PHONY: help env certs up up-sandbox down logs migrate build lock openapi seed-demo create-admin \
 	test test-unit test-backend test-frontend e2e a11y visual visual-update stills security fuzz zap \
 	load chaos gate demo-check demo-up demo-down demo-reset demo-preflight erd experiments backup \
 	restore-drill docs test-stack-up test-stack-down deps-update ledger-report \
@@ -32,8 +32,12 @@ up: ## Start the development stack (https://localhost)
 	$(COMPOSE) up -d --build
 	@echo "DevSync: https://localhost   Mailpit: http://127.0.0.1:8025"
 
-down: ## Stop the development stack
-	$(COMPOSE) down
+up-sandbox: env ## The development stack plus Judge0, the code runner (needs cgroup v1)
+	$(COMPOSE) --profile sandbox up -d --build --wait
+	@echo "DevSync: https://localhost   Judge0: on the sandbox network only"
+
+down: ## Stop the development stack (and Judge0)
+	$(COMPOSE) --profile sandbox down
 
 logs: ## Follow logs
 	$(COMPOSE) logs -f --tail=100
@@ -55,7 +59,7 @@ test-stack-up: ## Start the ephemeral test stack (used by tests and the gate)
 	$(COMPOSE_TEST) up -d --build --wait postgres redis api nginx
 
 test-stack-down: ## Remove the ephemeral test stack
-	$(COMPOSE_TEST) down -v --remove-orphans
+	$(COMPOSE_TEST) --profile sandbox down -v --remove-orphans
 
 test: test-backend test-frontend ## Fast backend + frontend tests
 
@@ -64,7 +68,7 @@ test-unit: ## Unit tests only (backend + frontend)
 	cd frontend && npm run test -- --run
 
 test-backend: test-stack-up ## Backend tests (all but perf/chaos/edge)
-	$(PYTEST) -m "not perf and not chaos and not edge" -q
+	$(PYTEST) -m "not perf and not chaos and not edge and not sandbox" -q
 
 test-frontend: ## Frontend unit/component tests
 	cd frontend && npm run test -- --run
@@ -126,14 +130,15 @@ demo-reset: ## Reset and reload the demo seed (prints accounts): make demo-reset
 	@rm -f $(DEMO_ACCOUNTS)
 	@$(MAKE) --no-print-directory seed-demo STAGE=$(DEMO_STAGE) $(if $(DAY),DAY=$(DAY),)
 
-demo-up: ## Start the production-style demo stack and load the seed: make demo-up STAGE=1 (§17.0)
+demo-up: ## Start the production-style demo stack and load the seed: make demo-up STAGE=1 [SANDBOX=1 adds Judge0] (§17.0)
 	@test -s infra/nginx/certs/dev.crt || infra/nginx/make-certs.sh
-	$(COMPOSE_DEMO) up -d --build --wait
+	$(if $(SANDBOX),@$(MAKE) --no-print-directory env)
+	$(COMPOSE_DEMO) $(if $(SANDBOX),--profile sandbox,) up -d --build --wait
 	@$(MAKE) --no-print-directory demo-reset STAGE=$(DEMO_STAGE) $(if $(DAY),DAY=$(DAY),)
 	@echo "Demo ready: https://localhost   Mailpit (emails and texts): http://127.0.0.1:8025   accounts: $(DEMO_ACCOUNTS)"
 
 demo-down: ## Stop the demo stack (data kept; `make up` returns to development)
-	$(COMPOSE_DEMO) down
+	$(COMPOSE_DEMO) --profile sandbox down
 
 demo-answer-key: ## Operator answer key on a 2nd screen: DEVSYNC_DEMO_TOOLS=1 make demo-answer-key USER=rafsan
 	@python3 backend/scripts/demo_answer_key.py --user $(USER) --watch

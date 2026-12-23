@@ -26,6 +26,8 @@ PROD_ARGV = ["gunicorn", "-c", "gunicorn.conf.py", "app.main:app_factory()"]
 def production(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "DEVSYNC_ENV": Environment.PRODUCTION,
+        "JUDGE0_URL": "http://judge0:2358",  # not the test stack's fakes (D315)
+        "GITHUB_FIXTURES_DIR": "",
         "SECRET_KEY": base64.b64encode(secrets.token_bytes(64)).decode(),
         "SMS_PROVIDER": "twilio",
         "SMTP_HOST": "smtp.devsync.example",
@@ -200,3 +202,15 @@ def test_network_lists_parse_ipv4_ipv6_and_single_hosts() -> None:
         "192.0.2.7/32",
     ]
     assert make_settings(ADMIN_ALLOWED_CIDRS="").admin_allowed_networks == ()
+
+
+@pytest.mark.parametrize(
+    "override", [{"JUDGE0_URL": "fake://judge0"}, {"GITHUB_FIXTURES_DIR": "/fixtures/github"}]
+)
+def test_production_and_the_demo_refuse_the_fakes(override: dict[str, object]) -> None:
+    """D315: a score from a judge that runs nothing must never exist outside tests."""
+    name = next(iter(override))
+    for build in (production, demo):
+        found = production_problems(build(**override), argv=PROD_ARGV, environ={})
+        assert [p for p in found if p.startswith(name)], build.__name__
+        assert not any(p.startswith(name) for p in production_problems(build(), PROD_ARGV, {}))

@@ -24,7 +24,7 @@ const sidebar: NavItem[] = [
   { label: "Users", to: "/admin/users", icon: Users },
   { label: "Projects", to: "/admin/projects", icon: FolderKanban },
   { label: "Team formation runs", to: "/admin/formation-runs", icon: Workflow },
-  { label: "Role assessments", to: "/admin/assessments", icon: ClipboardCheck },
+  { label: "Assessments", to: "/admin/assessments", icon: ClipboardCheck },
   { label: "Integrity flags", to: "/admin/flags", icon: Flag },
   { label: "Platform alerts", to: "/admin/alerts", icon: Siren },
   { label: "Disputes", to: "/admin/disputes", icon: Gavel },

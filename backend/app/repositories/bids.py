@@ -144,6 +144,7 @@ async def best_evidence_by_developer(
             .where(
                 SkillEvidence.user_id.in_(developer_ids),
                 SkillEvidence.source != EvidenceSource.ROLE_ASSESSMENT,
+                SkillEvidence.voided_at.is_(None),  # D333
             )
             .group_by(SkillEvidence.user_id, SkillEvidence.skill_id)
         )

@@ -236,3 +236,20 @@ with visual baselines (`make visual-update`, review the diff).
   show your contribution and link to the post-mortem.
 - **Project details (11):** "Client rating 4.3 out of 5, from 3 completed projects" or "New client".
 - **Analytics (28)** `/client/analytics`: stat cards, your projects, team performance chart.
+
+## 15. Phase 13 screens
+
+- **Coding practice and scored sessions (14)** `/dev/challenges/code/…`: the task on the left, the
+  `CodeEditor` and the console on the right with a divider you can drag; stacked on phones with the
+  Run bar always in reach. A scored session has no sidebar, a countdown and a dialog after a leave.
+  Below 1024 px it isn't offered.
+- **`CodeEditor`** (`components/code-editor/`, CodeMirror 6): `value`, `onChange`, `language`, `label`
+  and, for scored sessions, the guards. Its styles carry the page's CSP nonce. Tab indents; Escape,
+  then Tab leaves the editor, and the page says so. The core and each language are their own chunks,
+  so load it lazily.
+- **Evidence (38):** the GitHub card, with the sync state in words, a table (cards on phones) and the
+  logins that match nobody.
+- **Admin:** Content → Coding challenges (tests, solution, verify, activate); Assessments → Coding (the queue and
+  one session with `Saved version`, both sources side by side).
+- **Labels** for all of them are in `features/challenges/labels.ts` and
+  `features/workspace/githubLabels.ts`, the same words as `app/core/coding_labels.py` (tested).

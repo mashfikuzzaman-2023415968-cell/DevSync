@@ -76,7 +76,10 @@ services:
     <<: *hardening
     image: devsync/backend:local
     command: ["python", "-m", "app.jobs.worker"]
-    environment: *backend-env
+    environment:
+      <<: *backend-env
+      # Only the worker calls Judge0 (D310), so only it holds the token.
+      JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:-}
     volumes:
       - uploads:/data/uploads  # orphan-upload cleanup
     stop_grace_period: 30s
@@ -159,10 +162,122 @@ services:
     restart: unless-stopped
     networks: [app]
 
+  # Judge0 (spec §14.12; D310, D335): runs submitted code, on `sandbox` only. Started by
+  # `make up-sandbox`, or `make demo-up SANDBOX=1`. Its limits are in infra/judge0/judge0.conf.
+  judge0:
+    <<: *hardening
+    image: judge0/judge0:1.13.1@sha256:6b5d6a66aa19a8e878a52ea3c6a560afc1086734d96e2885b561fd5c6018f082
+    profiles: ["sandbox"]
+    # Without a token Judge0 accepts every request, so it doesn't start without one (D350). It
+    # prints its environment at start and every submission after: those lines never reach the log
+    # (D352).
+    command:
+      - bash
+      - -c
+      - |
+        [ -n "$$AUTHN_TOKEN" ] || { echo "JUDGE0_AUTH_TOKEN is empty: run make env"; exit 1; }
+        exec > >(exec grep --line-buffered -vE "^declare -x|DEBUG --|Parameters:") 2>&1
+        exec ./scripts/server
+    environment: &judge0-env
+      AUTHN_TOKEN: ${JUDGE0_AUTH_TOKEN:-}
+      POSTGRES_PASSWORD: ${JUDGE0_DB_PASSWORD:-}
+      REDIS_PASSWORD: ${JUDGE0_REDIS_PASSWORD:-}
+    volumes:
+      - ./infra/judge0/judge0.conf:/judge0.conf:ro
+    tmpfs: ["/tmp:size=64m,mode=1777", "/api/tmp:size=64m,mode=1777"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null -m 4 -H \"X-Auth-Token: $$AUTHN_TOKEN\" http://127.0.0.1:2358/languages"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on: &judge0-needs
+      judge0-db:
+        condition: service_healthy
+      judge0-redis:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { memory: 768m }
+    networks: [sandbox]
+
+  # `privileged` is needed by `isolate`, Judge0's sandbox: the one exception to our hardening
+  # (§14.12 allows it, docs/SECURITY.md). No Docker socket, no host path but the read-only limits.
+  judge0-workers:
+    image: judge0/judge0:1.13.1@sha256:6b5d6a66aa19a8e878a52ea3c6a560afc1086734d96e2885b561fd5c6018f082
+    profiles: ["sandbox"]
+    command:
+      - bash
+      - -c
+      - |
+        exec > >(exec grep --line-buffered -vE "^declare -x|DEBUG --|Parameters:") 2>&1
+        exec ./scripts/workers
+    privileged: true
+    environment: *judge0-env
+    volumes:
+      - ./infra/judge0/judge0.conf:/judge0.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f resque > /dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      judge0:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "2", memory: 1g }
+    restart: unless-stopped
+    networks: [sandbox]
+
+  # Submitted code and test data live in memory only and are gone when this container stops;
+  # DevSync keeps what it needs in `coding_attempts`.
+  judge0-db:
+    image: postgres:16@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d
+    profiles: ["sandbox"]
+    command: ["postgres", "-c", "max_wal_size=64MB", "-c", "min_wal_size=32MB"]
+    environment:
+      POSTGRES_DB: judge0
+      POSTGRES_USER: judge0
+      POSTGRES_PASSWORD: ${JUDGE0_DB_PASSWORD:-}
+    tmpfs: ["/var/lib/postgresql/data:size=384m"]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U judge0 -d judge0"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 512m }
+    restart: unless-stopped
+    networks: [sandbox]
+
+  judge0-redis:
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    profiles: ["sandbox"]
+    command: ["redis-server", "--requirepass", "${JUDGE0_REDIS_PASSWORD:-}", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
+    environment:
+      REDIS_PASSWORD: ${JUDGE0_REDIS_PASSWORD:-}
+    tmpfs: ["/data:size=16m"]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 128m }
+    restart: unless-stopped
+    networks: [sandbox]
+
 networks:
   edge: {}
   app: {}
-  # Judge0 (Phase 13) lives here with no route to `app` or the internet.
+  # Judge0 lives here with no route to `app` or the internet (`internal`). Of DevSync's own
+  # services only `worker` joins it.
   sandbox:
     internal: true
 

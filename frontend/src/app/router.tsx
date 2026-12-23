@@ -181,6 +181,20 @@ export const routes: RouteObject[] = [
             }),
           },
           {
+            path: "dev/challenges/code/attempt/:attemptId",
+            handle: { title: "Scored coding assessment" },
+            lazy: async () => ({
+              Component: (await import("@/features/challenges/SessionPage")).default,
+            }),
+          },
+          {
+            path: "dev/challenges/code/:challengeId",
+            handle: { title: "Coding practice" },
+            lazy: async () => ({
+              Component: (await import("@/features/challenges/PracticePage")).default,
+            }),
+          },
+          {
             path: "dev/assessments/:attemptId",
             handle: { title: "Role assessment" },
             lazy: async () => ({

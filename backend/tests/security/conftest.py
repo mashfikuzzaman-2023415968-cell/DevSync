@@ -8,8 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import create_app
-from tests.helpers import ORIGIN, Api, stack_available, stack_settings
+from tests.helpers import ORIGIN, Api, stack_app, stack_available
 from tests.security.formation_world import make_world
 
 
@@ -17,7 +16,7 @@ from tests.security.formation_world import make_world
 def api3(migrated: str) -> Iterator[Api]:
     if not stack_available():
         pytest.skip("needs the test compose stack")
-    with TestClient(create_app(stack_settings()), base_url=ORIGIN) as c:
+    with TestClient(stack_app("api3"), base_url=ORIGIN) as c:
         yield Api(c)
 
 

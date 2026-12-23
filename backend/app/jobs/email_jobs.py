@@ -3,7 +3,8 @@
 Email delivery claims due outbox rows with `FOR UPDATE SKIP LOCKED` and commits the claim (so
 several workers never send the same email), sends via SMTP outside any transaction, and marks
 each one SENT on its own. Failures
-are retried up to 5 times with exponential backoff, then marked FAILED. After a
+are retried up to 5 times with exponential backoff, then marked FAILED; an invalid message or a
+permanent refusal (SMTP 5xx) is FAILED at once (D323). After a
 successful send the payload's link is scrubbed, so database readers can't reuse
 verification or reset links.
 """
@@ -23,10 +24,11 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.integrations.email import build_message, send_via_smtp
+from app.integrations.email import build_message, is_permanent, send_via_smtp
 from app.jobs.runs import prune_runs, run_recorded
 from app.models.foundation import IdempotencyKey
 from app.models.identity import EmailOutbox, EmailToken, OtpCode, OutboxStatus, Session
+from app.services import coding as coding_svc
 from app.services import disputes as disputes_svc
 from app.services import repair as repair_svc
 from app.services import reviews as reviews_svc
@@ -109,8 +111,8 @@ async def send_due_emails() -> dict[str, int]:
         try:
             message = build_message(settings, email.to_email, email.template, email.payload)
             await asyncio.to_thread(send_via_smtp, settings, message)
-        except Exception as exc:  # any send error: retry with backoff, then give up
-            if email.attempts >= MAX_ATTEMPTS:
+        except Exception as exc:  # retry with backoff, then give up; at once when it can't help
+            if email.attempts >= MAX_ATTEMPTS or is_permanent(exc):
                 await _record(email.id, status=OutboxStatus.FAILED, last_error=type(exc).__name__)
                 counts["failed"] += 1
             else:
@@ -154,6 +156,8 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         tokens = await db.execute(delete(EmailToken).where(EmailToken.expires_at < now))
         otps = await db.execute(delete(OtpCode).where(OtpCode.expires_at < now - OTP_RETENTION))
         keys = await db.execute(delete(IdempotencyKey).where(IdempotencyKey.expires_at < now))
+        runs = await coding_svc.delete_old_runs(db, now)  # 30 days (D312)
+        snapshots = await coding_svc.delete_old_snapshots(db, now)  # 180 days (D331)
         await db.execute(
             update(Session)
             .where(Session.revoked_at.is_(None), Session.expires_at < now)
@@ -165,6 +169,8 @@ async def expire_records(now: datetime | None = None) -> dict[str, int]:
         "email_tokens": int(tokens.rowcount or 0),  # type: ignore[attr-defined]
         "otp_codes": int(otps.rowcount or 0),  # type: ignore[attr-defined]
         "idempotency_keys": int(keys.rowcount or 0),  # type: ignore[attr-defined]
+        "coding_runs": runs,
+        "coding_snapshots": snapshots,
     }
     # Old job run records go with the rest of the expired rows (§11 maintenance).
     counts.update(await prune_runs(now))

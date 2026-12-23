@@ -48,11 +48,7 @@ MINUTE, HOUR, DAY = 60, 3600, 86_400
 BOT_OK = {"captcha": "test-bypass"}
 
 # §14.8 rows that have no endpoint yet → the phase that builds (and must test) them.
-PENDING_SCOPES = {
-    "coding_submit": "Phase 13 (coding challenges)",
-    "coding_practice": "Phase 13 (coding challenges, practice mode)",
-    "github_sync": "Phase 13 (GitHub manual sync)",
-}
+PENDING_SCOPES: dict[str, str] = {}
 # Scopes with a behaviour test in this module (scope → test name).
 TESTED_SCOPES = {
     "api_authenticated": "test_global_authenticated_limit_is_per_user",
@@ -67,6 +63,9 @@ TESTED_SCOPES = {
     "project_create": "test_project_create_limit_is_per_day_per_user",
     "test_start": "test_skill_test_start_limit_is_per_user",
     "upload": "test_upload_limit_is_per_user",
+    "coding_practice": "test_coding_run_limit_is_per_user",
+    "coding_submit": "test_coding_submission_limit_is_per_user",
+    "coding_autosave": "test_coding_autosave_limit_is_per_user",
     # Role assessment (role assessment spec §9).
     "assessment_read": "test_assessment_read_limit_is_per_user",
     "assessment_start": "test_assessment_start_limit_is_per_user",
@@ -91,6 +90,8 @@ TESTED_SCOPES = {
     "dispute": "tests/security/test_splits_api.py::test_five_disputes_a_day",
     # Phase 11: writing and contesting reviews share one scope.
     "review": "test_review_limit_is_per_user",
+    # Phase 13: per project, whoever presses it.
+    "github_sync": "tests/security/test_github_api.py::test_one_manual_sync_per_ten_minutes",
     # Phase 12: two data exports a day; the third is 429.
     "data_export": (
         "tests/security/test_me_data_api.py::test_an_export_holds_your_data_only_and_expires"
@@ -477,6 +478,57 @@ def test_project_create_limit_is_per_day_per_user(api: Api, api2: Api) -> None:
     assert api2.post("/api/v1/projects", json=PROJECT).status_code == 201
     _age("project_create", DAY)
     assert api.post("/api/v1/projects", json=PROJECT).status_code == 201
+
+
+def test_coding_run_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Coding runs: 30/hour, keyed by user (runs of an unknown challenge count too)."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    url = f"/api/v1/coding-challenges/{uuid.uuid4()}/runs"
+    _clear()
+
+    def run(client: Api = api) -> Any:
+        return client.post(url, json={"source": "print(1)"})
+
+    assert set(_fill(run, 30)) == {404}
+    _assert_limited(run(), HOUR)
+    assert run(api2).status_code == 404
+    _age("coding_practice", HOUR)
+    assert run().status_code == 404
+
+
+def test_coding_autosave_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Autosaves in a scored session: 6/minute, keyed by user (D355)."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    url = f"/api/v1/coding-attempts/{uuid.uuid4()}/autosave"
+    _clear()
+
+    def save(client: Api = api) -> Any:
+        return client.put(url, json={"source": "x"})
+
+    assert set(_fill(save, 6)) == {404}
+    _assert_limited(save(), MINUTE)
+    assert save(api2).status_code == 404
+    _age("coding_autosave", MINUTE)
+    assert save().status_code == 404
+
+
+def test_coding_submission_limit_is_per_user(api: Api, api2: Api) -> None:
+    """Coding submissions: 10/hour, keyed by user (refused ones count too)."""
+    api.sign_in_as("DEVELOPER")
+    api2.sign_in_as("DEVELOPER")
+    url = f"/api/v1/coding-challenges/{uuid.uuid4()}/submissions"
+    _clear()
+
+    def submit(client: Api = api) -> Any:
+        return client.post(url, json={"attempt_id": str(uuid.uuid4()), "source": "x"})
+
+    assert set(_fill(submit, 10)) == {404}
+    _assert_limited(submit(), HOUR)
+    assert submit(api2).status_code == 404
+    _age("coding_submit", HOUR)
+    assert submit().status_code == 404
 
 
 def test_skill_test_start_limit_is_per_user(api: Api, api2: Api) -> None:

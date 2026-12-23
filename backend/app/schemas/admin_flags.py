@@ -12,7 +12,17 @@ from pydantic import BaseModel, Field
 from app.schemas.common import StrictRequest
 
 FlagRuleName = Literal[
-    "R1", "R2", "R3", "R4", "CONSISTENCY", "OUTLIER", "B1", "B2", "B3", "SELF_DEALING"
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "CONSISTENCY",
+    "OUTLIER",
+    "B1",
+    "B2",
+    "B3",
+    "SELF_DEALING",
+    "CODE_SIMILARITY",
 ]
 FlagStatusName = Literal["OPEN", "CONFIRMED", "DISMISSED"]
 DecisionReason = Annotated[str, Field(min_length=20, max_length=2000)]
@@ -67,6 +77,9 @@ class FlagDetail(BaseModel):
     reviews: list[VisibleReview]
     hidden_reviews: int = Field(ge=0)
     effect: list[EffectRow]
+    effect_note: str | None = Field(
+        None, description="What confirming does when it isn't about reputation"
+    )
     decided_by: str | None
     reason: str | None
     decided_at: datetime | None

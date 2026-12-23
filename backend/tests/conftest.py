@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from app.core.clock import FrozenClock
 from app.core.config import Environment, Settings, get_settings
 from app.main import create_app
-from tests.helpers import Api, stack_available, stack_settings
+from tests.helpers import Api, stack_app, stack_available
 
 TEST_HOST = "testserver"
 
@@ -145,7 +145,7 @@ def api(migrated: str) -> Iterator[Api]:
     if not stack_available():
         pytest.skip("needs the test compose stack")
     _flush_redis()
-    with TestClient(create_app(stack_settings()), base_url="https://testserver") as c:
+    with TestClient(stack_app("api"), base_url="https://testserver") as c:
         yield Api(c)
 
 
@@ -154,5 +154,5 @@ def api2(migrated: str) -> Iterator[Api]:
     """A second, independent browser (separate cookies)."""
     if not stack_available():
         pytest.skip("needs the test compose stack")
-    with TestClient(create_app(stack_settings()), base_url="https://testserver") as c:
+    with TestClient(stack_app("api2"), base_url="https://testserver") as c:
         yield Api(c)

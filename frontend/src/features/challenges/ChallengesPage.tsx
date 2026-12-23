@@ -1,6 +1,6 @@
 /** Practice tests (spec §13.5 #14, role assessment spec §11.5): timed multiple-choice tests whose
  * results show on the profile as practice results. Newcomers bid on a role assessment instead
- * (taken from each project's bid sheet). Coding challenges join in Phase 13. */
+ * (taken from each project's bid sheet). Coding challenges follow below (`CodingSection`). */
 import { CalendarClock, ListChecks, Play, RotateCcw } from "lucide-react";
 import { useNavigate } from "react-router";
 import { ApiError } from "@/api/client";
@@ -13,6 +13,8 @@ import { toast } from "@/components/ui/toast-store";
 import { messageFor } from "@/features/auth/errors";
 import { useSkillTests, useStartAttempt } from "@/features/profile/api";
 import { formatDate, formatScore } from "@/lib/format";
+import { CodingSection } from "./CodingSection";
+import { openAttemptPath } from "./openAttempt";
 
 function minutes(seconds: number): string {
   const m = Math.round(seconds / 60);
@@ -29,9 +31,9 @@ function TestCard({ test }: { test: SkillTest }) {
       const attempt = await start.mutateAsync(test.id);
       void navigate(`/dev/challenges/test/${attempt.id}`);
     } catch (e) {
-      const open = e instanceof ApiError ? e.details.attempt_id : undefined;
-      if (typeof open === "string") {
-        void navigate(`/dev/challenges/test/${open}`);
+      const open = openAttemptPath(e);
+      if (open) {
+        void navigate(open);
         return;
       }
       toast({ tone: "danger", title: "The test didn’t start", description: messageFor(e) });
@@ -136,6 +138,7 @@ export default function ChallengesPage() {
           ))}
         </div>
       )}
+      <CodingSection />
     </>
   );
 }

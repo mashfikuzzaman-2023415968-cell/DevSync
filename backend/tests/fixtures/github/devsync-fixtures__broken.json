@@ -1,0 +1,19 @@
+{
+ "answers": {
+  "?page=1": {
+   "headers": {
+    "etag": "W/\"repo\""
+   },
+   "body": {
+    "full_name": "devsync-fixtures/inventory-board",
+    "private": false,
+    "visibility": "public"
+   }
+  },
+  "/pulls?page=1": {
+   "body": {
+    "message": "SECRET not a list"
+   }
+  }
+ }
+}

@@ -1,7 +1,8 @@
 """Admin content and analytics tables added in Phase 12 (spec §7.2, §19; D280, D281).
 
-- `coding_challenges`: the metadata admins manage in Content (screen 53). Running a challenge
-  (Judge0, hidden tests) is Phase 13's; a challenge is inactive until an admin activates it.
+- `coding_challenges`: the challenges admins manage in Content (screen 53). Their tests, reference
+  solutions and attempts are in `models/coding.py`; a challenge is inactive until an admin
+  activates it, which needs a verified reference solution (D327).
 - `simulation_runs`: the result of one `analytics.simulate` job (§19 E3) for Fairness analytics.
 """
 
@@ -18,17 +19,20 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     Text,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core.coding_types import ChallengePurpose
 from app.db.base import Base, Timestamps, UUIDPrimaryKey
+from app.models.identity import _pg_enum
 
 
 class CodingChallenge(UUIDPrimaryKey, Timestamps, Base):
-    """§7.2 `coding_challenges` (metadata only in Phase 12, D281)."""
+    """§7.2 `coding_challenges` (D281, D312)."""
 
     __tablename__ = "coding_challenges"
 
@@ -39,6 +43,11 @@ class CodingChallenge(UUIDPrimaryKey, Timestamps, Base):
     starter_code: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     time_limit_ms: Mapped[int] = mapped_column(Integer, nullable=False, server_default="2000")
     memory_limit_kb: Mapped[int] = mapped_column(Integer, nullable=False, server_default="128000")
+    purpose: Mapped[ChallengePurpose] = mapped_column(
+        _pg_enum(ChallengePurpose, "challenge_purpose"), nullable=False, server_default="PRACTICE"
+    )
+    # How long a scored session lasts; unused on a practice challenge.
+    duration_minutes: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="45")
     # Content, not user data: no reference to users, so a demo reset keeps it (the audit log
     # records who made each change).
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
@@ -50,6 +59,7 @@ class CodingChallenge(UUIDPrimaryKey, Timestamps, Base):
         CheckConstraint("language_id BETWEEN 1 AND 1000", name="language_range"),
         CheckConstraint("time_limit_ms BETWEEN 100 AND 10000", name="time_limit_range"),
         CheckConstraint("memory_limit_kb BETWEEN 16000 AND 512000", name="memory_limit_range"),
+        CheckConstraint("duration_minutes BETWEEN 15 AND 90", name="duration_range"),
         Index("ix_coding_challenges_skill", "skill_id"),
     )
 

@@ -26,8 +26,8 @@ from app.core.review_types import FlagRule
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.schemas.common import StrictRequest
-from app.services import checkins, integrity, monitoring, reputation_update
-from app.services.testing import role_attempts, seed
+from app.services import checkins, github_sync, integrity, monitoring, reputation_update
+from app.services.testing import coding_jobs, role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
 
@@ -390,3 +390,15 @@ async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str
     if status is None:
         raise HTTPException(status_code=404)
     return {"status": status}
+
+
+@router.post("/coding/judge-pending")
+async def judge_pending() -> dict[str, list[str]]:
+    """Run the waiting coding jobs (the test stack has no worker, D346)."""
+    return await coding_jobs.run_pending()
+
+
+@router.post("/github/sync/{project_id:uuid}")
+async def run_github_sync(project_id: uuid.UUID) -> dict[str, str]:
+    """Sync this project now, from the recorded answers (the test stack has no worker, D315)."""
+    return {"status": await github_sync.sync_project(project_id, get_clock().now())}

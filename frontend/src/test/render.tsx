@@ -14,7 +14,7 @@ export function renderRoutes(routes: RouteObject[], path: string) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { ...utils, router };
+  return { ...utils, router, client };
 }
 
 export function Probe({ label }: { label: string }): ReactNode {

@@ -12,7 +12,8 @@ Covered:
 - the stream: no session 401; a foreign `Origin` or `Sec-Fetch-Site: cross-site` 403; the fourth
   open stream (jobs included) 429 and slots come back when streams end; `Last-Event-ID` replays
   only the caller's newer notifications (an unknown id replays nothing); a notification published
-  while the stream is open arrives; heartbeats; the stream ends by itself (`SSE_MAX_SECONDS`).
+  while the stream is open arrives; heartbeats; the stream ends by itself (`SSE_MAX_SECONDS`)
+  and when its worker drains.
 
 Modules driven: `app/api/v1/notifications.py`, `app/services/notifications.py`,
 `app/services/notification_prefs.py`, `app/services/outbox.py`, `app/schemas/notifications.py`,
@@ -34,6 +35,7 @@ import pytest
 import redis
 
 from app.api.v1 import notifications as stream_api
+from app.core import draining
 from app.core.job_events import MAX_STREAMS_PER_USER
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -308,6 +310,28 @@ async def test_a_stream_cancelled_while_waiting_gives_its_slot_back(w: dict[str,
             assert int(store.get(key) or 0) == 1
             tg.cancel_scope.cancel()
         assert int(store.get(key) or 0) == 0
+
+
+async def test_a_stream_ends_when_its_worker_drains(w: dict[str, Any]) -> None:
+    """Phase 13 gate p13e: a worker recycled by `max_requests` waited out `graceful_timeout`
+    for open streams, and when both workers recycled together nobody answered. A connected
+    stream now ends by itself within a loop once its worker drains, and gives its slot back."""
+    member = w["member"]
+    principal = SimpleNamespace(user_id=member.user_id, role="DEVELOPER")
+    key = f"sse:concurrent:{member.user_id}"
+    store = _redis()
+    store.delete(key)
+    events = stream_api._stream(_HereRequest(), principal, None, 60)  # type: ignore[arg-type]
+    assert (await events.__anext__()).startswith("retry:")
+    assert int(store.get(key) or 0) == 1
+    draining.begin()
+    try:
+        with anyio.fail_after(3):  # one WAIT_SECONDS loop, never the 60 s limit
+            async for _ in events:
+                pass
+    finally:
+        draining.reset()
+    assert int(store.get(key) or 0) == 0
 
 
 def test_last_event_id_replays_only_your_newer_notifications(api: Api, w: dict[str, Any]) -> None:

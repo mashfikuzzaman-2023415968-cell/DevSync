@@ -21,6 +21,8 @@ def demo_production(**overrides: object) -> Settings:
     """The demo stack's production settings (docker-compose.demo.yml)."""
     values: dict[str, object] = {
         "DEVSYNC_ENV": Environment.PRODUCTION,
+        "JUDGE0_URL": "http://judge0:2358",  # not the test stack's fakes (D315)
+        "GITHUB_FIXTURES_DIR": "",
         "SECRET_KEY": base64.b64encode(secrets.token_bytes(64)).decode(),
         "SMS_PROVIDER": "mailpit",
         "SMTP_HOST": "mailpit",

@@ -10,7 +10,7 @@ from app.core.logging import get_logger
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.jobs.runs import run_recorded
-from app.services import files, role_assessments, skill_tests
+from app.services import coding, coding_sessions, files, role_assessments, skill_tests
 
 log = get_logger(__name__)
 
@@ -25,12 +25,21 @@ async def purge_uploads() -> dict[str, int]:
 
 async def score_expired() -> int:
     """Score attempts whose time ran out without a submit: practice tests at the deadline, role
-    assessments 5 s after it (role assessment spec §6.3)."""
+    assessments 5 s after it (role assessment spec §6.3). Coding attempts whose worker died end
+    too (D339)."""
     async with open_session(DbContext.system(), job=True) as db:
         now = get_clock().now()
         practice = await skill_tests.score_expired_attempts(db, now)
         role = await role_assessments.score_expired(db, now)
-    log.info("attempts_expired", scored=practice, role_scored=role)
+        stuck = await coding.end_stuck(db, now)
+    expired = await coding_sessions.close_expired(now)
+    log.info(
+        "attempts_expired",
+        scored=practice,
+        role_scored=role,
+        coding_stuck=stuck,
+        coding_expired=expired,
+    )
     return practice + role
 
 

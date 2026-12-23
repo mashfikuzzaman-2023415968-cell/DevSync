@@ -74,6 +74,7 @@ FLAG_RULE_LABELS: dict[FlagRule, str] = {
     FlagRule.B2: "Bids withdrawn and placed again many times",
     FlagRule.B3: "Accounts that bid only on one client's projects",
     FlagRule.SELF_DEALING: "The client and a developer may be the same person",
+    FlagRule.CODE_SIMILARITY: "Two developers' scored coding solutions are nearly the same",
 }
 
 FLAG_STATUS_LABELS: dict[FlagStatus, str] = {
@@ -123,3 +124,7 @@ def participant_reasons(flags: list[str], status: ReviewStatus) -> list[str]:
         if key in flags:
             out.append(WEIGHT_REASONS[key])
     return out
+
+
+# What confirming a CODE_SIMILARITY flag does, in place of the before/after table (D331).
+CODING_FLAG_EFFECT = "No effect on reputation. Confirming voids the coding session."

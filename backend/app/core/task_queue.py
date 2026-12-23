@@ -53,6 +53,13 @@ TASKS: dict[str, TaskSpec] = {
     "export.user_data": TaskSpec("app.jobs.data_jobs.export_job", "low", 300, 1),
     # D280: §19 E3 on simulated jobs (10 minutes, no retry; an admin re-runs).
     "analytics.simulate": TaskSpec("app.jobs.data_jobs.simulate_job", "low", 600, 0),
+    # Phase 13 (§11; D312, D327, D331): idempotent by attempt or challenge id.
+    "coding.judge": TaskSpec("app.jobs.coding_jobs.judge_job", "high", 30, 1),
+    "coding.verify": TaskSpec("app.jobs.coding_jobs.verify_job", "default", 30, 1),
+    "coding.similarity": TaskSpec("app.jobs.coding_jobs.similarity_job", "low", 60, 1),
+    # D319: idempotent per project. The client itself waits and retries when GitHub is slow (D358);
+    # these retries are for a crash of our own.
+    "github.sync": TaskSpec("app.jobs.github_jobs.sync_job", "default", 120, 3),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

@@ -22,10 +22,16 @@ services:
       # Browsers in the E2E run reach Nginx at https://localhost:8443 (CSRF Origin check).
       PUBLIC_ORIGIN: https://localhost:8443
       SMS_PROVIDER: noop
+      # Never executes code, never calls GitHub (D315).
+      JUDGE0_URL: fake://judge0
+      GITHUB_FIXTURES_DIR: /fixtures/github
+    volumes:
+      - ./backend/tests/fixtures/github:/fixtures/github:ro
 
   worker:
     environment:
       DEVSYNC_ENV: test
+      JUDGE0_URL: fake://judge0
 
   scheduler:
     environment:
@@ -61,6 +67,11 @@ services:
       MYPY_CACHE_DIR: /tmp/mypy-cache
       HYPOTHESIS_STORAGE_DIRECTORY: /tmp/hypothesis
       UPLOAD_DIR: /tmp/uploads
+      JUDGE0_URL: fake://judge0
+      GITHUB_FIXTURES_DIR: /app/tests/fixtures/github
+      # The real Judge0, used only by tests marked `sandbox` and by judge0_isolation_check.py.
+      JUDGE0_SANDBOX_URL: http://judge0:2358
+      JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:-}
     volumes:
       - ./runs:/runs
       - ./docs:/docs:ro
@@ -73,4 +84,4 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks: [app, edge]
+    networks: [app, edge, sandbox]

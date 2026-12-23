@@ -58,7 +58,7 @@ module = ["app.core.*", "app.algorithms.*", "app.services.money", "app.services.
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["rq.*", "apscheduler.*", "zxcvbn.*", "networkx.*"]
+module = ["rq.*", "apscheduler.*", "zxcvbn.*", "networkx.*", "gunicorn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -76,6 +76,7 @@ markers = [
     "jobs: background job tests",
     "perf: performance budgets",
     "chaos: resilience tests",
+    "sandbox: hostile programs on the real Judge0 (skipped where it can't run)",
     "edge: tests against the running Nginx edge",
     "a11y: accessibility",
 ]

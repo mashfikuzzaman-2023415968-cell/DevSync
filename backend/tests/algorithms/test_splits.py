@@ -52,6 +52,42 @@ def test_a_departed_member_with_done_work_keeps_their_share_FR_INV_5() -> None: 
     assert shares == {"left": 7500, "stayed": 2500, "new": 0}
 
 
+def test_merged_pull_requests_count_for_30_percent() -> None:
+    """§9.13's formula, worked by hand (D321)."""
+    # a: 0.7 · 10/40 + 0.3 · 3/4 = 0.175 + 0.225 = 0.4; b: 0.7 · 30/40 + 0.3 · 1/4 = 0.6.
+    hours = {"a": Decimal(10), "b": Decimal(30)}
+    assert suggest_shares(["a", "b"], hours, {"a": 3, "b": 1}) == {"a": 4000, "b": 6000}
+    # 0.7/3 + 0.3 = 0.53333…, 0.23333…, 0.23333…: equal remainders, so the smallest id gets 1.
+    one = Decimal(1)
+    assert suggest_shares(["a", "b", "c"], {"a": one, "b": one, "c": one}, {"a": 1}) == {
+        "a": 5334, "b": 2333, "c": 2333,
+    }  # fmt: skip
+    # No finished hours: equal task shares, and the pull requests still count (D347).
+    assert suggest_shares(["a", "b"], {}, {"b": 2}) == {"a": 3500, "b": 6500}
+
+
+def test_only_the_members_own_pull_requests_count() -> None:
+    hours = {"a": Decimal(1), "b": Decimal(3)}
+    alone = suggest_shares(["a", "b"], hours)
+    for prs in (None, {}, {"a": 0, "b": 0}, {"outsider": 9}):
+        assert suggest_shares(["a", "b"], hours, prs) == alone == {"a": 2500, "b": 7500}
+
+
+@settings(max_examples=300, deadline=None)
+@given(members=MEMBERS, data=st.data())
+@pytest.mark.property
+def test_suggestion_with_pull_requests_always_sums_to_10000(
+    members: list[str], data: st.DataObject
+) -> None:
+    hours = {m: data.draw(HOURS) for m in members}
+    prs = {m: data.draw(st.integers(min_value=0, max_value=500)) for m in members}
+    shares = suggest_shares(members, hours, prs)
+    assert sum(shares.values()) == 10000
+    assert set(shares) == set(members)
+    assert all(bp >= 0 for bp in shares.values())
+    assert suggest_shares(list(reversed(members)), hours, prs) == shares
+
+
 @settings(max_examples=300, deadline=None)
 @given(members=MEMBERS, data=st.data())
 @pytest.mark.property
@@ -112,3 +148,8 @@ def test_bad_suggestion_inputs_are_refused() -> None:
         suggest_shares(["a"], {"a": Decimal(-1)})
     with pytest.raises(TypeError):
         suggest_shares(["a"], {"a": 1.5})  # type: ignore[dict-item]
+    with pytest.raises(SplitError):
+        suggest_shares(["a"], {}, {"a": -1})
+    for bad in (1.5, True):
+        with pytest.raises(TypeError):
+            suggest_shares(["a"], {}, {"a": bad})  # type: ignore[dict-item]

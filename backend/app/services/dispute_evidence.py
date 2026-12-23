@@ -48,12 +48,12 @@ from app.models.workspace import (
     Task,
     TaskEvidence,
 )
+from app.services import github_evidence
 from app.services.reviews import display_names
 
 SOURCE = "OPENING"
-GITHUB_NOTE = "GitHub evidence arrives in Phase 13."
 NOT_CAPTURED = "Not captured for this dispute."
-NO_MILESTONE_DAYS = 30  # the period of a dispute that names no milestone (D267)
+NO_MILESTONE_DAYS = github_evidence.NO_MILESTONE.days
 MAX_ITEMS = 500  # a first bound before the byte bound
 
 
@@ -101,6 +101,8 @@ class _Builder:
         self.milestone: Milestone | None = None
         self.names: dict[uuid.UUID, str] = {}
         self.files: list[uuid.UUID] = []
+        # What a kind's snapshot says besides its items (a note, the repository).
+        self.about: dict[str, dict[str, Any]] = {}
 
     async def load(self) -> None:
         self.project = await self.db.get(Project, self.d.project_id)
@@ -316,6 +318,19 @@ class _Builder:
             "weight": str(r.weight), "flags": list(r.flags),
         }]  # fmt: skip
 
+    async def github(self) -> list[dict[str, Any]]:
+        """The period's commits and pull requests as they were last synced (D322). A later sync, or
+        another repository, doesn't change this copy."""
+        rows, self.about[EvidenceKind.GITHUB] = await github_evidence.activity(
+            self.db, self.d.project_id, self.milestone, self.now
+        )
+        await self.name_all([e.developer_id for e in rows])
+        return [{
+            "kind": e.kind.value, "id": e.external_id, "author": e.author_login,
+            "member": self.who(e.developer_id), "at": _iso(e.occurred_at), "state": e.state,
+            "merged_at": _iso(e.merged_at),
+        } for e in rows]  # fmt: skip
+
 
 async def build(db: AsyncSession, dispute: Dispute, now: datetime) -> list[DisputeEvidence]:
     """Write the snapshot, one row per kind, in the caller's SYSTEM transaction (D267)."""
@@ -329,12 +344,8 @@ async def build(db: AsyncSession, dispute: Dispute, now: datetime) -> list[Dispu
                           has_split=has_split):  # fmt: skip
         before = len(b.files)
         extra: dict[str, Any] = {"as_of": _iso(now), "source": SOURCE}
-        if kind == EvidenceKind.GITHUB:
-            items: list[dict[str, Any]] = []
-            extra["note"] = GITHUB_NOTE
-        else:
-            items = await getattr(b, kind.lower())()
-        snapshot, truncated = bounded(items, **extra)
+        items = await getattr(b, kind.lower())()
+        snapshot, truncated = bounded(items, **extra, **b.about.get(kind, {}))
         row = DisputeEvidence(dispute_id=dispute.id, kind=kind, snapshot=snapshot,
                               file_ids=b.files[before:], truncated=truncated)  # fmt: skip
         db.add(row)

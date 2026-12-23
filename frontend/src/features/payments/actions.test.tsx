@@ -511,6 +511,21 @@ describe("SplitPanel", () => {
     expect(screen.getByText(/the suggestion from finished tasks is used/)).toBeInTheDocument();
   });
 
+  it("says when merged pull requests are part of the suggestion", async () => {
+    server.use(
+      http.get(`${API}/milestones/a/split`, () =>
+        HttpResponse.json(splitView({ suggestion_uses_prs: true })),
+      ),
+    );
+    show(<SplitPanel projectId={PID} milestoneId="a" />);
+    expect(
+      await screen.findByText(/70% from finished tasks and 30% from merged pull requests/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/the suggestion from finished tasks is used/),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows an agreed or disputed split without buttons", async () => {
     server.use(
       http.get(

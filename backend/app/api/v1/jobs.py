@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from fastapi.responses import StreamingResponse
 
 from app.api.deps import DbSession, app_settings, require
+from app.core import draining
 from app.core.authz import Principal
 from app.core.csrf import origin_allowed
 from app.core.errors import ErrorCode, ForbiddenError
@@ -100,7 +101,7 @@ async def _stream(
         index, began = start, time.monotonic()
         last_beat = began
         while time.monotonic() - began < MAX_STREAM_SECONDS:
-            if await request.is_disconnected():
+            if draining.is_draining() or await request.is_disconnected():
                 return
             for event in await read_from(redis, job.id, index):
                 yield _event(event, index)

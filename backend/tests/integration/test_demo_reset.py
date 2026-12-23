@@ -31,6 +31,8 @@ USER_SCOPED = {
     "review_expectations", "reviewer_trust", "reviews",
     # Phase 12 (D266, D274, D280): statements, evidence, alerts resolved by an admin, simulations.
     "dispute_statements", "platform_alerts", "simulation_runs",
+    # Phase 13 (D318, D331): coding attempts and GitHub data; challenges are content and stay.
+    "coding_attempts", "github_events", "github_stats",
 }  # fmt: skip
 
 REFERENCING_USERS = text(

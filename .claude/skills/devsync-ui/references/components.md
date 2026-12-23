@@ -99,6 +99,16 @@ Built in Phase 11 (reviews; vocabulary from `features/reviews/labels.ts`, mirror
   ("+2 days because … finished late"), reputation changes, budget (client) or "Your payments".
 - **`ClientAnalyticsPage`:** stat cards and a ratings chart with "View as table".
 
+Built in Phase 13 (vocabulary from `features/challenges/labels.ts` and
+`features/workspace/githubLabels.ts`, mirroring `app/core/coding_labels.py`):
+- **`CodeEditor`** (`components/code-editor/`; CodeMirror 6, lazy, one chunk per language): `initial`,
+  `languageId`, `label`, `onChange`, `handle` (`replace`), `extensions`. Pass `restrict.ts`'s
+  extensions only in scored sessions. Its styles carry the page's CSP nonce.
+- **`Workbench`** (`features/challenges/`): `TaskPane`, the editor, `Console` in a `SplitPane`. Both
+  the practice page and the scored session use it; give it `run`, never fetch inside it.
+- **`Pre`** (`TaskPane.tsx`): labelled program text. Program output is always a text node.
+- **`GithubCard`** (`features/workspace/`): link, sync state, member counts, unmatched logins.
+
 ## 3. Shell and navigation
 
 - `AppShell nav={…}`: top bar (logo → role home, Ctrl/⌘K palette, bell, account menu),

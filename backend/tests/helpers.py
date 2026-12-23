@@ -14,9 +14,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import pyotp
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.config import Environment, Settings
+from app.main import create_app
 
 ORIGIN = "https://testserver"
 STRONG_PASSWORD = "correct horse battery staple 42!"
@@ -42,6 +44,20 @@ def stack_settings(**overrides: Any) -> Settings:
     }
     values.update(overrides)
     return Settings(**values)
+
+
+_STACK_APPS: dict[str, FastAPI] = {}
+
+
+def stack_app(slot: str) -> FastAPI:
+    """One app per client slot (api, api2, api3) for the whole run. A fresh app pays about half a
+    second building its routes' models on first use, once per client per test; the settings are
+    fixed, the app keeps no other state, and each test still opens its own client (cookies,
+    startup and shutdown)."""
+
+    if slot not in _STACK_APPS:
+        _STACK_APPS[slot] = create_app(stack_settings())
+    return _STACK_APPS[slot]
 
 
 def unique_email(prefix: str = "user") -> str:

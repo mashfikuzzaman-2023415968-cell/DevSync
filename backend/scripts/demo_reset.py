@@ -12,8 +12,11 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 
-from sqlalchemy import Connection, MetaData, Table, create_engine, select, text
+from psycopg.errors import DeadlockDetected
+from sqlalchemy import Connection, Engine, MetaData, Table, create_engine, select, text
+from sqlalchemy.exc import OperationalError
 
 # Catalog tables with a foreign key to `users`: their rows survive the reset (statements below).
 # tests/integration/test_demo_reset.py fails when another one appears, so it can't be emptied
@@ -79,14 +82,29 @@ def reset(conn: Connection) -> None:
         conn.execute(bank.insert(), rows)
 
 
+def reset_with_retries(engine: Engine, attempts: int = 5, pause: float = 1.0) -> None:
+    """`reset` in one transaction. The worker's scheduled jobs may read a table while it is being
+    emptied; PostgreSQL then cancels one side as a deadlock. Nothing was changed, so try again.
+    Any other error, and the last deadlock, goes up (D365)."""
+    for left in reversed(range(attempts)):
+        try:
+            with engine.begin() as conn:
+                reset(conn)
+            return
+        except OperationalError as exc:
+            if not isinstance(exc.orig, DeadlockDetected) or not left:
+                raise
+            print("demo-reset: a scheduled job was reading; trying again", file=sys.stderr)
+            time.sleep(pause)
+
+
 def main() -> int:
     url = os.environ.get("MIGRATION_DATABASE_URL")
     if not url:
         print("demo-reset: MIGRATION_DATABASE_URL is not set", file=sys.stderr)
         return 1
     engine = create_engine(url)
-    with engine.begin() as conn:
-        reset(conn)
+    reset_with_retries(engine)
     engine.dispose()
     print("demo-reset: wiped user-scoped data (skills, questions and settings kept)")
     return 0

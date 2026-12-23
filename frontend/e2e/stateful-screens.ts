@@ -25,6 +25,7 @@ import {
   setReputation,
   slotFor,
 } from "./fixtures";
+import { codingWorld, finishedSession } from "./coding";
 import { resetLimits } from "./test";
 
 /** How to show a screen again (after a viewport or colour-scheme change). */
@@ -350,6 +351,7 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
   },
   ...PHASE9_SCREENS(),
   ...PHASE11_SCREENS(),
+  ...PHASE13_SCREENS(),
 ];
 
 const DEPOSIT_MIN_PAISA = 10_000; // ৳100 (D183)
@@ -659,4 +661,96 @@ function PHASE11_SCREENS(): StatefulScreen[] {
       },
     },
   ];
+}
+
+/** This run's skill and challenge names carry its time, so its answers show the plain names: the
+ * screens stay real and their baselines don't change with the clock. */
+async function plainCodingNames(page: Page, tag: string): Promise<void> {
+  await page.route(/\/api\/v1\/(admin\/)?coding-(attempts|challenges)/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const answer = await route.fetch();
+    await route.fulfill({
+      response: answer,
+      body: (await answer.text()).replaceAll(` ${tag}`, ""),
+    });
+  });
+}
+
+/** Phase 13: coding practice, a session's result, the admin's session page (§13.5 #14, D331) and
+ * the Evidence tab with GitHub activity (#38). The session's editor is covered by phase13.spec:
+ * its task is drawn at random. */
+function PHASE13_SCREENS(): StatefulScreen[] {
+  const world = async (page: Page, baseURL: string) => {
+    const browser = page.context().browser();
+    if (!browser) throw new Error("these screens need a browser of their own");
+    const w = await codingWorld(browser, baseURL);
+    await plainCodingNames(page, w.tag);
+    return w;
+  };
+  return [
+    {
+      name: "coding-practice",
+      prepare: async (page, baseURL) => {
+        const w = await world(page, baseURL);
+        await apiSignIn(page, baseURL, "DEVELOPER", "Nadia Rahman");
+        return {
+          open: async (p) => {
+            await p.goto(`/dev/challenges/code/${w.practice}`);
+            await p.getByRole("textbox", { name: "Your code" }).waitFor();
+          },
+        };
+      },
+    },
+    {
+      name: "coding-result",
+      randomContent: true, // the date of the next session moves with the day
+      prepare: async (page, baseURL) => {
+        const w = await world(page, baseURL);
+        await apiSignIn(page, baseURL, "DEVELOPER", "Nadia Rahman");
+        const id = await finishedSession(page, baseURL, w.skillId);
+        return { path: `/dev/challenges/code/attempt/${id}` };
+      },
+    },
+    {
+      name: "admin-coding-session",
+      randomContent: true, // the random task's name, and every time on the page
+      prepare: async (page, baseURL) => {
+        const w = await world(page, baseURL);
+        await apiSignIn(page, baseURL, "DEVELOPER", "Nadia Rahman");
+        const id = await finishedSession(page, baseURL, w.skillId, { leaves: 3 });
+        await apiSignIn(page, baseURL, "ADMIN", "Review Admin");
+        return { path: `/admin/assessments/coding/${id}` };
+      },
+    },
+    {
+      name: "workspace-evidence-github",
+      prepare: async (page, baseURL) => {
+        const { projectId, bidders, lead } = await startedProject(page, baseURL);
+        await apiSignInAs(page, baseURL, must(bidders, lead));
+        await syncedRepository(page, baseURL, projectId);
+        return { path: `/w/${projectId}/evidence` };
+      },
+    },
+  ];
+}
+
+/** Link the recorded repository (tests/fixtures/github) as the signed-in lead, who has the GitHub
+ * username of its main author, and sync it. */
+export async function syncedRepository(
+  page: Page,
+  baseURL: string,
+  projectId: string,
+): Promise<void> {
+  const send = async (method: "PATCH" | "PUT" | "POST", path: string, data: unknown) => {
+    const r = await page.request.fetch(`/api/v1${path}`, {
+      method,
+      data,
+      headers: await csrfHeaders(page.request, baseURL),
+    });
+    if (!r.ok()) throw new Error(`${method} ${path}: ${String(r.status())} ${await r.text()}`);
+  };
+  await send("PATCH", "/me/developer-profile", { github_username: "nadia-dev" });
+  const repo_url = "https://github.com/devsync-fixtures/inventory-board";
+  await send("PUT", `/projects/${projectId}/github`, { repo_url });
+  await send("POST", `/__test__/github/sync/${projectId}`, {});
 }

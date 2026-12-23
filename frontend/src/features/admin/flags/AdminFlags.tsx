@@ -262,6 +262,7 @@ function detailValue(key: string, value: unknown, f: FlagDetail): string {
   if (key === "project_id") return "See the reviews below";
   if (typeof value === "object") return JSON.stringify(value);
   const text = typeof value === "string" || typeof value === "number" ? String(value) : "";
+  if (key === "similarity") return `${formatScore(Number(text))}%`;
   if (key === "pi_hat" || key === "mean_rating" || key === "lowest_inside_share") {
     const n = Number(text);
     if (!Number.isFinite(n)) return text;
@@ -270,8 +271,15 @@ function detailValue(key: string, value: unknown, f: FlagDetail): string {
   return text;
 }
 
+/** Two scored coding solutions are alike (D331): never about reputation or reviews. */
+const isCoding = (f: FlagDetail) => f.flag.rule === "CODE_SIMILARITY";
+
 function Detected({ f }: { f: FlagDetail }) {
-  const entries = Object.entries(f.details).filter(([k]) => k !== "edges");
+  const coding = isCoding(f);
+  const entries = Object.entries(f.details).filter(
+    ([k]) => k !== "edges" && !(coding && k.endsWith("_id")),
+  );
+  const session = f.details.attempt_id;
   const edges = Array.isArray(f.details.edges) ? (f.details.edges as [string, string][]) : [];
   return (
     <Card className="p-5">
@@ -316,6 +324,11 @@ function Detected({ f }: { f: FlagDetail }) {
           </dl>
         </>
       ) : null}
+      {coding && typeof session === "string" ? (
+        <Button asChild variant="outline" className="mt-5">
+          <Link to={`/admin/assessments/coding/${session}`}>Compare the two solutions</Link>
+        </Button>
+      ) : null}
       {f.flag.rule === "R3" && edges.length ? (
         <>
           <h2 className="mt-5 text-body font-semibold text-text">The circle</h2>
@@ -330,6 +343,16 @@ function Detected({ f }: { f: FlagDetail }) {
 
 function Effect({ f }: { f: FlagDetail }) {
   if (f.flag.status !== "OPEN") return null;
+  if (f.effect_note)
+    return (
+      <Card className="p-5">
+        <h2 className="text-h4 font-semibold text-text">If you confirm</h2>
+        <p className="mt-2 text-body-sm text-text">{f.effect_note}</p>
+        <p className="mt-1 text-body-sm text-text-muted">
+          The developer is told, and can’t start a scored coding assessment for 180 days.
+        </p>
+      </Card>
+    );
   const score = (v: string | undefined) => (v === undefined ? "None" : formatScore(Number(v)));
   return (
     <Card>
@@ -376,6 +399,7 @@ function Effect({ f }: { f: FlagDetail }) {
 }
 
 function Reviews({ f }: { f: FlagDetail }) {
+  if (isCoding(f)) return null;
   return (
     <Card>
       <CardHeader
@@ -410,6 +434,20 @@ function Reviews({ f }: { f: FlagDetail }) {
   );
 }
 
+const DECISION = {
+  reviews: {
+    both: "Confirming stops the flagged reviews counting and re-runs the affected projects’ reputation. Dismissing counts them in full again.",
+    confirm: "The flagged reviews stop counting and the affected projects’ reputation is re-run.",
+    dismiss:
+      "The flagged reviews count in full again and the affected projects’ reputation is re-run.",
+  },
+  coding: {
+    both: "Compare the two solutions first: people can solve a task the same way on their own. Confirming voids the coding session. Dismissing changes nothing.",
+    confirm: "The session’s score stops counting and the developer is told.",
+    dismiss: "The session keeps its score. This pair won’t be flagged again.",
+  },
+} as const;
+
 function FlagDecision({ f }: { f: FlagDetail }) {
   const refresh = useRefreshIntegrity();
   const [sanction, setSanction] = useState(false);
@@ -437,18 +475,16 @@ function FlagDecision({ f }: { f: FlagDetail }) {
     );
   }
   const people = f.flag.subjects.filter((s) => s.kind === "USER").length;
+  const words = DECISION[isCoding(f) ? "coding" : "reviews"];
   return (
     <Card className="flex flex-col gap-4 p-5">
       <h2 className="text-h4 font-semibold text-text">Decision</h2>
-      <p className="text-body-sm text-text-muted">
-        Confirming stops the flagged reviews counting and re-runs the affected projects’ reputation.
-        Dismissing counts them in full again. Either way, write down why.
-      </p>
+      <p className="text-body-sm text-text-muted">{words.both} Either way, write down why.</p>
       <div className="flex flex-col gap-2 sm:flex-row xl:flex-col">
         <ReasonDialog
           trigger={<Button variant="destructive">Confirm flag</Button>}
           title="Confirm this flag"
-          description="The flagged reviews stop counting and the affected projects’ reputation is re-run. You’ll be asked for an authenticator code."
+          description={`${words.confirm} You’ll be asked for an authenticator code.`}
           label="Reason"
           actionLabel="Confirm flag"
           max={2000}
@@ -482,7 +518,7 @@ function FlagDecision({ f }: { f: FlagDetail }) {
         <ReasonDialog
           trigger={<Button variant="outline">Dismiss flag</Button>}
           title="Dismiss this flag"
-          description="The flagged reviews count in full again and the affected projects’ reputation is re-run."
+          description={words.dismiss}
           label="Reason"
           actionLabel="Dismiss flag"
           max={2000}

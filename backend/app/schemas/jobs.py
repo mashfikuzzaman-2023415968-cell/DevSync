@@ -11,6 +11,12 @@ from pydantic import BaseModel, Field
 JobStatus = Literal["QUEUED", "RUNNING", "SUCCEEDED", "FAILED", "CANCELLED"]
 
 
+class JobRef(BaseModel):
+    """A job that was just queued: follow it with `GET /jobs/{id}` or its event stream."""
+
+    job_id: uuid.UUID
+
+
 class JobOut(BaseModel):
     """A job as its requester (or an admin) sees it. No payload, no internal references."""
 

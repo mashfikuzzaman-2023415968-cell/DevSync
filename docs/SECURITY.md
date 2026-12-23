@@ -309,7 +309,8 @@ high/critical findings.
 Simulated payments only (no real money moves; deposits are free, D183); a lock cycle between
 two money writes is refused as "try again" rather than prevented (D221); determined
 collusion with many real identities can evade rules;
-self-hosted TLS certificates in development; Judge0 sandbox strength depends on Judge0;
+self-hosted TLS certificates in development; Judge0 sandbox strength depends on Judge0 (see
+Phase 13 below);
 SMS simulated in development; no third-party penetration test.
 
 ## Controls implemented (Phase 11: reviews and integrity, §14.13 row 11)
@@ -339,3 +340,35 @@ SMS simulated in development; no third-party penetration test.
 | Shill bidding, churn, captive bidding | B1–B3 | Coarse device fingerprint: people on one office network share it (admin-reviewed) |
 | Self-dealing | Shared device, phone pattern (D248) | Payment methods are simulated (D39) and not compared; a shared demo laptop looks like one person (D262) |
 | Visibility leak of hidden reviews | RLS + response schemas + tests | Admin RLS read is allowed by §14.15; no Phase 11 route uses it |
+
+## Controls implemented (Phase 13: code judging, GitHub and webhooks, §14.13 row 13)
+
+Threats added: hostile programs, a server-side request to an address a user chose, a leaked GitHub
+token, leaked hidden tests, cheating in a scored session, forged webhooks, and header injection.
+
+| Control | Where | Tests |
+|---|---|---|
+| Submitted code runs only in Judge0, on the internal `sandbox` network that only `worker` shares. No published port, no Docker socket, no internet | `docker-compose.yml`, `infra/judge0/judge0.conf` | `tests/sandbox/`, `scripts/judge0_isolation_check.py` (real Judge0, at the gate) |
+| Limits per test: 2 s processor time, 5 s in all, 128 MB, 64 KB output; compiler options, extra files and callbacks off | `judge0.conf`, `core/coding_rules.py` (same values) | `test_coding_rules.py`, `test_judge0_client.py`, `tests/sandbox/` |
+| Judge0's answers are untrusted: known status, sane numbers, output cut and cleaned | `integrations/judge0.py` | `test_judge0_client.py` |
+| Only `https://github.com/<owner>/<repo>` is accepted, and it is never fetched as given: the client builds `api.github.com` addresses from the two names, and its transport refuses any other host and every redirect | `core/github_rules.py`, `integrations/github.py` | `test_github_rules.py`, `test_github_client.py` |
+| The GitHub token is optional, read-only, from the environment only, and never in logs or errors | `core/config.py`, `core/logging.py` | `test_github_client.py` (redaction) |
+| From GitHub we keep who, when and which number; never a title, message, file name or code | `models/github.py`, `services/github_sync.py` | `test_github_api.py` |
+| Hidden tests, solutions and unopened scored problems are readable by admins and SYSTEM only (RLS); a hidden test's output isn't stored at all (D348) | migration 0020 | `test_rls_coding.py`, marker searches in `test_coding_api.py` and `test_coding_sessions_api.py` |
+| The server picks the problem, owns the clock and ends the session; one window may write; one submission | `services/coding_sessions.py` | `test_coding_sessions_api.py` |
+| A slow or dead Judge0 or GitHub trips a breaker shared by all workers (5 failures, 60 s) | `core/circuit_breaker.py` | `tests/integration/test_circuit_breaker.py` |
+| Line breaks of any kind are refused in email headers; a permanent failure is never retried | `integrations/email.py`, `jobs/email_jobs.py` | `test_email_hardening.py` |
+| Webhook verifier ready, no webhook route exposed (§14.23) | `core/webhooks.py` | `test_webhooks.py` |
+| The data export lists every allowed column; a new column fails a test until it is decided | `services/export_fields.py` | `test_export_fields.py` |
+
+### Residual risks (Phase 13)
+
+| Risk | What limits it | What remains |
+|---|---|---|
+| Judge0's workers run as privileged containers, because its sandbox (`isolate`) needs kernel features | An internal network with nothing else on it, read-only settings, no secrets besides Judge0's own, limits, a pinned image | A kernel or `isolate` flaw could reach the host. Production should run them on a separate machine |
+| Judge0 1.13.1 needs cgroup v1, and its compilers are old (Python 3.8, Node.js 12, GCC 9) | Pinned digest; the versions are shown to developers | No newer release to move to today |
+| Help from an AI assistant or a second device during a scored session | Leaves, paste blocking, saved versions, similarity check, an admin's review | Not prevented. Signals never lower a score by themselves |
+| Browser-side signals (leaves, blocked pastes) can be faked by someone who changes the page | The clock, the one submission, the window token and silence ("connection gap") are the server's | A determined cheater can hide leaves. A score is one input next to delivered work |
+| Similar code that was written independently | A 60-token minimum, the 85 % threshold, side-by-side view; nothing happens until an admin decides | An admin can still be wrong; voiding frees the slot at once |
+| GitHub usernames are typed, not proven (D320). A member can enter an outsider's login and collect their pull requests, or a teammate's login, and then those count for neither | The Evidence tab shows every username, marks a shared one and lists the logins that match nobody; a split every member agreed to always wins; an objection or a dispute stops the payment | If the team agrees no split, the release pays by the suggestion, and 30 % of it comes from these counts. Proving a username (GitHub sign-in) is BACKLOG P13-7 |
+| GitHub counts can be inflated (tiny pull requests) | 30 % of the suggestion at most | Same as above |

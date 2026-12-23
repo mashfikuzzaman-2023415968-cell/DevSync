@@ -24,6 +24,8 @@ STRONG_KEY = base64.b64encode(secrets.token_bytes(64)).decode()
 def secure_production(**overrides: object) -> Settings:
     values: dict[str, object] = {
         "DEVSYNC_ENV": Environment.PRODUCTION,
+        "JUDGE0_URL": "http://judge0:2358",  # not the test stack's fakes (D315)
+        "GITHUB_FIXTURES_DIR": "",
         "SECRET_KEY": STRONG_KEY,
         "SMS_PROVIDER": "twilio",
         "SMTP_HOST": "smtp.devsync.example",

@@ -4,8 +4,8 @@
     Γₘⁿ   = 0.8 · peer + 0.2 · help        (no peer reviews: 0.8 · 0.5 + 0.2 · help)
 
 `peer` is the trust-weighted mean of the teammates' normalised overall scores after §9.14's rules
-(`review_rules.aggregate`). Code reviews on teammates' pull requests arrive with GitHub evidence
-in Phase 13 and count 0 until then (D223).
+(`review_rules.aggregate`). Code reviews on teammates' pull requests come from the
+project's GitHub repository and are 0 without one (D332).
 """
 
 from __future__ import annotations

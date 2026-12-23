@@ -1,0 +1,10 @@
+{
+ "answers": {
+  "?page=1": {
+   "status": 500,
+   "body": {
+    "message": "Server Error"
+   }
+  }
+ }
+}

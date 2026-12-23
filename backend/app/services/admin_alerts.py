@@ -24,7 +24,7 @@ from sqlalchemy import case, func, select
 
 from app.core.audit import write_audit
 from app.core.authz import authorize
-from app.core.clock import dhaka_day_start
+from app.core.clock import dhaka_day_after, dhaka_day_start
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.money_types import OPEN_DISPUTES, AlertSeverity, AlertStatus, SubmissionDecision
 from app.core.settings_cache import active_settings
@@ -116,7 +116,7 @@ async def list_alerts(
         if date_from:
             cond.append(PlatformAlert.created_at >= dhaka_day_start(date_from))
         if date_to:
-            cond.append(PlatformAlert.created_at < dhaka_day_start(date_to + timedelta(days=1)))
+            cond.append(PlatformAlert.created_at < dhaka_day_after(date_to))
         total = await db.scalar(select(func.count()).select_from(PlatformAlert).where(*cond))
         counts = dict((await db.execute(
             select(PlatformAlert.severity, func.count())

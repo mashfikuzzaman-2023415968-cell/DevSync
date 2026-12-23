@@ -8,6 +8,7 @@ Sequential ownership (spec §0.5). Updated at each hand-off.
 | Salwa Baki | Backend developer | 4–5 | 2026-10-18 | 2026-10-21 | (add) |
 | Raisa Tabassum | Frontend developer | 6–8 | 2026-11-21 | 2026-11-25 | (add) |
 | Sara Binte Shafayet | Tester | 9–11 | 2026-11-27 | — | (add) |
+| Salwa Baki | Backend developer | 13 | 2026-12-19 | — | (add) |
 
 ## Hand-offs
 

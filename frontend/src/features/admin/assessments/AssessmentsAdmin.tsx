@@ -1,5 +1,5 @@
 /**
- * Role assessments for admins (role assessment spec §12.1): the review queue (flagged first),
+ * Assessments for admins (role assessment spec §12.1; D331): the review queue (flagged first),
  * and one attempt in full — its focus events and connection gaps, per-question correctness and
  * response times, the result — with **Void** (needs a fresh authenticator code, a reason; the
  * developer may retake at once and bids relying on it are re-evaluated) and **Mark reviewed**.
@@ -7,7 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, CircleX, Flag } from "lucide-react";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError, api } from "@/api/client";
 import type { AssessmentDetail, FlaggedAssessment } from "@/api/types";
 import { Button } from "@/components/ui/Button";
@@ -17,6 +17,7 @@ import { ReasonDialog } from "@/components/ReasonDialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { toast } from "@/components/ui/toast-store";
 import { formatDateTime } from "@/lib/format";
+import { CodingQueue } from "./CodingQueue";
 
 const keys = {
   list: (flagged: string) => ["admin-assessments", flagged] as const,
@@ -33,7 +34,35 @@ function outcome(a: FlaggedAssessment): {
   return a.passed ? { label: "Passed", tone: "success" } : { label: "Not passed", tone: "warning" };
 }
 
+/** The review queue: role assessments and scored coding sessions (D331), one kind at a time. */
 export function AssessmentQueue() {
+  const [params, setParams] = useSearchParams();
+  const kind = params.get("kind") === "coding" ? "coding" : "role";
+  return (
+    <>
+      <PageHeader
+        title="Assessments"
+        description="Attempts with unusual signals are flagged for a look. Nothing is voided until an admin decides."
+      />
+      <div className="mb-4">
+        <SegmentedControl
+          label="Kind of assessment"
+          value={kind}
+          onChange={(k) => {
+            setParams(k === "coding" ? { kind: k } : {}, { replace: true });
+          }}
+          segments={[
+            { value: "role", label: "Roles" },
+            { value: "coding", label: "Coding" },
+          ]}
+        />
+      </div>
+      {kind === "coding" ? <CodingQueue /> : <RoleQueue />}
+    </>
+  );
+}
+
+function RoleQueue() {
   const [filter, setFilter] = useState("flagged");
   const list = useQuery({
     queryKey: keys.list(filter),
@@ -42,10 +71,6 @@ export function AssessmentQueue() {
   });
   return (
     <>
-      <PageHeader
-        title="Role assessments"
-        description="Attempts that ended under the two-leave rule or lost connection for long are flagged for a look."
-      />
       <div className="mb-4">
         <SegmentedControl
           label="Which attempts"

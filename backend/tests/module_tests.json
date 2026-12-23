@@ -17,7 +17,6 @@
     "frontend/src/app/router.tsx": "Route table; its guards and redirects are unit-tested (src/app/guards.test.tsx) and every route is visited by the E2E screens matrix.",
     "frontend/src/app/RoleShell.tsx": "Chooses the shell for a signed-in role; covered by the shell tests and the E2E runs for each role.",
     "frontend/src/features/admin": "Admin console shell and navigation; Phase 12 builds the console and its tests. Today the bundle is only reachable by a TOTP-verified admin (§14.17), which the E2E a11y run checks.",
-    "frontend/src/features/challenges": "Coding challenges; Phase 13 builds the screens and their tests (§17).",
     "frontend/src/features/devtools": "Development-only pages (UI kit, stills) built with VITE_DEV_TOOLS and asserted to be absent from the deployed bundle by the gate (check_no_dev_tools, tests/build/no-inline.test.ts).",
     "frontend/src/features/legal": "Static terms and privacy text; covered by the E2E screens matrix (a11y, responsive, visual)."
   }

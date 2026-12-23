@@ -150,6 +150,9 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/projects/{project_id}/risks"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/activity"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/evidence"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/github"): (ACTIVE, "auth", True),
+    ("PUT", "/api/v1/projects/{project_id}/github"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/github/sync"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/me/projects"): ({DEV}, "auth", False),
     ("GET", "/api/v1/comments"): (ACTIVE, "auth", False),
     ("POST", "/api/v1/comments"): ({CLIENT, DEV}, "auth", False),
@@ -169,6 +172,17 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/skill-tests"): ({DEV}, "auth", False),
     ("POST", "/api/v1/skill-tests/{test_id}/attempts"): ({DEV}, "auth", True),
     ("GET", "/api/v1/attempts/{attempt_id}"): ({DEV}, "auth", True),
+    # Coding challenges (D312): developers; admins may also read a result.
+    ("GET", "/api/v1/coding-challenges"): ({DEV}, "auth", False),
+    ("GET", "/api/v1/coding-challenges/{challenge_id}"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): ({DEV}, "auth", True),
+    ("GET", "/api/v1/coding-attempts/{attempt_id}"): ({DEV, ADMIN}, "auth", True),
+    ("POST", "/api/v1/coding-assessments"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/submissions"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/resume"): ({DEV}, "auth", True),
+    ("PUT", "/api/v1/coding-attempts/{attempt_id}/autosave"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/focus-events"): ({DEV}, "auth", True),
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/heartbeat"): ({DEV}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/answer"): ({DEV}, "auth", True),
     ("POST", "/api/v1/attempts/{attempt_id}/submit"): ({DEV}, "auth", True),
     # Phase 4: projects and the CPM planner
@@ -279,9 +293,25 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/question-bank/import/preview"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/question-bank/import"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/question-bank.csv"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/coding-attempts"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/coding-attempts/{attempt_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/coding-attempts/{attempt_id}/snapshots/{seq}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/review"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/void"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/coding-challenges"): ({ADMIN}, HIDDEN, False),
     ("PATCH", "/api/v1/admin/coding-challenges/{challenge_id}"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/coding-challenges/{challenge_id}/tests"): ({ADMIN}, HIDDEN, True),
+    ("PUT", "/api/v1/admin/coding-challenges/{challenge_id}/tests"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/coding-challenges/{challenge_id}/solution"): ({ADMIN}, HIDDEN, True),
+    ("PUT", "/api/v1/admin/coding-challenges/{challenge_id}/solution"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-challenges/{challenge_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-challenges/{challenge_id}/activate"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/coding-challenges/{challenge_id}/deactivate"): (
+        {ADMIN},
+        HIDDEN,
+        True,
+    ),
     ("POST", "/api/v1/admin/analytics/simulate"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/analytics/simulations"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/reputation/recalculate"): ({ADMIN}, HIDDEN, False),
@@ -327,6 +357,7 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
 }
 
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
+    ("PUT", "/api/v1/projects/{project_id}/github"): {"repo_url": None},
     ("POST", "/api/v1/auth/otp/verify"): {"code": "123456"},
     ("POST", "/api/v1/auth/totp/confirm"): {"code": "123456"},
     ("POST", "/api/v1/auth/step-up"): {"code": "123456"},
@@ -440,6 +471,25 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "consent": True,
         "rules_version": 1,
     },
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/runs"): {"source": "print(1)"},
+    ("POST", "/api/v1/coding-assessments"): {
+        "skill_id": str(uuid.uuid4()),
+        "accept_rules": True,
+        "rules_version": 1,
+    },
+    ("POST", "/api/v1/coding-challenges/{challenge_id}/submissions"): {
+        "attempt_id": str(uuid.uuid4()),
+        "source": "print(1)",
+    },
+    ("PUT", "/api/v1/coding-attempts/{attempt_id}/autosave"): {"source": "print(1)"},
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/focus-events"): {
+        "seq": 1,
+        "type": "WINDOW_BLUR",
+    },
+    ("POST", "/api/v1/coding-attempts/{attempt_id}/heartbeat"): {
+        "visible": True,
+        "fullscreen": True,
+    },
     ("POST", "/api/v1/assessment-attempts/{attempt_id}/answer"): {
         "question_id": str(uuid.uuid4()),
         "choice": 0,
@@ -453,6 +503,9 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "fullscreen": True,
     },
     ("POST", "/api/v1/admin/assessments/{attempt_id}/void"): {"reason": "Matrix void reason text."},
+    ("POST", "/api/v1/admin/coding-attempts/{attempt_id}/void"): {
+        "reason": "Matrix void reason text."
+    },
     ("POST", "/api/v1/admin/users/{user_id}/accommodation"): {"extra_time_pct": 25},
     ("PATCH", "/api/v1/admin/question-bank/{question_id}"): {"text": "A matrix question?"},
 }
@@ -527,7 +580,7 @@ def test_matrix(api: Api, role: str) -> None:
         if (method, path) in _LAST:
             api.client.cookies.clear()
             _become(api, role)  # each sign-out route gets a fresh session
-        url = PATH_PARAM.sub(lambda _m: str(uuid.uuid4()), path)
+        url = PATH_PARAM.sub(lambda _m: str(uuid.uuid4()), path.replace("{seq}", "1"))
         body = BODIES.get((method, path))
         r = api.request(method, url, json=body) if body is not None else api.request(method, url)
         status = r.status_code

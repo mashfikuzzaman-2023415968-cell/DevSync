@@ -25,6 +25,7 @@ export const FLAG_RULE_LABELS: Record<FlagRule, string> = {
   B2: "Bids withdrawn and placed again many times",
   B3: "Accounts that bid only on one client's projects",
   SELF_DEALING: "The client and a developer may be the same person",
+  CODE_SIMILARITY: "Two developers' scored coding solutions are nearly the same",
 };
 
 export const FLAG_STATUS_LABELS: Record<FlagStatus, string> = {
@@ -49,6 +50,8 @@ export const CONTEST_STATUS_TONE: Record<ContestStatus, "warning" | "success" | 
 
 /** What each detail a rule records means, in words (the admin reads them, D272). */
 export const FLAG_DETAIL_LABELS: Record<string, string> = {
+  challenge: "Task",
+  similarity: "Similarity",
   projects: "Projects",
   window_days: "Looked back (days)",
   lowest_rating: "Lowest rating between them",

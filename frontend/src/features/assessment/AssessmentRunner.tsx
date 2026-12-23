@@ -20,6 +20,7 @@ import {
   answerQuestion,
   finishAttempt,
   forgetAttemptToken,
+  sendFocusEvent,
   sendHeartbeat,
   type TimedAssessment,
 } from "./api";
@@ -154,6 +155,7 @@ export function AssessmentRunner({
   );
   useFocusGuard({
     attemptId: id,
+    send: sendFocusEvent,
     enabled: open && question !== null,
     serverLeaves: attempt.focus_leaves,
     debounceMs: 3000,

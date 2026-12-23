@@ -16,11 +16,10 @@
  * Each request is awaited (D178); queue rows are found by this run's project title (the gate
  * runs this 12 times on one database); layout and axe run on the new screens.
  */
-import AxeBuilder from "@axe-core/playwright";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { openSplitCaseFromWorkspace } from "./disputeFlow";
 import { apiSignIn, csrfHeaders, seedUser, watchPage } from "./fixtures";
-import { layoutProblems } from "./layout-checks";
+import { problems } from "./screen-problems";
 import { type Bidder, signInAsBidder, startedProject } from "./stateful-screens";
 import { expect, test } from "./test";
 
@@ -34,39 +33,6 @@ function withoutStepUp(errors: string[]): string[] {
   return at === -1 ? errors : errors.filter((_, i) => i !== at);
 }
 const FIRST = "Requirements & design";
-
-async function settled(page: Page): Promise<void> {
-  await page.waitForFunction(() =>
-    document
-      .getAnimations()
-      .every(
-        (a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity,
-      ),
-  );
-}
-
-async function problems(page: Page): Promise<string[]> {
-  const found: string[] = [];
-  await settled(page);
-  for (const [width, height, touch] of [
-    [375, 667, true],
-    [768, 1024, true],
-    [1440, 900, false],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    found.push(...(await page.evaluate(layoutProblems, { touch })).map((p) => `${String(width)}: ${p}`));
-  } // prettier-ignore
-  const axe = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  found.push(
-    ...axe.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `axe: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-  );
-  await page.setViewportSize({ width: 1440, height: 900 });
-  return found;
-}
 
 async function person(
   browser: Browser,

@@ -232,12 +232,15 @@ class Browser:
 def _fuzzed_skills_turned_off(migrated: str, migration_url: str) -> Iterator[None]:
     """Fuzzing as an admin adds skills with made-up names (POST /admin/skills). Skills are never
     deleted (D281), so the ones this module added are turned off when it ends: later steps (the
-    E2E viewport checks) list active skills and must not meet them (D307)."""
+    E2E viewport checks) list active skills and must not meet them (D307). Coding challenges it
+    switched on are switched off for the same reason."""
     from sqlalchemy import create_engine, text  # noqa: PLC0415
 
     engine = create_engine(migration_url)
     with engine.connect() as conn:
         before = [str(i) for i in conn.scalars(text("SELECT id FROM skills"))]
+        live = [str(i) for i in conn.scalars(text("SELECT id FROM coding_challenges "
+                                                  "WHERE active"))]  # fmt: skip
     try:
         yield
     finally:
@@ -246,6 +249,11 @@ def _fuzzed_skills_turned_off(migrated: str, migration_url: str) -> Iterator[Non
                 text("UPDATE skills SET active = false WHERE NOT (id::text = ANY(:ids))"),
                 {"ids": before},
             )
+            conn.execute(
+                text("UPDATE coding_challenges SET active = false WHERE active "
+                     "AND NOT (id::text = ANY(:ids))"),
+                {"ids": live},
+            )  # fmt: skip
         engine.dispose()
 
 

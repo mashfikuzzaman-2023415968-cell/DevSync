@@ -25,6 +25,7 @@ from app.core.authz import authorize
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.models.profiles import TestAttempt
 from app.repositories import skill_tests as repo
+from app.repositories.role_assessments import domain_code
 from app.schemas.skill_tests import (
     AnswerAccepted,
     AnswerIn,
@@ -149,6 +150,9 @@ async def start_attempt(ctx: Ctx, test_id: uuid.UUID) -> AttemptOut:
     except DBAPIError as exc:  # a parallel start won the race, or the bank is too small
         await ctx.db.rollback()
         state = _sqlstate(exc)
+        code, extra = domain_code(exc)
+        if code == ErrorCode.ATTEMPT_OPEN:  # a coding session is open (D351)
+            raise DomainError(code=ErrorCode.ATTEMPT_OPEN, extra=extra) from None
         if state in (_CONFLICT, _CHECK):
             raise _state_error("You can't start this test right now.", "LOCKED", []) from None
         if state == _NOT_FOUND:

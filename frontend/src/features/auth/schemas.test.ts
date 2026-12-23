@@ -63,4 +63,25 @@ describe("zod runs without eval (strict CSP, spec §14.3)", () => {
     await import("./schemas");
     expect(z.config().jitless).toBe(true);
   });
+
+  it("is set up by every file that uses zod", () => {
+    const files = import.meta.glob<string>("/src/**/*.{ts,tsx}", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    const using = Object.entries(files).filter(
+      ([path, code]) => !path.includes(".test.") && /from "zod"/.test(code),
+    );
+    expect(using.length).toBeGreaterThan(5);
+    const missing = using
+      .filter(
+        ([, code]) =>
+          !/z\.config\(|from "(\.{1,2}|@\/features\/\w+)\/schemas"|import "@\/features\/auth\/schemas"/.test(
+            code,
+          ),
+      )
+      .map(([path]) => path);
+    expect(missing).toEqual([]);
+  });
 });

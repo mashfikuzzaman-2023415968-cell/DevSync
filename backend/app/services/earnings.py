@@ -279,7 +279,7 @@ async def _pending_estimate(uid: uuid.UUID) -> int:
                 ):  # fmt: skip
                     shares = dict(split.shares)
                 else:
-                    _members, shares = await splits_svc.suggestion(db, team, milestone)
+                    shares = (await splits_svc.suggestion(db, team, milestone)).shares
                 bp = int(shares.get(str(member.id), 0))
                 total += int(Decimal(esc.amount_paisa) * bp // BP)
     return total
