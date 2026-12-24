@@ -5198,3 +5198,395 @@ build against §25 found every route, error, setting and job in place, and these
    most tabs on phones) the open tab wasn't visible. The bar now scrolls to the open tab.
 3. The payment timeline listed the agreed amounts by name; it now keeps the plan's order.
 *Rejected:* fewer tabs or a "More" menu (§13.4 fixes the tabs).
+
+## 2026-12-24 — Phase 15 (performance, scaling and hardening; Sara with Claude Code)
+
+D449–D466 were decided before Phase 15 started, in Sara's start prompt (Taeen's tests of PgBouncer,
+Nginx and k6 on 24 December are quoted in them); they are recorded here word for word, in order.
+Sara's own decisions follow from D467. Plan: `docs/plans/phase-15.md` (approved 2026-12-24).
+
+**D449 · Scope edges.**
+- **In:** everything in §17 Phase 15; **a line-by-line check of §15.1–15.7 against the code**, as a
+  table in the plan (built, built differently with its decision, or missing), fixing what is
+  missing; backlog P14-3 (load and query checks for client trust and disputes); the retention fix
+  in D465.
+- **Out, unless Taeen says otherwise:** the GitHub push webhook (P13-5, a stretch item); proving
+  GitHub usernames (P13-7, waits for Taeen's decision on D364); Judge0's workers on their own
+  machine (P13-6, a deployment matter for Phase 16); public holidays (P14-4, needs an official
+  list); backups, the restore drill, the `www` → apex redirect and the deployment guide (Phase 16).
+- §14.19's private-bucket check applies only if object storage is used. Files are on a local
+  volume, so record it as not applicable, with the reason.
+
+**D450 · The load stack is its own Compose project.** `docker-compose.load.yml` goes on top of
+`docker-compose.yml` and `docker-compose.prod.yml`, run as `-p devsync-load` with its own database
+and volumes and **no published ports**. Settings are production settings with full startup
+validation; mail and text messages stay in a local Mailpit through the existing `DEMO_STACK` rule
+with a localhost origin. `DEMO_STACK` also opens the page that shows one-time codes, which is one
+more reason to publish no port. The CSRF check compares the `Origin` with `PUBLIC_ORIGIN`, and
+Nginx answers only to the host `localhost`, so k6 must use that name and port, mapped to the Nginx
+container, or every write fails with 403. `api ×3`, `worker ×2`, one scheduler, §15.4's memory
+limits. Set `GUNICORN_WORKERS` explicitly: the default is 2×CPU+1, which is 33 per replica on the
+gate laptop and can't fit in 512 MB. As a guide, the test stack's API with 2 workers used 374 MiB
+after the Phase 14 gate, so 2 per replica fits with little to spare. Without a pooler, 3 replicas × 2
+workers × 15 connections is already 90 of Postgres's default 100. `make load` and `make chaos` start it, run, and remove **only
+this project** with its volumes, also after a failure. No command may touch the development, demo
+or test stack.
+
+**D451 · PgBouncer in transaction mode, in the production overlay** (and so in demo and load), from
+a pinned image and digest.
+- The API, the workers and the scheduler use it. **Migrations connect to Postgres directly**, and so
+  does `demo_reset.py`, which runs in the migrate container. The demo uses another database name
+  (`devsync_demo`): `make demo-up`, `seed-demo`, `demo-reset`, `demo-preflight` and
+  `ledger-report DEMO=1` must all still work. `demo-preflight` also checks that PgBouncer and
+  `redis-cache` are healthy and that their images are already on the laptop: the demo runs offline.
+- Row-level security depends on `set_config(…, true)`, which lasts for one transaction, so it is
+  safe (§14.15). Prove it: many concurrent requests by different users over few server connections,
+  each seeing only their own rows, and an empty context on a fresh transaction. Check that nothing
+  uses session-level state (the advisory locks I saw are all transaction-scoped).
+- **Tested by Taeen's Claude Code on 24 December** (PgBouncer 1.26.2, transaction mode, 3 server
+  connections, our backend image, 600 concurrent transactions; `edoburu/pgbouncer` at
+  `sha256:60da975e9d47dd4785df5f855ee803dd54a185cc9509a6c81497b18756cabc08`):
+
+  | Setup | Result |
+  |---|---|
+  | our `server_settings` as they are | every connection refused: "unsupported startup parameter: statement_timeout" |
+  | those parameters ignored, driver defaults, `max_prepared_statements = 0` | 512 of 600 failed: "prepared statement … does not exist" |
+  | ignored, `statement_cache_size=0` | 0 failed |
+  | ignored, driver defaults, `max_prepared_statements = 200` | 0 failed |
+
+  The transaction-local `set_config` never leaked in the setups that passed. Choose one of the last
+  two, record why, and repeat the test on the real stack.
+- **Timeouts:** ignoring the startup parameters (`ignore_startup_parameters`) means the values from
+  `ALTER ROLE` in `01-roles.sh` apply: the client asked for 4 s and got the role's 5 s. So changing
+  `DB_STATEMENT_TIMEOUT_MS` no longer has any effect behind the pooler. Test that `SHOW` returns
+  §15.3's values for both roles and that a slow query is cut, and make a different environment value
+  fail at startup or document it.
+- **The test stack needs a pooler too,** or the RLS and timeout tests can't run in step 9. Add the
+  service to `docker-compose.test.yml` for those tests only; everything else there stays direct.
+- Passwords come from the environment when the container starts (SCRAM), never in an image, the
+  repository or a log. The container is hardened like the others.
+
+**D452 · Two Redis instances in production.** The existing `redis` keeps sessions, rate limits,
+queues, locks and pub/sub with AOF and `noeviction`. A new `redis-cache` holds only cache-aside
+entries, with `allkeys-lru` and no persistence, on a new `REDIS_CACHE_URL` that defaults to
+`REDIS_URL`, so development and tests don't change. Production validation requires a password on
+both. Nothing security-relevant may live in the cache instance: add a test that lists what uses
+which client. Don't change the command, AOF setting or volume of the existing `redis`.
+
+**D453 · Load balancing.** Keep `least_conn` and passive health checks. Make Nginx follow replicas
+that come and go. Tested on our Nginx image (1.30.4): with today's `server api:8000`, replacing the
+replicas gave 502s and timeouts, because Nginx kept the old addresses. With `resolver 127.0.0.11
+valid=2s ipv6=off;` in `http`, and `zone api 64k;` and `server api:8000 … resolve;` in the
+upstream, every request succeeded. **Upstream keep-alive stays off:** §15.2 asks for it, but D54
+removed it after real 502s; record that D54 wins. The single 502 retry (D264 item 20) stays.
+
+That retry has a known price: if a replica dies after saving and before answering, Nginx sends the
+request again, POSTs included (tested: the API carried out the same POST twice). D264 accepts this.
+Routes with an `Idempotency-Key` are protected, and a second bid is refused by its unique index;
+comments, for example, have no such protection. So: **a write with a key must never happen twice,
+and money never.** For the others, count duplicates in the chaos run and report them; don't change
+the retry. Closing the gap (keys for those routes too) is Taeen's decision.
+
+**D454 · Caching, exactly §15.1's list** plus the client profile: public project cards, public
+stats, the skills list, public reputation snapshots, recommended projects, the CPM result per plan
+version, and the client profile's public part. All go through `core/cache.py`.
+- **"Public" in §15.1 doesn't mean "the same for everyone".** Four reads differ by caller today:
+  `/public/projects/{id}` names the client only for signed-in callers; a developer's reputation
+  shows more to that developer; the client profile carries `is_you`; recommendations are personal.
+  Cache the shared part and add the caller's part afterwards, or put the difference in the key.
+- **Authorisation and visibility run on every request, before the cache is read.** The skills list,
+  reputation and client profiles need a signed-in user, and a hidden profile is a 404. Never cache
+  an error.
+- `/public/projects?q=…` takes free text: cache only the plain first page, or anyone can fill the
+  cache with junk keys. Keep `_fresh_trust` for recommendations: client trust is never stale there.
+- Before caching a read, list who sees what in it. **Bids, money, disputes, reports, sanctions,
+  notes and anything only an admin sees are never cached.**
+- Invalidate after the commit, from the service that writes. TTLs stay within 30 s to 10 min.
+- After a user's own write, their next read shows it. Hiding or suspending something (Phase 14)
+  must take effect at once and never wait for a TTL.
+- **Fix the generation keys before moving the cache to `redis-cache`.** `_generation()` reads a
+  missing `cache:gen:{scope}` as "0". With `allkeys-lru`, Redis may evict that key, and then old
+  entries written under "0" are served again although they were invalidated (reproduced). Make a missing
+  generation a new unique value, never one used before, and test it by deleting the key. This also
+  covers the dashboard cache.
+- Redis down: read from the database. A loader that fails must not hold the lock for the others.
+- Cache nothing outside the list without a measurement that shows the need.
+
+**D455 · ETags only on the anonymous `/public/*` GETs**: stats, projects, one project, developers. A
+strong `ETag` over the response body, `If-None-Match` → 304, and `Cache-Control: private, no-cache`.
+Because `/public/projects/{id}` changes with sign-in, add `Vary: Cookie`, and test that signing out
+never leaves the signed-in version on screen. Routes that need a signed-in user, the skills list
+included, keep `no-store` and send no `ETag` (the version `ETag` of the admin settings stays). A 304
+carries the security headers. When Nginx compresses an answer it turns the `ETag` into a weak one
+(`W/"…"`, tested with gzip and brotli), so compare weakly, or a browser never gets a 304. Test it
+through Nginx, not only against the API.
+
+**D456 · Query audits.** One small helper counts SQL statements (reuse the pattern in
+`tests/security/test_money_reads_perf.py`). For every list endpoint, assert that the count is the
+same for 2 rows and for 20. Mark these tests `perf`, as that file does: they then run in gate step
+16 and cost nothing in steps 9 and 10. Also check project search with client filters, the client
+profile, the workspace dashboard and the admin case view (P14-3). Fix with `selectinload` or one
+better query. Add an index only after `EXPLAIN` on the load data shows it is needed; put before and
+after in the plan. Results must not change.
+
+**D457 · Failure behaviour.**
+
+| Failure | Required behaviour |
+|---|---|
+| One API replica killed | under 1 % errors during the load, no confirmed write lost, no write with an idempotency key done twice (others: D453), SSE clients reconnect |
+| `redis` restarted, with its data and also with its data lost | sessions still work from the database; nobody is signed out; queued jobs that were lost are found and handled |
+| `redis` unreachable | auth routes refuse (503); reads still work for a signed-in user; revoked, expired or suspended sessions are still refused; writes that need idempotency or a lock fail closed |
+| `redis-cache` down | the app works, slower |
+| Worker killed during a formation | the run is retried or shown as failed within 2 minutes, never stuck, and there is never a second team |
+| Worker killed during a money job | the effect happens exactly once |
+| Worker killed while sending email | no email is lost; the one being sent may arrive twice |
+| A slow or dead outside service (GitHub, Judge0, mail) | its timeout and circuit breaker cut it off; other pages stay fast; the job retries |
+| Postgres or PgBouncer down | a fast 503 with the standard error body, no hanging; recovery without a restart |
+
+**Formation after a killed worker is probably broken today:** `formation.run` has no retries; RQ looks
+for abandoned jobs only every 10 minutes; DevSync closes stale job rows after an hour, and I found
+nothing that closes the `FormationRun` itself. After 5 minutes a new run may start, but the old one
+can still show as running. Prove it with a test first.
+
+With Redis unreachable, one request may make several Redis calls, each waiting up to 1 s and trying
+again. Reads must still answer within the 10 s route limit, and quickly enough to be usable, so
+measure it; if you need a short "Redis is down" memory, keep it in the process, because
+`core/circuit_breaker.py` stores its state in Redis itself. A 503 body never contains a connection
+string, SQL or a stack trace.
+
+**D458 · Metrics (§15.7).** Add job durations and failures, queue depth, cache hits and misses, DB
+pool use and rate-limit rejections. Make `/metrics` correct with several Gunicorn processes
+(`prometheus_client`'s multiprocess mode, its directory on `tmpfs`, dead workers cleaned up). Labels
+never hold ids, emails or raw paths. `/metrics` stays unreachable through Nginx, with a test. No
+Grafana or Prometheus server: the spec doesn't ask for one. `scripts/metrics_report.py` reads every
+replica during a load run and writes a small table.
+
+**D459 · The load data.** `scripts/seed_load.py` fills only the load database, and refuses any
+other, with a fixed seed: enough clients, developers, open and running projects, tasks, bids and
+reputations for D460. Use the services and existing helpers so that rows are valid, including
+policy acceptance and agreements (Phase 14's policy gate refuses writes without them). It creates
+real server-side sessions for the virtual users, because 400 sign-ins would measure Argon2 and the
+CAPTCHA instead of the app. The session file has mode 0600, stays in `runs/load/`, is deleted after
+the run and is never printed. No test-only route may exist in this production-mode stack. After a
+run, `ledger_check` and the audit-chain check must pass on this database.
+
+**D460 · k6, exactly §16.8.** The pinned `grafana/k6` image, scripts in `infra/k6/`, traffic through
+Nginx over HTTPS:
+
+| Scenario | Load | Must hold |
+|---|---|---|
+| Mixed | 200 virtual users, 10 min: 60 % search, 20 % dashboards, 15 % task moves and comments, 5 % bids | p95 < 400 ms, p99 < 1 s, errors < 0.5 %, no 5xx |
+| Formation | runs started during the mixed load | end-to-end p95 < 8 s |
+| Spike | 0 → 400 users in 30 s | no crash; back to normal within 60 s |
+| Soak | 100 users, 30 min | API memory grows < 100 MB; the connection pool is never exhausted |
+| Limits | one client over its limits | 429 with `Retry-After`; other users unaffected |
+
+- **The real rate limits stay on.** Nginx allows 20 requests/s and 50 connections per address; the
+  app allows 120 requests/min per user, 20 bids/h and 60 comments/h. From one address, 200 users
+  would only measure 429s. Give the virtual users different source addresses on the load network,
+  and enough accounts that no user passes a limit. This works (tested with k6 2.4.0 and Nginx's 20
+  r/s limit: 1,768 of 2,000 requests got a 429 from one address, none from 200 addresses): run the
+  k6 container as root with only `NET_ADMIN` added, on a network with a fixed subnet, add the
+  addresses with `ip addr add … dev eth0`, then `k6 run --local-ips <first>-<last>`. Pin k6 by
+  digest. Check that the API sees the different addresses too. Show the arithmetic in the plan, the
+  soak's bids included.
+- **Keep every load network inside `172.16.0.0/12`.** The API believes `X-Forwarded-For` only from
+  `TRUSTED_PROXY_IPS`. With Nginx on a `10.x` or `192.168.x` address, the API saw every user as
+  Nginx itself (tested), so all of them would share one limit. Choose the subnets explicitly and
+  check that they are free: other projects on the machine use this range too. Don't widen the
+  trusted range.
+- **Sessions change during the run.** The server replaces a session's token after 15 minutes, and
+  the old one works for 30 more seconds. k6 clears its cookies before every iteration unless
+  `noCookiesReset: true` is set (tested), so without it the 30-minute soak ends in 401s. Give each
+  scenario its own accounts, with sessions created just before it starts. Skip certificate checks in
+  k6 only (`insecureSkipTLSVerify`), never in the app.
+- Real users keep a notification stream open (at most 3 per user, §14.8). k6 doesn't handle
+  server-sent events well, so hold some streams open with a small script during the mixed run and
+  the soak, and use the same script to prove that they reconnect in the chaos run.
+- A developer can have only one standing bid per project (a unique index), so the bid share needs
+  enough open projects, or withdraws first. A refused bid isn't a successful one.
+- Unexpected 429s count as errors. Checks look at the content of an answer, not only its status.
+- Thresholds live in the k6 scripts, so k6 itself fails the run. Save the summary as JSON for E9 in
+  `runs/load/<UTC time>/`, with the machine, commit and settings.
+- A `smoke` profile (a few users, about one minute) is for our laptops and for finding script
+  errors. **It never counts as the result.**
+- k6 shares the laptop with the stack. Record k6's and the containers' CPU and memory, so that a
+  slow result can be explained.
+
+**D461 · Chaos.** One host script, `scripts/chaos.py`, plays each row of D457's table in the load
+stack only, under a light k6 load. §16.1 names `e2e/chaos` and a pytest marker; a script on the
+host is needed because it has to stop containers, so record the difference. Measure errors and
+recovery time from k6's output. The report goes to `runs/chaos/<UTC time>/report.md` with a JSON
+next to it. Afterwards the ledger, the audit chain and "one team per project" are checked. No
+Docker socket is mounted into any container.
+
+GitHub and Judge0 aren't in this stack, and production settings refuse the fakes, so prove their
+rows with integration tests (the circuit breaker's exist) and stop only the mail service here.
+
+Demo 3 shows "the k6 load test while killing an API
+replica" live: give `make chaos` an option for that one scenario, about two minutes long, that
+works offline on a team laptop, and write its steps in the hand-over.
+
+**D462 · Frontend performance.** Prefetch a route's code when its link gets hover or focus;
+`width` and `height` on every image; memoise the heavy charts; use the existing `VirtualList` for
+lists over 50 rows, keeping keyboard and screen-reader use. Profile first and change only what is
+slow. Extend `lighthouse.mjs` to a signed-in developer and client dashboard: desktop performance ≥
+90, mobile ≥ 85 (§13.14), accessibility and best practices ≥ 95 on both. SEO isn't measured there,
+because signed-in pages are `noindex` on purpose. The homepage targets and bundle budgets stay as
+they are. No visible change is expected, so baselines should still match.
+
+**D463 · ZAP and fuzzing.** §16.5 asks for the full DAST step now, and §16.1 for the baseline "+ API
+scan with OpenAPI". The API part is missing today: give ZAP our `docs/api/openapi.json` and let it
+request the read (GET) operations for each role, with real ids; writes stay with schemathesis. The
+scan stays passive (D157) and runs signed in as
+developer, client and admin, with the public pages and the main Phase 13–14 screens and reads. Keep
+the exclusions for sign-out, money writes and streams, and add Phase 14's irreversible actions. No
+new entry in `infra/zap/ignore.json` without its decision and proof. Step 17's limit stays 2,400 s
+(one role took 138 s in Phase 14's gate).
+
+**D464 · The gate.** `phase15_checks` in `phase_gate.py`:
+1. first `phase14_checks` (it needs the test database that the tests and E2E left);
+2. **only then** stop the test stack, Judge0's `sandbox` profile included, to free memory. Its
+   Postgres is in memory, so this loses its data: nothing after this point may need it;
+3. start and seed the load stack, run the k6 scenarios, then chaos, then the ledger and audit
+   checks;
+4. remove the load stack in a `finally`, and check that the documents exist.
+
+Load and chaos run in step 18, not in step 16 where §16 puts k6, for the reason in item 2. Each new
+command gets its own time limit from a measurement; no existing limit changes. Lighthouse stays in
+step 16 and ZAP in step 17. `DEMO_PHASES` doesn't change, so the E2E runs once on Chromium.
+Phase 16's gate will chain these checks, so say in the hand-over that its own checks which need the
+test stack must run first or start it again. CI's
+`gate` job stops after 90 minutes while the gate now takes over 3.5 hours: don't change that; write
+in the hand-over that Taeen must decide what CI runs, and add §16.9's nightly k6 smoke as its own
+job.
+
+**D465 · Documents and small fixes.**
+- The final OWASP Top 10 checklist in `docs/SECURITY.md`: each item, the control, the file, the
+  test and the evidence. Say honestly what remains (§14.14).
+- Old phase numbers in `docs/SECURITY.md` ("Later phases") and `docs/ARCHITECTURE.md` (its phase
+  table) still say 14 and 15 for this work and Phase 16's: correct them. So does row A12 in
+  `docs/PAPER_ALIGNMENT.md` (experiments are Phase 16); rerun `check_paper_alignment.py` after it.
+- `docs/BACKLOG.md` still lists FR-PROJ-5, FR-POST-1 and FR-POST-2 as planned. Check them against
+  Phases 11 and 14 and correct the rows with evidence.
+- `services/retention.py::_purge_one` deletes a case's files after the retention period even if
+  another case still refers to the same file (`_check_files` lets any case of a project attach any
+  of its files). Write the failing test first, then keep a file while any case that isn't purged
+  uses it. Check every table with a `file_ids` column (`models/money.py`, `models/fair_work.py`).
+- `make demo-reset STAGE=3` took 58 s on Salwa's laptop against a 30 s target (D446). Taeen measures
+  it on the gate laptop. If it is over, speed up the seed without dropping any of its checks.
+
+**D466 · Build order.** Each item is at least one commit, with its tests:
+1. the plan, the decisions, stubs for `docs/security-reviews/phase-15.md` and the gate check;
+2. failure behaviour in the app (D457) and metrics (D458);
+3. PgBouncer, the two Redis instances, load balancing, the load stack (D450–D453) → **push**;
+4. the load data and the k6 scripts; a first baseline run **before** optimising (D459, D460);
+5. query audits and fixes (D456);
+6. caching and ETags (D454, D455) → **push**;
+7. frontend performance and Lighthouse (D462);
+8. chaos (D461), then ZAP and fuzzing (D463);
+9. the small fixes, gate integration, security review and documents (D464, D465) → **push**.
+
+**D467 · How the query baseline is measured (2026-12-24).** In-process (the ASGI app through
+httpx, no Nginx), warm (the first call is discarded, the median of 5 is kept), with production
+settings, counting statements on every engine. Latency at the edge comes from k6 instead. Stage-3
+numbers are in `docs/plans/phase-15.md` §6; the file is `runs/load/baseline-step3-<UTC>.json`.
+*Rejected:* timing through Nginx on a laptop that also runs the whole stack (the stack's own CPU
+use hides the app's cost).
+
+**D468 · Prepared statements behind PgBouncer (2026-12-24).** `max_prepared_statements = 200` in
+PgBouncer and asyncpg's statement cache left on, chosen from the two setups that passed Taeen's
+test in D451: it keeps prepared plans and so saves round trips. The test is repeated on the real
+stack (600 concurrent transactions over 3 server connections); `statement_cache_size=0` is the
+recorded fallback if it fails there. *Rejected:* turning the driver cache off by default (one more
+parse per statement for no measured gain).
+
+**D469 · Database timeouts behind the pooler (2026-12-24).** PgBouncer gets
+`ignore_startup_parameters = statement_timeout,lock_timeout,idle_in_transaction_session_timeout,
+application_name,extra_float_digits`, so the roles' `ALTER ROLE` values from `01-roles.sh` apply.
+When `DB_POOLER=pgbouncer`, production validation refuses `DB_STATEMENT_TIMEOUT_MS ≠ 5000` and
+`DB_JOB_STATEMENT_TIMEOUT_MS ≠ 30000`, because those values would be silently ignored. asyncpg's
+`command_timeout` stays as the client-side bound. A test runs `SHOW` for both roles and cuts a
+`pg_sleep(6)`. *Rejected:* a `SET LOCAL` in every transaction (one more round trip per request).
+
+**D470 · A dependency outage is an ordinary error (2026-12-24).** A Redis or database connection
+failure becomes 503 `DEPENDENCY_UNAVAILABLE` with the standard error body and the request id, also
+when it is raised inside middleware: an outermost guard inside `RequestIdMiddleware` catches it.
+The body never holds a connection string, SQL or a trace. Found in Step 3: today the middleware
+answers 500 with `request_id: null`. *Rejected:* letting the outage stay a 500 (the client can't
+tell "try again" from a bug).
+
+**D471 · Public stats under D455 (2026-12-24).** `/public/stats` keeps its TTL-only cache
+(aggregate counts, 5 minutes, no invalidation: a count a few minutes old misleads nobody) and
+moves from `Cache-Control: public, max-age=300` to D455's `private, no-cache` with an ETag.
+*Rejected:* keeping `public, max-age` (D455 is the rule for every anonymous public GET).
+
+**D472 · The plan cache holds only the CPM computation (2026-12-24).** The key is the project and
+the plan version. The plan response carries per-caller money flags and is never shared.
+*Rejected:* caching the whole plan response (one role's flags could reach another).
+
+**D473 · The one host-venv unit failure is a setup difference (2026-12-24).**
+`test_db_session_pools::test_only_a_registered_loop_gets_pooled_engines` fails on the host because
+`DEVSYNC_ENV` is unset there, and passes with `DEVSYNC_ENV=test`; the same commit passed the gate.
+No code changes; `docs/TESTING.md` says to run host unit tests with `DEVSYNC_ENV=test`.
+
+**D474 · The full load profile on Sara's laptop (2026-12-24).** It runs there only with the dev and
+test stacks stopped, and its numbers are labelled "Sara's WSL laptop, not the result". The smoke
+profile is the normal check there. The phase's numbers come from the gate laptop.
+
+**D475 · k6 accounts (2026-12-24).** Each scenario gets its own account pool, with sessions created
+just before it starts. Think times and pool sizes follow the arithmetic in the plan's §9, so no
+user passes an app limit and no address passes Nginx's.
+
+**D476 · Load networks (2026-12-24).** `load_edge` 172.28.0.0/22 (Nginx 172.28.0.2, k6 172.28.0.3,
+k6's extra addresses 172.28.1.1–172.28.2.144) and `load_app` 172.28.4.0/24, both inside the
+trusted `172.16.0.0/12`, which is unchanged. `make load` refuses to start if either overlaps an
+existing Docker network (Sara's laptop already uses 172.17–172.23).
+
+**D477 · A formation run whose worker died (2026-12-24).** A scheduler job `formation.recover` runs
+every minute and marks a QUEUED or RUNNING run FAILED (`WORKER_LOST`) once it is older than its RQ
+timeout plus 30 s (90 s) and RQ no longer runs it. The client sees "failed, start again" within
+2 minutes. No automatic retry; a team is still created only by `confirm`, which allows one per
+project. *Rejected:* RQ retries for formation (a half-finished run could write twice).
+
+**D478 · "Redis is down", remembered in the process (2026-12-24).** `core/redis_health.py`: after a
+connection error, Redis is skipped for 5 s, then one call tries again. While it is down, sessions
+load from the database (`auth_session_restore` checks revoked, expired and the user's status, so
+revoked, expired and suspended sessions stay refused); rotation waits (it needs the Redis lock; the
+token stays valid); `touch` writes `last_seen_at` to the database. A revoke during the outage writes
+the database and remembers when the outage began; on recovery the process deletes the cached copies
+of every session revoked since then. As a backstop, `touch`'s minute write becomes
+`… WHERE revoked_at IS NULL`, and 0 rows ends the session. *Rejected:* `core/circuit_breaker.py`
+(its state is in Redis itself).
+
+**D479 · PgBouncer's configuration (2026-12-24).** `infra/pgbouncer/entrypoint.sh` writes
+`pgbouncer.ini` and `userlist.txt` from environment variables into the container's tmpfs (mode
+0600) when it starts, with `auth_type = scram-sha-256`. Nothing is in the image, the repository or a
+log; an empty password stops the container.
+
+**D480 · Worker metrics (2026-12-24).** Each worker container serves `prometheus_client` on port
+9100 on the internal network only, in multiprocess mode because RQ forks a work-horse per job.
+Queue depth is read from Redis by a collector at scrape time. Nginx proxies neither.
+
+**D481 · Signed-in Lighthouse (2026-12-24).** `lighthouse.mjs` takes a session cookie from a helper
+like `zap_session.py` (the test router, test stack only) and audits the `/dev` and `/client`
+dashboards, desktop and mobile, against D462's targets. SEO isn't scored there (signed-in pages are
+`noindex`).
+
+**D482 · Cache scope names (2026-12-24).** `public-projects`, `project:{id}`, `skills`,
+`developer:{id}`, `client:{id}`, `recommended:{developer}`, `plan:{project}`. One module,
+`core/cache_scopes.py`, lists every scope with the writes that bump it, and a unit test checks the
+services for each write named there: one table to review for leaks.
+
+**D483 · A pooler in the test stack (2026-12-24).** `docker-compose.test.yml` gets a `pgbouncer`
+service; only tests marked `pooler` use it (`POOLER_DATABASE_URL`). Everything else stays direct.
+
+**D484 · `make load` and `make chaos` (2026-12-24).** `make load [PROFILE=smoke|full]
+[SCENARIO=…]` and `make chaos [PROFILE=smoke|full] [SCENARIO=api-kill]`. Both create
+`-p devsync-load`, run, and remove only that project with its volumes in a `trap`, also after a
+failure.
+
+**D485 · The demo stack gets the pooler and the cache (2026-12-24).** `make demo-up` gets PgBouncer
+and `redis-cache` through the production overlay; `demo-preflight` checks that both are healthy and
+that their images are on the laptop (the demo runs offline). Migrations and `demo_reset.py` connect
+to Postgres directly.

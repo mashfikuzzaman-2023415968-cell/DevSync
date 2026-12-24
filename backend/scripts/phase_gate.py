@@ -788,6 +788,7 @@ def step_phase_checks(g: Gate) -> str:
         12: phase12_checks,
         13: phase13_checks,
         14: phase14_checks,
+        15: phase15_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1325,6 +1326,13 @@ def phase14_checks(g: Gate) -> str:
             raise StepFailed(f"{doc} is missing")
     return (f"{p13}; E2E: {tested}; stage 3: {seeded}, ledger {money}; "
             "Phase 14 tests")  # fmt: skip
+
+
+def phase15_checks(g: Gate) -> str:
+    """Phase 15 checks (spec §17 Phase 15, D464). Built in item 9 of the plan: Phase 14's checks,
+    then the test stack stops, then the load stack runs k6 and chaos and is removed. Until then it
+    fails closed, so no gate can pass Phase 15 early."""
+    raise StepFailed("phase15_checks is not built yet (docs/plans/phase-15.md, item 9)")
 
 
 def role_assessment_checks() -> str:

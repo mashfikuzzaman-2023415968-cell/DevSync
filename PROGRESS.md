@@ -1,6 +1,16 @@
 # DevSync progress
 
 ## Current state
+- **Phase 15 (performance, scaling and hardening) is being built** by Sara Binte Shafayet with Claude
+  Code on `phase-15` (from `origin/main` at `ba32ab7`), from 2026-12-24. Plan
+  `docs/plans/phase-15.md` (approved 2026-12-24); decisions D449–D466 (binding) and D467–D485
+  (Sara's); sprint 13 notes in `docs/sprints/sprint-13.md`.
+  - **Done:** item 1 (plan, decisions, stubs for the review and `phase15_checks`, which fails closed
+    until item 9).
+  - **Next:** item 2, failure behaviour (D457: failing tests first) and metrics (D458).
+  - **Starting point measured (Sara's WSL laptop):** backend unit 2,318 passed + 1 setup-only
+    failure (D473); Vitest 1,171; stage-3 demo up in 245 s, three roles signed in through Nginx,
+    `ledger-report DEMO=1` PASS; query baseline in the plan's §6.
 - **Phase 14 (fair work and client trust) is done:** `PHASE 14 GATE: PASS` on 2026-12-24 (run
   p14d); tagged `phase-14`, merged into `main`. Built by Salwa Baki on `phase-14`; plan
   `docs/plans/phase-14.md` (with its hand-over to Phase 15); decisions D366–D448; review
@@ -551,6 +561,11 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-24 — Sara (with Claude Code), Phase 15 start (WSL 2 laptop)
+- Steps 0–3 of the start prompt: laptop checked, `phase-15` branched from `origin/main`, stacks up,
+  the stage-3 demo walked through Nginx as three roles, Step 2's claims verified (Redis or Postgres
+  refused → 500 from middleware without a request id; generation keys unsafe under eviction).
+- Plan written and approved; item 1 committed.
 ### 2026-12-24 — Taeen (with Claude Code), Phase 14 gate PASS
 - Full gate run p14d passed every step: backend 4,353 tests (94.2 %), security 1,113, API contract
   1,842, frontend 1,171, E2E 140 and edge 27, accessibility 70, visual 311; DAST 0 high, 0 medium,
