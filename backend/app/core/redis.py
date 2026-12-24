@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import asyncio
 import weakref
+from typing import cast
 
 from redis.asyncio import Redis
 from redis.backoff import NoBackoff
@@ -21,6 +22,7 @@ from redis.maint_notifications import MaintNotificationsConfig
 from redis.retry import Retry
 
 from app.core.config import get_settings
+from app.core.redis_health import MAIN, TrackedRedis
 
 SOCKET_TIMEOUT_SECONDS = 1.0
 _clients: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Redis] = weakref.WeakKeyDictionary()
@@ -35,17 +37,22 @@ def _running_loop() -> asyncio.AbstractEventLoop | None:
 
 
 def _new_client() -> Redis:
-    return Redis.from_url(
-        get_settings().REDIS_URL,
-        socket_connect_timeout=SOCKET_TIMEOUT_SECONDS,
-        socket_timeout=SOCKET_TIMEOUT_SECONDS,
-        retry=Retry(NoBackoff(), retries=1),
-        decode_responses=False,
-        # redis-py 8 asks every new connection to turn on "maintenance notifications" (a Redis
-        # Enterprise/Cloud failover feature). Our Redis 7 refuses it, so each connection paid a
-        # failed round trip and a warning; the handshake is also where a stale loop hung.
-        maint_notifications_config=MaintNotificationsConfig(enabled=False),
+    client = cast(
+        TrackedRedis,
+        TrackedRedis.from_url(
+            get_settings().REDIS_URL,
+            socket_connect_timeout=SOCKET_TIMEOUT_SECONDS,
+            socket_timeout=SOCKET_TIMEOUT_SECONDS,
+            retry=Retry(NoBackoff(), retries=1),
+            decode_responses=False,
+            # redis-py 8 asks every new connection to turn on "maintenance notifications" (a Redis
+            # Enterprise/Cloud failover feature). Our Redis 7 refuses it, so each connection paid a
+            # failed round trip and a warning; the handshake is also where a stale loop hung.
+            maint_notifications_config=MaintNotificationsConfig(enabled=False),
+        ),
     )
+    client.health_name = MAIN  # the outage memory of this instance (D478)
+    return client
 
 
 def get_redis() -> Redis:

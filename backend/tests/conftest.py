@@ -112,7 +112,7 @@ async def app_session(migrated: str, app_db_url: str) -> AsyncIterator[object]:
 def _clear_process_caches() -> Iterator[None]:
     """Each test gets fresh settings, Redis client, engines and settings cache
     (async clients are bound to the event loop that created them)."""
-    from app.core import settings_cache  # noqa: PLC0415
+    from app.core import redis_health, settings_cache  # noqa: PLC0415
     from app.core.redis import forget_clients  # noqa: PLC0415
     from app.db import session as db_session  # noqa: PLC0415
 
@@ -121,6 +121,7 @@ def _clear_process_caches() -> Iterator[None]:
         forget_clients()
         settings_cache.clear()
         db_session.forget_engines()
+        redis_health.reset()
 
     clear()
     yield

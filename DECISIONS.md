@@ -5590,3 +5590,21 @@ failure.
 and `redis-cache` through the production overlay; `demo-preflight` checks that both are healthy and
 that their images are on the laptop (the demo runs offline). Migrations and `demo_reset.py` connect
 to Postgres directly.
+
+**D486 · After a Redis outage every cached session is dropped, not only the revoked ones
+(2026-12-24, changes D478's recovery step).** D478 planned to remember when an outage began and,
+on recovery, delete the cached copies of sessions revoked since then. Building it showed two more
+writes that skip the cache while Redis is down and matter as much: a suspension (`refresh_status`)
+and the end of a step-up window (`end_step_up`). So on the first successful Redis command after an
+outage this process saw, the session middleware deletes every `sess:`, `sesstok:` and `usersess:`
+key (`SessionStore.purge_cached`, a `SCAN` in batches of 500). Nobody is signed out: each session
+is restored from the database on its next request, where revocations, suspensions and step-up ends
+made during the outage were written. The middleware sends one `PING` when the 5 s pause is over
+and an outage is still open, so it learns of the recovery before it trusts any cached copy. A
+token still in its 30 s rotation grace at that moment loses its cached copy and gets a 401 (only
+the current token is in the database); rotation pauses while Redis is down, so this needs a
+rotation in the last 30 s before the outage. The backstop stays: the minute write of activity
+matches only a live row (`revoked_at IS NULL`), and 0 rows ends the session, for a process that
+saw no outage. *Rejected:* tracking each skipped write (three kinds now, more later; one missed
+kind would leave a suspended user signed in); a scheduler sweep of recently revoked sessions
+(misses suspensions and step-up ends too).

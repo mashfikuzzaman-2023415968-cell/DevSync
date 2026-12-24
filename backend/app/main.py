@@ -4,8 +4,9 @@ Middleware order (outermost first) — Starlette runs the *last added* middlewar
 first, so they are added in reverse below:
 
 1. Request id (+ one access-log line per request)  2. Trusted host  3. Body size limit
-4. Security headers (then the admin network allowlist and the trailing-slash 308, which answer
-   before any session or database work)  5. Session load  6. CSRF  7. Rate limit
+4. Security headers (then the admin network allowlist and the trailing-slash 308, which
+   answer before any session or database work, and the dependency guard, D470)
+5. Session load  6. CSRF  7. Rate limit
 7b. JSON body rules  8. Timeout guard  9. Router  10. Exception handlers
 The test-only router is mounted only when DEVSYNC_ENV=test (spec §16.2, §14.18); startup
 re-checks the finished route table and refuses to run if it is present anywhere else.
@@ -105,6 +106,7 @@ from app.core.middleware import (
     AccessLogMiddleware,
     AdminNetworkMiddleware,
     BodySizeLimitMiddleware,
+    DependencyGuardMiddleware,
     RequestIdMiddleware,
     SecurityHeadersMiddleware,
     TimeoutMiddleware,
@@ -332,6 +334,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(GlobalRateLimitMiddleware, extra_exempt=test_prefix + sandbox_prefix)  # 7
     app.add_middleware(CsrfMiddleware, settings=settings)  # 6
     app.add_middleware(SessionMiddleware, settings=settings)  # 5
+    # Outages raised by steps 5-7a answer like a route's (503 with the request id, D470).
+    app.add_middleware(DependencyGuardMiddleware)  # 4c
     app.add_middleware(TrailingSlashRedirectMiddleware)  # 4b
     app.add_middleware(
         AdminNetworkMiddleware,

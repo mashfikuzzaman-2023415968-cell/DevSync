@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 from dataclasses import replace
 from http.cookies import SimpleCookie
@@ -20,7 +21,7 @@ from sqlalchemy import select
 from starlette.routing import Match
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core import csrf
+from app.core import csrf, redis_health
 from app.core.authz import Principal
 from app.core.clock import get_clock
 from app.core.config import Settings
@@ -31,7 +32,7 @@ from app.core.ratelimit import RateLimited, RateLimiter, RateLimitUnavailable, R
 from app.core.redis import get_redis
 from app.core.restricted import is_allowed
 from app.core.security import derive_key
-from app.core.sessions import SESSION_COOKIE, SessionPolicy, SessionStore
+from app.core.sessions import REDIS_DOWN, SESSION_COOKIE, SessionPolicy, SessionStore
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext, set_context
 from app.db.session import open_session
@@ -146,11 +147,19 @@ class SessionMiddleware:
     async def _load(self, token: str, state: dict[str, Any], cookies: list[str]) -> None:
         now = get_clock().now()
         store = SessionStore(get_redis(), self.policy)
+        if redis_health.is_down() and redis_health.available():
+            # An outage was seen and its pause is over: one cheap command decides whether Redis
+            # is back before any copy cached in it is trusted.
+            with contextlib.suppress(*REDIS_DOWN):
+                await store.redis.ping()
+        if redis_health.take_recovered():
+            # Redis is back after an outage this process saw: copies cached before it may
+            # predate a revoke or suspension written to the database meanwhile (D478).
+            await store.purge_cached()
         async with open_session(DbContext.guest()) as db:
             data = await store.load(db, token, now)
             if data is None or data.status in INACTIVE_STATUSES:
-                cookies.extend(signed_out_cookies(self.settings))
-                state[SESSION_ENDED_STATE] = "EXPIRED"  # lets a 401 say why
+                self._signed_out(state, cookies)
                 return
             await set_context(db, DbContext(user_id=data.user_id, role=data.role))
             due = self.policy.needs_rotation(data, now)
@@ -160,8 +169,13 @@ class SessionMiddleware:
                 max_age = int((data.expires_at - now).total_seconds())
                 cookies.append(session_cookie(token, max_age))
                 cookies.append(csrf_cookie(csrf.issue_token(data.csrf_secret)))
-            elif not due:
-                data = await store.touch(db, token, data, now)
+            elif not due or redis_health.is_down():
+                # (Redis down: rotation waits, but activity is still recorded in the database.)
+                touched = await store.touch(db, token, data, now)
+                if touched is None:  # revoked in the database meanwhile
+                    self._signed_out(state, cookies)
+                    return
+                data = touched
             # else: a parallel request is rotating this token right now; don't refresh the old
             # one, or it would outlive its 30 s grace.
             await db.commit()
@@ -175,6 +189,10 @@ class SessionMiddleware:
             totp_verified=data.totp_verified,
             step_up_until=data.step_up_until,
         )
+
+    def _signed_out(self, state: dict[str, Any], cookies: list[str]) -> None:
+        cookies.extend(signed_out_cookies(self.settings))
+        state[SESSION_ENDED_STATE] = "EXPIRED"  # lets a 401 say why
 
 
 def _is_existing_operation(scope: Scope) -> bool:

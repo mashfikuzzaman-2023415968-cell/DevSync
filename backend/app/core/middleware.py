@@ -15,9 +15,10 @@ from typing import Any
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.core.dependency_errors import classify
 from app.core.errors import SAFE_MESSAGES, ErrorCode, error_body
 from app.core.logging import get_logger, request_id_var
-from app.core.metrics import route_template
+from app.core.metrics import record_dependency_unavailable, route_template
 from app.core.netutil import IPNetwork, ip_in_networks, trusted_client_ip
 from app.core.security import derive_key, hmac_sha256
 
@@ -192,13 +193,29 @@ class SecurityHeadersMiddleware:
         await self.app(scope, receive, send_with_headers)
 
 
-class UnhandledExceptionMiddleware:
-    """Innermost safety net: unknown exceptions become a generic 500 *inside* the chain.
+async def _send_failure(send: Send, exc: Exception) -> None:
+    """The response for an exception nobody handled: a 503 if a dependency is unavailable (D470),
+    otherwise the generic 500. Neither body says more than the safe message and the request id;
+    the trace stays in the server log."""
+    dependency = classify(exc)
+    if dependency is not None:
+        log.error("dependency_unavailable", dependency=dependency, error=type(exc).__name__)
+        record_dependency_unavailable(dependency)
+        await _send_json_error(
+            send,
+            503,
+            ErrorCode.DEPENDENCY_UNAVAILABLE,
+            SAFE_MESSAGES[ErrorCode.DEPENDENCY_UNAVAILABLE],
+        )
+        return
+    log.error("unhandled_exception", exc_info=exc)
+    await _send_json_error(
+        send, 500, ErrorCode.INTERNAL_ERROR, SAFE_MESSAGES[ErrorCode.INTERNAL_ERROR]
+    )
 
-    Starlette's own error middleware sits outside user middleware, so its 500
-    would lack the request id and security headers. Catching here keeps every
-    response uniform; the full trace is logged server-side only.
-    """
+
+class _FailureNet:
+    """Turns an exception raised before any response was sent into :func:`_send_failure`'s."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -218,12 +235,27 @@ class UnhandledExceptionMiddleware:
         try:
             await self.app(scope, receive, tracking_send)
         except Exception as exc:
-            log.error("unhandled_exception", exc_info=exc)
             if started:
+                log.error("exception_after_response_started", exc_info=exc)
                 raise
-            await _send_json_error(
-                send, 500, ErrorCode.INTERNAL_ERROR, SAFE_MESSAGES[ErrorCode.INTERNAL_ERROR]
-            )
+            await _send_failure(send, exc)
+
+
+class UnhandledExceptionMiddleware(_FailureNet):
+    """Innermost safety net: unknown exceptions become a generic 500 *inside* the chain, and an
+    unavailable dependency a 503 (D470).
+
+    Starlette's own error middleware sits outside user middleware, so its 500
+    would lack the request id and security headers. Catching here keeps every
+    response uniform; the full trace is logged server-side only.
+    """
+
+
+class DependencyGuardMiddleware(_FailureNet):
+    """Just inside the security headers (D470): the session, CSRF, rate-limit and restricted-mode
+    steps run outside the routes, so an outage they hit (an unknown cookie asks the database; the
+    limiter and the session ask Redis) used to reach Starlette's outermost handler, a 500 without
+    the request id. Here it gets the same answer a route would give."""
 
 
 class TimeoutMiddleware:

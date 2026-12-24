@@ -22,6 +22,17 @@ REQUEST_LATENCY = Histogram(
 REQUEST_ERRORS = Counter(
     "devsync_http_errors_total", "HTTP responses with status >= 500", ["method", "route"]
 )
+DEPENDENCIES = ("redis", "database")
+DEPENDENCY_UNAVAILABLE = Counter(
+    "devsync_dependency_unavailable_total",
+    "Requests answered 503 because Redis or the database was unavailable",
+    ["dependency"],
+)
+
+
+def record_dependency_unavailable(dependency: str) -> None:
+    """Count one 503 caused by an outage; the label is one of `DEPENDENCIES`."""
+    DEPENDENCY_UNAVAILABLE.labels(dependency if dependency in DEPENDENCIES else "other").inc()
 
 
 def route_template(scope: Scope) -> str:
