@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import glob
 import os
+import pathlib
 import runpy
 import subprocess
 import sys
@@ -143,3 +144,23 @@ def test_clear_multiprocess_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     (tmp_path / "w" / "histogram_worker_1.db").write_bytes(b"")
     metrics.clear_multiprocess_dir()
     assert list((tmp_path / "w").iterdir()) == []
+
+
+def test_a_missing_multiprocess_directory_is_created(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A one-off command on a production-style stack has the setting but no directory (found on
+    # the load stack: the seed crashed at its first database checkout).
+    target = tmp_path / "prometheus" / "nested"
+    monkeypatch.setenv("PROMETHEUS_MULTIPROC_DIR", str(target))
+    metrics.ensure_multiprocess_dir()
+    assert target.is_dir()
+
+
+def test_without_the_setting_nothing_is_created(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("PROMETHEUS_MULTIPROC_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)
+    metrics.ensure_multiprocess_dir()
+    assert list(tmp_path.iterdir()) == []

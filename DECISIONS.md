@@ -5656,3 +5656,70 @@ have no such id and close 70 s after they were queued if still QUEUED (they coul
    it starts, not when it is healthy, and Gunicorn accepts connections before its workers are
    ready (about a minute on this loaded laptop). This is the risk for `api-kill` in item 8,
    which measures it and fixes it at the cause if the error budget is missed.
+
+**D489 · Item 4's load tooling, as built (2026-12-25, refines D459, D460, D475, D476, D484).**
+1. **k6 runs in two containers.** A small container from the k6 image is root with only
+   `NET_ADMIN`, adds the 400 source addresses and then sleeps; k6 itself runs as the host user
+   with no capabilities inside that container's network namespace. Root without capabilities
+   couldn't read the 0600 sessions file, and giving k6 `DAC_OVERRIDE` would have been a wider
+   grant than this split.
+2. **The addresses are 172.28.1.1–172.28.2.146** (400 in `load_edge` 172.28.0.0/22), not the plan's
+   `.2.144`, which counted 398. The SSE holders use the last 100 of them.
+3. **The formation scenario runs inside `mixed.js`** (a second scenario, one VU, one run every 20 s),
+   so "runs started during the mixed load" is one k6 process with one summary, not two to line up.
+4. **The spike is reads only:** its 400 accounts (320 developers, 80 clients) belong to no team,
+   so they search, read recommendations and notifications (clients the public list). The plan's
+   moves and comments would need 400 more team members. §16.8 asks the spike for "no crash;
+   recovers within 60 s", which reads test: requests sent 60 s or more after the peak ends must meet
+   the mixed thresholds with no 5xx, and no container may restart or be OOM-killed.
+5. **The soak's bids come from a second k6 scenario** (`bidders`: 300 accounts, 10 bids each, one
+   every 180 s). The soak developers' mix is search 60 %, dashboard 17 %, task move 15 %, comment
+   8 %, which keeps each under the 60 comments/h limit over 30 minutes (≤ 48).
+6. **Clients use the public project list** where developers use the marketplace search: the search
+   route is for developers (403 `ROLE_NOT_ALLOWED` for clients, found by the first smoke run).
+7. **What a pass means (`scripts/load_run.py`).** k6's thresholds, plus: the bids, comments, task
+   moves and formation runs written to the database since the scenario started equal k6's passed
+   checks (more rows than successes would be a duplicate write); the ledger reconciles, the audit
+   chain holds and no project has two teams (`seed_load.py check`); every SSE stream opened and got
+   heartbeats; no container restarted or was OOM-killed; for the soak, no API replica grew by
+   100 MiB or more after the first minute (`docker stats`) and the pool never timed out (metrics).
+8. **The load ledger rule.** The load data funds escrows and pays nothing, so `ledger_check`'s
+   Phase 10 rule "a milestone was paid" is replaced, for the load database only, by "funded
+   milestones exist". Every other reconciliation and all of `ledger.verify`'s invariants still
+   apply (`seed_load.load_ledger_problems`, tested).
+9. **Writes are in the latency thresholds.** `responseCallback: undefined` made k6 drop the
+   `expected_response` tag, so bids, comments and moves were missing from p95 and p99 (found while
+   reading the first run's raw output). The helper sets the callback only when one is given.
+10. **One-off commands on production-style stacks** (`seed_load`, `ledger_report`, `seed_demo`)
+    crashed creating metrics: `PROMETHEUS_MULTIPROC_DIR` exists only after Gunicorn's start hook.
+    `core/metrics.py` creates it at import.
+11. **The backend image precompiles its Python** (`compileall` in the runtime stage): a cold
+    `import app.main` took 7.0 s of CPU, now 5.1 s, which shortens each worker's start.
+12. **This laptop runs load only with the dev and test stacks stopped** (D474): with all three up,
+    the load average reached 77–244 and the API went unhealthy, without restarts or OOM kills.
+13. **Settling before each scenario.** After the bulk seed `load_run` runs `ANALYZE` as the owner
+    (queries otherwise plan without statistics until autoanalyze runs), then waits until no job is
+    queued and every worker and Postgres is under 25 % CPU twice in a row, and waits the same way
+    between scenarios. The wait is in the report. The first smoke run started mixed 20 s after the
+    seed, while the workers were still working through the jobs the seed created.
+14. **One address container for the whole run.** A new one per scenario reused the 400 addresses
+    with a new MAC; Nginx's ARP cache still pointed at the old one, and the soak's SSE streams timed
+    out connecting for their first 10 s.
+15. **The Windows host counts.** On Sara's WSL laptop, mixed passed in five runs (p95 104–218 ms)
+    and failed in three (p95 412 ms–1.11 s). Nothing inside WSL was busy during the failures; in
+    the last one WSL itself stopped answering (`Wsl/Service/0x8007274c`) while Windows was at
+    39–69 % CPU with Chrome, Edge, Roblox, Discord and Grammarly open. The smoke baseline here is
+    taken with those closed, and the gate's numbers come from Taeen's native Linux laptop.
+
+**D490 · Workers open their connections before the first request (2026-12-25).** A fresh worker
+opened its database and Redis connections lazily, so the first requests after a start each paid
+for a TCP connect, a SCRAM sign-in and a new PgBouncer server connection. In the mixed smoke on a
+fresh stack, all 20 requests over 600 ms came in the first second, 1.0–1.8 s each, and p99 was
+1.29 s against the 1 s threshold (the same run on a warm stack: p99 0.15 s). The app now warms up
+in its lifespan (`core/warmup.py`): it opens `DB_WARM_CONNECTIONS` (default 4, never past the
+pool's bound) web connections at once, runs `SELECT 1` on each, and pings both Redis instances,
+within 5 s. A failure is logged as `warmup_failed` and the worker starts anyway, because readiness
+reports a dependency that is down. It is off in the test environment. Measured on Sara's WSL
+laptop, smoke profile, fresh stack: p99 1.29 s → 0.80 s, p95 177 → 218 ms (noise at this size);
+10 requests over 600 ms remain in the first second, each query's first compile. Rejected: a
+staggered k6 start (it would hide what real users see after a deploy).

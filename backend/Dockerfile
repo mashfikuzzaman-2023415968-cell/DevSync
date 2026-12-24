@@ -36,6 +36,9 @@ COPY --chown=root:root app ./app
 COPY --chown=root:root alembic ./alembic
 COPY --chown=root:root alembic.ini gunicorn.conf.py pyproject.toml ./
 COPY --chown=root:root scripts ./scripts
+# Bytecode compiled once here: with a read-only root and PYTHONDONTWRITEBYTECODE every process
+# compiled the app from source at each start (cold import 7.0 → 5.1 s CPU on Sara's laptop, D489).
+RUN python -m compileall -q -j 0 app scripts alembic
 USER 10001:10001
 EXPOSE 8000
 # Sends an allowed Host header: TrustedHostMiddleware rejects bare 127.0.0.1 (spec §14.3).

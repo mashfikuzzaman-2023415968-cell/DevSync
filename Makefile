@@ -73,6 +73,11 @@ load-stack-up: ## Start the load stack (production mode, no published port; Phas
 load-stack-down: ## Remove the load stack and its volumes (only project devsync-load)
 	$(COMPOSE_LOAD) --profile sandbox --profile tools down -v --remove-orphans
 
+# A load run (D460, D484): fresh load stack, seed, scenarios, checks; the stack is removed after.
+# Close browsers first. A smoke run is the normal check on a laptop; `full` is the gate's (D474).
+load: ## Load test: make load [PROFILE=smoke|full] [SCENARIO=all|mixed,spike,soak,limits] [KEEP=1]
+	python3 backend/scripts/load_run.py --profile $(or $(PROFILE),smoke) --scenario $(or $(SCENARIO),all) $(if $(KEEP),--keep,)
+
 test: test-backend test-frontend ## Fast backend + frontend tests
 
 test-unit: ## Unit tests only (backend + frontend)
@@ -194,5 +199,5 @@ fuzz: test-stack-up ## Contract fuzzing (schemathesis) + property tests on the t
 zap: test-stack-up ## DAST: ZAP's passive scan of the test stack, signed in (D157); reports in runs/zap/
 	python3 backend/scripts/zap_scan.py
 
-chaos load experiments backup restore-drill docs deps-update: ## Arrive in later phases
+chaos experiments backup restore-drill docs deps-update: ## Arrive in later phases
 	@echo "make $@: available from the phase that builds it (see DEVSYNC_BUILD_SPEC.md §16.6 / §17)"

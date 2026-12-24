@@ -45,6 +45,7 @@ from app.models.projects import Project
 from app.services import ledger, ledger_verify
 
 PAID = frozenset({EscrowStatus.RELEASED, EscrowStatus.PARTIALLY_RELEASED})
+NOTHING_PAID = "no milestone was ever paid: the check would prove nothing"
 OUT_OF_ESCROW = (LedgerKind.RELEASE, LedgerKind.REFUND, LedgerKind.DISPUTE_PARTIAL)
 # (milestone or reference, kind, owner type, owner, transaction, amount)
 Posting = tuple[uuid.UUID | None, LedgerKind, str, uuid.UUID | None, uuid.UUID, int]
@@ -183,7 +184,7 @@ async def check() -> Totals:
     if t.gross != t.fee + t.paid + t.refunded + t.remaining:
         t.problems.append("the totals don't reconcile")
     if t.paid_milestones == 0:
-        t.problems.append("no milestone was ever paid: the check would prove nothing")
+        t.problems.append(NOTHING_PAID)
     async with open_session(DbContext.system(), job=True) as db:
         verified = await ledger_verify.check(db)
     t.verify = verified.counts

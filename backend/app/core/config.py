@@ -104,6 +104,8 @@ class Settings(BaseSettings):
 
     DB_POOL_SIZE: int = Field(default=10, ge=1, le=100)
     DB_MAX_OVERFLOW: int = Field(default=5, ge=0, le=100)
+    # Web connections each worker opens at start (D490); 0 turns the warm-up off.
+    DB_WARM_CONNECTIONS: int = Field(default=4, ge=0, le=100)
     DB_STATEMENT_TIMEOUT_MS: int = Field(default=5000, ge=100, le=60000)
     DB_JOB_STATEMENT_TIMEOUT_MS: int = Field(default=30000, ge=1000, le=600000)
 

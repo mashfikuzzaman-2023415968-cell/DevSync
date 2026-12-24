@@ -114,6 +114,7 @@ from app.core.middleware import (
     UnhandledExceptionMiddleware,
 )
 from app.core.redis import close_redis
+from app.core.warmup import warm_up
 from app.db.session import dispose_engines, pool_this_loop
 
 API_PREFIX = "/api/v1"
@@ -124,8 +125,10 @@ SANDBOX_ROUTER_MODULE = "app.api.v1.sms_sandbox"
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    """Graceful shutdown: close DB pools and the Redis client (spec §15.6)."""
+    """Warm the pools before traffic (D490); graceful shutdown: close DB pools and the Redis
+    client (spec §15.6)."""
     pool_this_loop()
+    await warm_up()
     yield
     await dispose_engines()
     await close_redis()

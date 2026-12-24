@@ -38,6 +38,19 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+
+def ensure_multiprocess_dir() -> None:
+    """Create the shared directory if it is missing. Gunicorn and the worker empty it at start,
+    but a one-off command on a production-style stack (`seed_demo.py`, `ledger_report.py`, the
+    load seed) runs in its own container with the same setting and no such directory, and
+    `prometheus_client` would fail its first database checkout. Called before any metric exists."""
+    directory = os.environ.get("PROMETHEUS_MULTIPROC_DIR")
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+
+
+ensure_multiprocess_dir()
+
 REQUEST_LATENCY = Histogram(
     "devsync_http_request_duration_seconds",
     "HTTP request latency",
