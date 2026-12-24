@@ -5648,3 +5648,11 @@ have no such id and close 70 s after they were queued if still QUEUED (they coul
 7. **Which code uses the cache Redis** is pinned by `tests/unit/test_redis_clients.py`
    (`CACHE_USERS`): the workspace dashboard, recommended projects and `/public/stats`. Monitoring's
    work queue (`DIRTY_KEY`) stays on the main Redis, because losing it would lose work.
+8. **Verified on the load stack (Sara's WSL laptop, `2b850e0`):** all 12 containers healthy;
+   60 requests through Nginx went 17/18/17 to the three replicas; readiness OK through PgBouncer;
+   production validation accepted the pooled settings. Scaling to 4 replicas, Nginx sent traffic
+   to the new one with no reload (D453 works), but 9 of 80 requests timed out (5 s client limit)
+   while that replica's Gunicorn workers were still booting: Docker's DNS lists a container when
+   it starts, not when it is healthy, and Gunicorn accepts connections before its workers are
+   ready (about a minute on this loaded laptop). This is the risk for `api-kill` in item 8,
+   which measures it and fixes it at the cause if the error budget is missed.
