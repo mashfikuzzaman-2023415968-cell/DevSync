@@ -11,9 +11,17 @@
     killed-worker tests for money and email; job, queue, cache, pool and rate-limit metrics,
     D458, D480); item 3 (PgBouncer and the cache Redis in the production overlay, Nginx
     re-resolving the replicas, the load stack `make load-stack-up`/`load-stack-down`, pooler
-    tests; D488).
-  - **Next:** push item 3 (pre-push checks running), then item 4: the load seed and k6, with a
-    baseline before optimising.
+    tests; D488; pushed at `4586c41`); item 4 tooling (`3f725dc`: the load seed, k6 mixed with
+    formation, spike, soak with bidders, limits, SSE holders, `make load`, the metrics report,
+    workers warming their connections before traffic; D489, D490).
+  - **Item 4 still open:** a clean smoke baseline here. Three `make load PROFILE=smoke` runs:
+    spike, soak and limits passed, database counts always matched k6, ledger, audit chain and
+    teams always ok; mixed passed in five of eight attempts and missed p95 400 ms in three (412 ms
+    to 1.11 s) while Windows was busy with browsers and Roblox (D489 point 15). The full baseline
+    runs on Taeen's laptop.
+  - **Next:** the clean smoke baseline with Windows apps closed, then item 5 (query audits).
+  - **Dev and test stacks are stopped** on this laptop for the load work (D474); `make up` brings
+    the dev stack back with its data.
   - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
     (9 of 80 requests timed out during a scale-up on this laptop); item 8 measures and fixes it.
   - **Full backend suite:** not yet run on item 2 + 3; a run on this laptop takes about 4–5 h
