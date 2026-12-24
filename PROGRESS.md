@@ -1,10 +1,13 @@
 # DevSync progress
 
 ## Current state
-- **Phase 14 is built: all nine items of D395 (2026-12-22); pre-push checks pass; the push of
-  item 9 follows, then Taeen's gate.** Builder: Salwa, on `phase-14`; plan `docs/plans/phase-14.md`
-  (approved, with its OpenAPI change note and hand-over to Phase 15); decisions D396–D447; review
+- **Phase 14 (fair work and client trust) is done:** `PHASE 14 GATE: PASS` on 2026-12-24 (run
+  p14d); tagged `phase-14`, merged into `main`. Built by Salwa Baki on `phase-14`; plan
+  `docs/plans/phase-14.md` (with its hand-over to Phase 15); decisions D366–D448; review
   `docs/security-reviews/phase-14.md` (unresolved high findings: 0).
+  - **Next:** Phase 15 (hardening), then Phase 16 (experiments, deployment, final demo).
+  - **Still open:** the time of `make demo-reset STAGE=3` on the gate laptop (58 s on Salwa's, target
+    30 s, D446); the lawyer's review of the policies; D364 and the Pillow upgrade (Phase 13, below).
   - **Done:** foundations (migration 0021), policies and acceptance, the project agreement and plan
     changes, client trust, disputes v2 with offers, decisions and appeals, sanctions and restricted
     mode, reports, evidence integrity; item 9: `e2e/phase14.spec.ts`, the new screens in the axe,
@@ -27,9 +30,6 @@
   - **Load-sensitive test:** `test_auto_approval.py::…two_workers_release_once` hit the 3 s lock
     timeout once in a three-container run with coverage; alone it passes (both workers 0.6 s,
     1.3 s with coverage). Nothing was changed; watch it in the gate.
-  - **Only on the gate laptop:** visual baselines for the new screens, Firefox, WebKit, the GPU step,
-    `make demo-reset STAGE=3` against its 30 s target (58 s here, D446), then `make gate PHASE=14`
-    after Phase 13 is tagged and `main` is merged in.
   - **The test stack runs without a worker:** starting its worker races the E2E test routes.
 - **Phase 14 (fair work and client trust) was designed on 2026-12-21 (Steps 0–3).** Taeen added it
   (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
@@ -356,7 +356,7 @@
 | 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
 | 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
 | 13 GitHub, coding challenges, email | Salwa (gate fixes: Taeen) | done | PASS | 2026-12-23 | phase-13 |
-| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa | built, gate pending | — | — | — |
+| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa (gate fixes: Taeen) | done | PASS | 2026-12-24 | phase-14 |
 | 15 Performance, scaling, hardening (was 14) | — | not started | — | — | — |
 | 16 Experiments, docs, deployment, demo (was 15) | — | not started | — | — | — |
 
@@ -364,6 +364,7 @@
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-24T02:41:21+00:00 | phase 14 | PASS | backend 4353 / frontend 1171 tests |
 | 2026-12-23T22:18:55+00:00 | phase 14 | FAIL (step 15) | backend 4353 / frontend 1171 tests |
 | 2026-12-23T19:12:39+00:00 | phase 14 | FAIL (step 10) | backend 4353 / frontend - tests |
 | 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
@@ -550,6 +551,14 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-24 — Taeen (with Claude Code), Phase 14 gate PASS
+- Full gate run p14d passed every step: backend 4,353 tests (94.2 %), security 1,113, API contract
+  1,842, frontend 1,171, E2E 140 and edge 27, accessibility 70, visual 311; DAST 0 high, 0 medium,
+  1 low. Step 9 took 2867 s of 3600 s, step 18 2296 s.
+- Before it, `phase14.spec.ts` passed on Firefox and WebKit (6 of 6). The Demo 2 walkthrough was not
+  run on those two browsers.
+- Committed the gate outputs, tagged `phase-14`, merged into `main`.
+
 ### 2026-12-23 — Taeen (with Claude Code), Phase 14 checks before its gate
 - Merged `main` (Phase 13, gate PASS) into `phase-14`; only `PROGRESS.md` conflicted.
 - Checked the build against §25: every route, error, setting and job is there. Three faults fixed
