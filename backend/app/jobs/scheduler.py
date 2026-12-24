@@ -19,11 +19,15 @@ from app.core.task_queue import ON_FAILURE
 from app.jobs import (
     bid_notice_jobs,
     bidding_jobs,
+    client_trust_jobs,
+    dispute_jobs,
     email_jobs,
+    evidence_jobs,
     github_jobs,
     money_jobs,
     profile_jobs,
     reputation_jobs,
+    sanction_jobs,
     tasks,
     workspace_jobs,
 )
@@ -35,6 +39,8 @@ EMAIL_INTERVAL_SECONDS = 30
 EXPIRE_INTERVAL_MINUTES = 5
 UPLOADS_CLEANUP_HOURS = 1
 ATTEMPTS_EXPIRE_MINUTES = 1
+DISPUTES_ADVANCE_MINUTES = 15
+SANCTIONS_EXPIRE_MINUTES = 15
 BIDDING_DEADLINE_MINUTES = 5
 NEW_BID_NOTICE_HOURS = 1
 BID_DIGEST_HOUR = 8  # Asia/Dhaka, the morning after
@@ -178,6 +184,51 @@ def enqueue_housekeeping() -> None:
     )
 
 
+def enqueue_client_trust() -> None:
+    """`client_trust.refresh_all` nightly at 02:30 Asia/Dhaka (D393), after the integrity scan:
+    waiting payments that became late, and the platform's averages."""
+    get_queue("low").enqueue(
+        client_trust_jobs.refresh_all_job,
+        job_timeout=600,
+        result_ttl=86400,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
+def enqueue_disputes_advance() -> None:
+    """`disputes.advance` every 15 minutes (D393): deadlines of cases and plan changes."""
+    get_queue("default").enqueue(
+        dispute_jobs.advance_job,
+        job_timeout=300,
+        result_ttl=3600,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
+def enqueue_retention_purge() -> None:
+    """`retention.purge` nightly (§25.9, D393): closed cases past `retention.case_years`."""
+    get_queue("low").enqueue(
+        evidence_jobs.purge_job,
+        job_timeout=600,
+        result_ttl=3600,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
+def enqueue_sanctions_expire() -> None:
+    """`sanctions.expire` every 15 minutes (D393): what ends, and bans that become final."""
+    get_queue("default").enqueue(
+        sanction_jobs.expire_job,
+        job_timeout=300,
+        result_ttl=3600,
+        retry=Retry(max=1),
+        on_failure=ON_FAILURE,
+    )
+
+
 def build_scheduler() -> BlockingScheduler:
     """Create the scheduler with every periodic job registered (timezone Asia/Dhaka)."""
     scheduler = BlockingScheduler(timezone="Asia/Dhaka")
@@ -189,8 +240,24 @@ def build_scheduler() -> BlockingScheduler:
         max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
+        enqueue_client_trust, "cron", hour=2, minute=30, id="client_trust.refresh_all",
+        coalesce=True, max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
         enqueue_housekeeping, "cron", minute=17, id="admin.housekeeping", coalesce=True,
         max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_disputes_advance, "interval", minutes=DISPUTES_ADVANCE_MINUTES,
+        id="disputes.advance", coalesce=True, max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_retention_purge, "cron", hour=3, minute=40, id="retention.purge", coalesce=True,
+        max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_sanctions_expire, "interval", minutes=SANCTIONS_EXPIRE_MINUTES,
+        id="sanctions.expire", coalesce=True, max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
         enqueue_integrity_dispatch, "interval", minutes=1, id="integrity.dispatch",

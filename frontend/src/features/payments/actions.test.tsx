@@ -5,11 +5,13 @@
  * error, a round asked to change), and the split panel (propose and propose again with the
  * version, a stale version, a member's objection with its 20-character minimum). Every request's
  * body and headers are checked, and every refusal shows the server's words. */
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import { Outlet } from "react-router";
 import { describe, expect, it } from "vitest";
 import { Toaster } from "@/components/ui/Toaster";
+import { agreement } from "@/test/agreement";
 import { milestoneMoney, splitView } from "@/test/money";
 import { renderRoutes } from "@/test/render";
 import { server } from "@/test/server";
@@ -29,6 +31,18 @@ const csrf = () =>
 const refuse = (status: number, code: string, message: string, extra: object = {}) =>
   HttpResponse.json({ error: { code, message, request_id: "r", ...extra } }, { status });
 
+/** What the workspace layout tells its tabs: the caller is the client, one lead. */
+const WORKSPACE = {
+  team: {
+    project_id: PID, project_status: "IN_PROGRESS", view: "client", client_id: "c",
+    lead_member_id: "m1",
+    members: [
+      { id: "m1", developer_id: "d1", developer_name: "Arif Hossain", is_lead: true, status: "ACTIVE" },
+    ],
+  },
+  projectId: PID, isClient: true, myUserId: null, isLead: false, started: true,
+}; // prettier-ignore
+
 function show(node: React.ReactNode) {
   server.use(csrf());
   return renderRoutes(
@@ -37,10 +51,14 @@ function show(node: React.ReactNode) {
         path: "/",
         element: (
           <>
-            {node}
+            <Outlet context={WORKSPACE} />
             <Toaster />
           </>
         ),
+        children: [
+          { index: true, element: node },
+          { path: "disputes/:id", element: <p>case page</p> },
+        ],
       },
     ],
     "/",
@@ -49,11 +67,16 @@ function show(node: React.ReactNode) {
 
 const inReview = (over = {}) =>
   milestoneMoney({
-    status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_open_dispute: true,
+    status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_request_changes: true,
+    can_open_dispute: true,
     submission: { id: "s1", round: 1, submitted_at: "2026-11-28T06:00:00Z",
                   auto_approve_at: "2026-12-05T06:00:00Z" },
     ...over,
   }); // prettier-ignore
+
+/** The agreement whose criteria a change request names (§25.5.3). */
+const agreed = () =>
+  http.get(`${API}/projects/${PID}/agreement`, () => HttpResponse.json(agreement()));
 
 // --------------------------------------------------------------------------- review panel
 
@@ -129,6 +152,7 @@ describe("ReviewPanel", () => {
     const user = userEvent.setup();
     let body: unknown;
     server.use(
+      agreed(),
       http.post(`${API}/submissions/s1/request-changes`, async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({});
@@ -142,10 +166,31 @@ describe("ReviewPanel", () => {
     expect(within(dialog).getByText("Say what should change.")).toBeInTheDocument();
     expect(body).toBeUndefined();
     await user.click(within(dialog).getByRole("radio", { name: "It has bugs" }));
-    await user.type(within(dialog).getByRole("textbox"), "  The totals don't update.  ");
+    expect(within(dialog).getByText("Choose at least one criterion.")).toBeInTheDocument();
+    await user.type(
+      within(dialog).getByLabelText(/What should change/),
+      "  The totals don't update.  ",
+    );
+    await user.click(
+      within(dialog).getByRole("checkbox", { name: "Stock totals update after a sale" }),
+    );
+    await user.type(within(dialog).getByLabelText(/What is missing/), "Too short");
+    await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
+    expect(within(dialog).getByText("Explain it in at least 20 characters.")).toBeInTheDocument();
+    expect(body).toBeUndefined();
+    await user.type(
+      within(dialog).getByLabelText(/What is missing/),
+      ", the total stays the same.",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
     await waitFor(() => {
-      expect(body).toEqual({ reason: "BUGS", comment: "The totals don't update." });
+      expect(body).toEqual({
+        reason: "BUGS",
+        comment: "The totals don't update.",
+        unmet_criteria: [
+          { criterion_id: "c1", explanation: "Too short, the total stays the same." },
+        ],
+      });
     });
     expect(await screen.findByText("Changes requested")).toBeInTheDocument();
     await waitFor(() => {
@@ -153,10 +198,35 @@ describe("ReviewPanel", () => {
     });
   });
 
+  it("counts the included revisions, and names the other ways at the limit", () => {
+    const { unmount } = show(
+      <ReviewPanel
+        projectId={PID}
+        milestone={inReview({ revision_count: 1, revisions_included: 3 })}
+      />,
+    );
+    expect(screen.getByText("1 of 3 included revisions used.")).toBeInTheDocument();
+    unmount();
+    show(
+      <ReviewPanel
+        projectId={PID}
+        milestone={inReview({ revision_count: 2, can_request_changes: false })}
+      />,
+    );
+    expect(screen.getByText("No included revisions are left")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Request changes" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open dispute" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "propose a plan change" })).toHaveAttribute(
+      "href",
+      "/w/p/plan-changes",
+    );
+  });
+
   it("shows the server's field error and its general refusal on a change request", async () => {
     const user = userEvent.setup();
     let calls = 0;
     server.use(
+      agreed(),
       http.post(`${API}/submissions/s1/request-changes`, () => {
         calls += 1;
         return calls === 1
@@ -170,65 +240,89 @@ describe("ReviewPanel", () => {
     await user.click(screen.getByRole("button", { name: "Request changes" }));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("radio", { name: "Something else" }));
-    await user.type(within(dialog).getByRole("textbox"), "Please redo it.");
+    await user.type(within(dialog).getByLabelText(/What should change/), "Please redo it.");
+    await user.click(
+      await within(dialog).findByRole("checkbox", { name: "The low stock alert is sent once" }),
+    );
+    await user.type(within(dialog).getByLabelText(/What is missing/), "It is sent every hour now.");
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
     expect(await within(dialog).findByText("Too long.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Request changes" }));
     expect(await within(dialog).findByText("This round was already decided.")).toBeInTheDocument();
   });
 
-  it("opens a dispute only with a 20-character claim and an outcome", async () => {
+  const noFiles = () => [
+    http.get(`${API}/projects/${PID}/files`, () =>
+      HttpResponse.json({ items: [], next_cursor: null }),
+    ),
+    http.get(`${API}/projects/${PID}/payments`, () =>
+      HttpResponse.json({ view: "client", milestones: [] }),
+    ),
+  ];
+  /** The case form for this milestone, filled in; the category comes from the button. */
+  async function fillCase(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("button", { name: "Open dispute" }));
+    const dialog = await screen.findByRole("dialog");
+    const form = within(dialog);
+    const send = form.getByRole("button", { name: "Open dispute" });
+    expect(form.queryByRole("combobox", { name: /What is it about/ })).toBeNull();
+    const text = form.getByRole("textbox", { name: /What happened/ });
+    await user.type(text, "Too short.");
+    expect(form.getByText(/what happened, in at least 50 characters/)).toBeInTheDocument();
+    expect(send).toBeDisabled();
+    await user.type(text, " The delivered screens don't match the brief.");
+    fireEvent.change(form.getByLabelText("Date of event 1"), { target: { value: "2026-11-28" } });
+    await user.type(form.getByLabelText("Event 1"), "Submission received");
+    await user.click(form.getByRole("combobox", { name: /What would put it right/ }));
+    await user.click(await screen.findByRole("option", { name: "Revision requested by an admin" }));
+    return { form, send };
+  }
+
+  it("opens a dispute only with 50 characters, a dated event and a result", async () => {
     const user = userEvent.setup();
     let body: unknown;
     server.use(
+      ...noFiles(),
       http.post(`${API}/disputes`, async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({}, { status: 201 });
+        return HttpResponse.json({ id: "x1" }, { status: 201 });
       }),
     );
     show(<ReviewPanel projectId={PID} milestone={inReview()} />);
-    await user.click(screen.getByRole("button", { name: "Open dispute" }));
-    const dialog = await screen.findByRole("dialog");
-    const [claim, outcome] = within(dialog).getAllByRole("textbox");
-    if (!claim || !outcome) throw new Error("the two fields are missing");
-    await user.type(claim, "Too short.");
-    await user.click(within(dialog).getByRole("button", { name: "Open dispute" }));
-    expect(
-      within(dialog).getByText("At least 20 characters, so an admin can understand it."),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText("Say what you would like to happen.")).toBeInTheDocument();
+    const { send } = await fillCase(user);
     expect(body).toBeUndefined();
-    await user.type(claim, " The delivered screens don't match the brief.");
-    await user.type(outcome, "Another round.");
-    await user.click(within(dialog).getByRole("button", { name: "Open dispute" }));
+    await user.click(send);
     await waitFor(() => {
       expect(body).toEqual({
         category: "MILESTONE_QUALITY",
+        project_id: PID,
         milestone_id: "a",
-        claim: "Too short. The delivered screens don't match the brief.",
-        requested_outcome: "Another round.",
+        respondent_id: "d1",
+        description: "Too short. The delivered screens don't match the brief.",
+        events: [{ date: "2026-11-28", text: "Submission received" }],
+        requested_outcome: "REQUEST_REVISION",
+        requested_text: null,
+        file_ids: [],
+        serious: false,
       });
     });
-    expect(await screen.findByText("Dispute opened; the escrow is frozen")).toBeInTheDocument();
+    expect(await screen.findByText("case page")).toBeInTheDocument();
+    expect(await screen.findByText("Dispute opened")).toBeInTheDocument();
   });
 
   it("shows the server's refusal of a dispute", async () => {
     const user = userEvent.setup();
     server.use(
+      ...noFiles(),
       http.post(`${API}/disputes`, () =>
         refuse(429, "RATE_LIMITED", "You opened 5 disputes today. Try again tomorrow."),
       ),
     );
     show(<ReviewPanel projectId={PID} milestone={inReview()} />);
-    await user.click(screen.getByRole("button", { name: "Open dispute" }));
-    const dialog = await screen.findByRole("dialog");
-    const [claim, outcome] = within(dialog).getAllByRole("textbox");
-    if (!claim || !outcome) throw new Error("the two fields are missing");
-    await user.type(claim, "The screens don't match the brief at all.");
-    await user.type(outcome, "A refund.");
-    await user.click(within(dialog).getByRole("button", { name: "Open dispute" }));
+    const { form, send } = await fillCase(user);
+    await user.click(send);
     expect(
-      await within(dialog).findByText("You opened 5 disputes today. Try again tomorrow."),
+      await form.findByText("You opened 5 disputes today. Try again tomorrow."),
     ).toBeInTheDocument();
   });
 });
@@ -290,6 +384,36 @@ describe("FundButton", () => {
 });
 
 describe("SubmitButton", () => {
+  it("sends the third-party components and shows the server's word on them", async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    server.use(
+      http.post(`${API}/milestones/a/submissions`, async ({ request }) => {
+        bodies.push(await request.json());
+        return bodies.length === 1
+          ? refuse(422, "VALIDATION_ERROR", "Check the form.", {
+              fields: { third_party_components: "List them, or write “None”." },
+            })
+          : HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    show(<SubmitButton projectId={PID} milestone={milestoneMoney()} />);
+    await user.click(screen.getByRole("button", { name: "Submit milestone" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/What was delivered/), "Done.");
+    await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
+    expect(await within(dialog).findByText("List them, or write “None”.")).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(/Third-party components/), "None");
+    await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
+    await waitFor(() => {
+      expect(bodies[1]).toEqual({
+        description: "Done.",
+        evidence_ids: [],
+        third_party_components: "None",
+      });
+    });
+  });
+
   it("shows the server's field error and its general refusal", async () => {
     const user = userEvent.setup();
     let calls = 0;
@@ -306,7 +430,7 @@ describe("SubmitButton", () => {
     show(<SubmitButton projectId={PID} milestone={milestoneMoney()} />);
     await user.click(screen.getByRole("button", { name: "Submit milestone" }));
     const dialog = await screen.findByRole("dialog");
-    await user.type(within(dialog).getByRole("textbox"), "Done.");
+    await user.type(within(dialog).getByLabelText(/What was delivered/), "Done.");
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
     expect(await within(dialog).findByText("Say a little more.")).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
@@ -337,19 +461,30 @@ describe("Rounds", () => {
     const round = (over: object) => ({
       id: "x", milestone_id: "a", round: 1, decision: "PENDING", description: "First cut.",
       evidence_ids: [], submitted_at: "2026-11-20T06:00:00Z", decided_at: null, auto: false,
-      rating: null, reason: null, comment: null, ...over,
+      rating: null, reason: null, comment: null, unmet_criteria: [],
+      third_party_components: null, ...over,
     }); // prettier-ignore
     server.use(
+      agreed(),
       http.get(`${API}/milestones/a/submissions`, () =>
         HttpResponse.json([
-          round({ id: "r2", round: 2, decision: "APPROVED", rating: 5, comment: "Great." }),
-          round({ id: "r1", decision: "CHANGES", reason: "BUGS", comment: "Totals are off." }),
+          round({
+            id: "r2", round: 2, decision: "APPROVED", rating: 5, comment: "Great.",
+            third_party_components: "Leaflet, BSD-2-Clause",
+          }), // prettier-ignore
+          round({
+            id: "r1", decision: "CHANGES", reason: "BUGS", comment: "Totals are off.",
+            unmet_criteria: [{ criterion_id: "c1", explanation: "The total stays the same." }],
+          }), // prettier-ignore
         ]),
       ),
     );
     show(<Rounds projectId={PID} milestoneId="a" />);
     expect(await screen.findByText("Round 2")).toBeInTheDocument();
     expect(screen.getByText("“Great.”")).toBeInTheDocument();
+    expect(screen.getByText(/Leaflet, BSD-2-Clause/)).toBeInTheDocument();
+    expect(await screen.findByText("Stock totals update after a sale:")).toBeInTheDocument();
+    expect(screen.getByText("The total stays the same.")).toBeInTheDocument();
     expect(
       screen.getByText(/Changes asked for: It has bugs\. Totals are off\./),
     ).toBeInTheDocument();

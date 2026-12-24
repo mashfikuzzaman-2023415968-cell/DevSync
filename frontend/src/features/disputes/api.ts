@@ -4,15 +4,23 @@ import { api } from "@/api/client";
 import type {
   AdminDisputeDetail,
   AdminDisputeList,
+  AppealDecisionBody,
+  AppealIn,
+  AppealQueue,
+  CaseIn,
+  DecisionBody,
+  DecisionTemplates,
   DisputeEvidence,
-  DisputeIn,
   DisputeList,
   DisputeOpened,
+  DisputeOverview,
   DisputePreview,
   DisputeResolveIn,
   DisputeStatement,
   DisputeView,
   EvidenceKind,
+  OutcomeIn,
+  StatementBody,
 } from "@/api/types";
 
 export const disputeKeys = {
@@ -24,6 +32,9 @@ export const disputeKeys = {
     ["disputes", "evidence", id, kind, admin] as const,
   queue: (query: string) => ["admin-disputes", query] as const,
   case: (id: string) => ["admin-disputes", "case", id] as const,
+  overview: ["admin-disputes", "overview"] as const,
+  templates: ["decision-templates"] as const,
+  appeals: (cursor: string | null) => ["admin-disputes", "appeals", cursor] as const,
 };
 
 const withCursor = (path: string, cursor: string | null) =>
@@ -75,7 +86,7 @@ export function useOpenDispute() {
   const refresh = useRefresh();
   return useMutation({
     meta: { inlineErrors: true },
-    mutationFn: (body: DisputeIn) => api<DisputeOpened>("/disputes", { method: "POST", body }),
+    mutationFn: (body: CaseIn) => api<DisputeOpened>("/disputes", { method: "POST", body }),
     onSuccess: () => refresh(),
   });
 }
@@ -84,7 +95,7 @@ export function useAddStatement(id: string) {
   const refresh = useRefresh();
   return useMutation({
     meta: { inlineErrors: true },
-    mutationFn: (body: { body: string; file_ids: string[] }) =>
+    mutationFn: (body: StatementBody) =>
       api<DisputeStatement>(`/disputes/${id}/statements`, { method: "POST", body }),
     onSuccess: () => refresh(),
   });
@@ -103,7 +114,99 @@ export function useWithdraw(id: string) {
   });
 }
 
+/** A step in the case (§25.6.3): the server answers with the case as it is now, so the page shows
+ * it at once and refetches what else changed. */
+export function useCaseStep(id: string) {
+  const qc = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    meta: { inlineErrors: true },
+    mutationFn: ({ path, body, key }: { path: string; body?: unknown; key?: string }) =>
+      api<DisputeView>(path, {
+        method: "POST",
+        ...(body === undefined ? {} : { body }),
+        ...(key ? { headers: { "Idempotency-Key": key } } : {}),
+      }),
+    onSuccess: (view) => {
+      qc.setQueryData(disputeKeys.one(id), view);
+      void refresh();
+    },
+  });
+}
+
+export function previewOffer(id: string, outcome: OutcomeIn): Promise<DisputePreview> {
+  return api<DisputePreview>(`/disputes/${id}/offers/preview`, {
+    method: "POST",
+    body: { outcome },
+  });
+}
+
+export function useAppeal(id: string) {
+  const step = useCaseStep(id);
+  return {
+    ...step,
+    file: (body: AppealIn) => step.mutateAsync({ path: `/disputes/${id}/appeals`, body }),
+  };
+}
+
 // --------------------------------------------------------------------------- admins
+
+export function useDisputeOverview() {
+  return useQuery({
+    queryKey: disputeKeys.overview,
+    queryFn: () => api<DisputeOverview>("/admin/disputes/overview"),
+  });
+}
+
+export function useDecisionTemplates(enabled: boolean) {
+  return useQuery({
+    queryKey: disputeKeys.templates,
+    queryFn: () => api<DecisionTemplates>("/admin/decision-templates"),
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+export function useAppealQueue(cursor: string | null) {
+  return useQuery({
+    queryKey: disputeKeys.appeals(cursor),
+    queryFn: () => api<AppealQueue>(withCursor("/admin/appeals", cursor)),
+  });
+}
+
+/** An admin's action on a case; the answer is the case, or its notes. */
+export function useAdminStep(id: string) {
+  const qc = useQueryClient();
+  const refresh = useRefresh();
+  return useMutation({
+    meta: { inlineErrors: true },
+    mutationFn: ({ path, body }: { path: string; body: unknown }) =>
+      api<AdminDisputeDetail | { items: unknown[] }>(path, { method: "POST", body }),
+    onSuccess: (answer) => {
+      if ("statements" in answer && answer.id === id) {
+        qc.setQueryData(disputeKeys.case(id), answer);
+      }
+      void refresh();
+    },
+  });
+}
+
+/** `at`: `/admin/disputes/{id}` for a decision, `/admin/appeals/{id}` for an appeal's. */
+export function previewRecord(at: string, outcome: OutcomeIn): Promise<DisputePreview> {
+  return api<DisputePreview>(`${at}/decision/preview`, { method: "POST", body: { outcome } });
+}
+
+export function sendRecord(
+  at: string,
+  body: DecisionBody | AppealDecisionBody,
+  key: string,
+): Promise<AdminDisputeDetail> {
+  return api<AdminDisputeDetail>(`${at}/decision`, {
+    method: "POST",
+    body,
+    headers: { "Idempotency-Key": key },
+  });
+}
 
 export function useDisputeQueue(query: string, cursor: string | null) {
   return useQuery({

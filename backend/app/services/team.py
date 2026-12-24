@@ -29,6 +29,7 @@ from app.core.authz import authorize
 from app.core.clock import get_clock, to_display
 from app.core.config import get_settings
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
+from app.core.fair_work_types import AgreementRole
 from app.core.logging import get_logger
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
@@ -65,6 +66,7 @@ from app.repositories import projects as projrepo
 from app.schemas.money import StartIn
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.schemas.team import (
+    AcceptIn,
     ActionOut,
     ChooseLeadIn,
     ClientTeamCard,
@@ -85,7 +87,7 @@ from app.schemas.team import (
     TeamMemberForClient,
     TeamMemberForMember,
 )
-from app.services import activity, escrow, monitoring, outbox, reputation_read
+from app.services import activity, agreements, escrow, monitoring, outbox, reputation_read
 from app.services import repair as repair_svc
 from app.services import splits as splits_svc
 from app.services.context import Ctx, require_step_up
@@ -434,14 +436,20 @@ def _check_answerable(a: _Answer, now: datetime) -> None:
         raise InvalidStateTransition(a.project.status.value, [], "This team is no longer forming.")
 
 
-async def accept(ctx: Ctx, invitation_id: uuid.UUID) -> ActionOut:
+async def accept(ctx: Ctx, invitation_id: uuid.UUID, body: AcceptIn) -> ActionOut:
     """Join the team (D124): member ACTIVE, bid ACCEPTED, reservation CONFIRMED — after
     re-checking free hours. A replacement joining an IN_PROGRESS project reserves from today to
-    the planned finish."""
+    the planned finish. Joining accepts the agreement's current version (§25.5.2)."""
     authorize(ctx.principal, "invitation.respond")
     async with _system() as db:
         a = await _load_answer(db, ctx, invitation_id)
         _check_answerable(a, ctx.now)
+        agreement = await agreements.current(db, a.project.id, lock=True)
+        if agreement is None:  # every published project has one (migration 0021)
+            raise DomainError(
+                "This project has no agreement yet.", code=ErrorCode.AGREEMENT_NOT_ACCEPTED
+            )
+        agreements.check_version(agreement, body.agreement_version)
         today = _today(ctx.now)
         res = a.reservation
         start = a.project.start_date or today
@@ -494,6 +502,9 @@ async def accept(ctx: Ctx, invitation_id: uuid.UUID) -> ActionOut:
                 },
                 at=ctx.now,
             )
+        await db.flush()
+        await agreements.record_acceptance(db, agreement, ctx.uid, AgreementRole.MEMBER, ctx.now)
+        await agreements.settle(db, a.project, agreement, ctx.now)
         await notify(
             db,
             a.project.client_id,
@@ -819,6 +830,7 @@ async def get_team(ctx: Ctx, project_id: uuid.UUID) -> TeamForClient | TeamForMe
             "project_title": v.project.title,
             "project_status": v.project.status.value,
             "project_version": v.project.version,
+            "client_id": v.project.client_id,
             "team_id": v.team.id,
             "team_status": v.team.status.value,
             "lead_member_id": lead,
@@ -890,6 +902,8 @@ async def get_team(ctx: Ctx, project_id: uuid.UUID) -> TeamForClient | TeamForMe
                 blockers.append(f"{label.get(s.id, 'A role')} needs a developer who accepted.")
             if lead is None:
                 blockers.append("Choose a team lead.")
+            if not open_slots:
+                blockers.extend(await agreements.blockers(db, v.project))
         removals = list(
             (
                 await db.scalars(
@@ -1415,6 +1429,7 @@ async def start_project(
             )
         if not any(m.is_lead and m.status == MemberStatus.ACTIVE for m in members):
             raise InvalidStateTransition("TEAM_PENDING", allowed, "Choose a team lead first.")
+        await agreements.require_accepted(db, project, ctx.now)
         today = _today(ctx.now)
         start = max(project.start_date or today, today)
         period = avail.Period(start, start + timedelta(days=project.deadline_days))
@@ -1437,7 +1452,7 @@ async def start_project(
             now=ctx.now,
             actor=ctx.uid,
         )
-        activated = await _activate_and_approve(db, project, start)
+        activated = await _activate_and_approve(db, project, start, ctx.now)
         await _start_notices(db, project, active)
         await write_audit(
             db,
@@ -1463,10 +1478,12 @@ async def start_project(
     return out
 
 
-async def _activate_and_approve(db: AsyncSession, project: Project, start: date) -> int:
+async def _activate_and_approve(
+    db: AsyncSession, project: Project, start: date, now: datetime
+) -> int:
     """D118/D184: the funded first milestones become ACTIVE from the start date; D119: the lead
     approves the baseline."""
-    activated, _waiting = await escrow.activate_ready(db, project, start)
+    activated, _waiting = await escrow.activate_ready(db, project, start, now)
     baseline = await db.scalar(
         select(PlanBaseline)
         .where(PlanBaseline.project_id == project.id)
@@ -1513,7 +1530,7 @@ async def _start_notices(db: AsyncSession, project: Project, active: list[TeamMe
 # ------------------------------------------------------------------- leave and removal
 
 
-async def _depart(
+async def depart(
     db: AsyncSession,
     project: Project,
     team: Team,
@@ -1633,7 +1650,7 @@ async def leave(ctx: Ctx, member_id: uuid.UUID, body: LeaveIn) -> ActionOut:
             raise InvalidStateTransition(
                 member.status.value, [], "Only an active member can leave a live project."
             )
-        proposal = await _depart(
+        proposal = await depart(
             db,
             project,
             team,
@@ -1808,7 +1825,7 @@ async def decide_removal(
         if approve:
             if member.status != MemberStatus.ACTIVE:
                 raise InvalidStateTransition(member.status.value, [], "The member already left.")
-            proposal = await _depart(
+            proposal = await depart(
                 db,
                 project,
                 team,
@@ -1919,6 +1936,7 @@ async def my_invitations(ctx: Ctx) -> MyInvitationsOut:
             else {}
         )
         names = await _skill_names(db, [s.skill_id for s in slots.values()])
+        versions = await agreements.current_numbers(db, {p.id for _i, _m, p in rows})
         invitations = []
         for inv, m, p in rows:
             if inv.responded_at is not None and inv.responded_at < ctx.now - RECENT_ANSWERS:
@@ -1938,6 +1956,7 @@ async def my_invitations(ctx: Ctx) -> MyInvitationsOut:
                     expires_at=inv.expires_at,
                     responded_at=inv.responded_at,
                     is_replacement=inv.is_replacement,
+                    agreement_version=versions.get(p.id),
                 )
             )
         memberships = (

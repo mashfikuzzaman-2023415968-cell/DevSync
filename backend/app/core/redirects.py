@@ -18,7 +18,10 @@ ROLE_HOME: dict[str, str] = {
     "DEVELOPER": "/dev",
     "ADMIN": "/admin",
     "PENDING": "/verify",
+    "SUSPENDED": "/sanctions",
 }
+# Where a suspended person may be sent back to (restricted mode, §25.7.4).
+_RESTRICTED = re.compile(r"/(sanctions|settings|notifications|disputes/[A-Za-z0-9._~-]+)")
 
 # Frontend route patterns users may be sent back to (extended as phases add screens).
 _SEGMENT = r"[A-Za-z0-9._~-]+"
@@ -27,11 +30,17 @@ ROUTE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     for p in (
         r"/",
         r"/projects",
+        rf"/projects/{_SEGMENT}/agreement",
         rf"/p/{_SEGMENT}",
         rf"/d/{_SEGMENT}",
+        rf"/clients/{_SEGMENT}",
         r"/verify",
         r"/settings",
         r"/notifications",
+        r"/sanctions",
+        r"/policies/rights",
+        r"/terms",
+        r"/privacy",
         rf"/client(/{_SEGMENT})*",
         rf"/dev(/{_SEGMENT})*",
         rf"/admin(/{_SEGMENT})*",
@@ -59,8 +68,8 @@ def is_safe_path(target: str | None) -> bool:
 
 def role_home(role: str | None, status: str | None = None) -> str:
     """Landing page for a role (PENDING users go to verification)."""
-    if status == "PENDING":
-        return ROLE_HOME["PENDING"]
+    if status in ("PENDING", "SUSPENDED"):
+        return ROLE_HOME[status]
     return ROLE_HOME.get(role or "", "/")
 
 
@@ -68,4 +77,6 @@ def safe_redirect(target: str | None, role: str | None, status: str | None = Non
     """`target` if safe, else the role home (PENDING users always go to /verify)."""
     if status == "PENDING":
         return ROLE_HOME["PENDING"]
+    if status == "SUSPENDED" and not _RESTRICTED.fullmatch(urlsplit(target or "").path):
+        return ROLE_HOME["SUSPENDED"]
     return target if target is not None and is_safe_path(target) else role_home(role, status)

@@ -63,6 +63,8 @@ def _milestone_out(
         released_at=esc.released_at if esc else None,
         frozen_reason=esc.frozen_reason if esc else None,
         revision_count=m.revision_count,
+        revisions_included=m.revisions_included,
+        change_order=m.change_order,
         submission=PendingSubmissionOut(
             id=pending.id,
             round=pending.round,
@@ -75,6 +77,8 @@ def _milestone_out(
         can_submit=role is WorkspaceRole.LEAD
         and submissions.may_submit(project, m, status, pending is not None),
         can_review=client and submissions.may_review(project, m, pending is not None),
+        can_request_changes=client
+        and submissions.may_request_changes(project, m, pending is not None),
         can_open_dispute=client and submissions.may_dispute(project, m, status),
     )
 

@@ -1,6 +1,6 @@
 /**
- * Create-project wizard (spec §13.5, §13.9). Six steps — Info, Requirements, Skills & team,
- * Milestones, Budget, Review — each persisted to a DRAFT project as the client moves forward,
+ * Create-project wizard (spec §13.5, §13.9, §25.5.2). Seven steps — Info, Requirements, Skills &
+ * team, Milestones, Budget, Agreement, Review — each persisted to a DRAFT project as the client moves forward,
  * so the work is never lost. The Milestones step runs the critical-path method live; the Review
  * step publishes the draft for bidding, asking the client to acknowledge the risk if the plan
  * runs past the deadline (DECISIONS D40).
@@ -43,6 +43,8 @@ import { useSkills } from "@/features/profile/api";
 import { formatDays, formatMoney } from "@/lib/format";
 import { afterFee, bpOf, bpPercent } from "@/lib/money";
 import { pageLoad } from "@/lib/redirects";
+import { AgreementStep, milestoneAgreed } from "@/features/agreement/AgreementStep";
+import { DEFAULT_TERMS, MIN_SCOPE, termsOf, type ProjectTerms } from "@/features/agreement/terms";
 import { MilestonesStep } from "./MilestonesStep";
 import {
   useCreateProject,
@@ -57,6 +59,7 @@ import {
 import {
   bonusPctProblem,
   newKey,
+  NOT_AGREED,
   SHARE_TOTAL_BP,
   takaProblem,
   textLength,
@@ -75,8 +78,11 @@ const STEPS = [
   { label: "Skills & team" },
   { label: "Milestones" },
   { label: "Budget" },
+  { label: "Agreement" },
   { label: "Review" },
 ];
+
+const AGREEMENT_STEP = 5;
 
 interface Draft {
   id: string;
@@ -100,11 +106,41 @@ export default function CreateProjectPage() {
   return <Wizard key={mountKey} resumeId={params.get("draft")} resumeStep={params.get("step")} />;
 }
 
+/** A saved milestone as the wizard edits it. */
+function rowOf(
+  m: ProjectDraft["milestones"][number],
+  dependencies: ProjectDraft["dependencies"],
+): MilestoneRow {
+  return {
+    key: m.id,
+    savedId: m.id,
+    name: m.name,
+    duration_days: m.duration_days,
+    share_bp: m.share_bp,
+    skill_ids: m.skill_ids,
+    predecessor_keys: dependencies
+      .filter((x) => x.successor_id === m.id)
+      .map((x) => x.predecessor_id),
+    deliverables: m.deliverables.map((x) => x.text),
+    acceptance_criteria: m.acceptance_criteria.map((x) => x.text),
+    revisions_included: m.revisions_included,
+  };
+}
+
 /** Steps are 1-based in the address. Resume at the requested step, but never past the first
  * step that still needs input. */
 function resumeIndex(d: ProjectDraft, requested: string | null): number {
+  const agreed = d.milestones.every((m) => milestoneAgreed(rowOf(m, [])));
   const firstIncomplete =
-    d.slots.length === 0 ? 2 : d.milestones.length === 0 ? 3 : d.project.budget_paisa < 1 ? 4 : 5;
+    d.slots.length === 0
+      ? 2
+      : d.milestones.length === 0
+        ? 3
+        : d.project.budget_paisa < 1
+          ? 4
+          : agreed
+            ? 6
+            : 5;
   const wanted = Number(requested);
   if (!Number.isInteger(wanted) || wanted < 1) return firstIncomplete;
   return Math.min(wanted - 1, firstIncomplete, STEPS.length - 1);
@@ -168,8 +204,10 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
       share_bp: 10_000,
       skill_ids: [],
       predecessor_keys: [],
+      ...NOT_AGREED,
     },
   ]);
+  const [terms, setTerms] = useState<ProjectTerms>(DEFAULT_TERMS);
   const [budgetTaka, setBudgetTaka] = useState("");
   const [serverFields, setServerFields] = useState<Record<string, string>>({});
   const [bonusOn, setBonusOn] = useState(false);
@@ -209,20 +247,9 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
       setSlots(d.slots.map((s) => ({ skill_id: s.skill_id, count: s.count, label: s.label })));
     }
     if (d.milestones.length > 0) {
-      setMilestones(
-        d.milestones.map((m) => ({
-          key: m.id,
-          savedId: m.id,
-          name: m.name,
-          duration_days: m.duration_days,
-          share_bp: m.share_bp,
-          skill_ids: m.skill_ids,
-          predecessor_keys: d.dependencies
-            .filter((x) => x.successor_id === m.id)
-            .map((x) => x.predecessor_id),
-        })),
-      );
+      setMilestones(d.milestones.map((m) => rowOf(m, d.dependencies)));
     }
+    setTerms(termsOf(p));
     setBudgetTaka(p.budget_paisa > 0 ? String(p.budget_paisa / 100) : "");
     // The pool is stored in paisa; the wizard edits it as a percentage of the budget.
     setBonusOn(p.bonus_pool_paisa > 0);
@@ -235,16 +262,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
     // The schedule check (deadline warning, planned duration) normally comes from the
     // Milestones step; a draft reopened past it needs it too.
     if (d.milestones.length > 0) {
-      const rows = d.milestones.map((m): MilestoneRow => ({
-        key: m.id,
-        name: m.name,
-        duration_days: m.duration_days,
-        share_bp: m.share_bp,
-        skill_ids: m.skill_ids,
-        predecessor_keys: d.dependencies
-          .filter((x) => x.successor_id === m.id)
-          .map((x) => x.predecessor_id),
-      }));
+      const rows = d.milestones.map((m) => rowOf(m, d.dependencies));
       void checkSchedule(p.id, rows, p.team_size);
     }
   }, [hydrated, resume.data, resumeStep]);
@@ -324,6 +342,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
     });
     const next = { id: project.id, version: project.version };
     setDraft(next);
+    setTerms(termsOf(project)); // the platform's defaults, for the Agreement step
     return next;
   }
 
@@ -346,6 +365,40 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
     const next = { id: project.id, version: project.version };
     setDraft(next);
     return next;
+  }
+
+  /** The milestones with what they deliver, then their order (both replace what is saved). */
+  async function saveMilestones(d: Draft): Promise<void> {
+    const result = await putMilestones.mutateAsync({
+      milestones: milestones.map((m) => ({
+        ...(m.savedId ? { id: m.savedId } : {}),
+        name: m.name.trim(),
+        description: "",
+        duration_days: m.duration_days,
+        share_bp: m.share_bp,
+        skill_ids: m.skill_ids,
+        deliverables: m.deliverables.map((x) => x.trim()),
+        acceptance_criteria: m.acceptance_criteria.map((x) => x.trim()),
+        revisions_included: m.revisions_included,
+      })),
+      version: d.version,
+    });
+    const afterMilestones = await adoptVersion(d, result.version);
+    const saved = result.items;
+    const keyToId = new Map(milestones.map((m, i) => [m.key, saved[i]?.id]));
+    setMilestones((rows) => rows.map((m, i) => ({ ...m, savedId: saved[i]?.id })));
+    const deps = milestones.flatMap((m) =>
+      m.predecessor_keys.flatMap((p) => {
+        const predecessor_id = keyToId.get(p);
+        const successor_id = keyToId.get(m.key);
+        return predecessor_id && successor_id ? [{ predecessor_id, successor_id }] : [];
+      }),
+    );
+    const depsResult = await putDeps.mutateAsync({
+      dependencies: deps,
+      version: afterMilestones.version,
+    });
+    await adoptVersion(afterMilestones, depsResult.version);
   }
 
   /** Save the current step; returns false (and shows an error) if it could not be saved. */
@@ -378,33 +431,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
         });
         await adoptVersion(d, saved.version);
       } else if (current === 3) {
-        const result = await putMilestones.mutateAsync({
-          milestones: milestones.map((m) => ({
-            ...(m.savedId ? { id: m.savedId } : {}),
-            name: m.name.trim(),
-            description: "",
-            duration_days: m.duration_days,
-            share_bp: m.share_bp,
-            skill_ids: m.skill_ids,
-          })),
-          version: d.version,
-        });
-        const afterMilestones = await adoptVersion(d, result.version);
-        const saved = result.items;
-        const keyToId = new Map(milestones.map((m, i) => [m.key, saved[i]?.id]));
-        setMilestones((rows) => rows.map((m, i) => ({ ...m, savedId: saved[i]?.id })));
-        const deps = milestones.flatMap((m) =>
-          m.predecessor_keys.flatMap((p) => {
-            const predecessor_id = keyToId.get(p);
-            const successor_id = keyToId.get(m.key);
-            return predecessor_id && successor_id ? [{ predecessor_id, successor_id }] : [];
-          }),
-        );
-        const depsResult = await putDeps.mutateAsync({
-          dependencies: deps,
-          version: afterMilestones.version,
-        });
-        await adoptVersion(afterMilestones, depsResult.version);
+        await saveMilestones(d);
         // The Budget and Review steps use this plan's result (fee, warnings, Gantt), even if the
         // live preview hadn't answered yet when the client pressed Continue.
         void checkSchedule(d.id, milestones, teamSize);
@@ -417,6 +444,18 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
           },
           d,
         );
+      } else if (current === AGREEMENT_STEP) {
+        const saved = await patch(
+          {
+            ...terms,
+            response_hours: terms.response_hours as 24 | 48 | 72, // the only choices offered
+            client_provides: terms.client_provides.trim(),
+            confidentiality_notes: terms.confidentiality_notes.trim(),
+            extra_terms: terms.extra_terms.trim(),
+          },
+          d,
+        );
+        await saveMilestones(saved);
       }
       setDirty(false);
       return true;
@@ -475,7 +514,10 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
     [],
     ["budget_paisa", "bonus_pool_paisa", "bidding_deadline"],
     [],
+    [],
   ];
+  // Bidders agree to this text, so it has to say something (§25.5.1); a draft may stay shorter.
+  const scopeShort = textLength(requirements.trim()) < MIN_SCOPE;
   const stepOk = (stepFields[step] ?? []).every((k) => problems[k] === undefined);
 
   // Step-local validity gates "Continue".
@@ -493,6 +535,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
     if (step === 4) {
       return budgetTaka.trim() !== "" && Number(budgetTaka) >= 1 && (!bonusOn || bonusPct !== "");
     }
+    if (step === AGREEMENT_STEP) return milestones.every(milestoneAgreed) && !scopeShort;
     return true;
   })();
 
@@ -559,7 +602,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
         title="Create a project"
         description="Describe the work, split it into milestones and see the critical path before anyone bids."
       />
-      {/* The 6-step stepper is wider than a tablet in its desktop form; let it scroll
+      {/* The 7-step stepper is wider than a tablet in its desktop form; let it scroll
           horizontally inside its own box rather than push the page wide (spec §13.14). */}
       <div className="mb-6 overflow-x-auto">
         <Stepper steps={STEPS} current={step} />
@@ -625,7 +668,7 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
           <div className="flex flex-col gap-4 p-5">
             <FormField
               label="Requirements"
-              hint="What done looks like, constraints, must-haves."
+              hint={`What done looks like, constraints, must-haves. At least ${String(MIN_SCOPE)} characters before you publish: this is the agreement’s scope of work.`}
               error={fieldError("requirements")}
             >
               {(a11y) => (
@@ -851,7 +894,35 @@ function Wizard({ resumeId, resumeStep }: { resumeId: string | null; resumeStep:
         </Card>
       )}
 
-      {step === 5 && (
+      {step === AGREEMENT_STEP && (
+        <div className="flex flex-col gap-6">
+          {scopeShort ? (
+            <Alert tone="warning" title="The scope of work is too short" className="max-w-4xl">
+              Developers agree to your requirements, so write at least {MIN_SCOPE} characters there.
+              <div className="mt-3">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setStep(1);
+                  }}
+                >
+                  Go to Requirements
+                </Button>
+              </div>
+            </Alert>
+          ) : null}
+          <AgreementStep
+            milestones={milestones}
+            onMilestones={edit(setMilestones)}
+            terms={terms}
+            onTerms={edit(setTerms)}
+            errors={serverFields}
+          />
+        </div>
+      )}
+
+      {step === 6 && (
         <div className="flex flex-col gap-6">
           <Card className="max-w-2xl">
             <CardHeader

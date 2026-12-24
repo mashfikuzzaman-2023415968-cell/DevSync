@@ -32,7 +32,7 @@ const team = (status = "IN_PROGRESS") => ({
 }); // prettier-ignore
 const thread = (id: string, title: string, over: Partial<Thread> = {}): Thread => ({
   id, title, created_by: { id: "dev", name: "Nusrat Jahan" }, created_at: "2026-12-14T05:00:00Z",
-  last_post_at: "2026-12-14T06:00:00Z", post_count: 2, ...over,
+  last_post_at: "2026-12-14T06:00:00Z", post_count: 2, kind: "GENERAL", due_at: null, answered_at: null, for_client: false, ...over,
 }); // prettier-ignore
 const post = (id: string, threadId: string, body: string): CommentItem => ({
   id, target_type: "DISCUSSION_POST", target_id: threadId, author: { id: "dev", name: "Nusrat Jahan" },
@@ -139,7 +139,44 @@ describe("DiscussionTab", () => {
     await user.type(screen.getByLabelText(/First post/), "Who presents what?");
     await user.click(screen.getByRole("button", { name: "Start thread" }));
     expect(await screen.findByText("Thread started")).toBeInTheDocument();
-    expect(sent).toEqual({ title: "Demo plan", body: "Who presents what?", mention_ids: [] });
+    expect(sent).toEqual({
+      title: "Demo plan",
+      body: "Who presents what?",
+      mention_ids: [],
+      kind: "GENERAL",
+    });
+  });
+
+  it("asks the client a question, and shows when questions are due or answered", async () => {
+    let sent: unknown = null;
+    show([
+      thread("q1", "Which card provider?", {
+        kind: "QUESTION", for_client: true, due_at: "2020-01-02T06:00:00Z",
+      }),
+      thread("q2", "Can we see a demo?", {
+        kind: "QUESTION", due_at: "2020-01-02T06:00:00Z", answered_at: "2020-01-01T06:00:00Z",
+      }),
+      thread("q3", "Which domain name?", {
+        kind: "QUESTION", for_client: true, due_at: "2999-01-02T06:00:00Z",
+      }),
+    ]); // prettier-ignore
+    server.use(
+      http.post(`${API}/projects/${PID}/threads`, async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json(thread("t9", "Logo file", { kind: "QUESTION" }), { status: 201 });
+      }),
+    );
+    expect(await screen.findByText(/Question for the client, answer was due/)).toBeInTheDocument();
+    expect(screen.getByText("Question for the team, answered")).toBeInTheDocument();
+    expect(screen.getByText(/Question for the client, answer due/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "New thread" }));
+    await user.type(screen.getByLabelText("Title"), "Logo file");
+    await user.type(screen.getByLabelText(/First post/), "Where is the logo?");
+    await user.click(screen.getByRole("switch", { name: /a question for the client/ }));
+    await user.click(screen.getByRole("button", { name: "Ask question" }));
+    expect(await screen.findByText("Question asked")).toBeInTheDocument();
+    expect(sent).toMatchObject({ title: "Logo file", kind: "QUESTION" });
   });
 
   it("says when the linked thread isn't in the list", async () => {

@@ -27,6 +27,7 @@ export function ReasonDialog({
   destructive = false,
   stepUp = false,
   confirmText,
+  ready = true,
   children,
   onSubmit,
 }: {
@@ -43,6 +44,8 @@ export function ReasonDialog({
   stepUp?: boolean;
   /** Type this phrase to enable the action. */
   confirmText?: string;
+  /** False while the fields in `children` aren't complete. */
+  ready?: boolean;
   /** More fields above the reason (e.g. a sanction checkbox). */
   children?: ReactNode;
   onSubmit: (reason: string) => Promise<unknown>;
@@ -58,7 +61,7 @@ export function ReasonDialog({
   const lengthOk = optional ? length <= max : length >= min && length <= max;
   const typedOk = !confirmText || typed.trim() === confirmText;
   const codeOk = !step.needed || /^\d{6}$/.test(step.code);
-  const ok = lengthOk && typedOk && codeOk;
+  const ok = lengthOk && typedOk && codeOk && ready;
   const submit = () => {
     setBusy(true);
     setError(null);

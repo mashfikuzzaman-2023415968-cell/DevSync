@@ -16,6 +16,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  ScrollText,
   Search,
   Settings,
   Sun,
@@ -154,6 +155,11 @@ function AccountMenu({ profilePath }: { profilePath: string }) {
           label: "Settings",
           icon: <Settings aria-hidden="true" />,
           onSelect: () => void navigate("/settings"),
+        },
+        {
+          label: "Policies",
+          icon: <ScrollText aria-hidden="true" />,
+          onSelect: () => void navigate("/policies/rights"),
         },
         {
           label: resolvedTheme === "dark" ? "Light theme" : "Dark theme",

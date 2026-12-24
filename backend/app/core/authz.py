@@ -36,6 +36,9 @@ class Principal:
     session_id: uuid.UUID
     totp_verified: bool
     step_up_until: datetime | None
+    # A suspended person on a route of the restricted-mode list (§25.7.4): only there does their
+    # status read as active, set by `RestrictedModeMiddleware`.
+    restricted: bool = False
 
     @property
     def is_admin(self) -> bool:
@@ -517,6 +520,39 @@ def _earnings_read(p: Principal, _r: Any) -> None:
     _require_role(p, "DEVELOPER")
 
 
+@policy("agreement.read")
+def _agreement_read(p: Principal, _r: Any) -> None:
+    """A project's agreement: its participants, admins, and developers who can bid on it or are
+    invited (decided per project by row-level security, §25.5.2)."""
+    _require_active(p)
+
+
+@policy("agreement.accept")
+def _agreement_accept(p: Principal, _r: Any) -> None:
+    """Accepting it: the client and the ACTIVE members (decided per project)."""
+    _require_active(p)
+    if p.role not in ("CLIENT", "DEVELOPER"):
+        raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
+
+
+@policy("agreement.edit")
+def _agreement_edit(p: Principal, _r: Any) -> None:
+    """Changing its terms while bidding is open: the project's client (decided per project)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("plan_change.propose")
+def _plan_change_propose(p: Principal, _r: Any) -> None:
+    """Proposing a plan change: the client or the lead (decided per project, D372)."""
+    _agreement_accept(p, None)
+
+
+@policy("plan_change.answer")
+def _plan_change_answer(p: Principal, _r: Any) -> None:
+    """Answering or withdrawing one: the client or the lead (decided per project, D372)."""
+    _agreement_accept(p, None)
+
+
 @policy("escrow.fund")
 def _escrow_fund(p: Principal, _r: Any) -> None:
     """Funding a milestone: the project's client (decided per project, D184)."""
@@ -646,6 +682,18 @@ def _review_contest(p: Principal, _r: Any) -> None:
         raise ForbiddenError(code=ErrorCode.ROLE_NOT_ALLOWED)
 
 
+@policy("review.respond")
+def _review_respond(p: Principal, _r: Any) -> None:
+    """A client's answer to a review about them (decided per review, D377)."""
+    _require_role(p, "CLIENT")
+
+
+@policy("search_preferences")
+def _search_preferences(p: Principal, _r: Any) -> None:
+    """A developer's saved client filters (D378)."""
+    _require_role(p, "DEVELOPER")
+
+
 @policy("postmortem.read")
 def _postmortem_read(p: Principal, _r: Any) -> None:
     """The post-mortem: the project's participants and admins (decided per project, D233)."""
@@ -664,6 +712,19 @@ def _client_analytics_read(p: Principal, _r: Any) -> None:
     _require_role(p, "CLIENT")
 
 
+@policy("report.create")
+def _report_create(p: Principal, _r: Any) -> None:
+    """Any active account reports what it can see (§25.8); the services check what that is."""
+    _require_active(p)
+
+
+@policy("policy.accept")
+def _policy_accept(p: Principal, _r: Any) -> None:
+    """Reading one's own policy status and accepting: any signed-in account (§25.4.5)."""
+    if p.status not in ("PENDING", "ACTIVE"):
+        raise AuthError
+
+
 # --------------------------------------------------------------------------- Phase 12 admin areas
 # Every admin action is named `admin.<area>.<verb>` so an anonymous caller or any other role gets
 # 404 (§14.17, D270). Step-up and "not their own case" are checked in the services.
@@ -673,9 +734,10 @@ for _action in (
     "admin.contest.read", "admin.contest.decide", "admin.project.read", "admin.project.cancel",
     "admin.dashboard.read", "admin.alert.read", "admin.alert.resolve",
     "admin.settings.read", "admin.settings.update", "admin.audit.read",
+    "admin.policy.read", "admin.policy.update",
     "admin.reputation.read", "admin.reputation.recalculate", "admin.payments.read",
     "admin.payments.verify", "admin.analytics.read", "admin.analytics.simulate",
     "admin.content.read", "admin.content.update", "admin.coding.read", "admin.coding.review",
-    "admin.coding.void",
+    "admin.coding.void", "admin.report.read", "admin.report.act",
 ):  # fmt: skip
     policy(_action)(lambda p, _r: _require_admin(p))

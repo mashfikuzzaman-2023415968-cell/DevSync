@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api
 from tests.security.test_bidding_followups import _bid, _developer, _publish, _skill, _sql
 
@@ -37,6 +38,7 @@ def _project(api: Api, *, title: str, skill_index: int = 0, **extra: Any) -> str
     body = {
         "title": title,
         "summary": "Order and track restaurant orders.",
+        "requirements": SCOPE,
         "description": "A web app for a restaurant to take and track orders.",
         "budget_paisa": 12_000_000,
         "deadline_days": 30,
@@ -51,8 +53,20 @@ def _project(api: Api, *, title: str, skill_index: int = 0, **extra: Any) -> str
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     ).json()
@@ -71,8 +85,16 @@ def _project(api: Api, *, title: str, skill_index: int = 0, **extra: Any) -> str
 # --------------------------------------------------------------------------- project details
 
 
+def _new_client(shown: dict[str, Any], client_id: str, name: str) -> None:
+    """The client as a bidder sees them (§25.3.6): who, the rating, and an empty record."""
+    trust = shown["trust"]
+    assert shown == {"id": client_id, "name": name, "reputation": NEW_CLIENT, "trust": trust}
+    assert (trust["client_id"], trust["new_client"], trust["stars"]) == (client_id, True, None)
+    assert trust["completed_projects"] == 0
+
+
 def test_details_show_description_plan_and_client_to_a_signed_in_developer(api: Api) -> None:
-    api.sign_in_as("CLIENT")
+    client = api.sign_in_as("CLIENT")
     org = api.patch("/api/v1/me/client-profile", json={"organization": "Dhaka Bites Ltd"})
     assert org.status_code == 200, org.text
     pid = _project(api, title="Details project")
@@ -82,7 +104,7 @@ def test_details_show_description_plan_and_client_to_a_signed_in_developer(api: 
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["description"] == "A web app for a restaurant to take and track orders."
-    assert body["client"] == {"name": "Dhaka Bites Ltd", "reputation": NEW_CLIENT}
+    _new_client(body["client"], client.user_id, "Dhaka Bites Ltd")
     assert [(m["name"], m["duration_days"], m["status"]) for m in body["milestones"]] == [
         ("Design", 5, "PLANNED"),
         ("Build", 10, "PLANNED"),
@@ -123,7 +145,7 @@ def test_client_name_falls_back_to_the_display_name(api: Api, migration_url: str
     )[0][0]
     api.sign_in_as("DEVELOPER")
     shown = api.get(f"/api/v1/public/projects/{pid}").json()["client"]
-    assert shown == {"name": display, "reputation": NEW_CLIENT}
+    _new_client(shown, client.user_id, display)
 
 
 def test_details_never_show_a_bid_even_to_its_bidder(api: Api, migration_url: str) -> None:

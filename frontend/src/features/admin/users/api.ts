@@ -6,6 +6,8 @@ import type {
   AdminUserDetail,
   AdminUserList,
   CreateAdminResult,
+  SanctionBody,
+  SuspensionBody,
   VerificationItem,
   VerificationList,
 } from "@/api/types";
@@ -41,8 +43,14 @@ export function useVerifications(kind: "CERTIFICATE" | "EXTERNAL_REVIEW" | null)
   });
 }
 
-export function accountAction(id: string, action: "suspend" | "restore", reason: string) {
-  return api<AccountAction>(`/admin/users/${id}/${action}`, { method: "POST", body: { reason } });
+export function suspendAccount(id: string, sanction: SanctionBody) {
+  const { days, reason, policy_sections, factors } = sanction;
+  const body = { days: days ?? 0, reason, policy_sections, factors } satisfies SuspensionBody;
+  return api<AccountAction>(`/admin/users/${id}/suspend`, { method: "POST", body });
+}
+
+export function restoreAccount(id: string, reason: string) {
+  return api<AccountAction>(`/admin/users/${id}/restore`, { method: "POST", body: { reason } });
 }
 
 export function inviteAdmin(email: string, displayName: string) {

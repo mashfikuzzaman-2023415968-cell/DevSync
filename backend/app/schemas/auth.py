@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, field_validator
 
 from app.schemas.common import StrictRequest
+from app.schemas.policies import PolicyVersions
 
 E164 = re.compile(r"^\+[1-9]\d{7,14}$")
 OTP = re.compile(r"^\d{6}$")
@@ -83,7 +84,9 @@ class RegisterRequest(BotCheck):
     phone: str = Field(max_length=16, description="E.164, e.g. +8801712345678")
     password: str = Field(min_length=1, max_length=128)
     role: Literal["CLIENT", "DEVELOPER"]
-    accept_terms: Literal[True]
+    accept_policy: Literal[True]
+    accept_role: Literal[True]
+    policy_versions: PolicyVersions = Field(description="The versions shown on the form")
 
     _name = field_validator("display_name")(_clean_name)
 
@@ -111,6 +114,7 @@ class LoginResponse(BaseModel):
     """Either a signed-in session (cookie set) or a TOTP step for admins."""
 
     status: Literal["SIGNED_IN", "TOTP_REQUIRED", "TOTP_SETUP_REQUIRED"]
+    restricted: bool = False  # suspended or banned: only restricted mode opens (§25.7.4)
     redirect_to: str | None = None
     pre_auth: str | None = None
 
@@ -194,12 +198,13 @@ class MeResponse(BaseModel):
     phone_e164: str | None
     display_name: str
     role: Literal["CLIENT", "DEVELOPER", "ADMIN"]
-    status: Literal["PENDING", "ACTIVE"]
+    status: Literal["PENDING", "ACTIVE", "SUSPENDED"]
     email_verified: bool
     phone_verified: bool
     totp_enabled: bool
     totp_verified: bool
     payment_verified: bool = False  # simulated payment method (D39); needed to publish projects
+    policies_accepted: bool = Field(description="Every current policy is accepted (§25.4.5)")
     created_at: datetime
 
 

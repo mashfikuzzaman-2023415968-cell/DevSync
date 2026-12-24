@@ -102,6 +102,7 @@ class _TeamBase(BaseModel):
     project_title: str
     project_status: str
     project_version: int
+    client_id: uuid.UUID
     team_id: uuid.UUID
     team_status: Literal["PENDING", "ACTIVE", "COMPLETED", "CANCELLED"]
     lead_member_id: uuid.UUID | None
@@ -127,6 +128,12 @@ class TeamForClient(_TeamBase):
 
 
 # ------------------------------------------------------------------------------- requests
+
+
+class AcceptIn(StrictRequest):
+    """Joining accepts the project's agreement: the version on the screen (§25.5.2)."""
+
+    agreement_version: int = Field(ge=1, le=100_000)
 
 
 class DeclineIn(StrictRequest):
@@ -174,6 +181,7 @@ class MyInvitationOut(BaseModel):
     expires_at: datetime | None
     responded_at: datetime | None
     is_replacement: bool
+    agreement_version: int | None  # the version accepting it accepts
 
 
 class MyMembershipOut(BaseModel):

@@ -38,7 +38,13 @@ from app.core.authz import authorize
 from app.core.config import get_settings
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.logging import get_logger
-from app.core.notification_types import CATEGORIES, Category, NotificationType
+from app.core.notification_types import (
+    ALWAYS_SENT,
+    CATEGORIES,
+    CATEGORY_OF,
+    Category,
+    NotificationType,
+)
 from app.core.redirects import is_safe_path
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -129,7 +135,12 @@ async def _deliver(
         delivered = True
     if email is not None and wants.email:
         user = await db.get(User, user_id)
-        if user is not None and user.status == UserStatus.ACTIVE:
+        # A suspended person still hears about their account and their case (§25.7.4).
+        reads = user is not None and (
+            user.status == UserStatus.ACTIVE
+            or (user.status == UserStatus.SUSPENDED and _reaches_suspended(the_type))
+        )
+        if user is not None and reads:
             queued = await outbox.enqueue(
                 db,
                 to=str(user.email),
@@ -143,6 +154,10 @@ async def _deliver(
             )
             delivered = delivered or queued
     return delivered
+
+
+def _reaches_suspended(kind: NotificationType) -> bool:
+    return kind in ALWAYS_SENT or CATEGORY_OF[kind] is Category.DISPUTES
 
 
 async def notify(
@@ -299,6 +314,7 @@ async def get_preferences(ctx: Ctx) -> Preferences:
                 in_app=row.in_app if row is not None else info.in_app,
                 email=(row.email if row is not None else info.email) and info.email_available,
                 email_available=info.email_available,
+                always_on=info.always_on,
             )
         )
     return Preferences(items=items)
@@ -318,6 +334,12 @@ async def put_preferences(ctx: Ctx, body: PreferencesUpdate) -> Preferences:
                 fields={"items": f"{cat.value} is listed twice"},
             )
         seen.add(cat.value)
+        if CATEGORIES[cat].always_on and not (item.in_app and item.email):
+            raise DomainError(
+                "These notifications are always sent.",
+                code=ErrorCode.VALIDATION_ERROR,
+                fields={"items": f"{cat.value} can't be switched off"},
+            )
         if item.email and not CATEGORIES[cat].email_available:
             raise DomainError(
                 "This kind of notification has no email.",

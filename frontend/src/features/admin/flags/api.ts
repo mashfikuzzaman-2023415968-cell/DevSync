@@ -8,6 +8,7 @@ import type {
   FlagDecision,
   FlagDetail,
   FlagList,
+  SuspensionBody,
 } from "@/api/types";
 
 export const flagKeys = {
@@ -49,10 +50,10 @@ export function useContest(id: string) {
   });
 }
 
-export function confirmFlag(id: string, reason: string, sanction: boolean) {
+export function confirmFlag(id: string, reason: string, suspension: SuspensionBody | null) {
   return api<FlagDecision>(`/admin/flags/${id}/confirm`, {
     method: "POST",
-    body: { reason, sanction },
+    body: { reason, suspension },
   });
 }
 

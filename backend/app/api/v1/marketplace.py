@@ -12,6 +12,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import acting
+from app.schemas.client_trust import MinRating
 from app.schemas.common import Page, error_responses
 from app.schemas.marketplace import ProjectCard, RecommendedProject
 from app.services import marketplace as svc
@@ -59,12 +60,17 @@ async def search_projects(
     team_size: Annotated[int | None, Query(ge=2, le=10)] = None,
     role: Annotated[str | None, Query(min_length=1, max_length=80)] = None,
     hours: Annotated[int | None, Query(ge=1, le=168)] = None,
+    client_min_rating: Annotated[MinRating | None, Query()] = None,
+    client_min_projects: Annotated[int | None, Query(ge=0, le=50)] = None,
+    client_no_open_disputes: Annotated[bool, Query()] = False,
+    include_new_clients: Annotated[bool, Query()] = True,
     sort: Annotated[Literal["newest", "budget", "deadline"], Query()] = "newest",
     cursor: Annotated[str | None, Query(min_length=1, max_length=200)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> Page[ProjectCard]:
     """`role`: projects with a slot needing that skill. `hours`: the hours a week you can
-    commit; only projects whose period fits them next to your confirmed reservations (§9.17)."""
+    commit; only projects whose period fits them next to your confirmed reservations (§9.17).
+    The client filters (§25.3.7) narrow only your own results; "new" means no completed project."""
     return await svc.search(
         ctx.db,
         q=q,
@@ -75,6 +81,12 @@ async def search_projects(
         team_size=team_size,
         role=role,
         hours=hours,
+        client=svc.ClientFilter(
+            min_rating=client_min_rating,
+            min_projects=client_min_projects,
+            no_open_disputes=client_no_open_disputes,
+            include_new=include_new_clients,
+        ),
         developer_id=ctx.uid,
         sort=sort,
         cursor=cursor,

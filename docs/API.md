@@ -454,3 +454,86 @@ or replaced by another window). Judging is a job: follow `GET /jobs/{id}`, then 
 Changed: a split has `suggestion_uses_prs`; coding challenges have `purpose` and `duration_minutes`;
 a dispute's `GITHUB` evidence has items. Test-only: POST `/__test__/coding/judge-pending`,
 `/__test__/github/sync/{project_id}`.
+
+## Phase 14 endpoints — fair work and client trust (spec §25.10; D366–D447)
+
+Conventions as before: `StrictRequest` bodies (unknown fields → 422), `ErrorResponse` for
+401/403/404/409/422/429, 404 for an object that isn't yours and for admin routes to non-admins.
+**SU** = step-up (authenticator code within 10 minutes), **G** = refused with 403
+`POLICY_ACCEPTANCE_REQUIRED` until the user has accepted the versions in effect (D415; reads, the
+policy routes, export, deletion and appeals are never gated). A suspended account reaches only the
+restricted-mode allow-list (403 `ACCOUNT_SUSPENDED` elsewhere, D403).
+
+**Policies and acceptance** (public reads)
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/policies` · `/policies/{kind}` · `/policies/{kind}/versions/{n}` | anyone | Sections, SHA-256, effective date, legal-review status. `/download` gives `text/plain`. |
+| GET `/me/policy-status` · POST `/me/policy-acceptances` | session | 409 `POLICY_VERSION_OUTDATED` when the versions sent aren't the ones in effect. 10 an hour. |
+| GET, POST `/admin/policies`; GET, PATCH `/admin/policies/{id}` | admin, G | A draft copies the version in effect; 409 when it isn't a draft. |
+| POST `/admin/policies/{id}/publish` · `/legal-review` | admin, SU, G | `effective_at` ≥ now; a material change ≥ 14 days ahead. A test never publishes one in effect (§25.16). |
+
+**Agreement, plan changes, payments timeline**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/projects/{id}/agreement` · `/versions` · `/versions/{n}` | participants, bidding developers, admins | Terms, SHA-256, status, who accepted and who is awaited. |
+| PATCH `/projects/{id}/agreement` | client, G | While bidding; writes a new version. |
+| POST `/projects/{id}/agreement/accept` | client, members, G | `{version}`; 409 when outdated. Invitations carry the version too. |
+| GET, POST `/projects/{id}/plan-changes` | read: participants; write: client or lead, G | `EXTEND_MILESTONE` or `CHANGE_ORDER` (its own price, deliverables, criteria). One pending at a time (409). 5 per project a day. |
+| POST `/plan-changes/{id}/approve` · `/reject` · `/withdraw` | the other side; the proposer | G, `Idempotency-Key`; 409 once answered or expired. |
+| GET `/projects/{id}/payments/timeline` | client and lead: everything; a member: their own payouts | Every funding, release, refund and decision. |
+
+**Client trust**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/clients/{id}/profile` · `/reputation` · `/reputation/history` · `/reviews` · `/payment-records` | signed in | Stars ("New client" without reviews), categories, payment counts, would-work-again from 3 answers; no amounts. |
+| POST `/reviews/{id}/response` | the reviewed client, G | Once, within 30 days, 20–1000 characters; 422 `CONTENT_REJECTED` for contact details, secrets or ID numbers. 10 a day. |
+| GET, PUT `/me/search-preferences`; `/projects/search` filters | developer | `client_min_rating` (1.0–5.0 by 0.5), `client_min_projects` (0–50), `client_no_open_disputes`, `include_new_clients`. |
+
+**Disputes, offers, appeals** (parties)
+
+| Method and path | Who | Notes |
+|---|---|---|
+| POST `/disputes` | participant, G | Category, the item it is about, description 50–4000, 1–20 events, the outcome wished for, up to 10 project files. One open case per milestone (409). 5 a day. |
+| GET `/disputes/{id}` · `/evidence/{kind}`; GET `/me/disputes`, `/projects/{id}/disputes` | parties, admins | Others on the project see the state only. |
+| POST `/disputes/{id}/statements` · `/escalate` · `/withdraw` · `/accept-decision` | party | Stage rules as §25.6 (409 `INVALID_STATE`). |
+| GET, POST `/disputes/{id}/offers`; POST `…/offers/preview` | party | One open offer; `preview_hash` must still match (409 `PREVIEW_STALE`). 5 per case a day. |
+| POST `/offers/{id}/accept` · `/decline` · `/withdraw` | the other party; the offerer | `Idempotency-Key`; accepting settles the case and moves the money once. |
+| GET, POST `/disputes/{id}/appeals`; POST `/appeals/{id}/withdraw` | party | Within 7 days of the decision (409 `APPEAL_WINDOW_CLOSED`); grounds ≥ 50. 3 a day, shared with sanction appeals. |
+
+**Admin: cases and appeals**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/admin/disputes` · `/overview` · `/{id}` · `/{id}/evidence/{kind}`; GET `/admin/decision-templates` | admin | Counts by stage, overdue, appeals waiting. |
+| POST `/admin/disputes/{id}/claim` · `/recuse` · `/senior-review`; `/assign` (senior) | admin, G | `{no_conflict: true}`; 403 `CONFLICT_OF_INTEREST` names the rule (party, member, opener, reporter, decider, investigator). |
+| POST `/admin/disputes/{id}/info-requests`; GET, POST `/notes` | the investigator | Notes are admin-only (RLS). |
+| POST `/admin/disputes/{id}/decision/preview` · `/decision` | the investigator; decide SU, `Idempotency-Key` | The full record; held money waits for the appeal window. |
+| POST `/admin/disputes/{id}/escalate-misconduct` · `/close` | investigator, senior | Close refuses while anything is pending (409 names it). |
+| GET `/admin/appeals`; POST `/admin/appeals/{id}/claim` · `/decision/preview` · `/decision` | eligible senior; decide SU | Confirmed, changed, reversed or sent back once. |
+| POST `/admin/disputes/{id}/resolve` · `/preview` | admin, SU | Phase 12 cases (`process_version = 1`) only (D409). |
+| GET `/admin/disputes/{id}/manifest`; POST `…/verify` | admin (verify G) | Every record with its SHA-256; a mismatch raises one critical alert. |
+| GET, POST `/admin/disputes/{id}/export` | senior, SU, G | 202; reason 50–1000; the ZIP's link lasts one hour; audited. |
+| GET `/admin/retention/upcoming` | admin | Cases whose texts go in the next 30 days. |
+
+**Sanctions and reports**
+
+| Method and path | Who | Notes |
+|---|---|---|
+| GET `/me/sanctions`; POST `/me/sanctions/{id}/appeal` · `/appeal/withdraw` | the user | Reachable in restricted mode. |
+| GET, POST `/admin/users/{id}/sanctions`; POST `/admin/sanctions/{id}/lift` | admin, SU, G; a ban needs a senior | Reason 50–2000, sections, six factors, ≤ 90 days. 409 `LAST_ADMIN`. |
+| POST `/admin/users/{id}/senior` | senior, SU | The last senior can't be removed. |
+| GET `/admin/sanction-appeals`; POST `…/{id}/claim` · `/decision` | eligible senior | Not the subject or the issuer. |
+| POST `/reports`; GET `/me/reports` | session, G | Target visible to the reporter (404 otherwise), 20–2000 characters, ≤ 5 files. 5 a day; a threat is never restricted. |
+| GET `/admin/reports` · `/{id}`; POST `/{id}/action` | admin, G; hide and sanction SU | Never a report the admin made or one about them. |
+| POST `/admin/reviews/{id}/hide-comment` · `/admin/review-responses/{id}/hide` | admin, SU, G | Names the report and the rule. |
+
+Changed: `POST /auth/register` takes `accept_policy`, `accept_role` and `policy_versions`
+(instead of `accept_terms`); the login answer has `restricted`; request changes needs
+`unmet_criteria`; a submission has `third_party_components`; DEV_TO_CLIENT reviews use the v2
+categories and `would_work_again`; suspend and restore create and lift a sanction (SU);
+`ACCOUNT_SUSPENDED` is 403 (was 401). Test-only: `seed/user` gains `accept_policies` and `senior`;
+POST `/__test__/disputes/advance`, `/sanctions/expire`, `/client-trust/{user_id}/refresh`,
+`/disputes/{id}/stage-deadline`, `/projects/{id}/agreement/accept-all`.

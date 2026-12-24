@@ -35,8 +35,9 @@ export function sizeProblem(file: File): string | null {
   return null;
 }
 
-export function useProjectFiles(projectId: string) {
+export function useProjectFiles(projectId: string, enabled = true) {
   return useInfiniteQuery({
+    enabled,
     queryKey: fileKeys.list(projectId),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>

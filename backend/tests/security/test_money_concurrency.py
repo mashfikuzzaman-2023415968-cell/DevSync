@@ -29,11 +29,12 @@ from app.core.errors import DomainError
 from app.core.money_types import DEPOSITS_PER_DAY, LedgerKind
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.schemas.money import ApproveIn, ChangesIn
+from app.schemas.money import ApproveIn, ChangesIn, UnmetCriterion
 from app.services import escrow as escrow_svc
 from app.services import ledger, ledger_verify, wallet
 from app.services import submissions as submissions_svc
 from app.services.context import Ctx
+from tests.agreements import UNMET
 from tests.helpers import Api
 from tests.security.formation_world import _job, _sql
 from tests.security.test_funding_api import ready  # noqa: F401 - fixture
@@ -114,7 +115,8 @@ def test_approval_against_changes_decides_once(
             _as(client, "CLIENT", lambda c: submissions_svc.approve(
                 c, sub, ApproveIn(rating=4), str(uuid.uuid4()))),
             _as(client, "CLIENT", lambda c: submissions_svc.request_changes(
-                c, sub, ChangesIn(reason="BUGS", comment="The totals are wrong."))),
+                c, sub, ChangesIn(reason="BUGS", comment="The totals are wrong.",
+                    unmet_criteria=[UnmetCriterion(**u) for u in UNMET]))),
         ))  # fmt: skip
 
     results = _job(race())

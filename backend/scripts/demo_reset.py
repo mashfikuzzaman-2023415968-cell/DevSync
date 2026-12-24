@@ -5,7 +5,8 @@ inside the migrate container, which has `MIGRATION_DATABASE_URL`. Catalog data t
 seed — skills, competencies and platform settings — has no foreign key to `users`, so it is
 preserved; everything user-scoped cascades from `users`. The question bank is catalog data too,
 but it names its human reviewer (`reviewed_by_user`), so a cascade would empty it: its rows are
-kept across the truncate, without the reviewer link (the accounts are gone).
+kept across the truncate, without the reviewer link (the accounts are gone). The published policy
+documents are kept the same way, without their author (D404).
 """
 
 from __future__ import annotations
@@ -21,12 +22,17 @@ from sqlalchemy.exc import OperationalError
 # Catalog tables with a foreign key to `users`: their rows survive the reset (statements below).
 # tests/integration/test_demo_reset.py fails when another one appears, so it can't be emptied
 # unnoticed.
-PRESERVED = ("question_bank",)
+PRESERVED = ("question_bank", "policy_documents")
 # Tables with a statement-level TRUNCATE guard that the cascade reaches (their triggers are
 # switched off by name in `reset`).
 APPEND_ONLY = (
     "audit_log", "activity_events", "ledger_transactions", "ledger_entries", "reviews",
     "milestone_ratings", "dispute_statements", "dispute_evidence",
+    # Phase 14 (migration 0021)
+    "policy_documents", "policy_acceptances", "project_agreements", "agreement_acceptances",
+    "client_reputation_history", "review_responses", "settlement_offers", "dispute_assignments",
+    "dispute_info_requests", "dispute_notes", "dispute_decisions", "decision_acceptances",
+    "appeals", "user_sanctions", "banned_identities", "reports", "case_exports",
 )  # fmt: skip
 # The whole ledger goes (D194). The PLATFORM and EXTERNAL accounts belong to no user, and the
 # alerts and verify runs reference none, so they are named here: otherwise old balances would
@@ -44,6 +50,10 @@ def reset(conn: Connection) -> None:
     # Held in memory (a few hundred rows): the migrator may not create temporary tables.
     bank = Table("question_bank", MetaData(), autoload_with=conn)
     rows = [{**row, "reviewed_by_user": None} for row in conn.execute(select(bank)).mappings()]
+    # Policy versions are platform history (D404): published ones stay, without their author.
+    policies = Table("policy_documents", MetaData(), autoload_with=conn)
+    published = select(policies).where(policies.c.status == "PUBLISHED")
+    documents = [{**row, "created_by": None} for row in conn.execute(published).mappings()]
     # The cascade reaches the append-only tables, whose triggers block TRUNCATE; disable their
     # user triggers for this transaction (the migrator owns the tables) and re-enable them.
     # Fixed statements, one per table (no SQL built from strings).
@@ -55,6 +65,23 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE milestone_ratings DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE dispute_statements DISABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE dispute_evidence DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE policy_documents DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE policy_acceptances DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE project_agreements DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE agreement_acceptances DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE client_reputation_history DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE review_responses DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE settlement_offers DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_assignments DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_info_requests DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_notes DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_decisions DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE decision_acceptances DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE appeals DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE user_sanctions DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE banned_identities DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE reports DISABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE case_exports DISABLE TRIGGER USER"))
     conn.execute(text("TRUNCATE users RESTART IDENTITY CASCADE"))
     conn.execute(
         text(
@@ -71,6 +98,23 @@ def reset(conn: Connection) -> None:
     conn.execute(text("ALTER TABLE milestone_ratings ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE dispute_statements ENABLE TRIGGER USER"))
     conn.execute(text("ALTER TABLE dispute_evidence ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE policy_documents ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE policy_acceptances ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE project_agreements ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE agreement_acceptances ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE client_reputation_history ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE review_responses ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE settlement_offers ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_assignments ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_info_requests ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_notes ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE dispute_decisions ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE decision_acceptances ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE appeals ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE user_sanctions ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE banned_identities ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE reports ENABLE TRIGGER USER"))
+    conn.execute(text("ALTER TABLE case_exports ENABLE TRIGGER USER"))
     conn.execute(text("INSERT INTO accounts (owner_type) VALUES ('PLATFORM'), ('EXTERNAL')"))
     conn.execute(
         text(
@@ -80,6 +124,8 @@ def reset(conn: Connection) -> None:
     )
     if rows:
         conn.execute(bank.insert(), rows)
+    if documents:
+        conn.execute(policies.insert(), documents)
 
 
 def reset_with_retries(engine: Engine, attempts: int = 5, pause: float = 1.0) -> None:
@@ -106,7 +152,7 @@ def main() -> int:
     engine = create_engine(url)
     reset_with_retries(engine)
     engine.dispose()
-    print("demo-reset: wiped user-scoped data (skills, questions and settings kept)")
+    print("demo-reset: wiped user-scoped data (skills, questions, policies and settings kept)")
     return 0
 
 

@@ -17,8 +17,8 @@ import { NotificationPreferencesCard } from "./NotificationPreferencesCard";
 
 const PREFS: NotificationPreferences = {
   items: [
-    { category: "mentions", label: "Someone mentioned you", in_app: true, email: false, email_available: true },
-    { category: "blockers", label: "A teammate reported a blocker", in_app: true, email: false, email_available: false },
+    { category: "mentions", label: "Someone mentioned you", in_app: true, email: false, email_available: true, always_on: false, },
+    { category: "blockers", label: "A teammate reported a blocker", in_app: true, email: false, email_available: false, always_on: false, },
   ],
 }; // prettier-ignore
 

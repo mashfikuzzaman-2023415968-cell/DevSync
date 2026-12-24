@@ -49,7 +49,6 @@ export const registerSchema = z.object({
   email,
   phone,
   password,
-  accept_terms: z.literal(true, { error: "Accept the terms to continue." }),
 });
 export type RegisterValues = z.input<typeof registerSchema>;
 

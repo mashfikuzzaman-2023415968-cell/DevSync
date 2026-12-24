@@ -44,7 +44,7 @@ from app.models.profiles import (
 from app.models.projects import Milestone, Project, ProjectStatus
 from app.models.reviews import Review, ReviewContest
 from app.models.workspace import NotificationPreference
-from app.services import admin_users
+from app.services import admin_users, sanctions
 from app.services.context import Ctx, require_step_up
 from app.uploads.storage import Storage
 
@@ -141,6 +141,7 @@ async def delete_account(ctx: Ctx, password: str, confirm: str, forfeit_paisa: i
 
 async def _anonymise(db: Any, user: User, ctx: Ctx) -> None:
     uid = user.id
+    await sanctions.on_deletion(db, user, ctx.now)
     user.email = f"deleted+{uid}@invalid"
     user.phone_e164 = None
     user.display_name = "Deleted user"

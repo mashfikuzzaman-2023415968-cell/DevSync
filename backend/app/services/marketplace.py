@@ -36,12 +36,14 @@ import unicodedata
 import uuid
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal
 from typing import Any
 
 import structlog
 from redis.exceptions import RedisError
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -56,10 +58,12 @@ from app.models.bidding import Bid, BidStatus
 from app.models.identity import User
 from app.models.profiles import ClientProfile, Skill
 from app.models.projects import Milestone, MilestoneDependency, Project, ProjectSlot, ProjectStatus
+from app.models.reviews import ClientReputation
 from app.repositories import bids as bidrepo
 from app.repositories import projects as projrepo
 from app.schemas.common import Page
 from app.schemas.marketplace import (
+    CardClient,
     ProjectCard,
     ProjectClient,
     ProjectDetail,
@@ -146,7 +150,61 @@ async def _skill_names(
     return out
 
 
-def _card(project: Project, skills: list[str], now: datetime, open_places: int = 0) -> ProjectCard:
+async def _trust(db: AsyncSession, client_ids: list[uuid.UUID]) -> dict[uuid.UUID, CardClient]:
+    """The stored stars of these clients in one query (D408)."""
+    ids = set(client_ids)
+    if not ids:
+        return {}
+    rows = await db.execute(
+        select(
+            ClientReputation.client_id,
+            ClientReputation.completed_projects,
+            ClientReputation.display_stars,
+        ).where(ClientReputation.client_id.in_(ids))
+    )
+    out = {cid: CardClient(id=cid, new_client=True, stars=None) for cid in ids}
+    for cid, completed, shown in rows.tuples():
+        if completed > 0:
+            out[cid] = CardClient(id=cid, new_client=False, stars=shown)
+    return out
+
+
+@dataclass(frozen=True)
+class ClientFilter:
+    """§25.3.7: narrows one developer's results; no client is blocked from receiving bids."""
+
+    min_rating: Decimal | None = None
+    min_projects: int | None = None
+    no_open_disputes: bool = False
+    include_new: bool = True
+
+    @property
+    def active(self) -> bool:
+        return (
+            self.min_rating is not None or bool(self.min_projects) or self.no_open_disputes
+            or not self.include_new
+        )  # fmt: skip
+
+    def apply(self, stmt: Any) -> Any:
+        """A client without a row, or without a completed project, is new: they pass the two
+        minimums when new clients are included, and are left out when they aren't."""
+        if not self.active:
+            return stmt
+        stmt = stmt.outerjoin(ClientReputation, ClientReputation.client_id == Project.client_id)
+        new = func.coalesce(ClientReputation.completed_projects, 0) == 0
+        known = [ClientReputation.completed_projects > 0]
+        if self.min_rating is not None:
+            known.append(ClientReputation.display_stars >= self.min_rating)
+        if self.min_projects:
+            known.append(ClientReputation.completed_projects >= self.min_projects)
+        stmt = stmt.where(or_(new, and_(*known)) if self.include_new else and_(*known))
+        if self.no_open_disputes:
+            stmt = stmt.where(func.coalesce(ClientReputation.open_payment_disputes, 0) == 0)
+        return stmt
+
+
+def _card(project: Project, skills: list[str], now: datetime, open_places: int = 0,
+          client: CardClient | None = None) -> ProjectCard:  # fmt: skip
     return ProjectCard(
         id=project.id,
         title=project.title,
@@ -164,6 +222,7 @@ def _card(project: Project, skills: list[str], now: datetime, open_places: int =
         )
         or open_places > 0,
         open_places=open_places,
+        client_trust=client,
     )
 
 
@@ -235,6 +294,7 @@ async def search(
     team_size: int | None = None,
     role: str | None = None,
     hours: int | None = None,
+    client: ClientFilter = ClientFilter(),  # noqa: B008 - frozen
     developer_id: uuid.UUID | None = None,
     sort: str = "newest",
     cursor: str | None = None,
@@ -288,6 +348,8 @@ async def search(
     if role:
         stmt = stmt.where(_needs_skill(func.lower(Skill.name) == func.lower(role)))
 
+    stmt = client.apply(stmt)
+
     keep: Callable[[Project], bool] | None = None
     if hours is not None and developer_id is not None:
         free = await _free_hours(db, developer_id)
@@ -298,7 +360,12 @@ async def search(
     page, next_cursor = await _scan(db, stmt, sort=sort, cursor=cursor, limit=limit, keep=keep)
     skill_map = await _skill_names(db, [p.id for p in page])
     places = await _open_places(db, [p.id for p in page], now)
-    items = [_card(p, skill_map.get(p.id, []), now, places.get(p.id, 0)) for p in page]
+    # Anonymous visitors aren't told anything about the client (D50).
+    trust = await _trust(db, [p.client_id for p in page]) if developer_id is not None else {}
+    items = [
+        _card(p, skill_map.get(p.id, []), now, places.get(p.id, 0), trust.get(p.client_id))
+        for p in page
+    ]
     return Page[ProjectCard](items=items, next_cursor=next_cursor)
 
 
@@ -418,7 +485,9 @@ async def recommended(
         log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
         cached = None
     if cached:
-        return [RecommendedProject.model_validate(r) for r in json.loads(cached)]
+        return await _fresh_trust(
+            db, [RecommendedProject.model_validate(r) for r in json.loads(cached)]
+        )
 
     now = now or get_clock().now()
     result = await _recommend(db, developer_id, now)
@@ -431,6 +500,17 @@ async def recommended(
     except (RedisError, OSError) as exc:
         log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
     return result
+
+
+async def _fresh_trust(
+    db: AsyncSession, found: list[RecommendedProject]
+) -> list[RecommendedProject]:
+    """The cached list with today's stars, so a card never disagrees with the profile (D408)."""
+    trust = await _trust(db, [r.project.client_trust.id for r in found if r.project.client_trust])
+    for r in found:
+        if r.project.client_trust is not None:
+            r.project.client_trust = trust[r.project.client_trust.id]
+    return found
 
 
 async def _recommend(
@@ -481,6 +561,7 @@ async def _recommend(
 
     skill_map = await _skill_names(db, [p.id for _, p, _ in picked])
     places = await _open_places(db, [p.id for _, p, _ in picked], now)
+    trust = await _trust(db, [p.client_id for _, p, _ in picked])
     names = dict(
         (await db.execute(select(Skill.id, Skill.name).where(Skill.id.in_(skill_ids))))
         .tuples()
@@ -488,7 +569,7 @@ async def _recommend(
     )
     return [
         RecommendedProject(
-            project=_card(p, skill_map.get(p.id, []), now, places.get(p.id, 0)),
+            project=_card(p, skill_map.get(p.id, []), now, places.get(p.id, 0), trust[p.client_id]),
             skill_match_count=n,
             matched_skills=sorted(names.get(s, "") for s in fitting),
             typical_days=min((typical[s] for s in fitting if s in typical), default=None),
@@ -556,13 +637,13 @@ async def _client(client_id: uuid.UUID) -> ProjectClient | None:
         ).first()
         if row is None:
             return None
-        full = await client_reputation.summary(sysdb, client_id)
-        reputation = ClientRatingSummary(new_client=full.new_client,
-                                         rating_display=full.rating_display,
-                                         completed_projects=full.completed_projects)  # fmt: skip
+        trust = await client_reputation.trust(sysdb, client_id)
+        reputation = ClientRatingSummary(new_client=trust.new_client,
+                                         rating_display=trust.stars,
+                                         completed_projects=trust.completed_projects)  # fmt: skip
     display_name, organization = row
     name = (organization or "").strip() or display_name
-    return ProjectClient(name=name, reputation=reputation)
+    return ProjectClient(id=client_id, name=name, reputation=reputation, trust=trust)
 
 
 async def get_public(

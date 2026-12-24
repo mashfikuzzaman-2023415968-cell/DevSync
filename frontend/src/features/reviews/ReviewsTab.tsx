@@ -9,6 +9,7 @@
  */
 import { MessageSquareText, Star } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "@/api/client";
 import type { PendingReview, ReviewView } from "@/api/types";
 import { RatingStars } from "@/components/RatingStars";
@@ -98,18 +99,35 @@ function ReviewCard({ projectId, review }: { projectId: string; review: ReviewVi
           <RatingStars readOnly value={review.overall} />
         </div>
         <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-3">
-          {CATEGORIES[review.kind].map((c) => (
-            <div key={c} className="flex items-center justify-between gap-2 sm:block">
-              <dt className="text-caption text-text-muted">{CATEGORY_LABELS[c]}</dt>
-              <dd>
-                <RatingStars readOnly value={scores[c] ?? null} />
-              </dd>
-            </div>
-          ))}
+          {CATEGORIES[review.kind]
+            .filter((c) => c in scores)
+            .map((c) => (
+              <div key={c} className="flex items-center justify-between gap-2 sm:block">
+                <dt className="text-caption text-text-muted">{CATEGORY_LABELS[c]}</dt>
+                <dd>
+                  <RatingStars readOnly value={scores[c] ?? null} />
+                </dd>
+              </div>
+            ))}
         </dl>
         {review.comment ? (
           <p className="mt-3 whitespace-pre-wrap text-body-sm text-text [overflow-wrap:anywhere]">
             {review.comment}
+          </p>
+        ) : null}
+        {review.comment_hidden_reason ? (
+          <p className="mt-3 text-body-sm text-text-muted">
+            Hidden by an administrator: {review.comment_hidden_reason}
+          </p>
+        ) : null}
+        {review.about_me && review.kind === "DEV_TO_CLIENT" && review.visibility === "VISIBLE" ? (
+          <p className="mt-3 text-body-sm">
+            <Link
+              to={`/clients/${review.reviewee.id}`}
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              See it on your public profile, where you can respond
+            </Link>
           </p>
         ) : null}
         {review.weight_reasons.length ? (

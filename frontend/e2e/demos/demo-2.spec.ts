@@ -6,8 +6,9 @@
  * verification, cost of fairness, why this team) → a non-selected developer reads "why not
  * selected" → the team with its lead → the lead's tasks and a check-in → the client watches
  * progress and risks → a milestone submitted, changes requested, resubmitted, approved with 5
- * stars → the payout with the policy's numbers → a member objects to a split → both sides add a
- * statement → **the admin resolves with step-up 2FA** → the project completes → blind reviews →
+ * stars → the payout with the policy's numbers → a member objects to a split → the case becomes
+ * formal and both sides add a statement → **the admin takes it and decides with step-up 2FA** →
+ * both sides accept, so the payment is released → the project completes → blind reviews →
  * reputation changes and the post-mortem. The seeded stage-2 case (Inventory dashboard's split
  * objection, D285) is shown in the admin queue when the seed is loaded.
  *
@@ -23,7 +24,8 @@ import { join } from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import {
   LOAD,
-  decisionCard,
+  acceptDecision,
+  askForFormalCase,
   decideWithStepUp,
   finishProject,
   money,
@@ -32,8 +34,9 @@ import {
   post,
   projectTitle,
   proposeSplit,
+  takeCase,
 } from "../disputeFlow";
-import { apiSignIn, csrfHeaders } from "../fixtures";
+import { apiSignIn, csrfHeaders, unmetCriterion } from "../fixtures";
 import { signInAsBidder, startedProject } from "../stateful-screens";
 import { expect, test } from "../test";
 
@@ -102,7 +105,7 @@ class Shots {
 const SCORES = {
   CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
   DEV_TO_DEV: ["collaboration", "reliability", "help"],
-  DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+  DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
 } as const;
 
 async function review(
@@ -115,7 +118,13 @@ async function review(
   const scores = Object.fromEntries(SCORES[kind].map((c) => [c, 5]));
   const r = await page.request.post(`/api/v1/projects/${projectId}/reviews`, {
     headers: await csrfHeaders(page.request, base),
-    data: { kind, reviewee_id: revieweeId, overall: 5, scores },
+    data: {
+      kind,
+      reviewee_id: revieweeId,
+      overall: 5,
+      scores,
+      ...(kind === "DEV_TO_CLIENT" ? { would_work_again: true } : {}),
+    },
   });
   expect(r.status()).toBe(201);
 }
@@ -204,6 +213,7 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   const firstSub = await submit();
   await post(page, base, `/api/v1/submissions/${String(firstSub?.id)}/request-changes`, {
     reason: "BUGS", comment: "The menu totals don’t update.",
+    unmet_criteria: await unmetCriterion(page, projectId, firstId),
   }); // prettier-ignore
   const second = await submit();
   await page.goto(`/w/${projectId}/milestones`);
@@ -234,7 +244,7 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   await signInAsBidder(objector, base, bidders, objectorName);
   await objectToSplit(objector, projectId, SECOND);
   await openSplitCaseFromWorkspace(objector);
-  await expect(objector.getByText(/Evidence closes in/)).toBeVisible(LOAD);
+  await expect(objector.getByText(/It becomes a formal case on/)).toBeVisible(LOAD);
   await shots.take(
     objector,
     "dispute-opened",
@@ -246,7 +256,8 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   });
   await post(page, base, `/api/v1/submissions/${String(work?.id)}/approve`, { rating: 5 }, true);
 
-  // Both sides add a statement; the case goes to an admin.
+  // The case becomes formal; both sides add a statement and the investigation starts.
+  await askForFormalCase(objector);
   await objector
     .getByRole("textbox", { name: /Your statement/ })
     .fill("I wrote the migrations and the seed data; the board shows it.");
@@ -256,10 +267,10 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
     body: "The split follows the hours on the board.", file_ids: [],
   }); // prettier-ignore
   await objector.reload();
-  await expect(objector.getByText("With an admin").first()).toBeVisible(LOAD);
-  await shots.take(objector, "statements", "Both sides have spoken: the case is with an admin");
+  await expect(objector.getByText("Under investigation").first()).toBeVisible(LOAD);
+  await shots.take(objector, "statements", "Both sides have spoken: the investigation starts");
 
-  // The admin resolves with step-up 2FA.
+  // The admin takes the case and decides with step-up 2FA.
   const adminCtx = await browser.newContext({ ignoreHTTPSErrors: true, baseURL: base });
   const admin = await adminCtx.newPage();
   const adminUser = await apiSignIn(admin, base, "ADMIN", "Tahmid Admin");
@@ -273,22 +284,25 @@ test("Demo 2: reputation, formation, the workspace, payments, a dispute, reviews
   } // prettier-ignore
   await admin.goto(`/admin/disputes/${disputeId}`);
   await expect(admin.getByRole("heading", { name: `Payment split: ${title}` })).toBeVisible(LOAD);
+  await takeCase(admin);
   await admin.getByRole("tab", { name: "Evidence" }).click();
   await shots.take(admin, "admin-case", "The admin reads the case and its evidence tabs");
   await decideWithStepUp(
     admin,
     adminUser.totpSecret ?? "",
     "The board shows the objector built the migrations; their share rises to match.",
-    async (card) => {
-      await card.getByRole("button", { name: "Use these shares" }).click();
+    {
+      outcome: async (panel) => {
+        await panel.getByRole("button", { name: "Use these shares" }).click();
+      },
     },
   );
-  await expect(decisionCard(admin)).toBeVisible();
-  await shots.take(
-    admin,
-    "decided",
-    "Resolved with step-up 2FA: the payment is released on the new split",
-  );
+  await shots.take(admin, "decided", "Decided with step-up 2FA: the money waits for the appeal");
+  await objector.reload();
+  await expect(objector.getByText("Decision: Set a new split")).toBeVisible(LOAD);
+  await shots.take(objector, "decision-read", "A party reads the decision and how to appeal it");
+  await acceptDecision(objector);
+  await post(leader, base, `/api/v1/disputes/${disputeId}/accept-decision`, undefined, true);
   const paid = (await money(page, projectId)).milestones.find((x) => x.milestone_id === secondId);
   expect(paid?.status).toBe("PAID");
 

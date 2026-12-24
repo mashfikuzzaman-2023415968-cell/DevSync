@@ -372,3 +372,31 @@ token, leaked hidden tests, cheating in a scored session, forged webhooks, and h
 | Similar code that was written independently | A 60-token minimum, the 85 % threshold, side-by-side view; nothing happens until an admin decides | An admin can still be wrong; voiding frees the slot at once |
 | GitHub usernames are typed, not proven (D320). A member can enter an outsider's login and collect their pull requests, or a teammate's login, and then those count for neither | The Evidence tab shows every username, marks a shared one and lists the logins that match nobody; a split every member agreed to always wins; an objection or a dispute stops the payment | If the team agrees no split, the release pays by the suggestion, and 30 % of it comes from these counts. Proving a username (GitHub sign-in) is BACKLOG P13-7 |
 | GitHub counts can be inflated (tiny pull requests) | 30 % of the suggestion at most | Same as above |
+
+## Controls implemented (Phase 14: fair work and client trust, §14.13 row 14, §25.11)
+
+| Threat | Control | Test |
+|---|---|---|
+| Working without accepting the policy in effect | Every write route listed GATED or FREE in `core/policy_gate.py` (D415); an unlisted route fails a test. Reads, policy routes, export, deletion and appeals are never gated | `tests/security/test_policy_gate.py` |
+| A suspended account doing more than defend itself | Restricted mode: an allow-list in `core/restricted.py`, enforced in the session middleware, closed by default (D403) | `test_restricted_mode.py` enumerates every route |
+| A restriction ignored | `require_not_restricted(ctx, scope)` on each scope's routes; a threat report always passes | `test_sanctions_api.py` |
+| An admin judging a case they are tied to | `algorithms/case_eligibility.refusal` on claim, assign, decide and appeal: party, member, opener, reporter of what became the case, decider, investigator | `tests/algorithms/test_case_eligibility.py`, `test_dispute_cases_api.py`, `test_reports_api.py` |
+| Decisions, bans and exports without the admin present | Step-up on every action §25.10 lists | `test_step_up_routes.py` |
+| Money moved twice | Row locks, the `dispute:{id}` ledger key, unique constraints, `Idempotency-Key`; a held outcome runs once and freezes with an alert when it can't (D407) | `test_money_concurrency.py`, `tests/jobs/test_phase14_jobs.py` |
+| The reported person learns who reported them | Reports never joined into user-facing schemas; misconduct cases are written in the admin's words | `test_reports_api.py`: a marker and the report id searched in the target's responses (reviews, notifications, `/me`, sanctions) and their notices; `phase14_check.py` checks every notice to a report's target |
+| Case records changed afterwards | Canonical SHA-256 of each record, decisions and appeals sealed, append-only triggers, the manifest's verify raising one critical alert | `test_case_evidence_api.py`, `test_phase14_check.py` |
+| A banned person registering again | HMAC digests (HKDF label `devsync:banned-identity:v1`), neutral refusal; no raw value stored or logged | `test_sanctions_api.py` (ban digests) |
+| Mass assignment of status, hashes, deciders, `admin_senior`, `held_outcome` | Strict schemas (422) | each API file |
+| Secrets and contact details in client responses and reviews | `core/content_checks.find_problems` (422 `CONTENT_REJECTED`) | `tests/unit/test_content_checks.py` |
+| Admin-only notes and assignments read by parties | RLS: admin-only tables, `is_dispute_party()` with a pinned `search_path`, no DELETE grants | `tests/integration/test_rls_fair_work.py` |
+| A lawful-request export leaking | Senior admins, step-up, a 50-character reason, audit; the link lasts one hour | `test_case_evidence_api.py` |
+
+### Residual risks (Phase 14)
+
+| Risk | What limits it | What remains |
+|---|---|---|
+| Admin judgement can be wrong or biased | Conflict rules, a written record citing terms, evidence and sections, a 7-day appeal to a senior admin who had no part, money held until then | Two people still decide. With two admins, a returned case can come back to the senior who returned it (D414) |
+| False or retaliatory reports | Reports are never findings; the reported person is heard in a case; "Retaliation or a false complaint" is itself a report category; 5 a day | A report still costs the target an admin's attention |
+| Would-work-again guessed in a small team | Shown only from 3 answers, never per review or in an export | With exactly 3 answers, a reviewer may infer the others |
+| The policy is not legally reviewed | Every page and notice says it is proposed; the legal boundary text on every decision; no text claims compliance with a law (a test) | Its terms are not legal advice until a qualified lawyer in Bangladesh reviews them (spec §23 item 14) |
+| A suspended user still signs in | Only the allow-list opens; sessions end when the sanction starts | They can read the policy, export, delete, answer their own case and appeal, by design (policy 9.3) |

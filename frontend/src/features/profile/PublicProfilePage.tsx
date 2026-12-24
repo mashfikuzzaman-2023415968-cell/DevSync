@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Avatar, Badge, Card, CardHeader, NewcomerBadge, Skeleton } from "@/components/ui/Display";
 import { EmptyState, ErrorState, RingProgress } from "@/components/ui/Feedback";
 import { useMe } from "@/features/auth/api";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { SiteFooter } from "@/features/landing/SiteFooter";
 import { SiteHeader } from "@/features/landing/SiteHeader";
 import { formatDate, formatScore } from "@/lib/format";
@@ -73,14 +74,17 @@ function ReputationCard({ p }: { p: PublicProfile }) {
   );
 }
 
-function Profile({ p, isMe }: { p: PublicProfile; isMe: boolean }) {
+function Profile({ p, isMe, canReport }: { p: PublicProfile; isMe: boolean; canReport: boolean }) {
   const names = new Map(p.skills.map((s) => [s.skill_id, s.name]));
   return (
     <>
       <section className="flex flex-col gap-6 sm:flex-row sm:items-center">
         <Avatar name={p.display_name} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-h2 font-semibold tracking-tight text-text">{p.display_name}</h1>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h1 className="text-h2 font-semibold tracking-tight text-text">{p.display_name}</h1>
+            {canReport ? <ReportButton targetType="USER" targetId={p.id} /> : null}
+          </div>
           {p.headline ? <p className="mt-1 text-lead text-text-muted">{p.headline}</p> : null}
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-body-sm text-text-muted">
             <li className="inline-flex items-center gap-1.5">
@@ -341,7 +345,13 @@ export default function PublicProfilePage() {
             )}
           </Card>
         ) : (
-          <Profile p={profile.data} isMe={me.data?.id === profile.data.id} />
+          <Profile
+            p={profile.data}
+            isMe={me.data?.id === profile.data.id}
+            canReport={
+              Boolean(me.data) && me.data?.id !== profile.data.id && me.data?.role !== "ADMIN"
+            }
+          />
         )}
       </main>
       <SiteFooter />

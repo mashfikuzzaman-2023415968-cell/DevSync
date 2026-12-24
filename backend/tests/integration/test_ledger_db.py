@@ -361,6 +361,7 @@ async def test_row_5_dispute_partial_refers_to_the_dispute() -> None:
     w = await funded_world()
     async with system() as db:
         dispute = Dispute(
+            process_version=1,
             project_id=w["pid"], milestone_id=w["m2"], opened_by=w["client"],
             respondent_id=w["dev_a"],
             category=DisputeCategory.MILESTONE_QUALITY, claim="The screens don't match the brief.",

@@ -93,6 +93,8 @@ const ITEMS: Record<EvidenceKind, Record<string, unknown>[]> = {
     { kind: "COMMIT", id: "a1b2c3d4e5f6", author: null, member: null, at: AT, state: null,
       merged_at: null },
   ], // prettier-ignore
+  AGREEMENT: [{ version: 2, status: "ACCEPTED", accepted_at: AT, reason: "More time" }],
+  PAYMENTS: [{ milestone_name: "Build", kind: "ESCROW_FUNDED", at: AT, amount_paisa: 3_000_000 }],
 };
 
 const evidence = (kind: EvidenceKind, over: Partial<DisputeEvidence> = {}): DisputeEvidence => ({
@@ -187,6 +189,14 @@ describe("evidence tabs", () => {
     expect(rows[1]).toMatch(/@stranger, open$/);
     expect(rows[2]).toMatch(/@stranger, closed without merging$/);
     expect(rows[3]).toMatch(/^Commit a1b2c3d.*Someone without a GitHub account$/);
+
+    panel = await open(/^Agreement/);
+    expect(await within(panel).findByText("Version 2: accepted")).toBeInTheDocument();
+    expect(within(panel).getByText("Changed because: More time")).toBeInTheDocument();
+
+    panel = await open(/^Payments/);
+    expect(await within(panel).findByText("Build: escrow funded")).toBeInTheDocument();
+    expect(within(panel).getByText(/^৳30,000/)).toBeInTheDocument();
     expect(new Set(asked).size).toBe(kinds.length);
   });
 

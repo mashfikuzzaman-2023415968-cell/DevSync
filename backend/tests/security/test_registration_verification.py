@@ -11,7 +11,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from app.core import clock
-from tests.helpers import STRONG_PASSWORD, Api, unique_email, unique_phone
+from tests.helpers import POLICY_VERSIONS, STRONG_PASSWORD, Api, unique_email, unique_phone
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -25,7 +25,9 @@ def register(api: Api, email_value: str, phone_value: str, **overrides: object) 
         "phone": phone_value,
         "password": STRONG_PASSWORD,
         "role": "DEVELOPER",
-        "accept_terms": True,
+        "accept_policy": True,
+        "accept_role": True,
+        "policy_versions": POLICY_VERSIONS,
         "captcha": "test-bypass",
     }
     body.update(overrides)
@@ -107,7 +109,10 @@ def test_duplicate_phone_is_uniform(api: Api) -> None:
         ({"phone": "12345"}, "phone"),
         ({"email": "not-an-email"}, "email"),
         ({"role": "ADMIN"}, "role"),
-        ({"accept_terms": False}, "accept_terms"),
+        ({"accept_policy": False}, "accept_policy"),
+        ({"accept_role": False}, "accept_role"),
+        ({"accept_terms": True}, "accept_terms"),  # the old field is gone (§25.4.2)
+        ({"policy_versions": {"RIGHTS_POLICY": 1}}, "policy_versions.TERMS_OF_USE"),
         ({"display_name": ""}, "display_name"),
     ],
 )

@@ -48,6 +48,11 @@ PUBLIC_OPERATIONS: set[tuple[str, str]] = {
     # Phase 5: the public marketplace (limited columns, never any bid data).
     ("get", "/api/v1/public/projects"),
     ("get", "/api/v1/public/projects/{project_id}"),
+    # Phase 14: the policies are readable before anyone has an account.
+    ("get", "/api/v1/policies"),
+    ("get", "/api/v1/policies/{kind}"),
+    ("get", "/api/v1/policies/{kind}/versions/{version}"),
+    ("get", "/api/v1/policies/{kind}/versions/{version}/download"),
 }
 HTTP_METHODS = {"get", "post", "put", "patch", "delete"}
 

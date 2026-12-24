@@ -109,6 +109,21 @@ Built in Phase 13 (vocabulary from `features/challenges/labels.ts` and
 - **`Pre`** (`TaskPane.tsx`): labelled program text. Program output is always a text node.
 - **`GithubCard`** (`features/workspace/`): link, sync state, member counts, unmatched logins.
 
+Built in Phase 14 (vocabulary from `features/disputes/labels.ts`, `features/sanctions/labels.ts`,
+`features/reports/labels.ts` and `features/clients/labels.ts`, mirroring the backend's labels):
+- **`PolicyDocument`** (`features/policies/`): renders a policy's structured sections (`p`, `note`,
+  `ul`, `ol`, `table`) with a contents list. User text stays text.
+- **`StageLine`** (`features/disputes/`): a case's five stages, the current one, its target date
+  and who acts next. Use it on every case view; it is the one memorable element.
+- **`CriteriaPicker`** (`features/payments/`): acceptance criteria to tick when requesting changes,
+  each with what is missing.
+- **`TrustBlock`** (`features/clients/`): a client's stars or "New client", payment record and
+  would-work-again (from 3 answers).
+- **`ReportButton`** (`features/reports/`): `targetType`, `targetId`, `compact` (icon-sized, for
+  lists of comments and posts), `defaultCategory`; opens the report dialog.
+- **The legal boundary:** the `LEGAL_BOUNDARY` constant in `features/disputes/labels.ts`, word for
+  word; never rephrase it.
+
 ## 3. Shell and navigation
 
 - `AppShell nav={…}`: top bar (logo → role home, Ctrl/⌘K palette, bell, account menu),

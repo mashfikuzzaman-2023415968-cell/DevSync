@@ -9,11 +9,21 @@ from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 
 from pydantic import BaseModel
 
+from app.schemas.client_trust import ClientTrust
 from app.schemas.projects import CpmNodeOut, PlanEdge
 from app.schemas.reviews import ClientRatingSummary
+
+
+class CardClient(BaseModel):
+    """What a card says about the client (§25.3.6): stars, or "New client"."""
+
+    id: uuid.UUID
+    new_client: bool
+    stars: Decimal | None
 
 
 class ProjectCard(BaseModel):
@@ -31,6 +41,7 @@ class ProjectCard(BaseModel):
     created_at: datetime
     open_for_bids: bool  # BIDDING and before the bidding deadline, or a reopened place (D126)
     open_places: int = 0  # places reopened for 48 h after team repair found nobody (D126)
+    client_trust: CardClient | None = None  # signed-in readers only
 
 
 class RecommendedProject(BaseModel):
@@ -58,8 +69,10 @@ class ProjectClient(BaseModel):
     name, and how developers rated them (Phase 11, D231). Shown to signed-in callers only (never
     to anonymous visitors)."""
 
+    id: uuid.UUID
     name: str
     reputation: ClientRatingSummary | None = None
+    trust: ClientTrust
 
 
 class ProjectMilestone(BaseModel):

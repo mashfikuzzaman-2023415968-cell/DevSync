@@ -29,9 +29,11 @@ from app.algorithms.weeks import DHAKA
 from app.core.audit import write_audit
 from app.core.errors import DomainError, ErrorCode, ForbiddenError, NotFoundError
 from app.core.logging import get_logger
+from app.core.money_types import OPEN_DISPUTES
 from app.core.ratelimit import RateLimited, RateLimitUnavailable, hash_key
 from app.core.redis import get_redis
 from app.core.settings_cache import active_settings
+from app.models.money import Dispute
 from app.models.profiles import FileKind, StoredFile
 from app.models.projects import Milestone, ProjectStatus
 from app.models.workspace import Task, TaskEvidence
@@ -167,6 +169,18 @@ def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
         ) from exc
 
 
+async def _in_open_case(ctx: Ctx, project_id: uuid.UUID) -> bool:
+    """A suspended person may add files only for a case they still have to answer (§25.7.4)."""
+    return (
+        await ctx.db.scalar(
+            select(Dispute.id)
+            .where(Dispute.project_id == project_id, Dispute.status.in_(list(OPEN_DISPUTES)),
+                   (Dispute.opened_by == ctx.uid) | (Dispute.respondent_id == ctx.uid))
+            .limit(1)
+        )
+    ) is not None  # fmt: skip
+
+
 async def upload(
     ctx: Ctx,
     project_id: uuid.UUID,
@@ -176,6 +190,8 @@ async def upload(
     content_length: int | None,
 ) -> ProjectFile:
     """Store a file in the project's Files (participants, while the project is in progress)."""
+    if ctx.principal.restricted and not await _in_open_case(ctx, project_id):
+        raise ForbiddenError(code=ErrorCode.ACCOUNT_SUSPENDED)
     ws = await wsp.load(ctx, project_id, write=True, admin_read=False)
     budget = (await active_settings(ctx.db)).ratelimit.upload_bytes_per_day
     key = budget_key(ctx.uid, ctx.now)

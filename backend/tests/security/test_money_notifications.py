@@ -22,6 +22,7 @@ import pytest
 from app.core.money import format_taka
 from app.services import money_notify
 from app.services import submissions as submissions_svc
+from tests.agreements import UNMET
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _job, _sql
 from tests.security.test_funding_api import ready  # noqa: F401 - fixture
@@ -84,7 +85,7 @@ def test_submit_changes_and_approval_notify_the_right_people(
     assert mail[0]["deadline"].endswith(("AM", "PM"))  # a Dhaka date and time
     r = api.post(
         f"{BASE}/submissions/{first['id']}/request-changes",
-        json={"reason": "BUGS", "comment": "The totals are wrong."},
+        json={"reason": "BUGS", "comment": "The totals are wrong.", "unmet_criteria": UNMET},
     )
     assert r.status_code == 200, r.text
     for dev in members:
@@ -205,7 +206,7 @@ def test_a_quality_dispute_tells_the_team(
     client, members = _client(migration_url, live["pid"]), _members(migration_url, live["pid"])
     submit(api2, mid)
     r = api.post(
-        f"{BASE}/disputes",
+        f"{BASE}/__test__/disputes/old",
         json={"category": "MILESTONE_QUALITY", "milestone_id": mid,
               "claim": "Nothing works as described in the brief.", "requested_outcome": "Rework"},
     )  # fmt: skip

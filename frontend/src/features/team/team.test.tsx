@@ -287,7 +287,7 @@ describe("InvitationBanners", () => {
     id: "i1", member_id: "m1", project_id: PID, project_title: "Online ordering system",
     slot_label: "React developer", price_paisa: 2_400_000, days_needed: 22, state: "PENDING",
     sent_at: "2026-11-24T06:00:00Z", expires_at: new Date(Date.now() + 40 * 3600_000).toISOString(),
-    responded_at: null, is_replacement: false,
+    responded_at: null, is_replacement: false, agreement_version: 3,
   }; // prettier-ignore
   const show = () =>
     renderRoutes(
@@ -306,15 +306,17 @@ describe("InvitationBanners", () => {
     );
 
   it("accepts, and shows a refusal for lack of free hours inline", async () => {
+    let accepted: unknown = null;
     server.use(
       csrf(),
       http.get(`${API}/me/invitations`, () =>
         HttpResponse.json({ invitations: [invitation], memberships: [] }),
       ),
-      http.post(`${API}/invitations/i1/accept`, () =>
-        HttpResponse.json({ error: { code: "UNAVAILABLE", message: "You have 10 free hours a week.",
-                                     request_id: "r" } }, { status: 409 }),
-      ), // prettier-ignore
+      http.post(`${API}/invitations/i1/accept`, async ({ request }) => {
+        accepted = await request.json();
+        return HttpResponse.json({ error: { code: "UNAVAILABLE", request_id: "r",
+                                   message: "You have 10 free hours a week." } }, { status: 409 });
+      }), // prettier-ignore
     );
     show();
     expect(await screen.findByText("You were selected")).toBeInTheDocument();
@@ -322,6 +324,11 @@ describe("InvitationBanners", () => {
     expect(screen.getByText(/day \d+ h left|days \d+ h left|h \d+ min left/)).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole("button", { name: "Accept" }));
     expect(await screen.findByText("You can’t accept yet")).toBeInTheDocument();
+    // Joining accepts the agreement version on the screen (§25.5.2).
+    expect(accepted).toEqual({ agreement_version: 3 });
+    expect(
+      screen.getByRole("link", { name: "version 3 of the project agreement" }),
+    ).toHaveAttribute("href", `/projects/${PID}/agreement`);
     expect(screen.getByText("You have 10 free hours a week.")).toBeInTheDocument();
   });
 

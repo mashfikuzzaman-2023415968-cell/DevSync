@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.common import StrictRequest
+from app.schemas.sanctions import SuspensionIn
 
 FlagRuleName = Literal[
     "R1",
@@ -88,8 +89,10 @@ class FlagDetail(BaseModel):
 
 
 class ConfirmIn(StrictRequest):
+    """`suspension` also suspends everyone the flag names; its reason is what they read."""
+
     reason: DecisionReason
-    sanction: bool = False
+    suspension: SuspensionIn | None = None
 
 
 class DismissIn(StrictRequest):

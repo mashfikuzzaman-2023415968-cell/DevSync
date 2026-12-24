@@ -9,6 +9,9 @@ Abuse controls, in order:
 4. uniform "Email or password is incorrect" and constant-ish timing (a dummy
    Argon2 hash is checked when the account doesn't exist).
 
+A suspended person signs in to restricted mode (§25.7.4): the session carries the status, and
+`RestrictedModeMiddleware` decides what it reaches.
+
 Admins never get a full session from the password alone: they receive a
 short-lived pre-auth token and must pass TOTP (or a recovery code).
 """
@@ -146,8 +149,8 @@ async def login(
         )
         raise AuthError(code=ErrorCode.INVALID_CREDENTIALS)
 
-    if record.status in (UserStatus.SUSPENDED.value, UserStatus.DELETED.value):
-        raise AuthError(code=ErrorCode.ACCOUNT_SUSPENDED)
+    if record.status == UserStatus.DELETED.value:
+        raise AuthError(code=ErrorCode.INVALID_CREDENTIALS)
 
     if record.role == "ADMIN" and not captcha_needed:
         # Admin sign-in always requires the CAPTCHA (spec §14.16).
@@ -385,16 +388,17 @@ async def login_totp(
         raise AuthError(code=ErrorCode.TOTP_REQUIRED)
     await deps.redis.delete(PRE_AUTH_KEY + pre_auth)
     user = await repo.get_user(deps.db, user_id)
-    if user is None or user.status != UserStatus.ACTIVE:
+    if user is None or user.status not in (UserStatus.ACTIVE, UserStatus.SUSPENDED):
         raise AuthError(code=ErrorCode.INVALID_CREDENTIALS)
-    target = safe_redirect(return_to or info.get("return_to"), "ADMIN", "ACTIVE")
+    status = str(user.status)
+    target = safe_redirect(return_to or info.get("return_to"), "ADMIN", status)
     return await _start_session(
         deps,
         now,
         client,
         user_id=user_id,
         role="ADMIN",
-        status="ACTIVE",
+        status=status,
         email=str(user.email),
         display_name=user.display_name,
         redirect_to=target,

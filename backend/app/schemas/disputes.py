@@ -11,37 +11,52 @@ Every text limit is declared with `max_length` so it is refused as sent (D222 it
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, StrictInt, model_validator
+from pydantic import BaseModel, Field, StrictInt, StringConstraints, model_validator
 
+from app.core.money_types import DisputeCategory, DisputeStatus
 from app.schemas.common import StrictRequest
+from app.schemas.money import UnmetCriterion
 
-DisputeStatusName = Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
-DisputeCategoryName = Literal[
-    "MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"
-]
 OutcomeName = Literal[
     "RELEASE_FULL", "PARTIAL", "REFUND", "REQUEST_REVISION", "NEW_SPLIT", "REMOVE_REVIEW",
-    "KEEP_REVIEW", "CLAIM_REJECTED", "NO_ACTION",
+    "KEEP_REVIEW", "CLAIM_REJECTED", "NO_ACTION", "UPHOLD_CHANGES", "EXTENSION", "REVISED_SCOPE",
+    "FUND_BY", "HANDOVER", "TERMINATION",
 ]  # fmt: skip
+# `money_types.EvidenceKind`, spelled out: a task's evidence has an enum of the same name and the
+# API document would rename both. A unit test compares the two.
 EvidenceKindName = Literal[
     "REQUIREMENTS", "SUBMISSIONS", "REVISIONS", "DISCUSSION", "APPROVALS", "TASK_BOARD",
-    "CHECKINS", "SPLIT", "REVIEW", "GITHUB",
+    "CHECKINS", "SPLIT", "REVIEW", "GITHUB", "AGREEMENT", "PAYMENTS",
 ]  # fmt: skip
 Side = Literal["OPENER", "RESPONDENT", "SUBJECT"]
 Paisa = Annotated[int, Field(json_schema_extra={"format": "int64"})]
 DecisionReason = Annotated[str, Field(min_length=20, max_length=2000)]
 BP_TOTAL = 10_000
+TermKey = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_.-]{0,79}$", max_length=80)]
+StatementKindName = Literal["NEGOTIATION", "STATEMENT", "INFO_ANSWER"]
+Origin = Literal["PARTY", "CANCELLATION", "ADMIN"]
 
 
 class StatementIn(StrictRequest):
-    """A party's statement during the evidence window (D266): text and up to ten files already
-    in the project (uploaded in the workspace's Files tab while the project is in progress)."""
+    """A party's words (D266, §25.6.3): text and up to ten files already in the project (uploaded in
+    the workspace's Files tab while the project is in progress). `kind` says which stage they are
+    for (left out: the case's current stage); an INFO_ANSWER names the question it answers.
+    `terms`: the agreement terms, deliverables and criteria they refer to."""
 
     body: str = Field(min_length=1, max_length=4000)
     file_ids: list[uuid.UUID] = Field(default_factory=list, max_length=10)
+    kind: StatementKindName | None = None
+    info_request_id: uuid.UUID | None = None
+    terms: list[TermKey] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _question(self) -> StatementIn:
+        if (self.kind == "INFO_ANSWER") != (self.info_request_id is not None):
+            raise ValueError("An answer names its question.")
+        return self
 
 
 class StatementOut(BaseModel):
@@ -52,6 +67,8 @@ class StatementOut(BaseModel):
     body: str
     # None when hidden from the reader (the reviewer of an UNFAIR_REVIEW case, D226).
     file_ids: list[uuid.UUID] | None
+    kind: StatementKindName = "STATEMENT"
+    terms: list[str] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -81,6 +98,7 @@ class OutcomeOut(BaseModel):
     release_bp: int | None = Field(default=None, ge=0, le=10_000)
     reason: str
     decided_at: datetime
+    waiting: bool = False  # carried out when the time to appeal, or the appeal, has ended
 
 
 class DisputeView(BaseModel):
@@ -94,9 +112,9 @@ class DisputeView(BaseModel):
     milestone_id: uuid.UUID | None
     milestone_name: str | None
     review_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
-    origin: Literal["PARTY", "CANCELLATION"]
+    category: DisputeCategory
+    status: DisputeStatus
+    origin: Origin
     side: Side | None
     opener: str
     respondent: str
@@ -104,6 +122,7 @@ class DisputeView(BaseModel):
     claim: str | None
     requested_outcome: str | None
     evidence_deadline: datetime | None
+    stage_deadline: datetime | None = None
     statements: list[StatementOut]
     statements_left: int = Field(ge=0)
     evidence: list[EvidenceTab]
@@ -121,10 +140,11 @@ class DisputeListItem(BaseModel):
     project_id: uuid.UUID
     project_title: str
     milestone_name: str | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
+    category: DisputeCategory
+    status: DisputeStatus
     side: Side | None
     evidence_deadline: datetime | None
+    stage_deadline: datetime | None = None
     created_at: datetime
     resolved_at: datetime | None
 
@@ -173,17 +193,70 @@ class ResolveIn(StrictRequest):
         return self
 
 
+MONEY_KINDS = ("RELEASE_FULL", "PARTIAL")
+
+
+class OutcomeIn(StrictRequest):
+    """What a settlement offer or a decision does (§25.6.3, D383). `release_bp`: the part of the
+    disputed milestone paid to the team (PARTIAL: 1–9 999; TERMINATION with a disputed milestone:
+    0–10 000). `extra_days` goes with EXTENSION, REQUEST_REVISION and UPHOLD_CHANGES; `milestone_id`
+    with an EXTENSION of a case that names no milestone; `due_date` with FUND_BY."""
+
+    kind: OutcomeName
+    release_bp: StrictInt | None = Field(default=None, ge=0, le=10_000)
+    shares: list[DecisionShareIn] | None = Field(default=None, min_length=1, max_length=20)
+    milestone_id: uuid.UUID | None = None
+    extra_days: StrictInt | None = Field(default=None, ge=1, le=60)
+    due_date: date | None = None
+    unmet_criteria: list[UnmetCriterion] = Field(default_factory=list, max_length=10)
+
+    @model_validator(mode="after")
+    def _parameters(self) -> OutcomeIn:
+        kind = self.kind
+        if kind == "PARTIAL" and self.release_bp not in range(1, BP_TOTAL):
+            raise ValueError("A partial release needs its percentage, above 0 and below 100.")
+        if kind not in ("PARTIAL", "TERMINATION") and self.release_bp is not None:
+            raise ValueError("Only a partial release or an ended project takes a percentage.")
+        if (kind == "EXTENSION") and self.extra_days is None:
+            raise ValueError("Say how many days are added.")
+        if self.extra_days and kind not in ("EXTENSION", "REQUEST_REVISION", "UPHOLD_CHANGES"):
+            raise ValueError("Extra days don't go with this result.")
+        if self.milestone_id is not None and kind != "EXTENSION":
+            raise ValueError("Only more time names a milestone.")
+        if (kind == "FUND_BY") != (self.due_date is not None):
+            raise ValueError("A date to pay by goes with that result, and only with it.")
+        if self.unmet_criteria and kind != "REQUEST_REVISION":
+            raise ValueError("Criteria go with a revision only.")
+        self._check_shares()
+        return self
+
+    def _check_shares(self) -> None:
+        if self.kind == "NEW_SPLIT" and not self.shares:
+            raise ValueError("A new split needs the members' shares.")
+        if self.shares is None:
+            return
+        if self.kind not in ("NEW_SPLIT", *MONEY_KINDS):
+            raise ValueError("Shares go with a new split only.")
+        if sum(s.share_bp for s in self.shares) != BP_TOTAL:
+            raise ValueError("The shares must add up to 100 %.")
+        if len({s.member_id for s in self.shares}) != len(self.shares):
+            raise ValueError("Each member appears once.")
+
+
 class Posting(BaseModel):
     """One ledger entry the decision would write (account, who, paisa)."""
 
-    account: Literal["ESCROW", "MEMBER", "CLIENT"]
+    account: Literal["ESCROW", "MEMBER", "CLIENT", "BONUS_POOL"]
     user_id: uuid.UUID | None
     name: str
     amount_paisa: Paisa
 
 
 class StateChange(BaseModel):
-    entity: Literal["DISPUTE", "MILESTONE", "ESCROW", "SUBMISSION", "SPLIT", "REVIEW", "PROJECT"]
+    entity: Literal[
+        "DISPUTE", "MILESTONE", "ESCROW", "SUBMISSION", "SPLIT", "REVIEW", "PROJECT", "PLAN",
+        "MEMBER",
+    ]  # fmt: skip
     before: str
     after: str
 
@@ -202,12 +275,15 @@ class AdminDisputeItem(BaseModel):
     project_id: uuid.UUID
     project_title: str
     milestone_name: str | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
-    origin: Literal["PARTY", "CANCELLATION"]
+    category: DisputeCategory
+    status: DisputeStatus
+    origin: Origin
     opener: str
     amount_paisa: Paisa | None
+    assigned_to: str | None = None
+    senior_review: bool = False
     evidence_deadline: datetime | None
+    stage_deadline: datetime | None = None
     created_at: datetime
 
 
@@ -229,6 +305,8 @@ class AdminStatement(BaseModel):
     side: Side | None
     body: str
     file_ids: list[uuid.UUID]
+    kind: StatementKindName = "STATEMENT"
+    terms: list[str] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -243,9 +321,9 @@ class AdminDisputeDetail(BaseModel):
     milestone_name: str | None
     milestone_status: str | None
     review_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: DisputeStatusName
-    origin: Literal["PARTY", "CANCELLATION"]
+    category: DisputeCategory
+    status: DisputeStatus
+    origin: Origin
     opener: str
     respondent: str
     subject: str | None
@@ -254,6 +332,7 @@ class AdminDisputeDetail(BaseModel):
     amount_paisa: Paisa | None
     escrow_status: str | None
     evidence_deadline: datetime | None
+    stage_deadline: datetime | None = None
     statements: list[AdminStatement]
     evidence: list[EvidenceTab]
     allowed_outcomes: list[OutcomeName]

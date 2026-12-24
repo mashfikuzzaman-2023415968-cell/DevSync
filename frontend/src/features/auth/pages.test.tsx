@@ -26,6 +26,7 @@ const ME = {
   phone_verified: false,
   totp_enabled: false,
   totp_verified: false,
+  policies_accepted: true,
   created_at: "2026-10-17T00:00:00Z",
 };
 

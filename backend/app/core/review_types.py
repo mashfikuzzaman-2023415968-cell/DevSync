@@ -48,3 +48,22 @@ class FlagStatus(enum.StrEnum):
     OPEN = "OPEN"
     CONFIRMED = "CONFIRMED"
     DISMISSED = "DISMISSED"
+
+
+# DEV_TO_CLIENT categories: version 1 (Phase 11) and version 2 (§25.3.1, D374).
+CLIENT_CATEGORIES = ("payment_reliability", "communication", "requirement_clarity", "fairness")
+_FROM_V1 = {
+    "clarity": "requirement_clarity",
+    "fairness": "fairness",
+    "timely_approvals": "payment_reliability",
+}
+
+
+def client_scores(scores_version: int, scores: dict[str, int]) -> dict[str, int]:
+    """A client review's scores in the version 2 categories. Version 1 rows never change; they
+    have no `communication`, and none is invented."""
+    if scores_version == 1:
+        return {_FROM_V1[key]: value for key, value in scores.items()}
+    if scores_version == 2:  # noqa: PLR2004 - the two versions that exist
+        return {key: scores[key] for key in CLIENT_CATEGORIES}
+    raise ValueError(f"unknown scores version {scores_version}")

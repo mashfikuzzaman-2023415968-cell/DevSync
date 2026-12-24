@@ -17,6 +17,7 @@ import { ErrorState, Progress, RingProgress } from "@/components/ui/Feedback";
 import { formatDate, formatDateTime, formatRelative } from "@/lib/format";
 import { useWorkspace } from "./context";
 import { HEALTH_LABEL, useActivity, useDashboard } from "./monitoringApi";
+import { OpenQuestions } from "./OpenQuestions";
 import { actionTarget } from "./RisksTab";
 
 const HEALTH_TONE = { HEALTHY: "success", AT_RISK: "warning", CRITICAL: "danger" } as const;
@@ -62,6 +63,7 @@ export default function OverviewTab() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
       <div className="space-y-6">
+        <OpenQuestions projectId={ws.projectId} />
         <Card>
           <CardHeader
             title="Progress"

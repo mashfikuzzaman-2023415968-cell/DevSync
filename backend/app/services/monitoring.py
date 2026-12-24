@@ -37,6 +37,7 @@ from app.algorithms.cpm import CpmError, MilestoneInput, compute_cpm
 from app.core import cache
 from app.core.errors import DomainError, ErrorCode
 from app.core.logging import get_logger
+from app.core.money import gross_weights_bp
 from app.core.redis import get_redis
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
@@ -119,6 +120,16 @@ class Loaded:
     names: dict[str, str]  # user id → display name
 
 
+def _weights(project: Project, milestones: list[Milestone]) -> dict[uuid.UUID, int]:
+    """Each milestone's weight in the project's progress: its share, or with a change order its
+    part of all the money, because a change order's share is 0 (D397)."""
+    if not any(m.change_order for m in milestones):
+        return {m.id: m.share_bp for m in milestones}
+    gross = escrow_svc.gross_of(project, milestones)
+    ids = [m.id for m in milestones]
+    return dict(zip(ids, gross_weights_bp([gross[i] for i in ids]), strict=True))
+
+
 async def load_input(db: AsyncSession, project: Project, team: Team, now: datetime) -> Loaded:
     """Everything the engine needs, read in a handful of queries (no N+1, §15.1)."""
     settings = await active_settings(db)
@@ -176,13 +187,14 @@ async def load_input(db: AsyncSession, project: Project, team: Team, now: dateti
     by_milestone: dict[str, list[engine.TaskIn]] = {}
     for t in task_in:
         by_milestone.setdefault(t.milestone_id, []).append(t)
+    weights = _weights(project, milestones)
     milestone_in = tuple(
         engine.MilestoneIn(
             id=str(m.id),
             name=m.name,
             status=m.status.value,
             duration_days=m.duration_days,
-            share_bp=m.share_bp,
+            share_bp=weights[m.id],
             predecessors=tuple(sorted(preds.get(m.id, ()))),
             planned_es=cpm.nodes[str(m.id)].es,
             planned_ef=cpm.nodes[str(m.id)].ef,
@@ -710,6 +722,18 @@ SUMMARY = {
     "project.on_hold": "The work is paused while an admin decides a dispute",
     "project.resumed": "The work resumed after a dispute ended",
     "project.cancelled": "{actor} cancelled the project",
+    # Phase 14 (§25): no terms, amounts, questions, claims or findings.
+    "agreement.accepted": "Everyone accepted the project agreement",
+    "agreement.changed": "The project agreement changed",
+    "plan_change.proposed": "{actor} proposed a plan change",
+    "plan_change.decided": "A plan change was answered",
+    "question.asked": "{actor} asked a question",
+    "question.answered": "{actor} answered a question",
+    "dispute.formal": "A dispute became a formal case",
+    "dispute.settled": "The two sides settled a dispute",
+    "dispute.decided": "An admin decided a dispute, and it can be appealed",
+    "dispute.appealed": "{actor} appealed a dispute decision",
+    "dispute.closed": "A dispute was closed",
 }
 # Events DevSync itself caused (no actor, D149).
 SUMMARY_SYSTEM = {
@@ -720,6 +744,13 @@ SUMMARY_SYSTEM = {
     "project.on_hold": "The work is paused while an admin decides a dispute",
     "project.resumed": "The work resumed after a dispute ended",
     "project.cancelled": "The project was cancelled",
+    "agreement.accepted": "Everyone accepted the project agreement",
+    "agreement.changed": "The project agreement changed",
+    "plan_change.decided": "A plan change was answered",
+    "dispute.formal": "A dispute became a formal case",
+    "dispute.settled": "The two sides settled a dispute",
+    "dispute.decided": "An admin decided a dispute, and it can be appealed",
+    "dispute.closed": "A dispute was closed",
 }
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import uuid
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from pydantic import ValidationError
@@ -22,8 +22,15 @@ from app.core.money_types import (
     SplitStatus,
 )
 from app.models.projects import MilestoneStatus
-from app.schemas.disputes import ResolveIn, StatementIn
-from app.schemas.money import DisputeIn
+from app.schemas.dispute_opening import CaseIn
+from app.schemas.dispute_process import (
+    CHECKS,
+    AppealDecisionIn,
+    CaseDecisionIn,
+    MisconductIn,
+    OfferIn,
+)
+from app.schemas.disputes import EvidenceKindName, OutcomeIn, ResolveIn, StatementIn
 from app.services import dispute_evidence, disputes
 from app.services.dispute_outcomes import new_split_offered, outcomes_for, preview_hash
 
@@ -170,48 +177,63 @@ def test_d267_parties_never_see_deleted_messages_history_weights_or_flags() -> N
 def test_d267_tabs_by_category() -> None:
     ml = dispute_evidence.kinds_for(C.MEMBER_LEFT, has_milestone=False, has_split=False)
     assert "SUBMISSIONS" not in ml
-    assert ml[-1] == "GITHUB"
+    assert ml[-3:] == ["GITHUB", "AGREEMENT", "PAYMENTS"]  # §25.9: the agreement and payments
     ps = dispute_evidence.kinds_for(C.PAYMENT_SPLIT, has_milestone=True, has_split=True)
     assert "SPLIT" in ps
     assert "APPROVALS" in ps
     review = dispute_evidence.kinds_for(C.UNFAIR_REVIEW, has_milestone=False, has_split=False)
-    assert review == ["REQUIREMENTS", "REVIEW", "DISCUSSION", "GITHUB"]
+    assert review == ["REQUIREMENTS", "REVIEW", "DISCUSSION", "GITHUB", "AGREEMENT"]
 
 
 # --------------------------------------------------------------------------- request schemas
 
-CLAIM = "The delivered screens don't match the agreed designs."
+CLAIM = "The delivered screens don't match the designs both sides agreed on."
+EVENT = {"date": "2026-12-01", "text": "Submission received"}
 
 
 @pytest.mark.parametrize(
     ("body", "ok"),
     [
-        ({"category": "OTHER", "project_id": ID}, True),
-        ({"category": "OTHER", "milestone_id": ID, "subject_user_id": ID}, True),
-        ({"category": "OTHER"}, False),  # no project at all
-        ({"category": "MILESTONE_QUALITY", "project_id": ID}, False),
-        ({"category": "PAYMENT_SPLIT", "project_id": ID}, False),
-        ({"category": "UNFAIR_REVIEW", "review_id": ID}, True),
-        ({"category": "UNFAIR_REVIEW", "project_id": ID}, False),
-        ({"category": "UNFAIR_REVIEW", "review_id": ID, "claim": "x" * 2001}, False),
-        ({"category": "UNFAIR_REVIEW", "review_id": ID, "claim": "x" * 2000}, True),
-        ({"category": "OTHER", "project_id": ID, "review_id": ID}, False),
-        ({"category": "MEMBER_LEFT", "project_id": ID}, False),
-        ({"category": "MEMBER_LEFT", "project_id": ID, "subject_user_id": ID}, True),
-        ({"category": "MILESTONE_QUALITY", "milestone_id": ID, "subject_user_id": ID}, False),
-        ({"category": "OTHER", "project_id": ID, "claim": "x" * 19}, False),
-        ({"category": "OTHER", "project_id": ID, "claim": "x" * 4001}, False),
-        ({"category": "OTHER", "project_id": ID, "status": "RESOLVED"}, False),  # mass assignment
-        ({"category": "OTHER", "project_id": ID, "opened_by": ID}, False),
+        ({}, True),
+        ({"category": "OTHER", "milestone_id": None}, True),
+        ({"project_id": None}, False),  # no project at all
+        ({"milestone_id": None}, False),
+        ({"category": "PAYMENT_SPLIT", "requested_outcome": "NEW_SPLIT", "milestone_id": None},
+         False),
+        ({"category": "UNFAIR_REVIEW", "review_id": ID, "requested_outcome": "REMOVE_REVIEW"},
+         True),
+        ({"category": "UNFAIR_REVIEW", "requested_outcome": "REMOVE_REVIEW"}, False),
+        ({"category": "UNFAIR_REVIEW", "review_id": ID, "requested_outcome": "REMOVE_REVIEW",
+          "description": "x" * 2001}, False),
+        ({"category": "UNFAIR_REVIEW", "review_id": ID, "requested_outcome": "REMOVE_REVIEW",
+          "description": "x" * 2000}, True),
+        ({"review_id": ID}, False),
+        ({"description": "x" * 49}, False),
+        ({"description": "x" * 50}, True),
+        ({"description": "x" * 4001}, False),
+        ({"events": []}, False),
+        ({"events": [EVENT] * 20}, True),
+        ({"events": [EVENT] * 21}, False),
+        ({"events": [{**EVENT, "text": "x" * 301}]}, False),
+        ({"requested_outcome": "NEW_SPLIT"}, False),  # not a result of this category
+        ({"requested_outcome": "BAN"}, False),  # nobody asks for a named sanction
+        ({"requested_outcome": "OTHER"}, False),
+        ({"requested_outcome": "OTHER", "requested_text": "An apology"}, True),
+        ({"file_ids": [ID] * 11}, False),
+        ({"status": "RESOLVED"}, False),  # mass assignment
+        ({"opened_by": ID}, False),
+        ({"process_version": 1}, False),
     ],
-)
-def test_fr_dis_1_dispute_in_rules(body: dict[str, Any], ok: bool) -> None:
-    full = {"claim": CLAIM, "requested_outcome": "A refund", **body}
+)  # fmt: skip
+def test_fr_dis_1_opening_rules(body: dict[str, Any], ok: bool) -> None:
+    full = {"category": "MILESTONE_QUALITY", "project_id": ID, "milestone_id": ID,
+            "description": CLAIM, "events": [EVENT], "requested_outcome": "PARTIAL",
+            **body}  # fmt: skip
     if ok:
-        DisputeIn.model_validate(full)
+        CaseIn.model_validate(full)
     else:
         with pytest.raises(ValidationError):
-            DisputeIn.model_validate(full)
+            CaseIn.model_validate(full)
 
 
 REASON = "x" * 20
@@ -254,6 +276,118 @@ def test_fr_dis_3_resolve_in_rules(body: dict[str, Any], ok: bool) -> None:
             ResolveIn.model_validate(full)
 
 
+CRITERION = {"criterion_id": "c1", "explanation": "The totals stay the same after a sale."}
+
+
+@pytest.mark.parametrize(
+    ("body", "ok"),
+    [
+        ({"kind": "PARTIAL", "release_bp": 1}, True),
+        ({"kind": "PARTIAL", "release_bp": 9999}, True),
+        ({"kind": "PARTIAL", "release_bp": 0}, False),
+        ({"kind": "PARTIAL", "release_bp": 10_000}, False),
+        ({"kind": "PARTIAL", "release_bp": 60.5}, False),
+        ({"kind": "PARTIAL"}, False),
+        ({"kind": "TERMINATION"}, True),
+        ({"kind": "TERMINATION", "release_bp": 0}, True),
+        ({"kind": "TERMINATION", "release_bp": 10_000}, True),
+        ({"kind": "TERMINATION", "release_bp": 10_001}, False),
+        ({"kind": "REFUND", "release_bp": 10}, False),
+        ({"kind": "EXTENSION"}, False),
+        ({"kind": "EXTENSION", "extra_days": 60, "milestone_id": ID}, True),
+        ({"kind": "EXTENSION", "extra_days": 61}, False),
+        ({"kind": "EXTENSION", "extra_days": 0}, False),
+        ({"kind": "REFUND", "extra_days": 2}, False),
+        ({"kind": "REFUND", "milestone_id": ID}, False),
+        ({"kind": "FUND_BY"}, False),
+        ({"kind": "FUND_BY", "due_date": "2026-12-30"}, True),
+        ({"kind": "REFUND", "due_date": "2026-12-30"}, False),
+        ({"kind": "REQUEST_REVISION", "unmet_criteria": [CRITERION], "extra_days": 3}, True),
+        ({"kind": "REFUND", "unmet_criteria": [CRITERION]}, False),
+        ({"kind": "NEW_SPLIT"}, False),
+        ({"kind": "NEW_SPLIT", "shares": SHARES}, True),
+        ({"kind": "NEW_SPLIT", "shares": [{"member_id": ID, "share_bp": 5000}] * 2}, False),
+        ({"kind": "REFUND", "shares": SHARES}, False),
+        ({"kind": "BAN"}, False),  # a sanction is never an outcome's kind
+        ({"kind": "REFUND", "released_paisa": 5}, False),  # mass assignment
+    ],
+)
+def test_d383_outcome_in_rules(body: dict[str, Any], ok: bool) -> None:
+    if ok:
+        OutcomeIn.model_validate(body)
+    else:
+        with pytest.raises(ValidationError):
+            OutcomeIn.model_validate(body)
+
+
+def test_d381_an_offer_that_changes_nothing_says_what_was_agreed() -> None:
+    offer = {"outcome": {"kind": "NO_ACTION"}, "preview_hash": "a" * 64}
+    for message in ("", "x" * 19, " " * 30):
+        with pytest.raises(ValidationError):
+            OfferIn.model_validate({**offer, "message": message})
+    OfferIn.model_validate({**offer, "message": "x" * 20})
+    with pytest.raises(ValidationError):
+        OfferIn.model_validate({**offer, "message": "x" * 1001})
+
+
+RECORD: dict[str, Any] = {
+    "summary": "x" * 20, "findings": "x" * 20, "explanation": "x" * 50,
+    "evidence_considered": [{"kind": "SNAPSHOT", "ref": "SUBMISSIONS"}],
+    "policy_sections": ["6.3"], "checklist": dict.fromkeys(CHECKS, True),
+    "finding_against": "DEVELOPER", "finding_subjects": [ID],
+}  # fmt: skip
+OUTCOME = {"outcome": {"kind": "REFUND"}, "preview_hash": "a" * 64}
+
+
+@pytest.mark.parametrize(
+    ("body", "ok"),
+    [
+        ({}, True),
+        ({"evidence_considered": []}, False),
+        ({"policy_sections": []}, False),
+        ({"policy_sections": ["six"]}, False),
+        ({"checklist": dict.fromkeys(CHECKS[:-1], True)}, False),
+        ({"checklist": {**dict.fromkeys(CHECKS, True), "messages": False}}, False),
+        ({"finding_against": "NONE"}, False),  # nobody, but a subject is named
+        ({"finding_against": "NONE", "finding_subjects": []}, True),
+        ({"finding_subjects": []}, False),
+        ({"summary": "x" * 19}, False),
+        ({"findings": "x" * 19}, False),
+        ({"explanation": "x" * 49}, False),
+        ({"outcome": None}, False),
+        ({"preview_hash": "Z" * 64}, False),
+        ({"decided_by": ID}, False),  # mass assignment
+        ({"sha256": "a" * 64}, False),
+    ],
+)
+def test_d383_a_decision_record_is_complete(body: dict[str, Any], ok: bool) -> None:
+    full = {**RECORD, **OUTCOME, **body}
+    if ok:
+        CaseDecisionIn.model_validate(full)
+    else:
+        with pytest.raises(ValidationError):
+            CaseDecisionIn.model_validate(full)
+
+
+@pytest.mark.parametrize("result", ["CONFIRMED", "RETURNED", "MODIFIED", "REVERSED"])
+def test_d385_only_a_changed_decision_has_a_new_outcome(result: str) -> None:
+    body = {**RECORD, "result": result}
+    good, bad = (OUTCOME, {}) if result in ("MODIFIED", "REVERSED") else ({}, OUTCOME)
+    AppealDecisionIn.model_validate({**body, **good})
+    with pytest.raises(ValidationError):
+        AppealDecisionIn.model_validate({**body, **bad})
+
+
+def test_d382_a_misconduct_case_names_the_item_and_the_doubt() -> None:
+    item = {"kind": "FILE", "ref": ID}
+    MisconductIn.model_validate({"respondent_id": ID, "item": item, "description": "x" * 50})
+    for bad in ({"description": "x" * 49}, {"item": {"kind": "NOTE", "ref": ID}}):
+        with pytest.raises(ValidationError):
+            MisconductIn.model_validate(
+                {"respondent_id": ID, "item": item, "description": "x" * 50, **bad}
+            )
+
+
 @pytest.mark.parametrize(
     ("body", "ok"),
     [
@@ -276,6 +410,8 @@ def test_fr_dis_2_statement_in_rules(body: dict[str, Any], ok: bool) -> None:
 
 
 def test_d284_every_dispute_value_has_its_words() -> None:
+    assert set(get_args(EvidenceKindName)) == set(EvidenceKind)
+    assert set(labels.CATEGORY_LABELS) == set(DisputeCategory)
     assert set(labels.STATUS_LABELS) == set(DisputeStatus)
     assert set(labels.OUTCOME_LABELS) == set(DisputeOutcome)
     assert set(labels.EVIDENCE_LABELS) == set(EvidenceKind)

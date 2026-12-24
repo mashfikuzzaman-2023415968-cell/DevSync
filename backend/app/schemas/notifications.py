@@ -37,6 +37,7 @@ class PreferenceItem(BaseModel):
     in_app: bool
     email: bool
     email_available: bool = Field(description="§12 has an email for this row")
+    always_on: bool = Field(False, description="Always sent: it can't be switched off")
 
 
 class Preferences(BaseModel):

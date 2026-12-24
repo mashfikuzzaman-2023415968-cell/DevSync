@@ -27,6 +27,7 @@ import {
   usePostComment,
   type CommentTargetType,
 } from "@/features/workspace/commentsApi";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { formatDateTime, formatRelative } from "@/lib/format";
 import { linkify } from "@/lib/linkify";
 
@@ -134,6 +135,7 @@ export function Comments({
               targetId={targetId}
               canReply={canWrite}
               mine={canWrite && me !== null && c.author.id === me.id}
+              canReport={canWrite && me !== null && c.author.id !== me.id}
               onReply={() => {
                 setReplyTo(c);
               }}
@@ -227,6 +229,7 @@ function CommentRow({
   targetId,
   canReply,
   mine,
+  canReport,
   onReply,
 }: {
   comment: CommentItem;
@@ -236,6 +239,8 @@ function CommentRow({
   canReply: boolean;
   /** The viewer wrote it (they may delete it at any time; edit only within 15 minutes). */
   mine: boolean;
+  /** Someone else's words, in a workspace the viewer takes part in (§25.8). */
+  canReport: boolean;
   onReply: () => void;
 }) {
   const edit = useEditComment(targetType, targetId);
@@ -334,6 +339,13 @@ function CommentRow({
               >
                 Edit
               </Button>
+            ) : null}
+            {canReport ? (
+              <ReportButton
+                compact
+                targetType={targetType === "DISCUSSION_POST" ? "DISCUSSION_POST" : "TASK_COMMENT"}
+                targetId={comment.id}
+              />
             ) : null}
             {mine ? (
               <ConfirmDialog

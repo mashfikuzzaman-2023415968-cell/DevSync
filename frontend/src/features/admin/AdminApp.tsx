@@ -14,11 +14,13 @@ import { CodingSessionPage } from "./assessments/CodingSessionPage";
 import { DisputeCasePage, DisputeQueue } from "./disputes/AdminDisputes";
 import { ContestPage, ContestQueue, FlagPage, FlagQueue } from "./flags/AdminFlags";
 import { RunList, RunPage } from "./formation/AdminRuns";
+import { PolicyList, PolicyVersionPage } from "./policies/AdminPolicies";
 import { PaymentsPage, TransactionPage, WalletPage } from "./payments/AdminPayments";
 import { ProjectList, ProjectPage } from "./projects/AdminProjects";
 import { ReputationPage, ReputationSearch } from "./reputation/AdminReputation";
+import { ReportPage, ReportQueue } from "./reports/AdminReports";
 import AdminSettings from "./settings/AdminSettings";
-import { UserList, UserPage, Verifications } from "./users/AdminUsers";
+import { SanctionAppeals, UserList, UserPage, Verifications } from "./users/AdminUsers";
 import { ADMIN_NAV } from "./nav";
 
 export default function AdminApp() {
@@ -33,8 +35,11 @@ export default function AdminApp() {
         <Route path="disputes/:disputeId" element={<DisputeCasePage />} />
         <Route path="users" element={<UserList />} />
         <Route path="users/verifications" element={<Verifications />} />
+        <Route path="users/appeals" element={<SanctionAppeals />} />
         <Route path="users/:userId" element={<UserPage />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="policies" element={<PolicyList />} />
+        <Route path="policies/:documentId" element={<PolicyVersionPage />} />
         <Route path="reputation" element={<ReputationSearch />} />
         <Route path="reputation/:userId" element={<ReputationPage />} />
         <Route path="payments" element={<PaymentsPage />} />
@@ -49,6 +54,8 @@ export default function AdminApp() {
         <Route path="alerts/:alertId" element={<AlertPage />} />
         <Route path="projects" element={<ProjectList />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
+        <Route path="reports" element={<ReportQueue />} />
+        <Route path="reports/:reportId" element={<ReportPage />} />
         <Route path="flags" element={<FlagQueue />} />
         <Route path="flags/:flagId" element={<FlagPage />} />
         <Route path="contests" element={<ContestQueue />} />

@@ -7,8 +7,8 @@
  * contribution and up to three of your own portfolio items. Bids are sealed — nothing here reveals
  * other developers' bids (§14.5).
  *
- * The header shows who the client is (signed-in callers only), budget, deadline and team size;
- * the page shows the description, requirements, the roles (yours highlighted), the published
+ * The header shows budget, deadline and team size; the page shows who the client is and their
+ * record (signed-in callers only, §25.3.6), the description, requirements, the roles (yours highlighted), the published
  * plan's milestones and a mini Gantt of its schedule. The role select lists slots needing your
  * skills first and marks the rest "not one of your skills" (Algorithm 1 filters those bids out).
  */
@@ -33,6 +33,7 @@ import {
   useUpdateBid,
   useWithdrawBid,
 } from "@/features/bids/api";
+import { TrustBlock } from "@/features/clients/TrustBlock";
 import { BID_STATUS_TONE, CHECK_LABEL, bidStatusLabel } from "@/features/bids/bidText";
 import { useDeveloperProfile, usePortfolio } from "@/features/profile/api";
 import { takaProblem, wholeIn } from "@/features/projects/schemas";
@@ -45,17 +46,6 @@ import { useQueryClient } from "@tanstack/react-query";
 
 const PREVIEW_DELAY_MS = 500;
 const MAX_PORTFOLIO = 3;
-
-/** Screen 11's client rating in plain words (D231): stars smoothed for display only. */
-export function clientRatingSentence(r: {
-  new_client: boolean;
-  rating_display?: string | null;
-  completed_projects: number;
-}): string {
-  if (r.new_client || r.rating_display == null) return "New client";
-  const projects = `${String(r.completed_projects)} completed ${r.completed_projects === 1 ? "project" : "projects"}`;
-  return `Client rating ${Number(r.rating_display).toFixed(1)} out of 5, from ${projects}`;
-}
 
 export default function ProjectBidPage() {
   const { id = "" } = useParams();
@@ -291,15 +281,6 @@ export default function ProjectBidPage() {
     <>
       <PageHeader title={p.title} description={p.summary}>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-body-sm sm:flex sm:flex-wrap sm:gap-x-10">
-          {p.client ? (
-            <div className="col-span-2 min-w-0">
-              <dt className="text-text-muted">Client</dt>
-              <dd className="break-words font-medium text-text">{p.client.name}</dd>
-              {p.client.reputation ? (
-                <dd className="text-text-muted">{clientRatingSentence(p.client.reputation)}</dd>
-              ) : null}
-            </div>
-          ) : null}
           <div>
             <dt className="text-text-muted">Budget</dt>
             <dd className="font-medium tabular text-text">{formatMoney(p.budget_paisa)}</dd>
@@ -316,6 +297,7 @@ export default function ProjectBidPage() {
       </PageHeader>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col gap-6">
+          {p.client ? <TrustBlock name={p.client.name} trust={p.client.trust} /> : null}
           <Card>
             <CardHeader title="About this project" />
             <div className="px-5 pb-5">
@@ -451,6 +433,16 @@ export default function ProjectBidPage() {
               />
             ) : (
               <div className="mt-4 flex flex-col gap-4">
+                <p className="text-body-sm text-text-muted">
+                  Your bid is on the terms of the{" "}
+                  <Link
+                    to={`/projects/${id}/agreement`}
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    project agreement
+                  </Link>
+                  : deliverables, review times and who owns the work.
+                </p>
                 <FormField label="Role">
                   {(a11y) => (
                     <Select

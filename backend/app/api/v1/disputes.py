@@ -8,20 +8,22 @@ from __future__ import annotations
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Path, Query
+from fastapi import APIRouter, Depends, Header, Path, Query, Request
 
-from app.api.deps import acting, only_query, rate_limit
+from app.api.deps import DbSession, acting, hit_case, only_query, rate_limit
 from app.schemas.common import error_responses
+from app.schemas.dispute_opening import CaseIn
+from app.schemas.dispute_views import CaseView
 from app.schemas.disputes import (
     EX_STATEMENT_IN,
     DisputeEvidenceOut,
     DisputeList,
-    DisputeView,
     EvidenceKindName,
     StatementIn,
     StatementOut,
 )
-from app.schemas.money import EX_DISPUTE, DisputeIn, DisputeOut
+from app.schemas.money import EX_DISPUTE, DisputeOut
+from app.services import dispute_opening, dispute_views
 from app.services import disputes as svc
 from app.services.context import Ctx
 
@@ -54,6 +56,13 @@ EX_VIEW = {
     "outcome": None, "your_amount_paisa": None, "blocks_project": False,
     "can_post_statement": True, "can_withdraw": True,
     "created_at": "2026-12-04T06:00:00Z", "server_time": "2026-12-04T07:00:00Z",
+    "stage_deadline": "2026-12-09T06:00:00Z", "process": None,
+}  # fmt: skip
+EX_CASE_IN = {
+    "category": "SCOPE", "project_id": EX_DISPUTE["project_id"],
+    "description": "The client asks for a stock forecast, which isn't in the agreed deliverables.",
+    "events": [{"date": "2026-12-02", "text": "The forecast was asked for in the discussion."}],
+    "requested_outcome": "REVISED_SCOPE",
 }  # fmt: skip
 
 
@@ -70,14 +79,15 @@ def _ok(example: object, *errors: int, code: int = 200) -> dict[int | str, dict[
     status_code=201,
     response_model=DisputeOut,
     responses=_ok(EX_DISPUTE, 401, 403, 404, 409, 422, 429, code=201),
+    openapi_extra={"requestBody": {"content": {"application/json": {"example": EX_CASE_IN}}}},
     dependencies=[Depends(rate_limit("dispute"))],
 )
-async def open_dispute(body: DisputeIn, ctx: Opener) -> DisputeOut:
-    """The client disputes a milestone in review; a member objects to a split; the reviewee
-    disputes a revealed review; the client or lead raises a member who left (the project pauses);
-    the client or a member raises anything else, with or without a milestone. The evidence is
-    captured now and the parties have 72 hours for statements. Five a day."""
-    return await svc.open_dispute(ctx, body)
+async def open_dispute(body: CaseIn, ctx: Opener) -> DisputeOut:
+    """Who may open which kind, against whom and when follows policy part 9. The evidence is
+    captured now. Most cases start with direct resolution between the two people; a case about
+    threats, fraud or a security risk goes straight to the formal stage. Opening a case changes
+    nobody's reputation. Five a day."""
+    return await dispute_opening.opened(ctx, await dispute_opening.open_case(ctx, body))
 
 
 @router.get(
@@ -113,13 +123,13 @@ async def project_disputes(
 @router.get(
     "/disputes/{dispute_id}",
     summary="A dispute",
-    response_model=DisputeView,
+    response_model=CaseView,
     responses=_ok(EX_VIEW, 401, 403, 404, 422, 429),
 )
-async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> DisputeView:
-    """The parties' view (claim, statements, evidence tabs), or the observer view for the
-    project's other participants (category, state, outcome and reason)."""
-    return await svc.get_dispute(ctx, dispute_id)
+async def get_dispute(dispute_id: uuid.UUID, ctx: Reader) -> CaseView:
+    """The parties' view (claim, statements, evidence, offers, questions, decisions and appeals),
+    or the observer view for the project's other participants (category, stage and result)."""
+    return await dispute_views.get_case(ctx, dispute_id)
 
 
 @router.get(
@@ -175,8 +185,13 @@ async def get_evidence(
     },
     dependencies=[Depends(rate_limit("api_authenticated"))],
 )
-async def add_statement(dispute_id: uuid.UUID, body: StatementIn, ctx: Speaker) -> StatementOut:
-    """A party, while the evidence window is open; up to 20 each and ten project files."""
+async def add_statement(
+    dispute_id: uuid.UUID, body: StatementIn, ctx: Speaker, request: Request, db: DbSession
+) -> StatementOut:
+    """A party: messages during direct resolution, statements in the formal stage (up to 20 each
+    in either), and answers to an admin's questions (20 a day). Up to ten project files."""
+    if body.info_request_id is not None:
+        await hit_case(request, db, "info_answer", dispute_id)
     return await svc.add_statement(ctx, dispute_id, body)
 
 

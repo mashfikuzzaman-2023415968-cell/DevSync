@@ -6,6 +6,7 @@ provide the inputs (who is calling, from where) and enforce per-route limits.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
 from typing import Annotated
@@ -19,12 +20,16 @@ from app.core.authz import Principal, authorize
 from app.core.clock import get_clock
 from app.core.config import Settings
 from app.core.errors import DomainError, ErrorCode
+from app.core.metrics import route_template
+from app.core.policy_gate import is_gated
 from app.core.ratelimit import RateLimiter, Rule, hash_key
 from app.core.redis import get_redis
+from app.core.restricted import scope_of
 from app.core.sessions import SessionData
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
+from app.services import policies, sanctions
 from app.services.context import Ctx
 
 
@@ -105,15 +110,43 @@ def rate_limit(scope: str, *key_parts: str) -> Callable[[Request, AsyncSession],
     return dependency
 
 
-def acting(action: str) -> Callable[[Request, AsyncSession], Ctx]:
-    """Dependency: authorize `action` and return the service context (session, clock, caller)."""
+async def hit_case(request: Request, db: AsyncSession, scope: str, case_id: uuid.UUID) -> None:
+    """Count this request in `scope` for one person and one case (§25.10)."""
+    limits = (await active_settings(db)).ratelimit
+    rules = [Rule(r.limit, r.window_seconds) for r in getattr(limits, scope)]
+    p = principal_of(request)
+    who = str(p.user_id) if p is not None else client_ip(request.scope)
+    await RateLimiter(get_redis()).hit(scope, hash_key(who, str(case_id)), rules)
 
-    def dependency(request: Request, db: DbSession) -> Ctx:
+
+def case_limit(scope: str) -> Callable[[Request, AsyncSession, uuid.UUID], Awaitable[None]]:
+    """Dependency: `hit_case` for the route's `dispute_id`."""
+
+    async def dependency(request: Request, db: DbSession, dispute_id: uuid.UUID) -> None:
+        await hit_case(request, db, scope, dispute_id)
+
+    return dependency
+
+
+def acting(action: str) -> Callable[[Request, AsyncSession], Awaitable[Ctx]]:
+    """Dependency: authorize `action` and return the service context (session, clock, caller).
+
+    A write that `core/policy_gate.py` doesn't list as free then needs the current policies
+    accepted (§25.4.5, D422), after the authorization so a hidden route stays hidden; and one that
+    `core/restricted.py` gives a scope is refused while a restriction covers it (§25.7.2)."""
+
+    async def dependency(request: Request, db: DbSession) -> Ctx:
         p = principal_of(request)
         authorize(p, action)
         if p is None:  # authorize() already raised; this narrows the type
             raise RuntimeError("unreachable")
-        return Ctx(db=db, settings=app_settings(request), principal=p, now=now())
+        ctx = Ctx(db=db, settings=app_settings(request), principal=p, now=now())
+        if is_gated(request.method, route_template(request.scope)):
+            await policies.require_current_policy(ctx)
+        scope = scope_of(request.method, route_template(request.scope))
+        if scope is not None:
+            await sanctions.require_not_restricted(ctx, scope)
+        return ctx
 
     return dependency
 

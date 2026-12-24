@@ -16,6 +16,7 @@ function waitText(seconds: number | null): string {
 
 export function feedbackFor(error: unknown): void {
   if (!(error instanceof ApiError)) return;
+  if (error.code === "ACCOUNT_SUSPENDED") return; // restricted mode has its own page
   if (error.status === 403) {
     toast({
       tone: "danger",

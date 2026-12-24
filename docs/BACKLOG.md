@@ -52,37 +52,41 @@ authority; proposal IDs are mapped in `FR_MAPPING.md`.
 | P8-5 | Screens: client Team (#25), Teams list, dashboard invitations, workspace Team tab (#33), notifications (#18) + bell | 8 | Core | done | Raisa |
 | P8-6 | Stage-2 repair demo seed, `repair_check.py`, Phase 8 E2E | 8 | Core | done | Raisa |
 | P8-7 | Removal for inactivity needs Phase 9's activity signal (D121) | 9 | Expected | done | Sara (`member_inactive_days` from evidence events, D150) |
-| P8-8 | Self-deletion / suspension during a team (D136) | 12 | Expected | built (gate pending) | Deletion refused while on a team in progress; suspension through the admin Users page (D275, D282) |
-| P12-1 | Data export from per-table column allow-lists (own integrity flags and proctoring fields left out; Phase 12 security review) | 13 | Expected | built (gate pending) | Salwa |
-| P12-2 | GitHub evidence in dispute snapshots (empty `GITHUB` kind until then) | 13 | Expected | built (gate pending) | Salwa |
-| P12-3 | Running coding challenges (Judge0, hidden tests); Phase 12 stores the metadata only (D281) | 13 | Expected | built (gate pending) | Salwa |
-| P13-1 | Judge0 on the isolated `sandbox` network, isolation check, sandbox tests (D310, D330) | 13 | Expected | built (gate pending) | Salwa |
-| P13-2 | Coding practice, scored sessions, integrity review (D312, D331) | 13 | Expected | built (gate pending) | Salwa |
-| P13-3 | GitHub evidence, also in splits and disputes (D316–D322) | 13 | Expected | built (gate pending) | Salwa |
-| P13-4 | Email hardening; webhook verifier (D323, D324) | 13 | Expected | built (gate pending) | Salwa |
-| P13-5 | GitHub push webhook route (§14.23; the verifier exists) | 14 | Stretch | todo | — |
-| P13-7 | Prove a GitHub username before it counts in a split (D364) | 14 | Expected | todo | Taeen decides |
+| P8-8 | Self-deletion / suspension during a team (D136) | 12 | Expected | done | Deletion refused while on a team in progress; suspension through the admin Users page (D275, D282) |
+| P12-1 | Data export from per-table column allow-lists (own integrity flags and proctoring fields left out; Phase 12 security review) | 13 | Expected | done | Salwa |
+| P12-2 | GitHub evidence in dispute snapshots (empty `GITHUB` kind until then) | 13 | Expected | done | Salwa |
+| P12-3 | Running coding challenges (Judge0, hidden tests); Phase 12 stores the metadata only (D281) | 13 | Expected | done | Salwa |
+| P13-1 | Judge0 on the isolated `sandbox` network, isolation check, sandbox tests (D310, D330) | 13 | Expected | done | Salwa |
+| P13-2 | Coding practice, scored sessions, integrity review (D312, D331) | 13 | Expected | done | Salwa |
+| P13-3 | GitHub evidence, also in splits and disputes (D316–D322) | 13 | Expected | done | Salwa |
+| P13-4 | Email hardening; webhook verifier (D323, D324) | 13 | Expected | done | Salwa |
+| P13-5 | GitHub push webhook route (§14.23; the verifier exists) | 15 | Stretch | todo | — (Phase 14 became fair work, D366) |
+| P13-7 | Prove a GitHub username before it counts in a split (D364) | 15 | Expected | todo | Taeen decides (Phase 14 became fair work, D366) |
 | P13-6 | Judge0's privileged workers on their own machine | 15 | Expected | todo | — |
+| P14-1 | Legal review of the three policies by a qualified lawyer in Bangladesh (§23 item 14); then "Record the legal review" | — | Core | todo | Taeen |
+| P14-2 | `make demo-reset STAGE=3` measured against the 30 s target on the gate laptop (D446) | 14 | Expected | todo | Taeen |
+| P14-3 | Load test of `client_trust.refresh_all`, `disputes.advance`, the client profile and the case view | 15 | Expected | todo | — |
+| P14-4 | Public holidays of Bangladesh in the working-day calendar (settings hold none yet) | 15 | Expected | todo | — |
 
 ## Functional requirements (proposal FR-IDs, see `FR_MAPPING.md`)
 
-Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, tested and behind a passing gate;
+Status as of 24 Dec 2026 (Phases 0–14 passed their gates). *done* = built, tested and behind a passing gate;
 *partial* = part built, the rest named in the notes; *planned* = not started.
 
 | FR | Requirement (short) | Phase | Priority | Status | Notes |
 |---|---|---|---|---|---|
 | FR-AUTH-1 | Register as client or developer; admins created by admins | 1, 12 | Core | done | `make create-admin`; "Invite admin" on the Users page (D275) |
-| FR-AUTH-2 | Phone OTP, one account per phone | 1 | Core | done | SMS simulated (console/noop) until Phase 15 |
+| FR-AUTH-2 | Phone OTP, one account per phone | 1 | Core | done | SMS simulated (console/noop) until Phase 16 |
 | FR-AUTH-3 | Email verification link | 1 | Expected | done | |
 | FR-AUTH-4 | Password reset by email | 1 | Expected | done | Reset revokes all sessions |
 | FR-AUTH-5 | Admin two-factor login | 1 | Core | done | TOTP, recovery codes, step-up |
 | FR-AUTH-6 | Settings: password, notification preferences, profile visibility | 1, 3, 9 | Expected | done | Notification switches per §12 row on Settings (Phase 9, D162) |
 | FR-PROF-1 | Developer profile: bio, skills, availability, GitHub, portfolio | 3 | Core | done | Autosave, drag reorder, screenshots |
-| FR-PROF-2 | Certificates with admin verification and badge | 3, 12 | Expected | built (gate pending) | Verifications tab on the Users page (D294) |
+| FR-PROF-2 | Certificates with admin verification and badge | 3, 12 | Expected | done | Verifications tab on the Users page (D294) |
 | FR-PROF-3 | Profile shows reputation, scores, history, portfolio, newcomer badge | 3, 6, 11 | Core | partial | Skill evidence, portfolio, certificates, newcomer badge done; reputation (C, P, newcomer, seeded note; D58) on profiles and in the bids view; full reputation model and project history in Phases 6/11 |
 | FR-PROF-4 | Client profile with organisation and project history | 3, 11 | Core | partial | Organisation done; project history once projects complete |
-| FR-PROF-5 | Skills from a fixed, admin-managed list | 3, 12 | Core | built (gate pending) | Content page: create, rename, deactivate (D281) |
-| FR-CHAL-1 | Timed MCQ tests from a randomised, admin-managed bank | 3, 12 | Core | built (gate pending) | Content page: CSV check and import, approve, retire (D281); human review of the 128 drafts still pending (D34) |
+| FR-PROF-5 | Skills from a fixed, admin-managed list | 3, 12 | Core | done | Content page: create, rename, deactivate (D281) |
+| FR-CHAL-1 | Timed MCQ tests from a randomised, admin-managed bank | 3, 12 | Core | done | Content page: CSV check and import, approve, retire (D281); human review of the 128 drafts still pending (D34) |
 | FR-CHAL-2 | Score becomes verified skill evidence | 3 | Core | done | |
 | FR-CHAL-3 | Scores set a newcomer's expertise and let newcomers pass filtering | 3, 5 | Core | done | Newcomer rule in Algorithm 1 |
 | FR-CHAL-4 | Admin portfolio review when the sandbox is unavailable | 13 | Expected | planned | |
@@ -118,40 +122,52 @@ Status as of 24 Nov 2026 (Phase 8 built, waiting for its gate). *done* = built, 
 | FR-MON-4 | Milestone progress from tasks | 9 | Core | done | Exact weights (§9.10) |
 | FR-MON-5 | Weekly check-ins, inactivity warning | 9 | Core | done | Monday reminders, missed weeks (D145) |
 | FR-MON-6 | Shared files area | 9 | Expected | done | §14.9 types, daily byte budget (D147, D175) |
-| FR-MON-7 | GitHub evidence | 13 | Expected | built (gate pending) | Read-only, public repositories, evidence only (D316–D320) |
+| FR-MON-7 | GitHub evidence | 13 | Expected | done | Read-only, public repositories, evidence only (D316–D320) |
 | FR-MON-8 | Monitoring dashboard | 9 | Core | done | Role-shaped, cached 30 s (D151) |
 | FR-MON-9 | Risk dashboard | 9 | Core | done | §9.11 rules, team health (D151) |
 | FR-MON-10 | Activity evidence events | 9 | Core | done | 22 schemas, append-only (D144) |
 | FR-DEL-1 | Task evidence | 9 | Expected | done | Moved from Phase 10 by D141 |
 | FR-DEL-2 | Milestone submission by the lead | 10 | Core | done | Funded milestones only; rounds kept (D185) |
 | FR-DEL-3 | Approve with rating / request changes | 10 | Core | done | Auto-approval at 4 stars after 7 days (D186) |
-| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | built (gate pending) | Hold (D189) and the full workflow (D266) |
+| FR-DEL-4 | Dispute instead of approving | 10, 12 | Core | done | Hold (D189) and the full workflow (D266) |
 | FR-PAY-1 | Simulated wallet and history | 10 | Core | done | Deposits, entries, earnings and CSV (D183, D191) |
 | FR-PAY-2 | Payment dashboard with milestone states | 10 | Core | done | Payments tab, client Payments, dashboards (D197) |
 | FR-PAY-3 | Escrow funding with platform fee | 10 | Core | done | At the start and per milestone (D184, D206) |
 | FR-PAY-4 | Contribution splits with suggestion | 10 | Expected | done | Propose, agree, object, silence (D187) |
 | FR-PAY-5 | Release with [PCS] payment policy | 10 | Core | done | Eq. 20–23 exact; §9.12.1 to the paisa (D188) |
-| FR-REV-1 | Blind participant reviews | 11 | Core | built (gate pending) | Screen 40; reveal-all, immutability (D224–D225) |
-| FR-REV-2 | Review weights and integrity flags | 11 | Core | built (gate pending) | §9.14 rules, R1–R4, B1–B3, self-dealing, contests (D226–D230) |
-| FR-REP-1 | [PCS] reputation model | 6 | Core | built (gate pending) | Eq. 1–12, engine, log (D84–D89) |
-| FR-REP-2 | Parameters from evidence after integrity checks | 6, 11 | Core | built (gate pending) | PLATFORM history from real evidence (D228) |
-| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | built (gate pending) | Re-run after a decision on a completed project (D268) |
-| FR-REP-4 | Reputation dashboard | 6 | Core | built (gate pending) | Screen 16 |
-| FR-REP-5 | Weights as settings; switchable calculation | 6 | Core | built (gate pending) | `rep.*`, `algorithm.mode` (D89) |
-| FR-REP-6 | Newcomer starting values | 5, 6 | Core | built (gate pending) | Certificate counted (D94); platform-mean β (D98) |
-| FR-REP-7 | Admin recalculation | 6, 12 | Expected | built (gate pending) | Reputation page, one or everyone (D279, D305) |
-| FR-DIS-1 | Open a dispute | 12 | Core | built (gate pending) | D266 |
-| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | built (gate pending) | Snapshot by kind (D267, D293); GitHub evidence since Phase 13 (D322) |
-| FR-DIS-3 | Admin decisions with reasons | 12 | Core | built (gate pending) | Preview hash + step-up (D268, D291) |
-| FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | built (gate pending) | Escrow frozen, ON_HOLD (D266) |
+| FR-REV-1 | Blind participant reviews | 11 | Core | done | Screen 40; reveal-all, immutability (D224–D225) |
+| FR-REV-2 | Review weights and integrity flags | 11 | Core | done | §9.14 rules, R1–R4, B1–B3, self-dealing, contests (D226–D230) |
+| FR-REP-1 | [PCS] reputation model | 6 | Core | done | Eq. 1–12, engine, log (D84–D89) |
+| FR-REP-2 | Parameters from evidence after integrity checks | 6, 11 | Core | done | PLATFORM history from real evidence (D228) |
+| FR-REP-3 | Updates after projects and disputes | 11, 12 | Core | done | Re-run after a decision on a completed project (D268) |
+| FR-REP-4 | Reputation dashboard | 6 | Core | done | Screen 16 |
+| FR-REP-5 | Weights as settings; switchable calculation | 6 | Core | done | `rep.*`, `algorithm.mode` (D89) |
+| FR-REP-6 | Newcomer starting values | 5, 6 | Core | done | Certificate counted (D94); platform-mean β (D98) |
+| FR-REP-7 | Admin recalculation | 6, 12 | Expected | done | Reputation page, one or everyone (D279, D305) |
+| FR-DIS-1 | Open a dispute | 12 | Core | done | D266 |
+| FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | done | Snapshot by kind (D267, D293); GitHub evidence since Phase 13 (D322) |
+| FR-DIS-3 | Admin decisions with reasons | 12 | Core | done | Preview hash + step-up (D268, D291) |
+| FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | done | Escrow frozen, ON_HOLD (D266) |
 | FR-POST-1 | Post-mortem: planned vs actual | 11 | Expected | planned | |
 | FR-POST-2 | Causes of delays from forecast history | 11 | Expected | planned | |
-| FR-ADM-1 | Admin dashboard | 12 | Core | built (gate pending) | D280 |
-| FR-ADM-2 | Users: search, history, verify certificates, suspend/restore | 12 | Core | built (gate pending) | D275 |
-| FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | built (gate pending) | D272, D274 |
-| FR-ADM-4 | Formation runs with exact check | 7, 12 | Expected | built (gate pending) | D279 |
-| FR-ADM-5 | Fairness analytics | 12 | Expected | built (gate pending) | Real data + E3 simulation (D280) |
+| FR-ADM-1 | Admin dashboard | 12 | Core | done | D280 |
+| FR-ADM-2 | Users: search, history, verify certificates, suspend/restore | 12 | Core | done | D275 |
+| FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | done | D272, D274 |
+| FR-ADM-4 | Formation runs with exact check | 7, 12 | Expected | done | D279 |
+| FR-ADM-5 | Fairness analytics | 12 | Expected | done | Real data + E3 simulation (D280) |
+| FR-TRUST-1 | Client payment records from the agreement's periods, counted only when settled | 14 | Core | done | Spec §25.3; IDs new in Phase 14 (D447) |
+| FR-TRUST-2 | Client profile: stars, four categories, payment record, would-work-again from 3 answers | 14 | Core | done | D374–D376, D408 |
+| FR-TRUST-3 | One client response per review, with content checks | 14 | Expected | done | D377 |
+| FR-TRUST-4 | Developer search filters on a client's record, saved as defaults | 14 | Expected | done | D378, D424 |
+| FR-FAIR-1 | Versioned policies, acceptance at registration and on change, the policy gate | 14 | Core | done | D368, D369, D415 |
+| FR-FAIR-2 | Project agreement: deliverables, acceptance criteria, periods, accepted by everyone before the start | 14 | Core | done | D370, D371 |
+| FR-FAIR-3 | Plan changes and change orders; revision limits; questions with due times | 14 | Core | done | D372, D373, D396, D397 |
+| FR-FAIR-4 | Five-stage disputes with offers, investigation by an eligible admin, decision records and templates | 14 | Core | done | D379–D384 |
+| FR-FAIR-5 | Appeals to a senior admin; money held during the appeal window | 14 | Core | done | D384, D385 |
+| FR-FAIR-6 | Sanctions with their basis and limits, restricted mode, sanction appeals, banned identities | 14 | Core | done | D386, D387, D429–D434 |
+| FR-FAIR-7 | Reports with reporter anonymity and the admin report queue | 14 | Core | done | D388, D435–D438 |
+| FR-FAIR-8 | Evidence integrity: hashed records, verify, retention, lawful-request export, payment timeline | 14 | Expected | done | D389, D390, D439–D442 |
 
 Spec-only items not in the proposal (spec §1.4): data export and account deletion (Phase 12),
 notification inbox and preferences (Phase 9; notifications are already written since Phase 5),
-market simulator (Phase 6), experiments E1–E9 (Phase 15).
+market simulator (Phase 6), experiments E1–E9 (Phase 16).

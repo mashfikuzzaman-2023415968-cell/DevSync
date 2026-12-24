@@ -1,8 +1,47 @@
 # DevSync progress
 
 ## Current state
+- **Phase 14 (fair work and client trust) is done:** `PHASE 14 GATE: PASS` on 2026-12-24 (run
+  p14d); tagged `phase-14`, merged into `main`. Built by Salwa Baki on `phase-14`; plan
+  `docs/plans/phase-14.md` (with its hand-over to Phase 15); decisions D366–D448; review
+  `docs/security-reviews/phase-14.md` (unresolved high findings: 0).
+  - **Next:** Phase 15 (hardening), then Phase 16 (experiments, deployment, final demo).
+  - **Still open:** the time of `make demo-reset STAGE=3` on the gate laptop (58 s on Salwa's, target
+    30 s, D446); the lawyer's review of the policies; D364 and the Pillow upgrade (Phase 13, below).
+  - **Done:** foundations (migration 0021), policies and acceptance, the project agreement and plan
+    changes, client trust, disputes v2 with offers, decisions and appeals, sanctions and restricted
+    mode, reports, evidence integrity; item 9: `e2e/phase14.spec.ts`, the new screens in the axe,
+    layout, CSP and visual lists, `seed_demo.py --stage 3` (D445), `scripts/phase14_check.py` in
+    the gate's `phase14_checks`, the security review and the documents (D447).
+  - **Checked for items 1–8 (2026-12-22, Salwa's laptop):** full backend suite 4,320 passed;
+    Vitest 1,170; E2E on Chromium 131; Demo 2 walkthrough; a11y 64; fuzz 1,869; ZAP High 0,
+    Medium 0; gate steps lint, types, static security, forbidden, migrations.
+  - **Checked for item 9:** `phase14.spec.ts` 3 passed (2.4 min); the new screens' 12 checks;
+    `phase14_check.py --tested` and `--seeded` PASS; `ledger_check` on stage 3 PASS.
+  - **Pre-push checks (2026-12-22 evening):** full backend suite with coverage 4,332 passed and 1
+    failed under load (below); backend coverage 94.0 %, every critical module ≥ 95 %; Vitest
+    1,170 passed, frontend coverage lines 88.8 %, branches 77.9 %, functions 83.8 %; gate lint,
+    types, static security, forbidden and migrations pass; npm audit 0; OpenAPI has no drift;
+    E2E on Chromium (every spec but the screenshots): 209 passed, 3 GPU tests skip, the one
+    failure (admin queue at 768 px) fixed and rerun.
+  - **Found and fixed by them:** an Unfair review case could not be previewed, so not decided (the
+    preview's reason was too short for the review step); four held outcomes had no decision test
+    (now tested); the admin disputes queue overflowed at 768 px (two columns hidden below 1024 px).
+  - **Load-sensitive test:** `test_auto_approval.py::…two_workers_release_once` hit the 3 s lock
+    timeout once in a three-container run with coverage; alone it passes (both workers 0.6 s,
+    1.3 s with coverage). Nothing was changed; watch it in the gate.
+  - **The test stack runs without a worker:** starting its worker races the E2E test routes.
+- **Phase 14 (fair work and client trust) was designed on 2026-12-21 (Steps 0–3).** Taeen added it
+  (D366): the Client Trust & Review System and the Worker & Client Rights, Responsibilities and
+  Dispute Resolution Policy, in full. Spec §25 and §17 Phase 14; decisions D366–D395; the source
+  briefs in `docs/policy/briefs/`. The old Phases 14 and 15 are now 15 and 16. Builder: Salwa, on
+  `phase-14` (branched from `phase-13` at `570f4cc`); she merges `origin/phase-13` at each session
+  start until Phase 13 is tagged, then `origin/main`. Her decisions start at D396. Phase 14's gate
+  runs only after `phase-13` is tagged. Demo dates moved later (Demo 2 in January, Demo 3 after);
+  record them here when confirmed.
+
 - **Phase 13 (GitHub evidence, coding challenges, email hardening) is done:** `PHASE 13 GATE: PASS` on
-  2026-12-23 (run p13l). Tagging and the merge into `main` are Taeen's decision. Built by
+  2026-12-23 (run p13l); tagged `phase-13`, merged into `main`. Built by
   Salwa Baki, from 2026-12-19, on `phase-13` (branched from `origin/phase-12` at `eb521d2`, before
   Phase 12's gate). Plan `docs/plans/phase-13.md`; decisions D308–D364; review
   `docs/security-reviews/phase-13.md`.
@@ -316,13 +355,18 @@
 | 10 Escrow & payments | Sara (gate fixes: Taeen) | done | PASS | 2026-12-02 | phase-10 |
 | 11 Reviews & reputation updates | Raisa | done | PASS | 2026-12-17 | phase-11 |
 | 12 Disputes & admin console | Sara (gate fixes: Taeen) | done | PASS | 2026-12-21 | phase-12 |
-| 13 GitHub, coding challenges, email | Salwa | built, gate pending | — | — | — |
-| 14–15 | — | not started | — | — | — |
+| 13 GitHub, coding challenges, email | Salwa (gate fixes: Taeen) | done | PASS | 2026-12-23 | phase-13 |
+| 14 Fair work & client trust (added 2026-12-21, D366) | Salwa (gate fixes: Taeen) | done | PASS | 2026-12-24 | phase-14 |
+| 15 Performance, scaling, hardening (was 14) | — | not started | — | — | — |
+| 16 Experiments, docs, deployment, demo (was 15) | — | not started | — | — | — |
 
 ## Gate log (newest first, appended by `make gate`)
 | Finished (UTC) | Phase | Result | Tests |
 |---|---|---|---|
 <!-- gate-log -->
+| 2026-12-24T02:41:21+00:00 | phase 14 | PASS | backend 4353 / frontend 1171 tests |
+| 2026-12-23T22:18:55+00:00 | phase 14 | FAIL (step 15) | backend 4353 / frontend 1171 tests |
+| 2026-12-23T19:12:39+00:00 | phase 14 | FAIL (step 10) | backend 4353 / frontend - tests |
 | 2026-12-23T16:24:55+00:00 | phase 13 | PASS | backend 3741 / frontend 1005 tests |
 | 2026-12-23T09:47:31+00:00 | phase 13 | FAIL (step 17) | backend 3739 / frontend 1005 tests |
 | 2026-12-22T17:59:31+00:00 | phase 13 | FAIL (step 7) | backend - / frontend - tests |
@@ -507,6 +551,28 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-24 — Taeen (with Claude Code), Phase 14 gate PASS
+- Full gate run p14d passed every step: backend 4,353 tests (94.2 %), security 1,113, API contract
+  1,842, frontend 1,171, E2E 140 and edge 27, accessibility 70, visual 311; DAST 0 high, 0 medium,
+  1 low. Step 9 took 2867 s of 3600 s, step 18 2296 s.
+- Before it, `phase14.spec.ts` passed on Firefox and WebKit (6 of 6). The Demo 2 walkthrough was not
+  run on those two browsers.
+- Committed the gate outputs, tagged `phase-14`, merged into `main`.
+
+### 2026-12-23 — Taeen (with Claude Code), Phase 14 checks before its gate
+- Merged `main` (Phase 13, gate PASS) into `phase-14`; only `PROGRESS.md` conflicted.
+- Checked the build against §25: every route, error, setting and job is there. Three faults fixed
+  (D448): sanctions that can't be appealed said they could; the open workspace tab could be out of
+  view; the payment timeline ignored the plan's order.
+- Visual baselines written for the new screens and updated for the ones Phase 14 changed; a sample
+  of old and new images was compared by eye.
+- Gate run p14b stopped at step 10: `test_threats_come_first_…` expected its own report first in the
+  admin queue, but step 9 leaves an open threat report in the same database. The test now reads the
+  whole queue and checks that no other report comes before a threat; the app was right.
+- Gate run p14c failed at steps 15 and 18. Step 15: 12 visual tests (homepage footer, registration,
+  settings, empty project list) still had Phase 13 baselines; updated. Step 18: a job test inserted a
+  sanction without the audit entry the app writes; the test now writes it. The rest of step 18 was
+  then run on its own and passed, so the check itself is unchanged.
 ### 2026-12-22/23 — Taeen (with Claude Code), Phase 13 gate PASS
 - Full gate run p13l passed every step on kernel 6.8.0-163-generic with Node 22 (step 9 took 2161 s;
   DAST 0 high, 0 medium, 2 low). The real Judge0 contained every attack.
@@ -517,6 +583,28 @@
 - jsdom's parse5 is overridden to 8.1.1, so the frontend tests need Node 22 or newer (D51). ZAP's
   client spider now opens 2 browsers, because 8 used up the laptop's memory.
 
+### 2026-12-22 (evening) — Salwa (with Claude Code), Phase 14 item 9
+- Item 9 built: `e2e/phase14.spec.ts`, screens registered, the stage 3 seed and
+  `phase14_check.py` (D445, D446), the security review (one lower gap fixed: whoever reported an
+  item can't take the case made from it), the documents (D447).
+- The pre-push checks found an Unfair review case that couldn't be decided, four untested held
+  outcomes and the admin queue overflowing at tablet width; all fixed with tests. Screenshot tests
+  are left to the gate laptop; baselines Playwright wrote here for new screens were deleted.
+### 2026-12-22 — Salwa (with Claude Code), Phase 14 items 5–8 and pre-push checks
+- Items 6 (sanctions), 7 (reports) and 8 (evidence integrity) built; item 5 verified. The full suite
+  found two export bugs and a test that left unposted escrows; fixed. Pre-push: `parse5` forced to
+  8.1.1 under jsdom 25 (D444), semgrep fixes, module-test names. The laptop slept and restarted
+  during runs: set "Sleep after: Never" while testing.
+### 2026-12-21 — Salwa (with Claude Code), Phase 14 preparation
+- **Done:** Steps 0–3 of the Phase 14 start prompt. `phase-14` holds `phase-13` up to `570f4cc`;
+  unit tests 1,953 passed, Vitest 1,005 passed; the dev database is at `0020_integrations`; the
+  stage 2 demo data is as the prompt describes. Decisions D396–D410; `docs/sprints/sprint-12.md`.
+- **Found:** `make ledger-report` uses the development stack, so while the demo runs it reports the
+  dev database and restarts the API with development settings. Run the demo's report with the demo
+  compose files until the target is fixed (Phase 14, item 1).
+- **Not run:** the full backend suite and the E2E.
+- **Next:** the Phase 14 plan in Plan Mode, then Salwa's approval. No code yet.
+- **Blockers:** the Phase 14 gate waits for the `phase-13` tag.
 ### 2026-12-21 — Taeen (with Claude Code), Phase 12 gate PASS
 - Full gate run p12r passed every step (step 9 took 3010 s of 3600 s; step 13 117×3 in
   Chromium; DAST 0 high/medium/low). Earlier runs had stopped because of a forced power off,

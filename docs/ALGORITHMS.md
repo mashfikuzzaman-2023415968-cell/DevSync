@@ -556,3 +556,36 @@ for display only. **Trust** from age, completed projects, verified (D246), consi
 NetworkX strongly connected components (D258). On the simulated market every rule fires on its
 injected attack with precision and recall 1.0 and on nothing in the clean market; a ring keeps
 0.6 % of its β gain with defences on (`scripts/e4_smoke.py`, D259).
+
+## Client trust, working days and case eligibility — spec §25.3, §25.6 — Phase 14
+
+None of these feed §9's equations or the [PCS] golden values; client trust is shown, never scored.
+
+**Payment records** (`algorithms/client_payments.py`, pure). For each milestone, from stored facts:
+- **Funding:** due `funding_days` (3) after the milestone became ready. Funded by then → ON_TIME,
+  one second later → LATE; unfunded and past due → LATE "Overdue"; not yet due → PENDING. Funding
+  by "Start project", or a milestone cancelled while unfunded, makes no record.
+- **Release:** due `review_days` (5) after the submission. Approved by then → ON_TIME, later or
+  auto-approved → LATE. A change request naming criteria in time closes the round with no record;
+  the resubmission starts a new due date.
+- **Disputes:** while a case is open or the escrow frozen → DISPUTED (not counted). Decided against
+  the client or both and then paid → LATE "Paid after a dispute decision"; decided against the
+  developer or nobody, or settled → RESOLVED_DISPUTE (not counted).
+- `counts(records)` adds them up; `reliability(counts, 3)` = on time ÷ (on time + late) once at
+  least 3 records count, else `None` (shown as counts only). Example: 2 on time, 1 late → 66.7 %.
+
+**Display stars** reuse Bayesian smoothing for display (§9.14 rule 7, D408); "New client" with no
+reviews. Would-work-again is a percentage from `min_answers_for_wwa` = 3 answers.
+
+**Working days** (`core/workdays.add_working_days`): Sunday to Thursday, Asia/Dhaka, holidays from
+settings. A start on Friday or Saturday counts from Sunday 00:00. Mon 21 Dec 2026 10:00 + 3 → Thu
+24 Dec 10:00; Wed 23 Dec 15:00 + 3 → Mon 28 Dec 15:00; Fri 25 Dec 14:00 + 3 → Wed 30 Dec 00:00.
+
+**Change-order money** (`core/money.milestone_gross`): a milestone's gross stays its share of the
+budget *without* change orders; each order carries its own price. Budget ৳1,20,000 + an order of
+৳15,000: a 25 % milestone stays ৳30,000. `gross_weights_bp` splits 10 000 basis points by the
+largest remainder.
+
+**Case eligibility** (`algorithms/case_eligibility.refusal`): a party, past member, opener or the
+reporter of what became the case is refused for every role; the investigator or decider is refused
+the appeal and a returned case; a non-senior is refused appeals and referred cases.

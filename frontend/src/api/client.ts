@@ -9,12 +9,13 @@
  *   the route guards so auth screens can show their own messages; 403/429 toasts come
  *   from the query client in app/queryClient.ts);
  * - network failures raise a `ds:network` event so the offline banner can appear;
- * - a 401 saying the session ended (SESSION_EXPIRED / ACCOUNT_SUSPENDED) is noted for the
- *   sign-in page (`lib/sessionNotice`), and a 503 raises `ds:maintenance` so the app shows the
+ * - a 401 saying the session ended (SESSION_EXPIRED) is noted for the sign-in page
+ *   (`lib/sessionNotice`), a 403 ACCOUNT_SUSPENDED tells the app to read the account again, and a 503 raises `ds:maintenance` so the app shows the
  *   maintenance page (spec §13.4, §13.5 #8).
  */
 import { readCookie } from "@/lib/cookies";
-import { noteSignedOut, reasonForCode } from "@/lib/sessionNotice";
+import { askForAcceptance, POLICY_REQUIRED } from "@/lib/policyGate";
+import { noteSignedOut, reasonForCode, RESTRICTED_EVENT } from "@/lib/sessionNotice";
 
 export const API_BASE = "/api/v1";
 const CSRF_COOKIE = "__Host-ds_csrf";
@@ -24,8 +25,7 @@ const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export const NETWORK_EVENT = "ds:network";
 /** Fired on window when the API answers 503 (being updated, or a dependency is down). */
 export const MAINTENANCE_EVENT = "ds:maintenance";
-// The sign-in form shows its own answer (e.g. "this account is suspended"); it isn't a
-// session that ended.
+// The sign-in form shows its own answer; it isn't a session that ended.
 const OWN_AUTH_ANSWERS = /^\/auth\/(login|login\/totp)$/;
 
 /** What an error answer means for the whole app, beyond the caller's own handling. */
@@ -33,6 +33,8 @@ function announce(path: string, error: ApiError): void {
   if (error.status === 401 && !OWN_AUTH_ANSWERS.test(path)) {
     const reason = reasonForCode(error.code);
     if (reason) noteSignedOut(reason);
+  } else if (error.code === "ACCOUNT_SUSPENDED") {
+    window.dispatchEvent(new CustomEvent(RESTRICTED_EVENT));
   } else if (error.status === 503) {
     window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT));
   }
@@ -119,6 +121,9 @@ export function serialized<T>(queue: { tail: Promise<unknown> }, task: () => Pro
   return run;
 }
 
+const refusedForPolicy = (error: unknown) =>
+  error instanceof ApiError && error.code === POLICY_REQUIRED;
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -131,6 +136,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     if (error instanceof ApiError && error.code === "CSRF_FAILED" && UNSAFE.has(method)) {
       return withRetries<T>(path, method, options, true);
     }
+    // The current policies aren't accepted: ask in a sheet, then do what was asked, once.
+    if (refusedForPolicy(error) && (await askForAcceptance()))
+      return withRetries<T>(path, method, options, false);
     throw error;
   }
 }
@@ -220,6 +228,21 @@ async function send<T>(
 /** Multipart upload with progress (0–1). XMLHttpRequest because fetch can't report upload
  * progress; same CSRF, credentials and error envelope as `api`. */
 export async function upload<T>(
+  path: string,
+  form: FormData,
+  onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  try {
+    return await sendForm<T>(path, form, onProgress, signal);
+  } catch (error) {
+    if (refusedForPolicy(error) && (await askForAcceptance()))
+      return sendForm<T>(path, form, onProgress, signal);
+    throw error;
+  }
+}
+
+async function sendForm<T>(
   path: string,
   form: FormData,
   onProgress?: (fraction: number) => void,

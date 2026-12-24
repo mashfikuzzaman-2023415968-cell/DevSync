@@ -69,6 +69,13 @@ export const GROUP_LABELS: Record<string, string> = {
   captcha: "CAPTCHA",
   assessment: "Skill tests",
   ratelimit: "Rate limits",
+  agreement: "Project agreements",
+  client: "Client trust",
+  dispute: "Disputes",
+  sanction: "Sanctions",
+  policy: "Policies",
+  retention: "Record keeping",
+  calendar: "Public holidays",
 };
 /** Groups whose changes act at the next reputation recalculation, not on the next request. */
 const AT_RECALC = new Set(["rep", "trust", "consistency", "review"]);

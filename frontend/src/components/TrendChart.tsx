@@ -1,7 +1,8 @@
 /**
  * Trend line chart (spec §13.3 charts, §13.5 #16 "trend chart over projects", §13.8 #6).
  *
- * Custom SVG like `Gantt.tsx`: one point per project (oldest left), a 0–100 axis with light
+ * Custom SVG like `Gantt.tsx`: one point per project or month (oldest left), a 0–100 axis (or
+ * another `scale`, such as stars) with light
  * grid lines, up to six series in `--chart-1..6` order with a legend (colour plus name, never
  * colour alone). Every point is a keyboard focus stop; hovering, focusing or tapping one shows
  * its project and values in a live region under the chart. "View as table" shows the same
@@ -36,21 +37,31 @@ const DEFAULT_WIDTH = 640;
 const MIN_WIDTH = 320;
 const HEIGHT = 220;
 const PAD = { left: 36, right: 16, top: 12, bottom: 24 };
-const GRID = [0, 25, 50, 75, 100];
 
-function score(v: number): number {
-  return Math.round(Math.min(1, Math.max(0, v)) * 100);
+/** What the axis shows for the 0–1 values. */
+export interface TrendScale {
+  max: number;
+  ticks: readonly number[];
+  digits: number;
 }
+const SCORE: TrendScale = { max: 100, ticks: [0, 25, 50, 75, 100], digits: 0 };
+export const STAR_SCALE: TrendScale = { max: 5, ticks: [0, 1, 2, 3, 4, 5], digits: 1 };
 
 export function TrendChart({
   title,
   points,
   series,
+  scale = SCORE,
+  noun = "project",
 }: {
   title: string;
   points: readonly TrendPoint[];
   series: readonly TrendSeries[];
+  scale?: TrendScale;
+  /** What one point is ("project", "month"). */
+  noun?: string;
 }) {
+  const score = (v: number) => (Math.min(1, Math.max(0, v)) * scale.max).toFixed(scale.digits);
   const [view, setView] = useState<"chart" | "table">("chart");
   const [active, setActive] = useState<number | null>(null);
   const liveId = useId();
@@ -67,7 +78,7 @@ export function TrendChart({
     const values = series
       .map((s) => {
         const v = s.values[i];
-        return v === null || v === undefined ? null : `${s.name} ${String(score(v))}`;
+        return v === null || v === undefined ? null : `${s.name} ${score(v)}`;
       })
       .filter(Boolean)
       .join(", ");
@@ -109,22 +120,22 @@ export function TrendChart({
               aria-label={title}
             >
               <g className="stroke-border" strokeWidth="1" aria-hidden="true">
-                {GRID.map((g) => (
+                {scale.ticks.map((g) => (
                   <line
                     key={g}
                     x1={PAD.left}
                     x2={width - PAD.right}
-                    y1={y(g / 100)}
-                    y2={y(g / 100)}
+                    y1={y(g / scale.max)}
+                    y2={y(g / scale.max)}
                   />
                 ))}
               </g>
               <g className="fill-text-muted text-caption tabular" aria-hidden="true">
-                {GRID.map((g) => (
+                {scale.ticks.map((g) => (
                   <text
                     key={g}
                     x={PAD.left - 8}
-                    y={y(g / 100)}
+                    y={y(g / scale.max)}
                     textAnchor="end"
                     dominantBaseline="middle"
                   >
@@ -194,7 +205,7 @@ export function TrendChart({
           <p id={liveId} className="mt-2 min-h-5 text-body-sm text-text-muted" aria-live="polite">
             {active !== null
               ? describe(active)
-              : "Point at, tap or tab to a project to see its values."}
+              : `Point at, tap or tab to a ${noun} to see its values.`}
           </p>
         </>
       ) : (
@@ -204,7 +215,7 @@ export function TrendChart({
             <thead>
               <tr className="border-b border-border text-left text-text-muted">
                 <th scope="col" className="py-2 pr-4 font-medium">
-                  Project
+                  {noun.charAt(0).toUpperCase() + noun.slice(1)}
                 </th>
                 {series.map((s) => (
                   <th key={s.name} scope="col" className="py-2 pl-4 text-right font-medium">

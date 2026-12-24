@@ -9,6 +9,14 @@ import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
 import { Field } from "@/components/ui/Field";
 import { PasswordMeter } from "@/components/ui/PasswordMeter";
+import { Skeleton } from "@/components/ui/Display";
+import {
+  AcceptanceBoxes,
+  allTicked,
+  NO_BOXES,
+  versionsOf,
+} from "@/features/policies/AcceptanceBoxes";
+import { usePolicies } from "@/features/policies/api";
 import { useLogin, useRegister } from "./api";
 import { applyFieldErrors, messageFor } from "./errors";
 import { Honeypot } from "./Honeypot";
@@ -41,6 +49,9 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   const register = useRegister();
+  const policies = usePolicies();
+  const [boxes, setBoxes] = useState(NO_BOXES);
+  const [unticked, setUnticked] = useState(false);
   const login = useLogin();
   const bot = useBotCheck();
   const form = useForm<RegisterValues>({
@@ -49,8 +60,13 @@ export default function RegisterPage() {
   });
   const password = useWatch({ control: form.control, name: "password" });
 
+  const checkBoxes = () => {
+    const ok = allTicked(boxes) && policies.data !== undefined;
+    setUnticked(!ok);
+    return ok;
+  };
   const submit = form.handleSubmit(async (values) => {
-    if (!role) return;
+    if (!checkBoxes() || !role || !policies.data) return;
     setError(null);
     try {
       const bots = await bot.fields(true);
@@ -58,6 +74,9 @@ export default function RegisterPage() {
         ...values,
         phone: values.phone.replace(/[\s-]/g, ""),
         role,
+        accept_policy: true,
+        accept_role: true,
+        policy_versions: versionsOf(policies.data),
         ...bots,
       });
       // The answer is the same whether or not the email exists; signing in proves it was ours.
@@ -77,11 +96,15 @@ export default function RegisterPage() {
       }
       void navigate("/verify", { replace: true });
     } catch (e) {
+      if (e instanceof ApiError && e.code === "POLICY_VERSION_OUTDATED") {
+        setBoxes(NO_BOXES);
+        void policies.refetch();
+      }
       if (!applyFieldErrors(e, form.setError, ["display_name", "email", "phone", "password"])) {
         setError(messageFor(e));
       }
     }
-  });
+  }, checkBoxes);
 
   if (step === 1) {
     return (
@@ -163,20 +186,31 @@ export default function RegisterPage() {
           />
           <PasswordMeter password={password} />
         </div>
-        <label className="flex min-h-11 items-start gap-3 text-body-sm text-text">
-          <input
-            type="checkbox"
-            className="mt-1 accent-[var(--primary)]"
-            {...form.register("accept_terms")}
+        {policies.isPending ? (
+          <div role="status" aria-label="Loading the policies">
+            <Skeleton className="h-36" />
+          </div>
+        ) : policies.isError ? (
+          <Alert tone="danger" title="We couldn’t load the policies">
+            <button
+              type="button"
+              className="min-h-11 font-medium underline"
+              onClick={() => void policies.refetch()}
+            >
+              Try again
+            </button>
+          </Alert>
+        ) : role ? (
+          <AcceptanceBoxes
+            list={policies.data}
+            role={role}
+            boxes={boxes}
+            onChange={(b) => {
+              setBoxes(b);
+              setUnticked(false);
+            }}
+            error={unticked ? "Open the policy and tick both boxes to continue." : undefined}
           />
-          <span>
-            I agree to the terms of use and understand that payments on DevSync are simulated.
-          </span>
-        </label>
-        {form.formState.errors.accept_terms ? (
-          <p className="text-caption text-danger" role="alert">
-            {form.formState.errors.accept_terms.message}
-          </p>
         ) : null}
         <Honeypot value={bot.honeypot} onChange={bot.setHoneypot} />
         <Button type="submit" full loading={form.formState.isSubmitting}>
@@ -187,6 +221,7 @@ export default function RegisterPage() {
           className="min-h-11 text-body-sm text-primary"
           onClick={() => {
             setStep(1);
+            setBoxes((b) => ({ ...b, role: false })); // the other role acknowledges other things
           }}
         >
           Change account type

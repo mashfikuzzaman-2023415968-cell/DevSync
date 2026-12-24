@@ -16,6 +16,7 @@ import { ApiError } from "@/api/client";
 import type { Thread } from "@/api/types";
 import { Comments } from "@/components/Comments";
 import { Button } from "@/components/ui/Button";
+import { Switch } from "@/components/ui/Choice";
 import { Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/Feedback";
 import { Field, FormField, Textarea } from "@/components/ui/Field";
@@ -109,6 +110,7 @@ export default function DiscussionTab() {
         {starting ? (
           <NewThread
             projectId={ws.projectId}
+            isClient={ws.isClient}
             onDone={(t) => {
               setStarting(false);
               if (t) select(t.id);
@@ -166,6 +168,7 @@ export default function DiscussionTab() {
             <p className="mb-4 text-caption text-text-muted">
               Started by {open.created_by.name} on{" "}
               <span data-volatile>{formatDateTime(open.created_at)}</span>
+              <QuestionState thread={open} />
             </p>
             <Comments
               targetType="DISCUSSION_POST"
@@ -210,6 +213,26 @@ export default function DiscussionTab() {
   );
 }
 
+/** Whether a question waits, is late or was answered, and for whom (§25.5.5). */
+export function QuestionState({ thread: t }: { thread: Thread }) {
+  if (t.kind !== "QUESTION" || !t.due_at) return null;
+  const who = t.for_client ? "the client" : "the team";
+  if (t.answered_at) {
+    return (
+      <span className="mt-1 block text-caption font-medium text-success">
+        Question for {who}, answered
+      </span>
+    );
+  }
+  const late = new Date(t.due_at).getTime() < Date.now();
+  return (
+    <span className={cn("mt-1 block text-caption font-medium", late ? "text-danger" : "text-text")}>
+      Question for {who}, {late ? "answer was due" : "answer due"}{" "}
+      <span data-volatile>{formatDateTime(t.due_at)}</span>
+    </span>
+  );
+}
+
 function ThreadButton({
   thread,
   active,
@@ -237,19 +260,23 @@ function ThreadButton({
         {thread.post_count} {thread.post_count === 1 ? "post" : "posts"}, last{" "}
         <span data-volatile>{formatRelative(thread.last_post_at)}</span>
       </span>
+      <QuestionState thread={thread} />
     </button>
   );
 }
 
 function NewThread({
   projectId,
+  isClient,
   onDone,
 }: {
   projectId: string;
+  isClient: boolean;
   onDone: (t: Thread | null) => void;
 }) {
   const create = useCreateThread(projectId);
   const [notice, setNotice] = useState<string | null>(null);
+  const [question, setQuestion] = useState(false);
   const form = useForm<ThreadForm>({
     resolver: zodResolver(threadSchema),
     defaultValues: { title: "", body: "" },
@@ -257,8 +284,13 @@ function NewThread({
   const submit = form.handleSubmit(async (v) => {
     setNotice(null);
     try {
-      const t = await create.mutateAsync({ title: v.title, body: v.body, mention_ids: [] });
-      toast({ tone: "success", title: "Thread started" });
+      const t = await create.mutateAsync({
+        title: v.title,
+        body: v.body,
+        mention_ids: [],
+        kind: question ? "QUESTION" : "GENERAL",
+      });
+      toast({ tone: "success", title: question ? "Question asked" : "Thread started" });
       onDone(t);
     } catch (e) {
       if (!applyFieldErrors(e, form.setError, ["title", "body"])) setNotice(messageFor(e));
@@ -279,9 +311,15 @@ function NewThread({
         <FormField label="First post" required error={errors.body?.message}>
           <Textarea rows={4} maxLength={4000} {...form.register("body")} />
         </FormField>
+        <Switch
+          label={isClient ? "This is a question for the team" : "This is a question for the client"}
+          description="They’re told when to answer by, from the agreement’s response time."
+          checked={question}
+          onCheckedChange={setQuestion}
+        />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={form.formState.isSubmitting}>
-            Start thread
+            {question ? "Ask question" : "Start thread"}
           </Button>
           <Button
             variant="ghost"

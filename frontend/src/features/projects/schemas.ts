@@ -50,6 +50,10 @@ export interface MilestoneRow {
   share_bp: number;
   skill_ids: string[];
   predecessor_keys: string[];
+  /** What the Agreement step asks for (§25.5.1). */
+  deliverables: string[];
+  acceptance_criteria: string[];
+  revisions_included: number;
   /** Server id once the milestone has been saved (lets re-saves update in place). */
   savedId?: string | undefined;
 }
@@ -72,6 +76,9 @@ export const toPaisa = (taka: number): number => Math.round(taka * 100);
 export const toTaka = (paisa: number): number => paisa / 100;
 
 export const SHARE_TOTAL_BP = 10_000;
+
+/** A milestone starts without anything agreed, with the platform's usual two revisions. */
+export const NOT_AGREED = { deliverables: [], acceptance_criteria: [], revisions_included: 2 };
 
 let counter = 0;
 export function newKey(): string {

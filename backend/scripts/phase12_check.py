@@ -5,7 +5,8 @@
 
 Both: the audit hash chain verifies from the first row (`audit_verify_chain()`). `--tested`:
 at least one dispute was decided (a `dispute.resolve` audit entry), so the chain was checked
-after real decisions. `--seeded`: the seed's split dispute is collecting evidence (D285).
+after real decisions. `--seeded`: the seed's split dispute is open, in direct resolution or
+collecting evidence (D285, §25.6.3).
 Read-only, as SYSTEM. Prints `phase12-check: PASS …` or `phase12-check: FAIL …` (exit 1).
 """
 
@@ -32,14 +33,15 @@ async def check(*, seeded: bool) -> tuple[bool, str]:
         if broken is not None:
             return False, f"the audit chain breaks at entry {broken}"
         if seeded:
-            evidence = int(await db.scalar(select(func.count()).select_from(Dispute).where(
+            waiting = int(await db.scalar(select(func.count()).select_from(Dispute).where(
                 Dispute.category == DisputeCategory.PAYMENT_SPLIT,
-                Dispute.status == DisputeStatus.EVIDENCE)) or 0)  # fmt: skip
-            if not evidence:
-                return False, "the stage-2 seed has no split dispute collecting evidence"
-            return True, f"audit chain intact ({rows} rows); seeded split dispute in EVIDENCE"
+                Dispute.status.in_((DisputeStatus.NEGOTIATION, DisputeStatus.EVIDENCE)),
+                )) or 0)  # fmt: skip
+            if not waiting:
+                return False, "the stage-2 seed has no open split dispute"
+            return True, f"audit chain intact ({rows} rows); seeded split dispute open"
         decided = int(await db.scalar(select(func.count()).select_from(AuditLog).where(
-            AuditLog.action == "dispute.resolve")) or 0)  # fmt: skip
+            AuditLog.action.in_(("dispute.resolve", "dispute.decision")))) or 0)  # fmt: skip
         if not decided:
             return False, "no dispute was decided: the chain was not checked after a decision"
         return True, f"audit chain intact ({rows} rows, {decided} dispute decisions)"

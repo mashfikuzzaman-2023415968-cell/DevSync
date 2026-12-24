@@ -22,6 +22,7 @@ import pytest
 
 from app.jobs.email_jobs import expire_records
 from app.services import submissions as submissions_svc
+from tests.agreements import UNMET
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _job, _sql
 from tests.security.test_funding_api import ready  # noqa: F401 - fixture
@@ -99,7 +100,7 @@ def test_changes_a_second_before_win(
     sub = submit(api2, mid).json()
     r = api.post(
         f"{BASE}/submissions/{sub['id']}/request-changes",
-        json={"reason": "BUGS", "comment": "Totals are wrong."},
+        json={"reason": "BUGS", "comment": "Totals are wrong.", "unmet_criteria": UNMET},
     )
     assert r.status_code == 200
     _job(submissions_svc.auto_approve_due(_at(sub)))
@@ -147,7 +148,7 @@ def test_a_disputed_milestone_never_auto_approves(
     mid = live["design"]["milestone_id"]
     sub = submit(api2, mid).json()
     r = api.post(
-        f"{BASE}/disputes",
+        f"{BASE}/__test__/disputes/old",
         json={
             "category": "MILESTONE_QUALITY",
             "milestone_id": mid,

@@ -40,7 +40,8 @@ UNRESOLVED_DAYS = 7
 RANK = {AlertSeverity.CRITICAL: 0, AlertSeverity.HIGH: 1, AlertSeverity.MEDIUM: 2,
         AlertSeverity.LOW: 3}  # fmt: skip
 LINKS = {"dispute": "/admin/disputes/{id}", "project": "/admin/projects/{id}",
-         "user": "/admin/users/{id}", "integrity_flag": "/admin/flags/{id}"}  # fmt: skip
+         "user": "/admin/users/{id}", "integrity_flag": "/admin/flags/{id}",
+         "report": "/admin/reports/{id}"}  # fmt: skip
 
 
 def _system() -> Any:

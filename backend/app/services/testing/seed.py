@@ -49,7 +49,7 @@ from app.models.profiles import (
 from app.models.projects import Project, ProjectStatus
 from app.models.reputation import ReputationHistory, ReputationSnapshot, ReputationSource
 from app.services import bids as bids_svc
-from app.services import formation_runner, platform_settings, reputation_engine
+from app.services import formation_runner, platform_settings, policies, reputation_engine
 from app.services.auth.common import totp_key
 
 
@@ -69,10 +69,13 @@ async def create_user(
     with_totp: bool,
     actor: str = "test-seed",
     swap_taken_phone: bool = False,
+    accept_policies: bool = True,
+    senior: bool = False,
 ) -> dict[str, Any]:
     """Create a user (ACTIVE when `verified`); admins get TOTP + recovery codes. With
     `swap_taken_phone` (the test router only), a phone number already in use is replaced by a
-    free one and the number used is returned."""
+    free one and the number used is returned. The user has accepted the current policies unless
+    `accept_policies` is off; `senior` makes an admin a senior admin (§25.11)."""
     now = get_clock().now()
     password_hash = await hash_password_async(password)  # before the transaction opens
     async with open_session(DbContext.system(), job=True) as db:
@@ -89,9 +92,12 @@ async def create_user(
             display_name=display_name,
             email_verified_at=now if verified else None,
             phone_verified_at=now if verified and phone else None,
+            admin_senior=senior,
         )
         db.add(user)
         await db.flush()
+        if accept_policies:
+            await policies.record_current(db, user_id=user.id, role=role)
         result: dict[str, Any] = {
             "user_id": str(user.id),
             "phone": phone,
@@ -329,6 +335,17 @@ async def set_team_joined(project_id: uuid.UUID, joined_at: datetime) -> bool:
     return True
 
 
+async def accept_agreement_for_all(project_id: uuid.UUID) -> bool:
+    """The client and every member accept the current agreement (E2E, §25.5.2). False if none."""
+    from app.core.clock import get_clock  # noqa: PLC0415
+    from app.services import agreements  # noqa: PLC0415
+
+    async with open_session(DbContext.system(), job=True) as db:
+        found = await agreements.accept_for_all(db, project_id, get_clock().now())
+        await db.commit()
+    return found
+
+
 async def set_invitation_expiry(invitation_id: uuid.UUID, expires_at: datetime) -> bool:
     """Move a sent invitation's expiry (E2E: countdown and expiry states, D133)."""
     from app.models.formation import Invitation  # noqa: PLC0415
@@ -431,7 +448,8 @@ async def finish_milestones(
             await act(client, "CLIENT", lambda ctx, g=gross, m=mid:
                       escrow_svc.fund_milestone(ctx, m, g, str(uuid.uuid4())))  # fmt: skip
         sub = await act(lead, "DEVELOPER", lambda ctx, m=mid: submissions_svc.submit(
-            ctx, m, SubmitIn(description="Delivered as agreed.")))  # fmt: skip
+            ctx, m, SubmitIn(description="Delivered as agreed.",
+                             third_party_components="None")))  # fmt: skip
         await act(client, "CLIENT", lambda ctx, s=sub.id: submissions_svc.approve(
             ctx, s, ApproveIn(rating=rating), str(uuid.uuid4())))  # fmt: skip
         moved += 1

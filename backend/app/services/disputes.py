@@ -28,11 +28,11 @@ import base64
 import binascii
 import json
 import uuid
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import write_audit
@@ -40,13 +40,12 @@ from app.core.authz import DisputeSide, allowed, authorize
 from app.core.errors import (
     DomainError,
     ErrorCode,
-    ForbiddenError,
     InvalidStateTransition,
     NotFoundError,
 )
 from app.core.money_types import (
-    DISPUTE_EVIDENCE_HOURS,
     DISPUTE_STATEMENTS_PER_PARTY,
+    HOLDING_DISPUTES,
     OPEN_DISPUTES,
     DisputeCategory,
     DisputeOrigin,
@@ -81,11 +80,11 @@ from app.schemas.disputes import (
     StatementIn,
     StatementOut,
 )
-from app.schemas.money import DisputeIn, DisputeOut
-from app.services import activity, dispute_evidence, money_notify, monitoring
+from app.schemas.money import DisputeOut
+from app.services import activity, client_trust, dispute_evidence, money_notify, monitoring
 from app.services.context import Ctx
 from app.services.notifications import EmailSpec, notify
-from app.services.reviews import display_names
+from app.services.people import display_names
 
 HOLDABLE = frozenset({EscrowStatus.FUNDED, EscrowStatus.FROZEN})
 # Categories whose hold sets the milestone DISPUTED (§8 "any of ACTIVE/SUBMITTED → DISPUTED").
@@ -178,7 +177,7 @@ async def open_case_on(
     """The open dispute on a milestone or review, if any (one at a time, D266)."""
     q = select(Dispute.id).where(Dispute.status.in_(list(OPEN_DISPUTES)))
     if milestone_id is not None:
-        q = q.where(Dispute.milestone_id == milestone_id)
+        q = q.where(Dispute.milestone_id == milestone_id, Dispute.category.in_(HOLDING_DISPUTES))
     elif review_id is not None:
         q = q.where(Dispute.review_id == review_id)
     else:
@@ -197,127 +196,6 @@ def _already_open(existing: uuid.UUID) -> DomainError:
 # --------------------------------------------------------------------------- opening
 
 
-async def create_case(
-    db: AsyncSession,
-    *,
-    project: Project,
-    category: DisputeCategory,
-    claim: str,
-    requested_outcome: str,
-    opened_by: uuid.UUID,
-    respondent_id: uuid.UUID,
-    actor_role: str,
-    now: datetime,
-    milestone_id: uuid.UUID | None = None,
-    review_id: uuid.UUID | None = None,
-    contest_id: uuid.UUID | None = None,
-    contest_filed: bool = False,
-    subject_user_id: uuid.UUID | None = None,
-    origin: DisputeOrigin = DisputeOrigin.PARTY,
-    audit_after: dict[str, Any] | None = None,
-) -> Dispute:
-    """Insert the case (OPEN), take the snapshot and open the evidence window in the caller's
-    SYSTEM transaction (D266, D267)."""
-    existing = await open_case_on(db, milestone_id=milestone_id, review_id=review_id)
-    if existing is not None:
-        raise _already_open(existing)
-    d = Dispute(
-        project_id=project.id, milestone_id=milestone_id, review_id=review_id,
-        contest_id=contest_id, contest_filed=contest_filed, opened_by=opened_by,
-        respondent_id=respondent_id, subject_user_id=subject_user_id, category=category,
-        origin=origin.value, claim=claim, requested_outcome=requested_outcome,
-    )  # fmt: skip
-    db.add(d)
-    try:
-        await db.flush()
-    except IntegrityError as exc:  # two openings raced past the check (the unique index)
-        raise DomainError("There is already an open dispute about this.",
-                          code=ErrorCode.INVALID_STATE) from exc  # fmt: skip
-    await write_audit(
-        db, action="dispute.open", entity_type="dispute", entity_id=d.id, actor_id=opened_by,
-        actor_role=actor_role,
-        after={"category": category.value, "origin": origin.value, **(audit_after or {})},
-    )  # fmt: skip
-    await dispute_evidence.build(db, d, now)
-    move(d, DisputeStatus.EVIDENCE)
-    d.evidence_deadline = now + timedelta(hours=DISPUTE_EVIDENCE_HOURS)
-    await db.flush()
-    activity.record_system(
-        db, project_id=project.id, type="dispute.opened", entity_type="DISPUTE", entity_id=d.id,
-        actor_id=opened_by if origin is DisputeOrigin.PARTY else None, subject_id=None,
-        data={"dispute_id": d.id, "category": category.value, "milestone_id": milestone_id},
-        at=now,
-    )  # fmt: skip
-    return d
-
-
-async def open_hold(
-    db: AsyncSession,
-    *,
-    project: Project,
-    milestone: Milestone,
-    escrow: Escrow,
-    category: DisputeCategory,
-    claim: str,
-    requested_outcome: str,
-    opened_by: uuid.UUID,
-    actor_role: str,
-    now: datetime,
-    respondent_id: uuid.UUID | None = None,
-    subject_user_id: uuid.UUID | None = None,
-    origin: DisputeOrigin = DisputeOrigin.PARTY,
-) -> Dispute:
-    """Freeze the money (and, for MILESTONE_QUALITY, MEMBER_LEFT and OTHER, the milestone and its
-    pending submission), then open the case. Runs under the caller's locks (project → milestones
-    → escrows → submission → split). The project must be IN_PROGRESS (a MEMBER_LEFT case pauses
-    it only after this, D266)."""
-    if project.status != ProjectStatus.IN_PROGRESS:
-        raise InvalidStateTransition(project.status.value, [], "The project isn't in progress.")
-    if escrow.status not in HOLDABLE:
-        raise InvalidStateTransition(
-            escrow.status.value, [], "There is no money held for this milestone to dispute."
-        )
-    existing = await open_case_on(db, milestone_id=milestone.id)
-    if existing is not None:
-        raise _already_open(existing)
-    if category in MILESTONE_HOLDS:
-        if milestone.status not in HOLD_FROM[category]:
-            raise InvalidStateTransition(
-                milestone.status.value, [],
-                "Open a dispute on a milestone that is in review."
-                if category is DisputeCategory.MILESTONE_QUALITY
-                else "Open a dispute on a milestone that is active or in review.",
-            )  # fmt: skip
-        pending = await db.scalar(
-            select(MilestoneSubmission)
-            .where(
-                MilestoneSubmission.milestone_id == milestone.id,
-                MilestoneSubmission.decision == SubmissionDecision.PENDING,
-            )
-            .with_for_update()
-        )
-        if pending is not None:
-            pending.decision = SubmissionDecision.DISPUTED
-            pending.decided_at = now
-            pending.decided_by = opened_by
-        milestone.status = MilestoneStatus.DISPUTED
-        milestone.auto_approve_at = None
-    escrow.status = EscrowStatus.FROZEN
-    escrow.frozen_reason = FROZEN_REASON.get(category, "Dispute")
-    await db.flush()
-    if respondent_id is None:
-        respondent_id = await _lead(db, project.id)
-        if respondent_id is None or respondent_id == opened_by:
-            respondent_id = project.client_id
-    return await create_case(
-        db, project=project, category=category, claim=claim,
-        requested_outcome=requested_outcome, opened_by=opened_by, respondent_id=respondent_id,
-        actor_role=actor_role, now=now, milestone_id=milestone.id,
-        subject_user_id=subject_user_id, origin=origin,
-        audit_after={"escrow": "FROZEN", "milestone_status": milestone.status.value},
-    )  # fmt: skip
-
-
 def _out(d: Dispute, uid: uuid.UUID) -> DisputeOut:
     return DisputeOut(
         id=d.id,
@@ -333,239 +211,57 @@ def _out(d: Dispute, uid: uuid.UUID) -> DisputeOut:
     )
 
 
-async def _member(db: AsyncSession, team: Team, uid: uuid.UUID) -> TeamMember | None:
-    return await db.scalar(
-        select(TeamMember).where(TeamMember.team_id == team.id, TeamMember.developer_id == uid)
-        .order_by(TeamMember.created_at.desc()).limit(1)
-    )  # fmt: skip
+@dataclass(frozen=True)
+class ReviewCase:
+    reviewer_id: uuid.UUID
+    contest_id: uuid.UUID
+    filed: bool  # this case filed the contest; withdrawing the case rejects it
 
 
-async def _project_of(body: DisputeIn) -> uuid.UUID:
-    """The project the body names, from the milestone if one is named (checked against
-    `project_id` when both are sent)."""
-    async with _system() as db:
-        if body.milestone_id is not None:
-            pid = await db.scalar(
-                select(Milestone.project_id).where(Milestone.id == body.milestone_id)
-            )
-            if pid is None or (body.project_id is not None and body.project_id != pid):
-                raise NotFoundError
-            return uuid.UUID(str(pid))
-    if body.project_id is None:
-        raise NotFoundError
-    return body.project_id
-
-
-async def open_dispute(ctx: Ctx, body: DisputeIn) -> DisputeOut:
-    """`POST /disputes` (D266): every category. 5 a day per person (`ratelimit.dispute`)."""
-    authorize(ctx.principal, "dispute.open")
-    category = DisputeCategory(body.category)
-    if category is DisputeCategory.PAYMENT_SPLIT:
-        from app.services import splits  # noqa: PLC0415 - splits imports this module
-
-        if body.milestone_id is None:  # the schema requires it; kept for the type checker
-            raise NotFoundError
-        return await splits.object_by_milestone(
-            ctx, body.milestone_id, claim=body.claim, requested_outcome=body.requested_outcome
-        )
-    if category is DisputeCategory.UNFAIR_REVIEW:
-        return await _open_review_case(ctx, body)
-    from app.services.submissions import lock_project_money  # noqa: PLC0415
-
-    project_id = await _project_of(body)
-    async with _system() as db:
-        locked = await lock_project_money(db, project_id)
-        project, team = locked.project, locked.team
-        member = await _member(db, team, ctx.uid)
-        is_client = project.client_id == ctx.uid
-        is_active = member is not None and member.status == MemberStatus.ACTIVE
-        if not is_client and not is_active:
-            raise NotFoundError
-        if project.status == ProjectStatus.ON_HOLD:  # D289
-            raise InvalidStateTransition(
-                project.status.value, [],
-                "This project is paused for a dispute; open this once it is decided.",
-            )  # fmt: skip
-        if project.status != ProjectStatus.IN_PROGRESS:
-            raise InvalidStateTransition(
-                project.status.value, [], "Disputes about the work open while it is in progress."
-            )
-        milestone = None
-        if body.milestone_id is not None:
-            milestone = locked.milestones.get(body.milestone_id)
-            if milestone is None:
-                raise NotFoundError
-        respondent, subject = await _sides(db, project, team, category, body, member=member,
-                                           is_client=is_client)  # fmt: skip
-        if milestone is not None:
-            existing = await open_case_on(db, milestone_id=milestone.id)
-            if existing is not None:
-                raise _already_open(existing)
-        dispute = await _open_with_hold(
-            db, locked, milestone, category=category, body=body, opened_by=ctx.uid,
-            actor_role="CLIENT" if is_client else "DEVELOPER", respondent=respondent,
-            subject=subject, now=ctx.now,
-        )  # fmt: skip
-        if category is DisputeCategory.MEMBER_LEFT:
-            await pause(db, project, dispute, ctx.now)
-        await tell_parties_opened(db, project, dispute, now=ctx.now)
-        out = _out(dispute, ctx.uid)
-        await db.commit()
-    money_notify.queue_admin_notice(out.id)
-    await monitoring.mark_dirty(project_id, ctx.now)
-    return out
-
-
-async def _open_with_hold(
-    db: AsyncSession,
-    locked: Any,
-    milestone: Milestone | None,
-    *,
-    category: DisputeCategory,
-    body: DisputeIn,
-    opened_by: uuid.UUID,
-    actor_role: str,
-    respondent: uuid.UUID,
-    subject: uuid.UUID | None,
-    now: datetime,
-) -> Dispute:
-    """D266's hold rule: a named milestone whose escrow is funded is frozen (MILESTONE_QUALITY
-    always needs it); without one, or with an unfunded escrow, nothing is frozen."""
-    esc = locked.escrows.get(milestone.id) if milestone is not None else None
-    if (
-        milestone is not None
-        and esc is not None
-        and (category is DisputeCategory.MILESTONE_QUALITY or esc.status in HOLDABLE)
-    ):
-        return await open_hold(
-            db, project=locked.project, milestone=milestone, escrow=esc, category=category,
-            claim=body.claim, requested_outcome=body.requested_outcome, opened_by=opened_by,
-            actor_role=actor_role, now=now, respondent_id=respondent, subject_user_id=subject,
-        )  # fmt: skip
-    return await create_case(
-        db, project=locked.project, category=category, claim=body.claim,
-        requested_outcome=body.requested_outcome, opened_by=opened_by, respondent_id=respondent,
-        actor_role=actor_role, now=now, milestone_id=milestone.id if milestone else None,
-        subject_user_id=subject,
-    )  # fmt: skip
-
-
-async def _sides(
-    db: AsyncSession,
-    project: Project,
-    team: Team,
-    category: DisputeCategory,
-    body: DisputeIn,
-    *,
-    member: TeamMember | None,
-    is_client: bool,
-) -> tuple[uuid.UUID, uuid.UUID | None]:
-    """Who may open this category, and the respondent and subject (D266)."""
-    lead = await _lead(db, project.id)
-    if category is DisputeCategory.MILESTONE_QUALITY:
-        if not is_client:
-            raise ForbiddenError("The client opens a dispute about the work; members object to "
-                                 "the split.")  # fmt: skip
-        return (lead or project.client_id), None
-    subject: uuid.UUID | None = body.subject_user_id
-    if category is DisputeCategory.MEMBER_LEFT:
-        is_lead = member is not None and member.is_lead and member.status == MemberStatus.ACTIVE
-        if not (is_client or is_lead):
-            raise ForbiddenError("The client or the team lead opens a dispute about a member who "
-                                 "left.")  # fmt: skip
-        left = await db.scalar(
-            select(TeamMember.id).where(
-                TeamMember.team_id == team.id, TeamMember.developer_id == subject,
-                TeamMember.status.in_([MemberStatus.LEFT, MemberStatus.REMOVED]),
-            ).limit(1)
-        )  # fmt: skip
-        if left is None or subject is None:
-            raise DomainError("Name a member who left this project.",
-                              code=ErrorCode.VALIDATION_ERROR,
-                              fields={"subject_user_id": "Not a member who left"})  # fmt: skip
-        return subject, subject
-    # OTHER: a member opener answers to the client; the client to the lead.
-    if subject is not None:
-        active = await db.scalar(
-            select(TeamMember.id).where(
-                TeamMember.team_id == team.id, TeamMember.developer_id == subject,
-                TeamMember.status == MemberStatus.ACTIVE,
-            ).limit(1)
-        )  # fmt: skip
-        if active is None or (member is not None and member.developer_id == subject):
-            raise DomainError("Name another active member of this team.",
-                              code=ErrorCode.VALIDATION_ERROR,
-                              fields={"subject_user_id": "Not an active member"})  # fmt: skip
-    if is_client:
-        return (lead or project.client_id), subject
-    return project.client_id, subject
-
-
-async def _open_review_case(ctx: Ctx, body: DisputeIn) -> DisputeOut:
-    """UNFAIR_REVIEW (D269): the reviewee escalates a revealed review; the case files its
-    contest (weight 0 while open) or links the open one; a decided contest can't be argued
-    again."""
+async def contest_for_case(
+    db: AsyncSession, project: Project, review_id: uuid.UUID, *, opener: uuid.UUID, role: str,
+    reason: str, now: datetime,
+) -> ReviewCase:  # fmt: skip
+    """The review's contest for an UNFAIR_REVIEW case, under the project's lock: filed now, or the
+    open one inside its period; a decided contest can't be argued again (D269)."""
     from app.services import contests, platform_settings, reviews  # noqa: PLC0415
 
-    if body.review_id is None:
-        raise NotFoundError
-    filed = False
-    async with _system() as db:
-        pid = await db.scalar(select(Review.project_id).where(Review.id == body.review_id))
-        if pid is None:
-            raise NotFoundError
-        project = await db.scalar(select(Project).where(Project.id == pid).with_for_update())
-        review = await db.scalar(
-            select(Review).where(Review.id == body.review_id).with_for_update()
-        )
-        if project is None or review is None or review.reviewee_id != ctx.uid:
-            raise NotFoundError  # only the reviewee may know it exists (§14.5)
-        existing = await open_case_on(db, review_id=review.id)
-        if existing is not None:
-            raise _already_open(existing)
-        contest = await db.scalar(
-            select(ReviewContest).where(ReviewContest.review_id == review.id).with_for_update()
-        )
-        if contest is not None and contest.status is not ContestStatus.OPEN:
-            raise InvalidStateTransition(contest.status.value, [],
-                                         "This review was already decided once.")  # fmt: skip
-        if contest is None:
-            out, _pid = await contests.file_contest(
-                db, review.id, opener_id=ctx.uid, actor_role=ctx.principal.role,
-                reason=body.claim, evidence_ids=[], now=ctx.now,
-            )  # fmt: skip
-            contest_id, filed = out.id, True
-        else:
-            _version, settings = await platform_settings.get_active(db)
-            deadline = reviews.contest_deadline(project, settings.review.contest_days)
-            if deadline is None or ctx.now >= deadline:
-                raise InvalidStateTransition(
-                    review.status.value, [],
-                    f"Reviews can be disputed for {settings.review.contest_days} days after they "
-                    "are revealed.",
-                )  # fmt: skip
-            contest_id = contest.id
-        dispute = await create_case(
-            db, project=project, category=DisputeCategory.UNFAIR_REVIEW, claim=body.claim,
-            requested_outcome=body.requested_outcome, opened_by=ctx.uid,
-            respondent_id=review.reviewer_id, actor_role=ctx.principal.role, now=ctx.now,
-            review_id=review.id, contest_id=contest_id, contest_filed=filed,
+    review = await db.scalar(select(Review).where(Review.id == review_id).with_for_update())
+    if review is None or review.project_id != project.id or review.reviewee_id != opener:
+        raise NotFoundError  # only the reviewee may know it exists (§14.5)
+    existing = await open_case_on(db, review_id=review.id)
+    if existing is not None:
+        raise _already_open(existing)
+    contest = await db.scalar(
+        select(ReviewContest).where(ReviewContest.review_id == review.id).with_for_update()
+    )
+    if contest is not None and contest.status is not ContestStatus.OPEN:
+        raise InvalidStateTransition(contest.status.value, [],
+                                     "This review was already decided once.")  # fmt: skip
+    if contest is None:
+        out, _pid = await contests.file_contest(
+            db, review.id, opener_id=opener, actor_role=role, reason=reason, evidence_ids=[],
+            now=now,
         )  # fmt: skip
-        await tell_parties_opened(db, project, dispute, now=ctx.now)
-        out_d = _out(dispute, ctx.uid)
-        await db.commit()
-    if filed:
-        contests.queue_admin_notice(contest_id)
-        reviews.after_completion(pid)  # the contested review weighs 0 now (D226)
-    money_notify.queue_admin_notice(out_d.id)
-    return out_d
+        return ReviewCase(review.reviewer_id, out.id, filed=True)
+    _version, settings = await platform_settings.get_active(db)
+    deadline = reviews.contest_deadline(project, settings.review.contest_days)
+    if deadline is None or now >= deadline:
+        raise InvalidStateTransition(
+            review.status.value, [],
+            f"Reviews can be disputed for {settings.review.contest_days} days after they are "
+            "revealed.",
+        )  # fmt: skip
+    return ReviewCase(review.reviewer_id, contest.id, filed=False)
 
 
 # --------------------------------------------------------------------------- ON_HOLD (D266)
 
 
 async def pause(db: AsyncSession, project: Project, d: Dispute, now: datetime) -> None:
-    """A MEMBER_LEFT dispute pauses the work: IN_PROGRESS → ON_HOLD (after its own hold)."""
+    """A MEMBER_LEFT dispute pauses the work: IN_PROGRESS → ON_HOLD (after its own hold). So does a
+    decision to end the project, until it is carried out (D406)."""
+    ending = d.held_outcome is not None or d.status is DisputeStatus.UNDER_REVIEW
     d.blocking = True
     if project.status != ProjectStatus.IN_PROGRESS:
         return
@@ -575,7 +271,8 @@ async def pause(db: AsyncSession, project: Project, d: Dispute, now: datetime) -
     await db.flush()
     await write_audit(
         db, action="project.on_hold", entity_type="project", entity_id=project.id,
-        actor_id=None, actor_role="SYSTEM", after={"status": "ON_HOLD", "cause": "MEMBER_LEFT"},
+        actor_id=None, actor_role="SYSTEM",
+        after={"status": "ON_HOLD", "cause": "TERMINATION" if ending else "MEMBER_LEFT"},
     )  # fmt: skip
     activity.record_system(
         db, project_id=project.id, type="project.on_hold", entity_type="PROJECT",
@@ -585,7 +282,9 @@ async def pause(db: AsyncSession, project: Project, d: Dispute, now: datetime) -
     for uid in dict.fromkeys([u for u in (project.client_id, lead) if u is not None]):
         await notify(
             db, uid, NotificationType.PROJECT_ON_HOLD, title=f"“{project.title}” is paused",
-            body="A dispute about a member who left must be decided first. The workspace is "
+            body="A dispute decision ends this project once the time to appeal has passed. The "
+                 "workspace is read-only until then." if ending else
+                 "A dispute about a member who left must be decided first. The workspace is "
                  "read-only until then; finding a replacement goes on.",
             link=dispute_link(d.id), at=now,
         )  # fmt: skip
@@ -753,6 +452,10 @@ async def add_statement(ctx: Ctx, dispute_id: uuid.UUID, body: StatementIn) -> S
     authorize(ctx.principal, "dispute.statement")
     async with _system() as db:
         d = await _load(db, dispute_id, lock=True)
+        if d.process_version != 1:
+            from app.services import dispute_statements  # noqa: PLC0415
+
+            return await dispute_statements.post(db, ctx, d, body)
         side = side_of(d, ctx.uid)
         if side is None:
             if await _observer(db, d, ctx.uid):
@@ -849,7 +552,8 @@ async def expire_windows(now: datetime) -> int:
         ids = list(
             await db.scalars(
                 select(Dispute.id).where(
-                    Dispute.status == DisputeStatus.EVIDENCE, Dispute.evidence_deadline <= now
+                    Dispute.process_version == 1, Dispute.status == DisputeStatus.EVIDENCE,
+                    Dispute.evidence_deadline <= now,
                 ).order_by(Dispute.evidence_deadline, Dispute.id).limit(500)
             )
         )  # fmt: skip
@@ -915,6 +619,7 @@ async def withdraw(
 
         reviews.after_completion(rerun)  # the review counts again (D269)
     await monitoring.mark_dirty(pid, ctx.now)
+    client_trust.touch(pid)
     return out
 
 
@@ -943,8 +648,7 @@ async def withdraw_in(
         await db.scalar(select(ReviewContest).where(ReviewContest.review_id == d.review_id)
                         .with_for_update())  # fmt: skip
     d = await _load(db, d.id, lock=True)
-    move(d, DisputeStatus.WITHDRAWN)
-    d.withdrawn_at = now
+    await _mark_withdrawn(db, d, now)
     changes: dict[str, Any] = {}
     if milestone is not None and esc is not None and esc.status is EscrowStatus.FROZEN:
         await payouts.unfreeze(db, esc)
@@ -953,7 +657,9 @@ async def withdraw_in(
             changes["split"] = await _undo_split_hold(db, locked, milestone, esc, row, now=now,
                                                       actor_id=actor_id)  # fmt: skip
         elif milestone.status == MilestoneStatus.DISPUTED:
-            changes["milestone"] = (await restore_milestone(db, project, milestone, now)).value
+            changes["milestone"] = (
+                await _undo_milestone_hold(db, d, project, milestone, now)
+            ).value
     if d.category is DisputeCategory.UNFAIR_REVIEW and d.contest_filed and d.review_id:
         contest = await db.scalar(select(ReviewContest).where(
             ReviewContest.review_id == d.review_id))  # fmt: skip
@@ -980,7 +686,7 @@ async def withdraw_in(
     if project.status == ProjectStatus.IN_PROGRESS:
         from app.algorithms import weeks  # noqa: PLC0415
 
-        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now))
+        await escrow_svc.activate_ready(db, project, weeks.dhaka_date(now), now)
     for uid in parties(d):
         if uid != actor_id:
             await notify(
@@ -991,6 +697,27 @@ async def withdraw_in(
             )  # fmt: skip
             await db.flush()
     return contest_project
+
+
+async def _mark_withdrawn(db: AsyncSession, d: Dispute, now: datetime) -> None:
+    if d.process_version == 1:
+        move(d, DisputeStatus.WITHDRAWN)
+        d.withdrawn_at = now
+        return
+    from app.services import dispute_stages  # noqa: PLC0415
+
+    await dispute_stages.withdraw(db, d, now)
+
+
+async def _undo_milestone_hold(
+    db: AsyncSession, d: Dispute, project: Project, milestone: Milestone, now: datetime
+) -> MilestoneStatus:
+    """As it was before the case: a case about a change request finds the request again (D419)."""
+    status = await restore_milestone(db, project, milestone, now)
+    if d.category is DisputeCategory.PAYMENT and status is MilestoneStatus.ACTIVE:
+        milestone.status = status = MilestoneStatus.CHANGES_REQUESTED
+        await db.flush()
+    return status
 
 
 async def _undo_split_hold(
@@ -1038,41 +765,6 @@ async def _undo_split_hold(
 
 
 # --------------------------------------------------------------------------- notices
-
-
-async def tell_parties_opened(
-    db: AsyncSession,
-    project: Project,
-    d: Dispute,
-    *,
-    now: datetime,
-    already_told: set[uuid.UUID] | None = None,
-) -> None:
-    """§12 "Dispute opened" (D214, D283, D299): the other parties, asked for their statement, and,
-    when money is held, everyone whose money it is (the client and the active members), told it is
-    on hold; in-app and by email, each once, all linking to the case. Never the opener. Admins:
-    the job after the commit."""
-    told = set(already_told or set())
-    targets = [u for u in parties(d) if u != d.opened_by]
-    if d.milestone_id is not None:
-        team = await db.scalar(select(Team).where(Team.project_id == project.id))
-        members = await money_notify.team_developers(db, team) if team is not None else []
-        targets += [project.client_id, *members]
-    what = "a review" if d.category is DisputeCategory.UNFAIR_REVIEW else (
-        "a milestone" if d.milestone_id is not None else "the project"
-    )  # fmt: skip
-    for uid in dict.fromkeys(targets):
-        party = side_of(d, uid) is not None
-        if uid == d.opened_by or (uid in told and not party):  # parties still get the prompt
-            continue
-        await notify(
-            db, uid, NotificationType.DISPUTE_OPENED, title=f"Dispute opened on “{project.title}”",
-            body=f"A dispute about {what} names you. Add your statement within 72 hours."
-            if party else "The money for this milestone is on hold until an admin decides.",
-            link=dispute_link(d.id), at=now,
-            email=EmailSpec("dispute_opened", {"project": project.title, "milestone": what}),
-        )  # fmt: skip
-        await db.flush()
 
 
 # --------------------------------------------------------------------------- reads
@@ -1151,6 +843,7 @@ async def _view(db: AsyncSession, ctx: Ctx, d: Dispute) -> DisputeView:
                 side=side_of(d, s.author_id),
                 mine=mine, body=s.body,
                 file_ids=None if (hide_other_files and not mine) else list(s.file_ids),
+                kind=s.kind, terms=list(s.refs.get("terms", [])),
                 created_at=s.created_at,
             ))  # fmt: skip
     mine_count = sum(1 for s in statements if s.mine)
@@ -1217,7 +910,8 @@ def _list_item(d: Dispute, uid: uuid.UUID, title: str, milestone: str | None) ->
         id=d.id, project_id=d.project_id, project_title=title, milestone_name=milestone,
         category=d.category.value, status=d.status.value,
         side=side_of(d, uid),
-        evidence_deadline=d.evidence_deadline, created_at=d.created_at, resolved_at=d.resolved_at,
+        evidence_deadline=d.evidence_deadline, stage_deadline=d.stage_deadline,
+        created_at=d.created_at, resolved_at=d.resolved_at,
     )  # fmt: skip
 
 
@@ -1235,7 +929,7 @@ async def _page(db: AsyncSession, q: Any, uid: uuid.UUID, cursor: str | None) ->
     rows = rows[:PAGE]
     items = [_list_item(d, uid, title, name) for d, title, name in rows]
     return DisputeList(
-        items=items, open_count=sum(1 for i in items if i.status in ("EVIDENCE", "UNDER_REVIEW")),
+        items=items, open_count=sum(1 for i in items if DisputeStatus(i.status) in OPEN_DISPUTES),
         next_cursor=cursor_for(rows[-1][0].created_at, rows[-1][0].id) if more and rows else None,
     )  # fmt: skip
 

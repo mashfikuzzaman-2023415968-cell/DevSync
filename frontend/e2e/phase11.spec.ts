@@ -76,7 +76,7 @@ async function person(
 const SCORES = {
   CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
   DEV_TO_DEV: ["collaboration", "reliability", "help"],
-  DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+  DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
 } as const;
 
 /** Send one review through the API as the signed-in person; returns the status. */
@@ -91,7 +91,13 @@ async function review(
   const scores = Object.fromEntries(SCORES[kind].map((c) => [c, stars]));
   const res = await page.request.post(`/api/v1/projects/${projectId}/reviews`, {
     headers: await csrfHeaders(page.request, base),
-    data: { kind, reviewee_id: revieweeId, overall: stars, scores },
+    data: {
+      kind,
+      reviewee_id: revieweeId,
+      overall: stars,
+      scores,
+      ...(kind === "DEV_TO_CLIENT" ? { would_work_again: true } : {}),
+    },
   });
   return res.status();
 }
@@ -105,6 +111,11 @@ async function reviewOnScreen(page: Page, name: string, stars: string): Promise<
     // and its name are visually hidden under the icon.
     // `has` is resolved inside each label, so it starts from the page, not from `group`.
     const star = page.getByRole("radio", { name: stars, exact: true });
+    const yes = group.getByRole("radio", { name: "Yes", exact: true });
+    if (await yes.count()) {
+      await yes.click(); // “Would you work with … again?” (§25.3.1)
+      continue;
+    }
     await group.locator("label").filter({ has: star }).click();
     await expect(group.getByRole("radio", { name: stars, exact: true })).toBeChecked();
   }
@@ -189,6 +200,8 @@ test("Phase 11: blind reviews, reveal and completion, reputation and post-mortem
 
   // 4. The client reviews every developer on screen; the last one reveals everything.
   const clientWatch = await watchPage(page, origin);
+  // A page in the background barely renders in the E2E container (PROGRESS, 5 Dec).
+  await page.bringToFront();
   await page.goto(`/w/${projectId}/reviews`);
   for (const name of members) {
     await reviewOnScreen(page, name, "4 stars");

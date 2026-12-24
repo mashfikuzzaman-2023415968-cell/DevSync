@@ -20,8 +20,6 @@ import type {
   ApproveBody,
   AwaitingApproval,
   ChangesBody,
-  Dispute,
-  DisputeBody,
   Earnings,
   EscrowResult,
   Payments,
@@ -193,15 +191,6 @@ export function useRequestChanges(projectId: string) {
     meta: { inlineErrors: true },
     mutationFn: ({ submissionId, body }: { submissionId: string; body: ChangesBody }) =>
       api<Submission>(`/submissions/${submissionId}/request-changes`, { method: "POST", body }),
-    onSuccess: refresh,
-  });
-}
-
-export function useOpenDispute(projectId: string) {
-  const refresh = useRefresh(projectId);
-  return useMutation({
-    meta: { inlineErrors: true },
-    mutationFn: (body: DisputeBody) => api<Dispute>("/disputes", { method: "POST", body }),
     onSuccess: refresh,
   });
 }

@@ -4,7 +4,7 @@
  * (taka in the URL, paisa to the API), max deadline, role (a slot skill), team size and the hours
  * a week you can commit (the server keeps projects whose period fits them next to your confirmed
  * reservations, §9.17). Cards highlight the skills on your profile. No bid data is shown
- * (sealed, §14.5). A recommended strip (§9.16) sits above the results.
+ * (sealed, §14.5). Client filters (§25.3.7) start from the saved defaults. A recommended strip (§9.16) sits above the results.
  */
 import { SearchX } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
@@ -18,6 +18,8 @@ import { useDeveloperProfile, useSkills } from "@/features/profile/api";
 import { TagPicker } from "@/features/projects/TagPicker";
 import { formatDays, formatMoney } from "@/lib/format";
 import type { ProjectCard as Card_ } from "@/api/types";
+import { ClientFilters } from "@/features/clients/ClientFilters";
+import { CardTrust } from "@/features/clients/TrustBlock";
 import { useProjectSearch, useRecommended } from "./api";
 import { FILTER_KEYS, parseFilters } from "./filters";
 
@@ -182,6 +184,7 @@ export default function FindProjectsPage() {
                 patch({ hours: e.target.value || undefined });
               }}
             />
+            <ClientFilters params={params} filters={filters} errors={errors} patch={patch} />
             <div>
               <p className="mb-1.5 text-body-sm font-medium text-text">Sort</p>
               <SegmentedControl<Sort>
@@ -314,6 +317,7 @@ function ProjectResult({ project, mine }: { project: Card_; mine: Set<string> })
             {project.title}
           </Link>
           <p className="mt-1 line-clamp-2 text-body-sm text-text-muted">{project.summary}</p>
+          {project.client_trust ? <CardTrust client={project.client_trust} /> : null}
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Skills needed">
             {skills.map((s) => {
               const yours = mine.has(s.toLowerCase());

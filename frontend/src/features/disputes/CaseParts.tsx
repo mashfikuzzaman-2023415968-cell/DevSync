@@ -10,6 +10,7 @@ import type { DisputeEvidence, DisputeStatus, EvidenceKind, EvidenceTabInfo } fr
 import { Badge, Card, CardHeader, Skeleton } from "@/components/ui/Display";
 import { Tabs } from "@/components/ui/Disclosure";
 import { Alert, EmptyState, ErrorState } from "@/components/ui/Feedback";
+import { ReportButton } from "@/features/reports/ReportButton";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { useEvidence } from "./api";
 import {
@@ -18,6 +19,8 @@ import {
   evidenceLabel,
   outcomeLabel,
   sideLabel,
+  statementLabel,
+  termLabel,
   type Side,
 } from "./labels";
 
@@ -176,6 +179,24 @@ function EvidenceItem({ kind, item }: { kind: EvidenceKind; item: Item }) {
         </Row>
       );
     }
+    case "AGREEMENT":
+      return (
+        <Row
+          title={`Version ${str(item.version)}: ${str(item.status).toLowerCase()}`}
+          meta={when(item.accepted_at)}
+        >
+          {item.reason ? `Changed because: ${str(item.reason)}` : null}
+        </Row>
+      );
+    case "PAYMENTS":
+      return (
+        <Row
+          title={`${str(item.milestone_name)}: ${str(item.kind).replaceAll("_", " ").toLowerCase()}`}
+          meta={when(item.at)}
+        >
+          {typeof item.amount_paisa === "number" ? formatMoney(item.amount_paisa) : null}
+        </Row>
+      );
     default:
       return <Row title={JSON.stringify(item)} />;
   }
@@ -272,14 +293,19 @@ export interface ThreadEntry {
   body: string;
   created_at: string;
   file_ids?: string[] | null;
+  kind?: Parameters<typeof statementLabel>[0];
+  terms?: string[];
 }
 
 export function StatementsThread({
   statements,
   empty,
+  reportable = false,
 }: {
   statements: ThreadEntry[];
   empty: string;
+  /** A party reads it: others' statements can be reported (§25.8). */
+  reportable?: boolean;
 }) {
   if (statements.length === 0) {
     return <EmptyState title="No statements yet" description={empty} />;
@@ -293,13 +319,26 @@ export function StatementsThread({
             {s.side ? (
               <span className="text-caption text-text-muted">{sideLabel(s.side)}</span>
             ) : null}
+            {s.kind && s.kind !== "STATEMENT" ? (
+              <span className="text-caption text-text-muted">{statementLabel(s.kind)}</span>
+            ) : null}
             <span className="text-caption text-text-muted" data-volatile>
               {formatDateTime(s.created_at)}
             </span>
+            {reportable && !s.mine ? (
+              <span className="ml-auto">
+                <ReportButton compact targetType="DISPUTE_STATEMENT" targetId={s.id} />
+              </span>
+            ) : null}
           </p>
           <p className="mt-1 whitespace-pre-line text-body text-text [overflow-wrap:anywhere]">
             {s.body}
           </p>
+          {s.terms?.length ? (
+            <p className="mt-1 text-caption text-text-muted">
+              About: {s.terms.map(termLabel).join("; ")}
+            </p>
+          ) : null}
           {s.file_ids && s.file_ids.length > 0 ? (
             <p className="mt-1 text-caption text-text-muted">
               {s.file_ids.length} {s.file_ids.length === 1 ? "file" : "files"} attached
@@ -320,6 +359,7 @@ export function OutcomeCard({
     release_bp?: number | null;
     reason: string;
     decided_at: string;
+    waiting?: boolean;
   };
   yourAmount?: number | null;
 }) {
@@ -334,6 +374,7 @@ export function OutcomeCard({
           : ""}
         {yourAmount ? `Your part: ${formatMoney(yourAmount)}. ` : ""}
         Decided {formatDateTime(outcome.decided_at)}.
+        {outcome.waiting ? " It is carried out once the time to appeal has passed." : ""}
       </p>
     </Alert>
   );

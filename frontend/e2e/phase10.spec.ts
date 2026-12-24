@@ -134,10 +134,14 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   // 2. The lead submits; the client asks for changes; the lead submits again.
   const leadWatch = await watchPage(leader.page, origin);
   const submit = async () => {
+    // A page in the background can keep Playwright's locators on its old document (PROGRESS, 5 Dec).
+    await leader.page.bringToFront();
     await leader.page.goto(`/w/${projectId}/milestones`);
     await card(leader.page, FIRST).getByRole("button", { name: "Submit milestone" }).click(LOAD);
     const dialog = leader.page.getByRole("dialog");
-    await dialog.getByRole("textbox").fill("Requirements, wireframes and the menu design.");
+    await dialog
+      .getByLabel("What was delivered")
+      .fill("Requirements, wireframes and the menu design.");
     const status = await act(leader.page, /\/submissions$/, () =>
       dialog.getByRole("button", { name: "Submit milestone" }).click(),
     );
@@ -148,13 +152,16 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   await submit();
   expect(await problems(leader.page)).toEqual([]);
 
+  await page.bringToFront();
   await page.goto(`/w/${projectId}/milestones`);
   const first = card(page, FIRST);
   await expect(first.getByText(/Approves automatically in 6 days/)).toBeVisible(LOAD);
   await first.getByRole("button", { name: "Request changes" }).click();
   const changes = page.getByRole("dialog");
   await changes.getByRole("radio", { name: "It has bugs" }).check();
-  await changes.getByRole("textbox").fill("The menu totals don't update.");
+  await changes.getByLabel("What should change").fill("The menu totals don't update.");
+  await changes.getByRole("checkbox", { name: /every agreed screen and rule works/ }).click();
+  await changes.getByLabel("What is missing").fill("The total stays the same after a change.");
   expect(
     await act(page, /\/request-changes$/, () =>
       changes.getByRole("button", { name: "Request changes" }).click(),
@@ -164,6 +171,7 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   await submit();
 
   // 3. The client approves with 5 stars: the payment is released.
+  await page.bringToFront();
   await page.goto(`/w/${projectId}/milestones`);
   const review = card(page, FIRST);
   await review.getByRole("button", { name: "Approve and release payment" }).click(LOAD);
@@ -210,7 +218,7 @@ test("Phase 10: fund, submit, review, pay, auto-approve and object @e2e", async 
   await leader.page.goto(`/w/${projectId}/milestones`);
   await card(leader.page, SECOND).getByRole("button", { name: "Submit milestone" }).click(LOAD);
   const dialog = leader.page.getByRole("dialog");
-  await dialog.getByRole("textbox").fill("Schema, migrations and seed data.");
+  await dialog.getByLabel("What was delivered").fill("Schema, migrations and seed data.");
   expect(
     await act(leader.page, /\/submissions$/, () =>
       dialog.getByRole("button", { name: "Submit milestone" }).click(),

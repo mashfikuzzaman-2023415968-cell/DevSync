@@ -103,14 +103,21 @@ const publicPages: RouteObject[] = [
     lazy: async () => ({ Component: (await import("@/features/sandbox/SmsSandboxPage")).default }),
   },
   {
+    path: "policies/rights",
+    handle: { title: "Rights and dispute policy" },
+    lazy: async () => ({
+      Component: (await import("@/features/policies/PolicyPage")).RightsPolicyPage,
+    }),
+  },
+  {
     path: "privacy",
-    handle: { title: "Privacy" },
-    lazy: async () => ({ Component: (await import("@/features/legal/LegalPage")).PrivacyPage }),
+    handle: { title: "Privacy notice" },
+    lazy: async () => ({ Component: (await import("@/features/policies/PolicyPage")).PrivacyPage }),
   },
   {
     path: "terms",
     handle: { title: "Terms of use" },
-    lazy: async () => ({ Component: (await import("@/features/legal/LegalPage")).TermsPage }),
+    lazy: async () => ({ Component: (await import("@/features/policies/PolicyPage")).TermsPage }),
   },
 ];
 
@@ -145,6 +152,19 @@ export const routes: RouteObject[] = [
       ...publicPages,
       ...auth,
       ...devTools,
+      {
+        path: "policies/accept",
+        handle: { title: "Accept the policies" },
+        element: <RequireAuth />,
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/features/policies/AcceptPage")).default,
+            }),
+          },
+        ],
+      },
       {
         element: (
           <RequireAuth roles={["DEVELOPER"]}>
@@ -359,12 +379,44 @@ export const routes: RouteObject[] = [
               Component: (await import("@/features/notifications/NotificationsPage")).default,
             }),
           },
+          // Warnings and limits, and the home of restricted mode (screen 61, §25.7).
+          {
+            path: "sanctions",
+            handle: { title: "Your sanctions" },
+            lazy: async () => ({
+              Component: (await import("@/features/sanctions/SanctionsPage")).default,
+            }),
+          },
+          // What you reported and what happened, in general terms (§25.8).
+          {
+            path: "reports",
+            handle: { title: "Your reports" },
+            lazy: async () => ({
+              Component: (await import("@/features/reports/ReportsPage")).default,
+            }),
+          },
           // A dispute for its parties, in every role's shell (D266): a member who left reads here.
           {
             path: "disputes/:disputeId",
             handle: { title: "Dispute" },
             lazy: async () => ({
               Component: (await import("@/features/disputes/DisputePage")).default,
+            }),
+          },
+          // A client's public record for every signed-in user (screen 56, §25.3.6).
+          {
+            path: "clients/:clientId",
+            handle: { title: "Client profile" },
+            lazy: async () => ({
+              Component: (await import("@/features/clients/ClientProfilePage")).default,
+            }),
+          },
+          // The agreement for bidders, invited developers and the client (screen 58, §25.5.2).
+          {
+            path: "projects/:projectId/agreement",
+            handle: { title: "Project agreement" },
+            lazy: async () => ({
+              Component: (await import("@/features/agreement/AgreementPage")).default,
             }),
           },
           // The project workspace (D120, D160): one layout, a lazy route per tab.
@@ -455,6 +507,20 @@ export const routes: RouteObject[] = [
                 handle: { title: "Team" },
                 lazy: async () => ({
                   Component: (await import("@/features/workspace/WorkspaceTeamPage")).default,
+                }),
+              },
+              {
+                path: "agreement",
+                handle: { title: "Agreement" },
+                lazy: async () => ({
+                  Component: (await import("@/features/agreement/AgreementTab")).default,
+                }),
+              },
+              {
+                path: "plan-changes",
+                handle: { title: "Plan changes" },
+                lazy: async () => ({
+                  Component: (await import("@/features/agreement/PlanChangesTab")).default,
                 }),
               },
               {

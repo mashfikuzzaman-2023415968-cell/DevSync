@@ -253,8 +253,15 @@ class DiscussionThread(UUIDPrimaryKey, Timestamps, Base):
     last_post_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+    # A question for the client or, from the client, for the lead (§25.5.5, D373).
+    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="GENERAL")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint("kind IN ('GENERAL', 'QUESTION')", name="kind_known"),
+        CheckConstraint("(kind = 'QUESTION') = (due_at IS NOT NULL)", name="question_has_due"),
+        CheckConstraint("answered_at IS NULL OR kind = 'QUESTION'", name="answer_to_question"),
         CheckConstraint("char_length(title) BETWEEN 3 AND 120", name="title_len"),
         Index("ix_discussion_threads_project", "project_id", desc("last_post_at"), "id"),
     )

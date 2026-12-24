@@ -18,7 +18,8 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from app.repositories import bids as bids_repository
-from tests.helpers import Api, SeededUser
+from tests.agreements import AGREED, SCOPE
+from tests.helpers import POLICY_VERSIONS, Api, SeededUser
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -61,6 +62,7 @@ def _publish(
         json={
             "title": title,
             "summary": "Order and track restaurant orders.",
+            "requirements": SCOPE,
             "budget_paisa": budget,
             "deadline_days": deadline_days,
             "team_size": count,
@@ -73,8 +75,20 @@ def _publish(
         f"/api/v1/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": [sid],
+                    **AGREED,
+                },
             ]
         },
     )
@@ -614,7 +628,9 @@ def test_registration_still_refuses_reserved_domains(api: Api) -> None:
             "phone": "+8801712345678",
             "password": "a long passphrase 42!",
             "role": "CLIENT",
-            "accept_terms": True,
+            "accept_policy": True,
+            "accept_role": True,
+            "policy_versions": POLICY_VERSIONS,
             "captcha": "test-bypass",
         },
     )

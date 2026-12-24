@@ -72,6 +72,13 @@ def to_display(at: datetime) -> datetime:
     return at.astimezone(DISPLAY_TZ)
 
 
+def display_time(at: datetime) -> str:
+    """'12 Oct 2026, 3:00 PM' in Asia/Dhaka, for emails and notices (§0.2)."""
+    local = to_display(at)
+    hour = local.strftime("%I").lstrip("0") or "12"
+    return f"{local.day} {local.strftime('%b %Y')}, {hour}:{local.strftime('%M %p')}"
+
+
 def dhaka_day_start(day: date) -> datetime:
     """The UTC instant at which `day` starts in Asia/Dhaka: admin date filters are whole days
     as people there read them (D278). `from=day` is `>= dhaka_day_start(day)`; `to=day`

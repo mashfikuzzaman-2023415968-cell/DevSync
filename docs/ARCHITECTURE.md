@@ -36,7 +36,7 @@ Uploaded files live in the `uploads` volume (read-write for api/worker, read-onl
 base + production + demo overlays (`docker-compose.demo.yml`): production settings and
 validation, 2 API replicas behind nginx, 2 workers, the scheduler and Mailpit, with texts
 delivered to Mailpit (`SMS_PROVIDER=mailpit`, refused unless `SMTP_HOST=mailpit`). The
-production overlay is also exercised in Phase 14 (load and chaos) and Phase 15 (deployment).
+production overlay is also exercised in Phase 15 (load and chaos) and Phase 16 (deployment).
 
 ## 2. Request path
 
@@ -309,3 +309,28 @@ browser ─► nginx ─► api ─► Postgres (attempt QUEUED) ─► Redis qu
   five failures in a row, then lets one trial through.
 - **Without Judge0** (`JUDGE0_URL=fake://judge0`, the test stack) a fake answers from directives in
   the code. It never runs anything.
+
+## 12. Phase 14: fair work and client trust
+
+- **Services:** `policies`, `agreements`, `plan_changes`, `payment_timeline`, `client_trust`,
+  `review_responses`, `search_preferences`; disputes split into `dispute_opening`,
+  `dispute_stages`, `dispute_offers`, `dispute_investigation`, `dispute_decisions`, `appeals`
+  (`dispute_outcomes.apply` stays the only engine that moves money); `sanctions`,
+  `sanction_cases`, `case_sanctions`; `reports`; `case_records`, `case_manifest`, `retention`,
+  `case_export`.
+- **Request path:** the session middleware sends a suspended account to the restricted allow-list
+  (`core/restricted.py`) before routing; services call `require_current_policy` for GATED routes
+  (`core/policy_gate.py`) and `require_not_restricted` for a restriction's scopes.
+- **Jobs** (worker; scheduler times in Asia/Dhaka):
+
+| Job | When | What |
+|---|---|---|
+| `client_trust.refresh` / `refresh_all` | after a project event / 02:30 nightly | Payment records, stars, history (idempotent) |
+| `disputes.advance` | every 15 minutes | Stage deadlines, lapsed offers and questions, expired plan changes, held outcomes due |
+| `sanctions.expire` | every 15 minutes | Ends sanctions, makes bans final, restores accounts |
+| `retention.purge` | 03:40 nightly | Texts of cases closed over `retention.case_years` (5) ago |
+| `case.export` | on request | The lawful-request ZIP; link valid one hour |
+| `policy.notify` | on publication | POLICY_UPDATED to active users (emails only for material changes) |
+
+- **Data:** migration `0021_fair_work` adds 17 tables with RLS (FORCE) and append-only or
+  change-once triggers; `policy_documents` survive `demo-reset` (D404).

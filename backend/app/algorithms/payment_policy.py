@@ -29,7 +29,7 @@ conversion to paisa is ROUND_FLOOR, once. Floats are refused.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, localcontext
 from typing import Any, Literal
 
@@ -47,6 +47,7 @@ Reason = Literal[
     "POOL_USED_UP",  # scaled down to 0 paisa
     "LATE",  # Eq. 21 branch 3: finished after the planned date, quality fine
     "QUALITY",  # Eq. 21 branch 2: quality gap above q_max
+    "FIXED_PRICE",  # a change order: its price was agreed separately (`fixed_price`)
 ]
 
 AUTO_APPROVAL_RATING = 4  # r̂ = 0.75 (§9.12)
@@ -273,6 +274,29 @@ def evaluate(milestone: MilestoneIn, params: PolicyParams) -> ReleaseOut:
         rewards_paisa=sum(o.reward_paisa for o in out),
         scaled=scaled,
     )
+
+
+def fixed_price(release: ReleaseOut) -> ReleaseOut:
+    """A change order is paid exactly as agreed (D397): Eq. 21–23 compare a price with a share of
+    the project's budget, and a change order has none, so there is no reward and no penalty."""
+    members = tuple(
+        replace(
+            m,
+            paid_paisa=m.base_paisa,
+            reward_paisa=0,
+            branch=3,
+            case="BASE",
+            reason="FIXED_PRICE",
+            u=Decimal(0),
+            u_paisa=0,
+            epsilon=None,
+            v_paisa=None,
+            c_reward_paisa=None,
+            scaled=False,
+        )
+        for m in release.members
+    )
+    return replace(release, members=members, refund_paisa=0, rewards_paisa=0, scaled=False)
 
 
 def partial_release(

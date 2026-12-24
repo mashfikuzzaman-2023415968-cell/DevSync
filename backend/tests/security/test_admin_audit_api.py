@@ -24,6 +24,7 @@ from app.db.context import DbContext
 from app.db.session import open_session
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _job
+from tests.security.sanction_world import suspension
 from tests.security.test_disputes_api import _step_up
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -52,11 +53,11 @@ def test_phase_12_entries_read_back_intact_and_filter(api: Api, api2: Api) -> No
 
     admin = api2.sign_in_as("ADMIN")
     _step_up(api2, admin)
-    r = api2.post(f"{BASE}/admin/users/{target.user_id}/suspend", json={"reason": REASON})
+    r = api2.post(f"{BASE}/admin/users/{target.user_id}/suspend", json=suspension())
     assert r.status_code == 200, r.text
     page = api2.get(f"{BASE}/admin/audit", params={"entity_id": target.user_id,
                                                     "action": "user."}).json()  # fmt: skip
-    [entry] = [e for e in page["items"] if e["action"] == "user.suspend"]
+    [entry] = [e for e in page["items"] if e["action"] == "user.sanction"]
     assert (entry["entity_type"], entry["entity_id"], entry["actor_id"], entry["actor_role"]) == (
         "user", target.user_id, admin.user_id, "ADMIN")  # fmt: skip
     assert entry["after"]["status"] == "SUSPENDED"  # short values are kept as they are

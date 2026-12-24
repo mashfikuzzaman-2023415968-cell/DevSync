@@ -14,6 +14,11 @@ export interface SearchFilters {
   role?: string | undefined;
   /** Hours a week I can commit: projects whose period fits them (server-side, §9.17). */
   hours?: number | undefined;
+  /** The client filters (§25.3.7). */
+  client_min_rating?: number | undefined;
+  client_min_projects?: number | undefined;
+  client_no_open_disputes?: boolean;
+  include_new_clients?: boolean;
   sort?: string;
 }
 
@@ -34,6 +39,10 @@ function searchPath(f: SearchFilters, cursor: string | null): string {
   if (f.team_size != null) p.set("team_size", String(f.team_size));
   if (f.role) p.set("role", f.role);
   if (f.hours != null) p.set("hours", String(f.hours));
+  if (f.client_min_rating != null) p.set("client_min_rating", String(f.client_min_rating));
+  if (f.client_min_projects) p.set("client_min_projects", String(f.client_min_projects));
+  if (f.client_no_open_disputes) p.set("client_no_open_disputes", "true");
+  if (f.include_new_clients === false) p.set("include_new_clients", "false");
   if (f.sort) p.set("sort", f.sort);
   if (cursor) p.set("cursor", cursor);
   const qs = p.toString();

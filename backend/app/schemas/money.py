@@ -12,9 +12,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictInt, model_validator
+from pydantic import BaseModel, Field, StrictInt
 
-from app.core.money_types import DEPOSIT_MAX_PAISA, DEPOSIT_MIN_PAISA
+from app.core.money_types import (
+    DEPOSIT_MAX_PAISA,
+    DEPOSIT_MIN_PAISA,
+    DisputeCategory,
+    DisputeStatus,
+)
 from app.schemas.common import StrictRequest
 
 Paisa = Annotated[int, Field(json_schema_extra={"format": "int64"})]
@@ -173,10 +178,13 @@ class MilestoneMoneyOut(BaseModel):
     released_at: datetime | None
     frozen_reason: str | None = None
     revision_count: int = Field(default=0, ge=0)
+    revisions_included: int = Field(default=2, ge=0)
+    change_order: bool = False
     submission: PendingSubmissionOut | None = None
     can_fund: bool
     can_submit: bool = False
     can_review: bool = False
+    can_request_changes: bool = False  # false once every included revision is used (§25.5.3)
     can_open_dispute: bool = False
 
 
@@ -286,6 +294,12 @@ class SubmitIn(StrictRequest):
 
     description: str = Field(min_length=1, max_length=4000)
     evidence_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+    third_party_components: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=2000,
+        description="Third-party components and their licences; needed with the last milestone.",
+    )
 
 
 class ApproveIn(StrictRequest):
@@ -295,11 +309,19 @@ class ApproveIn(StrictRequest):
     comment: str | None = Field(default=None, max_length=2000)
 
 
+class UnmetCriterion(StrictRequest):
+    """One acceptance criterion the work doesn't meet yet, and how (§25.5.3)."""
+
+    criterion_id: str = Field(pattern=r"^c[1-9][0-9]{0,3}$")
+    explanation: str = Field(min_length=20, max_length=500)
+
+
 class ChangesIn(StrictRequest):
-    """Request changes (the client): why, and what to change."""
+    """Request changes (the client): why, which agreed criteria aren't met, and what to change."""
 
     reason: ChangesReasonName
     comment: str = Field(min_length=1, max_length=2000)
+    unmet_criteria: list[UnmetCriterion] = Field(min_length=1, max_length=10)
 
 
 class SubmissionOut(BaseModel):
@@ -315,6 +337,8 @@ class SubmissionOut(BaseModel):
     rating: int | None
     reason: ChangesReasonName | None
     comment: str | None
+    third_party_components: str | None
+    unmet_criteria: list[UnmetCriterion]
     submitted_at: datetime
     auto_approve_at: datetime | None
     decided_at: datetime | None
@@ -506,51 +530,14 @@ class SplitOut(BaseModel):
 REVIEW_CLAIM_MAX = 2000
 
 
-class DisputeIn(StrictRequest):
-    """Open a dispute (D266): MILESTONE_QUALITY (the client, a submitted milestone), PAYMENT_SPLIT
-    (a member objects to the milestone's split), UNFAIR_REVIEW (the reviewee, a revealed review),
-    MEMBER_LEFT (the client or lead, about a member who left) and OTHER (the client or a member,
-    with or without a milestone). The project comes from the milestone or the review when one is
-    named, else `project_id` is required."""
-
-    category: DisputeCategoryName
-    milestone_id: uuid.UUID | None = None
-    review_id: uuid.UUID | None = None
-    project_id: uuid.UUID | None = None
-    subject_user_id: uuid.UUID | None = None
-    claim: str = Field(min_length=20, max_length=4000)
-    requested_outcome: str = Field(min_length=1, max_length=1000)
-
-    @model_validator(mode="after")
-    def _target(self) -> DisputeIn:
-        if self.category in ("MILESTONE_QUALITY", "PAYMENT_SPLIT") and self.milestone_id is None:
-            raise ValueError("Name the milestone.")
-        if self.category == "UNFAIR_REVIEW":
-            if self.review_id is None:
-                raise ValueError("Name the review.")
-            if len(self.claim) > REVIEW_CLAIM_MAX:  # D269: the claim is the contest's reason
-                raise ValueError("A review dispute's claim is at most 2000 characters.")
-        elif self.review_id is not None:
-            raise ValueError("Only a review dispute names a review.")
-        if self.category == "MEMBER_LEFT" and self.subject_user_id is None:
-            raise ValueError("Name the member who left.")
-        if self.category in ("MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW") and (
-            self.subject_user_id is not None
-        ):
-            raise ValueError("This kind of dispute isn't about a named member.")
-        if self.milestone_id is None and self.review_id is None and self.project_id is None:
-            raise ValueError("Name the project.")
-        return self
-
-
 class DisputeOut(BaseModel):
     """A dispute as its parties and admins see it (Phase 12 adds statements and the decision)."""
 
     id: uuid.UUID
     project_id: uuid.UUID
     milestone_id: uuid.UUID | None
-    category: DisputeCategoryName
-    status: Literal["OPEN", "EVIDENCE", "UNDER_REVIEW", "RESOLVED", "WITHDRAWN"]
+    category: DisputeCategory
+    status: DisputeStatus
     claim: str
     requested_outcome: str
     opened_by_you: bool

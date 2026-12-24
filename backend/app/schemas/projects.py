@@ -13,6 +13,15 @@ from datetime import date, datetime
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
+from app.core.fair_work_types import Confidentiality, IpOwnership, PortfolioUse
+from app.schemas.agreements import (
+    MAX_ITEMS,
+    AgreementItem,
+    CriterionText,
+    DeliverableText,
+    ProjectTermsIn,
+    RevisionsIncluded,
+)
 from app.schemas.common import StrictRequest
 
 # Shared field annotations (kept in sync with the DB CHECK constraints in migration 0005).
@@ -36,8 +45,9 @@ MAX_SLOTS = 20
 # --------------------------------------------------------------------------- projects
 
 
-class ProjectCreate(StrictRequest):
-    """Create a DRAFT project (spec §10.2 POST /projects)."""
+class ProjectCreate(ProjectTermsIn):
+    """Create a DRAFT project (spec §10.2 POST /projects); the agreement's terms are optional
+    until it is published (§25.5.2)."""
 
     title: str = Title
     summary: str = Summary
@@ -54,6 +64,7 @@ class ProjectCreate(StrictRequest):
 
 _REQUIRED = frozenset(
     {
+        *ProjectTermsIn.model_fields,
         "title",
         "summary",
         "description",
@@ -66,7 +77,7 @@ _REQUIRED = frozenset(
 )
 
 
-class ProjectUpdate(StrictRequest):
+class ProjectUpdate(ProjectTermsIn):
     """Patch a DRAFT project's fields (all optional)."""
 
     title: str | None = Field(default=None, min_length=5, max_length=120)
@@ -105,6 +116,18 @@ class ProjectOut(BaseModel):
     team_size: int
     start_date: date | None
     bidding_deadline: datetime | None
+    client_provides: str
+    response_hours: int
+    review_days: int
+    funding_days: int
+    notice_days: int
+    ip_ownership: IpOwnership
+    source_code_included: bool
+    portfolio_use: PortfolioUse
+    confidentiality: Confidentiality
+    return_or_delete_on_end: bool
+    confidentiality_notes: str
+    extra_terms: str
     status: str
     cancel_reason: str | None
     bidding_extensions: int
@@ -165,6 +188,12 @@ class MilestoneIn(StrictRequest):
     duration_days: int = DurationDays
     share_bp: int = ShareBp
     skill_ids: list[uuid.UUID] = Field(default_factory=list, max_length=8)
+    # What the agreement promises (§25.5.1): needed to publish, not to save a draft.
+    deliverables: list[DeliverableText] = Field(default_factory=list, max_length=MAX_ITEMS)
+    acceptance_criteria: list[CriterionText] = Field(default_factory=list, max_length=MAX_ITEMS)
+    revisions_included: RevisionsIncluded | None = Field(
+        default=None, description="0 to 5; the settings' default when left out."
+    )
 
 
 class MilestonesReplace(StrictRequest):
@@ -184,6 +213,9 @@ class MilestoneOut(BaseModel):
     position: int
     status: str
     skill_ids: list[uuid.UUID]
+    deliverables: list[AgreementItem]
+    acceptance_criteria: list[AgreementItem]
+    revisions_included: int
 
 
 # --------------------------------------------------------------------------- dependencies

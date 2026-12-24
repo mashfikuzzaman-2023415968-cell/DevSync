@@ -11,6 +11,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import {
+  acceptInvitation,
   addReputationHistory,
   addRoleResult,
   addSkillEvidence,
@@ -281,6 +282,45 @@ export const STATEFUL_SCREENS: StatefulScreen[] = [
     },
   },
   {
+    // Phase 14 (§25.2): a user without an acceptance of the current versions lands here at sign-in.
+    name: "policy-acceptance",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "DEVELOPER", "Tanvir Ahmed", { acceptPolicies: false });
+      return { path: "/policies/accept" };
+    },
+  },
+  {
+    // Phase 14 (screen 58): the agreement on offer, as a developer reads it before bidding.
+    name: "project-agreement-bidding",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "CLIENT", "Rahim Uddin");
+      const id = await createOrderingProject(page, baseURL, { publish: true });
+      await apiSignIn(page, baseURL, "DEVELOPER", "Nadia Rahman");
+      return { path: `/projects/${id}/agreement` };
+    },
+  },
+  {
+    // Phase 14 (screen 57): the policies in effect. Fuzz runs and phase14.spec leave drafts in the
+    // shared test database (never published, §25.16), so the list is shown without them.
+    name: "admin-policies-published",
+    prepare: async (page, baseURL) => {
+      await apiSignIn(page, baseURL, "ADMIN", "Farzana Haque");
+      await page.route(
+        (url) => url.pathname === "/api/v1/admin/policies",
+        async (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const answer = await route.fetch();
+          const body = (await answer.json()) as { items: { status: string }[] };
+          await route.fulfill({
+            response: answer,
+            json: { ...body, items: body.items.filter((i) => i.status !== "DRAFT") },
+          });
+        },
+      );
+      return { path: "/admin/policies" };
+    },
+  },
+  {
     // Team formation with a finished run (§13.5 #24): three bidders for a two-place React and
     // Testing team, one a qualified newcomer, the dial at 1, executed through the test-only
     // router (no worker). The team is exact-verified, so it is the same every run; the
@@ -371,7 +411,7 @@ export async function startedProject(
   };
   for (const m of team.members) {
     await apiSignInAs(page, baseURL, must(bidders, m.developer_name));
-    await post(page, baseURL, `/api/v1/invitations/${await invitationOf(page, projectId)}/accept`);
+    await acceptInvitation(page, baseURL, projectId);
   }
   await page.context().clearCookies();
   await page.context().addCookies(client);
@@ -478,6 +518,10 @@ function PHASE9_SCREENS(): StatefulScreen[] {
     tab("workspace-discussion", "discussion", "lead"),
     tab("workspace-evidence", "evidence", "client"),
     tab("workspace-risks", "risks", "client"),
+    // Phase 14 (§25.5): the agreement, plan changes and the payment timeline.
+    tab("workspace-agreement", "agreement", "client"),
+    tab("workspace-plan-changes", "plan-changes", "lead"),
+    tab("workspace-payment-timeline", "payments?view=timeline", "client"),
     // Phase 10 (D197): the money screens of the same started project.
     tab("workspace-payments-client", "payments", "client"),
     tab("workspace-payments-lead", "payments", "lead"),
@@ -594,7 +638,7 @@ function PHASE11_SCREENS(): StatefulScreen[] {
   const KINDS = {
     CLIENT_TO_DEV: ["communication", "quality", "timeliness"],
     DEV_TO_DEV: ["collaboration", "reliability", "help"],
-    DEV_TO_CLIENT: ["clarity", "fairness", "timely_approvals"],
+    DEV_TO_CLIENT: ["payment_reliability", "communication", "requirement_clarity", "fairness"],
   } as const;
   async function windowOpen(page: Page, baseURL: string) {
     const started = await startedProject(page, baseURL);
@@ -617,6 +661,7 @@ function PHASE11_SCREENS(): StatefulScreen[] {
         reviewee_id: reviewee,
         overall: 4,
         scores: Object.fromEntries(KINDS[kind].map((c) => [c, 4])),
+        ...(kind === "DEV_TO_CLIENT" ? { would_work_again: true } : {}),
       });
     };
     for (const m of team.members) {
@@ -658,6 +703,16 @@ function PHASE11_SCREENS(): StatefulScreen[] {
       prepare: async (page, baseURL) => {
         const { projectId } = await allReviews(page, baseURL);
         return { path: `/w/${projectId}/post-mortem` };
+      },
+    },
+    {
+      // Phase 14 (screen 56): the client's own profile, with "Respond" under each review.
+      name: "client-profile",
+      randomContent: true, // months, dates and the smoothed rating move with the platform
+      prepare: async (page, baseURL) => {
+        await allReviews(page, baseURL);
+        const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+        return { path: `/clients/${me.id}` };
       },
     },
   ];

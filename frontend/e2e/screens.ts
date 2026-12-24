@@ -15,6 +15,7 @@ export const PUBLIC_SCREENS: Screen[] = [
   { name: "forgot-password", path: "/forgot-password" },
   { name: "reset-password", path: "/reset-password?token=example" },
   { name: "projects", path: "/projects" },
+  { name: "rights-policy", path: "/policies/rights" },
   { name: "privacy", path: "/privacy" },
   { name: "terms", path: "/terms" },
   { name: "not-found", path: "/no/such/page" },
@@ -29,6 +30,7 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   // A fresh developer: My projects with no team yet (Phase 9, §13.5 #13).
   { name: "my-projects-empty", path: "/dev/projects", role: "DEVELOPER" },
   { name: "settings", path: "/settings", role: "DEVELOPER" },
+  { name: "my-sanctions-empty", path: "/sanctions", role: "DEVELOPER" },
   { name: "developer-profile", path: "/dev/profile", role: "DEVELOPER" },
   { name: "skill-challenges", path: "/dev/challenges", role: "DEVELOPER" },
   // A fresh developer: a newcomer with no completed projects (starting values, empty history).
@@ -40,4 +42,10 @@ export const SIGNED_IN_SCREENS: Screen[] = [
   { name: "client-teams-empty", path: "/client/teams", role: "CLIENT" },
   { name: "notifications-empty", path: "/notifications", role: "DEVELOPER" },
   { name: "admin-home", path: "/admin", role: "ADMIN" },
+  { name: "admin-policies", path: "/admin/policies", role: "ADMIN" },
+  { name: "admin-sanction-appeals", path: "/admin/users/appeals", role: "ADMIN" },
+  // Phase 14: the reporter's own list (§25.8), the report queue (59) and the disputes dashboard.
+  { name: "my-reports-empty", path: "/reports", role: "DEVELOPER" },
+  { name: "admin-reports", path: "/admin/reports", role: "ADMIN" },
+  { name: "admin-disputes", path: "/admin/disputes", role: "ADMIN" },
 ];

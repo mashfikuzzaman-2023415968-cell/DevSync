@@ -144,10 +144,12 @@ async def get_csrf(request: Request, settings: SettingsDep) -> Response:
         202: {
             "content": {"application/json": {"example": {"message": registration.UNIFORM_MESSAGE}}}
         },
-        **error_responses(403, 422, 429),
+        **error_responses(403, 409, 422, 429),
     },
 )
-async def register(body: RegisterRequest, db: DbSession, settings: SettingsDep) -> AcceptedResponse:
+async def register(
+    body: RegisterRequest, request: Request, db: DbSession, settings: SettingsDep
+) -> AcceptedResponse:
     """Uniform answer whether or not the email/phone already exists (no enumeration)."""
     deps = _deps(db, settings)
     await captcha.verify(
@@ -157,6 +159,8 @@ async def register(body: RegisterRequest, db: DbSession, settings: SettingsDep) 
     await registration.register(
         deps, now(), display_name=body.display_name, email=str(body.email),
         phone=body.phone, password=body.password, role=body.role,
+        versions=body.policy_versions, ip=client_ip(request.scope),
+        user_agent=request.headers.get("user-agent"),
     )  # fmt: skip
     return AcceptedResponse(message=registration.UNIFORM_MESSAGE)
 
@@ -193,7 +197,8 @@ async def login(
             LoginResponse(status="TOTP_REQUIRED", pre_auth=result.pre_auth).model_dump()
         )
     status = "TOTP_SETUP_REQUIRED" if result.redirect_to == "/admin/setup-2fa" else "SIGNED_IN"
-    answer = LoginResponse(status=status, redirect_to=result.redirect_to).model_dump()
+    answer = LoginResponse(status=status, redirect_to=result.redirect_to,
+                           restricted=result.data.status == "SUSPENDED").model_dump()  # fmt: skip
     return _signed_in_response(answer, result.token, result.data)
 
 
@@ -220,7 +225,8 @@ async def login_totp(
         pre_auth=body.pre_auth, code=body.code, recovery_code=body.recovery_code,
         return_to=body.return_to,
     )  # fmt: skip
-    answer = LoginResponse(status="SIGNED_IN", redirect_to=result.redirect_to).model_dump()
+    answer = LoginResponse(status="SIGNED_IN", redirect_to=result.redirect_to,
+                           restricted=result.data.status == "SUSPENDED").model_dump()  # fmt: skip
     return _signed_in_response(answer, result.token, result.data)
 
 

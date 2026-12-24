@@ -18,16 +18,29 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, EmailStr, Field, StrictInt
 from redis.asyncio import Redis
 
-from app.api.deps import app_settings, loop_redis, redis_client
-from app.core.clock import get_clock
+from app.api.deps import acting, app_settings, loop_redis, redis_client
+from app.core.clock import get_clock, utc_bound
 from app.core.config import Settings
 from app.core.errors import DomainError, ErrorCode
 from app.core.review_types import FlagRule
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.schemas.common import StrictRequest
-from app.services import checkins, github_sync, integrity, monitoring, reputation_update
-from app.services.testing import coding_jobs, role_attempts, seed
+from app.schemas.money import DisputeOut
+from app.services import (
+    checkins,
+    client_trust,
+    dispute_decisions,
+    dispute_stages,
+    github_sync,
+    integrity,
+    monitoring,
+    platform_settings,
+    reputation_update,
+    sanctions,
+)
+from app.services.context import Ctx
+from app.services.testing import coding_jobs, old_disputes, role_attempts, seed
 
 router = APIRouter(prefix="/__test__", tags=["test-only"], include_in_schema=False)
 
@@ -42,6 +55,8 @@ class SeedUserRequest(StrictRequest):
     display_name: str = Field(default="Test User", max_length=80)
     verified: bool = True
     with_totp: bool = True
+    accept_policies: bool = True
+    senior: bool = False
 
 
 class SeedUserResponse(BaseModel):
@@ -68,6 +83,8 @@ async def seed_user(
         verified=body.verified,
         with_totp=body.with_totp,
         swap_taken_phone=True,
+        accept_policies=body.accept_policies,
+        senior=body.senior,
     )
     return SeedUserResponse(**result)
 
@@ -222,6 +239,14 @@ class JoinedRequest(StrictRequest):
 async def team_joined(project_id: uuid.UUID, body: JoinedRequest) -> Response:
     """Move when the active members joined (E2E: a weekday-independent check-ins screen, D222)."""
     if not await seed.set_team_joined(project_id, body.joined_at):
+        raise HTTPException(status_code=404)
+    return Response(status_code=204)
+
+
+@router.post("/projects/{project_id}/agreement/accept-all", status_code=204)
+async def agreement_accept_all(project_id: uuid.UUID) -> Response:
+    """The client and every member accept the current agreement (E2E, §25.5.2)."""
+    if not await seed.accept_agreement_for_all(project_id):
         raise HTTPException(status_code=404)
     return Response(status_code=204)
 
@@ -390,6 +415,54 @@ async def finish_project(project_id: uuid.UUID, body: FinishIn) -> dict[str, str
     if status is None:
         raise HTTPException(status_code=404)
     return {"status": status}
+
+
+@router.post("/client-trust/{user_id:uuid}/refresh", status_code=204)
+async def refresh_client_trust(user_id: uuid.UUID, body: AsOfRequest) -> Response:
+    """Recompute one client's record now, as `client_trust.refresh` does (no worker here)."""
+    async with open_session(DbContext.system(), job=True) as db:
+        _version, settings = await platform_settings.get_active(db)
+        await client_trust.refresh(db, user_id, settings, body.as_of or get_clock().now())
+        await db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/disputes/old", status_code=201)
+async def open_old_dispute(
+    body: old_disputes.DisputeIn, ctx: Annotated[Ctx, Depends(acting("dispute.open"))]
+) -> DisputeOut:
+    """A case that keeps the process of before Phase 14 (D409), opened by the signed-in person."""
+    return await old_disputes.open_dispute(ctx, body)
+
+
+@router.post("/disputes/advance")
+async def advance_disputes(body: AsOfRequest) -> dict[str, int]:
+    """`disputes.advance` at a given time."""
+    now = utc_bound(body.as_of) if body.as_of is not None else get_clock().now()
+    return {**await dispute_stages.advance_due(now), **await dispute_decisions.finish_due(now)}
+
+
+@router.post("/sanctions/expire")
+async def expire_sanctions(body: AsOfRequest) -> dict[str, int]:
+    """`sanctions.expire` at a given time."""
+    now = utc_bound(body.as_of) if body.as_of is not None else get_clock().now()
+    return await sanctions.expire_due(now)
+
+
+class StageDeadlineIn(StrictRequest):
+    deadline: datetime
+
+
+@router.post("/disputes/{dispute_id:uuid}/stage-deadline", status_code=204)
+async def set_stage_deadline(dispute_id: uuid.UUID, body: StageDeadlineIn) -> Response:
+    """Move the end of one case's current stage, so a test needn't move every case's clock."""
+    async with open_session(DbContext.system(), job=True) as db:
+        d = await dispute_stages.load(db, dispute_id, lock=True)
+        d.stage_deadline = utc_bound(body.deadline)
+        if d.held_until is not None:
+            d.held_until = d.stage_deadline
+        await db.commit()
+    return Response(status_code=204)
 
 
 @router.post("/coding/judge-pending")

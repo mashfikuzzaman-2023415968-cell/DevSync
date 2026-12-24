@@ -1,6 +1,6 @@
 """One payload schema per evidence event type (spec §9.1.6; DECISIONS D149).
 
-All 30 catalogue types are here, including the ones Phases 10–13 emit, so every write is
+All 41 catalogue types are here, including the ones Phases 10–13 emit, so every write is
 validated from the start. Payloads carry ids, states and hours, never money, days or reasons
 (every participant reads the activity feed, and D130 keeps prices sealed among members).
 Which event carries which §9.1.4–9.1.5 input is listed in `docs/plans/phase-09.md`.
@@ -15,6 +15,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.core.fair_work_types import PlanChangeKind
+from app.core.money_types import DisputeCategory
 from app.core.workspace_types import ACTIVITY_TYPES, EvidenceKind, TaskStatus
 
 Hours = Annotated[Decimal, Field(gt=0, le=Decimal("999.9"), decimal_places=1)]
@@ -131,7 +133,7 @@ class DisputeEvent(_Event):
     an outcome's money or the admin's reason."""
 
     dispute_id: uuid.UUID
-    category: Literal["MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"]
+    category: DisputeCategory
     milestone_id: uuid.UUID | None = None
 
 
@@ -143,6 +145,31 @@ class ProjectPaused(_Event):
 
 class ProjectCancelled(_Event):
     by: Literal["CLIENT", "ADMIN", "SYSTEM"]
+
+
+class AgreementEvent(_Event):
+    """accepted / changed (Phase 14): which version; never the terms or a price."""
+
+    agreement_id: uuid.UUID
+    version: int = Field(ge=1)
+
+
+class PlanChangeProposed(_Event):
+    """Phase 14: never the text, the extra time or the price."""
+
+    plan_change_id: uuid.UUID
+    kind: PlanChangeKind
+    milestone_id: uuid.UUID | None = None
+
+
+class PlanChangeDecided(PlanChangeProposed):
+    result: Literal["APPROVED", "REJECTED", "WITHDRAWN", "EXPIRED"]
+
+
+class QuestionEvent(_Event):
+    """asked / answered (Phase 14): never the question's text."""
+
+    thread_id: uuid.UUID
 
 
 SCHEMAS: dict[str, type[_Event]] = {
@@ -176,6 +203,17 @@ SCHEMAS: dict[str, type[_Event]] = {
     "project.on_hold": ProjectPaused,
     "project.resumed": ProjectPaused,
     "project.cancelled": ProjectCancelled,
+    "agreement.accepted": AgreementEvent,
+    "agreement.changed": AgreementEvent,
+    "plan_change.proposed": PlanChangeProposed,
+    "plan_change.decided": PlanChangeDecided,
+    "question.asked": QuestionEvent,
+    "question.answered": QuestionEvent,
+    "dispute.formal": DisputeEvent,
+    "dispute.settled": DisputeEvent,
+    "dispute.decided": DisputeEvent,
+    "dispute.appealed": DisputeEvent,
+    "dispute.closed": DisputeEvent,
 }
 
 if set(SCHEMAS) != set(ACTIVITY_TYPES):  # import-time guard: the catalogue and schemas agree

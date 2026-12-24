@@ -5,8 +5,18 @@
  */
 // Known route shapes, matched segment by segment (no backtracking-prone patterns).
 const SEGMENT = /^[A-Za-z0-9._~-]+$/;
-const EXACT = new Set(["/", "/projects", "/verify", "/settings", "/notifications"]);
-const ONE_MORE = new Set(["p", "d"]); // /p/:id, /d/:id
+const EXACT = new Set([
+  "/",
+  "/projects",
+  "/verify",
+  "/settings",
+  "/notifications",
+  "/sanctions",
+  "/policies/rights",
+  "/terms",
+  "/privacy",
+]);
+const ONE_MORE = new Set(["p", "d", "disputes"]); // /p/:id, /d/:id, /disputes/:id
 const ANY_MORE = new Set(["client", "dev", "admin"]); // /client, /client/…
 const AT_LEAST_ONE_MORE = new Set(["w"]); // /w/:projectId/…
 
@@ -14,6 +24,7 @@ function matchesKnownRoute(path: string): boolean {
   if (EXACT.has(path)) return true;
   const [head = "", ...rest] = path.slice(1).split("/");
   if (!rest.every((seg) => SEGMENT.test(seg))) return false;
+  if (head === "projects") return rest.length === 2 && rest[1] === "agreement";
   if (ONE_MORE.has(head)) return rest.length === 1;
   if (ANY_MORE.has(head)) return true;
   if (AT_LEAST_ONE_MORE.has(head)) return rest.length >= 1;
@@ -47,6 +58,7 @@ export function isSafePath(target: string | null | undefined): target is string 
 
 export function roleHome(role?: string | null, status?: string | null): string {
   if (status === "PENDING") return "/verify";
+  if (status === "SUSPENDED") return "/sanctions";
   return (role && ROLE_HOME[role]) ?? "/";
 }
 

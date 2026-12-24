@@ -8,11 +8,14 @@ exactly. Validation rules come from the paper's constraints (§9.1.2):
 Keys added beyond the §6.2 table (DECISIONS.md D8): `rep.newcomer_review`,
 `algorithm.mode`, `filter.newcomer_competency_check`, `filter.shortlist_min`,
 `fitness.include_performance`, `fitness.use_skill_competency`; `captcha.max_number` (§14.16
-"difficulty from settings"); the `assessment` group (role assessment spec §4.9).
+"difficulty from settings"); the `assessment` group (role assessment spec §4.9); the Phase 14
+groups `agreement`, `client`, `dispute`, `sanction`, `policy`, `retention`, `calendar` and
+`review.response_days` (§25.14, D392, D400).
 """
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Literal, Self
 
@@ -144,10 +147,11 @@ class SplitSettings(_Group):
 
 
 class ReviewSettings(_Group):
-    """Review and contest windows."""
+    """Review, contest and response windows."""
 
     window_days: int = Field(7, ge=1, le=60)
     contest_days: int = Field(14, ge=1, le=90)
+    response_days: int = Field(30, ge=1, le=90, description="a client's answer to a review (D377)")
 
 
 class TrustSettings(_Group):
@@ -245,6 +249,14 @@ class RateLimitSettings(_Group):
     comment: tuple[RateRule, ...] = _rules((60, HOUR))
     review: tuple[RateRule, ...] = _rules((30, HOUR))
     dispute: tuple[RateRule, ...] = _rules((5, DAY))
+    # Phase 14 (§25.10); offers, answers and plan changes are counted per case or project.
+    policy_acceptance: tuple[RateRule, ...] = _rules((10, HOUR))
+    settlement_offer: tuple[RateRule, ...] = _rules((5, DAY))
+    info_answer: tuple[RateRule, ...] = _rules((20, DAY))
+    plan_change: tuple[RateRule, ...] = _rules((5, DAY))
+    review_response: tuple[RateRule, ...] = _rules((10, DAY))
+    report: tuple[RateRule, ...] = _rules((5, DAY))
+    appeal: tuple[RateRule, ...] = _rules((3, DAY))
     upload: tuple[RateRule, ...] = _rules((20, HOUR))
     # §14.8 "500 MB/day" per user (D147): a byte budget, counted per Asia/Dhaka day.
     upload_bytes_per_day: int = Field(524_288_000, ge=1_048_576, le=10_737_418_240)
@@ -302,6 +314,66 @@ class AssessmentSettings(_Group):
         return self
 
 
+class AgreementSettings(_Group):
+    """Defaults the wizard offers for a project agreement, and the legacy values (§25.5, D370)."""
+
+    review_days_default: int = Field(5, ge=2, le=7)
+    funding_days_default: int = Field(3, ge=1, le=7)
+    response_hours_default: Literal[24, 48, 72] = 48
+    revisions_default: int = Field(2, ge=0, le=5)
+    notice_days_default: int = Field(2, ge=0, le=7)
+    legacy_review_days: int = Field(7, ge=1, le=60, description="= pay.auto_approve_days")
+    legacy_funding_days: int = Field(3, ge=1, le=7)
+
+
+class ClientTrustSettings(_Group):
+    """How many facts a client summary needs before it shows a rate (D375, D376)."""
+
+    min_records_for_rate: int = Field(3, ge=1, le=20)
+    min_answers_for_wwa: int = Field(3, ge=3, le=20)
+
+
+class DisputeSettings(_Group):
+    """Stage lengths and category windows of a dispute (§25.6, D380)."""
+
+    negotiation_working_days: int = Field(3, ge=1, le=15)
+    evidence_working_days: int = Field(3, ge=1, le=15)
+    info_request_working_days: int = Field(3, ge=1, le=15)
+    appeal_days: int = Field(7, ge=1, le=30)
+    abandonment_days: int = Field(7, ge=3, le=60)
+    ip_window_days: int = Field(180, ge=1, le=730)
+
+
+class SanctionSettings(_Group):
+    """The longest restriction or suspension (D386)."""
+
+    max_days: int = Field(90, ge=1, le=90)
+
+
+class PolicySettings(_Group):
+    """Notice before a material policy change takes effect (D369)."""
+
+    min_notice_days: int = Field(14, ge=14, le=90)
+
+
+class RetentionSettings(_Group):
+    """How long closed case texts are kept (D389)."""
+
+    case_years: int = Field(5, ge=1, le=20)
+
+
+class CalendarSettings(_Group):
+    """Public holidays, on top of Friday and Saturday (D380)."""
+
+    holidays: tuple[date, ...] = Field((), max_length=200)
+
+    @model_validator(mode="after")
+    def _unique(self) -> Self:
+        if len(set(self.holidays)) != len(self.holidays):
+            raise ValueError("calendar.holidays must not repeat a date")
+        return self
+
+
 class AlgorithmSettings(_Group):
     """`devsync` (product) or `pcs_replication` (paper only, §9.0)."""
 
@@ -329,6 +401,13 @@ class PlatformSettingsValues(_Group):
     algorithm: AlgorithmSettings = AlgorithmSettings()
     captcha: CaptchaSettings = CaptchaSettings()
     assessment: AssessmentSettings = AssessmentSettings()
+    agreement: AgreementSettings = AgreementSettings()
+    client: ClientTrustSettings = ClientTrustSettings()
+    dispute: DisputeSettings = DisputeSettings()
+    sanction: SanctionSettings = SanctionSettings()
+    policy: PolicySettings = PolicySettings()
+    retention: RetentionSettings = RetentionSettings()
+    calendar: CalendarSettings = CalendarSettings()
     ratelimit: RateLimitSettings = RateLimitSettings()
 
 

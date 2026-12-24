@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Literal, cast
 
 from app.core.audit import write_audit
 from app.core.authz import Principal, authorize
+from app.core.clock import get_clock
 from app.core.errors import AuthError, NotFoundError
 from app.core.sessions import SessionData, SessionPolicy, SessionStore
 from app.models.identity import Session, User
 from app.repositories import users as repo
 from app.schemas.auth import MeResponse
+from app.services import policies
 from app.services.auth.common import AuthDeps
 
 
@@ -21,22 +24,26 @@ async def get_me(deps: AuthDeps, principal: Principal) -> MeResponse:
     if user is None:
         raise AuthError
     credential = await repo.totp_credential(deps.db, user.id) if user.role == "ADMIN" else None
-    return _me_view(user, bool(credential and credential.confirmed_at), principal)
+    accepted = await policies.is_satisfied(deps.db, user.id, get_clock().now())
+    return _me_view(user, bool(credential and credential.confirmed_at), principal, accepted)
 
 
-def _me_view(user: User, totp_enabled: bool, principal: Principal) -> MeResponse:
+def _me_view(
+    user: User, totp_enabled: bool, principal: Principal, policies_accepted: bool
+) -> MeResponse:
     return MeResponse(
         id=user.id,
         email=str(user.email),
         phone_e164=user.phone_e164,
         display_name=user.display_name,
         role=user.role.value,
-        status="PENDING" if user.status.value == "PENDING" else "ACTIVE",
+        status=cast(Literal["PENDING", "ACTIVE", "SUSPENDED"], user.status.value),
         email_verified=user.email_verified_at is not None,
         phone_verified=user.phone_verified_at is not None,
         totp_enabled=totp_enabled,
         totp_verified=principal.totp_verified,
         payment_verified=user.payment_verified_at is not None,
+        policies_accepted=policies_accepted,
         created_at=user.created_at,
     )
 

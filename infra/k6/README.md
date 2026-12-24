@@ -1,1 +1,1 @@
-# k6 load tests (Phase 14, spec §16.8).
+# k6 load tests (Phase 15, spec §16.8).

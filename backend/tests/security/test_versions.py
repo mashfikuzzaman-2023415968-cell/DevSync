@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from tests.agreements import AGREED, SCOPE
 from tests.helpers import Api
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
@@ -26,6 +27,7 @@ def _draft(api: Api) -> dict[str, Any]:
         json={
             "title": "Online ordering system",
             "summary": "Order and track restaurant orders.",
+            "requirements": SCOPE,
             "budget_paisa": 12_000_000,
             "deadline_days": 30,
             "team_size": 2,
@@ -38,8 +40,8 @@ def _draft(api: Api) -> dict[str, Any]:
 def _milestones(sid: str) -> dict[str, Any]:
     return {
         "milestones": [
-            {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid]},
-            {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid]},
+            {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": [sid], **AGREED},
+            {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": [sid], **AGREED},
         ]
     }
 

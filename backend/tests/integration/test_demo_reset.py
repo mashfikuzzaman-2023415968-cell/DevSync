@@ -33,6 +33,11 @@ USER_SCOPED = {
     "dispute_statements", "platform_alerts", "simulation_runs",
     # Phase 13 (D318, D331): coding attempts and GitHub data; challenges are content and stay.
     "coding_attempts", "github_events", "github_stats",
+    # Phase 14 (migration 0021): acceptances, agreements, cases, sanctions and reports.
+    "agreement_acceptances", "appeals", "case_exports", "client_reputation_history",
+    "decision_acceptances", "dispute_assignments", "dispute_decisions", "dispute_info_requests",
+    "dispute_notes", "policy_acceptances", "project_agreements", "reports", "review_responses",
+    "settlement_offers", "user_sanctions",
 }  # fmt: skip
 
 REFERENCING_USERS = text(

@@ -101,31 +101,48 @@ def test_participant_reasons_never_name_an_integrity_rule() -> None:
 
 ADAPTER: TypeAdapter[object] = TypeAdapter(ReviewIn)
 DEV = str(uuid.uuid4())
+GOOD = {"payment_reliability": 5, "communication": 4, "requirement_clarity": 3, "fairness": 4}
 
 
 def test_a_typed_review_parses_by_kind() -> None:
-    body = ADAPTER.validate_python({"kind": "DEV_TO_CLIENT", "reviewee_id": DEV, "overall": 5,
-                                    "scores": {"clarity": 5, "fairness": 4,
-                                               "timely_approvals": 3}})  # fmt: skip
+    body = ADAPTER.validate_python(
+        {
+            "kind": "DEV_TO_CLIENT",
+            "reviewee_id": DEV,
+            "overall": 5,
+            "would_work_again": False,
+            "scores": GOOD,
+        }
+    )
     assert isinstance(body.scores, DevToClientScores)  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize(
     "scores",
     [
-        {"clarity": 5, "fairness": 4},
-        {"clarity": 5, "fairness": 4, "timely_approvals": 6},
-        {"clarity": 5, "fairness": 4, "timely_approvals": 3.0},
-        {"clarity": 5, "fairness": "4", "timely_approvals": 3},
-        {"clarity": True, "fairness": 4, "timely_approvals": 3},
+        {k: v for k, v in GOOD.items() if k != "communication"},
+        {**GOOD, "fairness": 6},
+        {**GOOD, "fairness": 3.0},
+        {**GOOD, "fairness": "4"},
+        {**GOOD, "fairness": True},
+        {"clarity": 5, "fairness": 4, "timely_approvals": 3},  # the form before §25.3.1
         {"communication": 5, "quality": 4, "timeliness": 3},
     ],
 )
 def test_bad_scores_are_refused(scores: dict[str, object]) -> None:
     with pytest.raises(ValidationError):
         ADAPTER.validate_python(
-            {"kind": "DEV_TO_CLIENT", "reviewee_id": DEV, "overall": 5, "scores": scores}
-        )
+            {"kind": "DEV_TO_CLIENT", "reviewee_id": DEV, "overall": 5, "scores": scores,
+             "would_work_again": True}
+        )  # fmt: skip
+
+
+@pytest.mark.parametrize("answer", [None, "yes", 1])
+def test_would_work_again_is_a_required_yes_or_no(answer: object) -> None:
+    body = {"kind": "DEV_TO_CLIENT", "reviewee_id": DEV, "overall": 5, "scores": GOOD}
+    for sent in (body, {**body, "would_work_again": answer}):
+        with pytest.raises(ValidationError):
+            ADAPTER.validate_python(sent)
 
 
 # --------------------------------------------------------------------------- the rules

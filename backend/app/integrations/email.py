@@ -67,21 +67,6 @@ TEMPLATES: dict[str, EmailTemplate] = {
         html="<p>Hi $name,</p><p>After several failed sign-in attempts your account is locked "
         'for $minutes minutes. If this wasn\'t you, <a href="$link">reset your password</a>.</p>',
     ),
-    # Phase 12 (D275): account emails, always sent; a suspended person can't sign in to read
-    # a notification.
-    "account_suspended": EmailTemplate(
-        subject="Your DevSync account is suspended",
-        text="Hi $name,\n\nAn administrator suspended your DevSync account, so you can't sign "
-        "in for now. The reason given: $reason",
-        html="<p>Hi $name,</p><p>An administrator suspended your DevSync account, so you can't "
-        "sign in for now.</p><p>The reason given: $reason</p>",
-    ),
-    "account_restored": EmailTemplate(
-        subject="Your DevSync account is active again",
-        text="Hi $name,\n\nAn administrator restored your DevSync account. You can sign in again.",
-        html="<p>Hi $name,</p><p>An administrator restored your DevSync account. You can sign in "
-        "again.</p>",
-    ),
     "admin_invite": EmailTemplate(
         subject="You're invited to administer DevSync",
         text="Hi $name,\n\nAn administrator added you as a DevSync admin. Set your password "
@@ -237,6 +222,48 @@ TEMPLATES: dict[str, EmailTemplate] = {
         "reason: $link",
         html="<p>Hi $name,</p><p>An admin decided the dispute on “$project”.</p>"
         '<p><a href="$link">Read the decision and its reason</a></p>',
+    ),
+    "policy_updated": EmailTemplate(
+        subject="Updated policy: review and accept by $date",
+        text="Hi $name,\n\n$policy has a new version. What changed: $summary\n\n"
+        "Read it and accept it by $date: $link",
+        html="<p>Hi $name,</p><p>$policy has a new version.</p><p>What changed: $summary</p>"
+        '<p><a href="$link">Read it and accept it</a> by $date.</p>',
+    ),
+    "agreement_changed": EmailTemplate(
+        subject="The agreement for “$project” changed",
+        text="Hi $name,\n\nThe agreement for “$project” changed. Read version $version: $link",
+        html="<p>Hi $name,</p><p>The agreement for “$project” changed.</p>"
+        '<p><a href="$link">Read version $version</a></p>',
+    ),
+    "plan_change": EmailTemplate(
+        subject="A plan change for “$project”",
+        text="Hi $name,\n\n$detail\n\nOpen the plan changes: $link",
+        html='<p>Hi $name,</p><p>$detail</p><p><a href="$link">Open the plan changes</a></p>',
+    ),
+    "question_asked": EmailTemplate(
+        subject="A question for you in “$project”",
+        text="Hi $name,\n\nThere is a question for you in “$project”. Please answer by $due: $link",
+        html="<p>Hi $name,</p><p>There is a question for you in “$project”. Please answer by "
+        '$due.</p><p><a href="$link">Read and answer it</a></p>',
+    ),
+    "dispute_update": EmailTemplate(
+        subject="$title",
+        text="Hi $name,\n\n$detail\n\nOpen the dispute: $link",
+        html='<p>Hi $name,</p><p>$detail</p><p><a href="$link">Open the dispute</a></p>',
+    ),
+    # §25.7.2: what applies, why, until when and how to appeal. Never who reported.
+    "sanction_notice": EmailTemplate(
+        subject="$title",
+        text="Hi $name,\n\n$detail\n\nRead it and see what you can do: $link",
+        html="<p>Hi $name,</p><p>$detail</p>"
+        '<p><a href="$link">Read it and see what you can do</a></p>',
+    ),
+    # §25.8: the reporter's acknowledgement and outcome, in general terms only.
+    "report_notice": EmailTemplate(
+        subject="$title",
+        text="Hi $name,\n\n$detail\n\nYour reports: $link",
+        html='<p>Hi $name,</p><p>$detail</p><p><a href="$link">Your reports</a></p>',
     ),
     "dispute_opened": EmailTemplate(
         subject="A dispute was opened on “$project”",

@@ -102,8 +102,9 @@ visual-update: ## Re-create visual baselines in the pinned image (review the dif
 reputation-recalculate: ## Recompute every reputation from its history (job reputation.recalculate_all, §11)
 	$(COMPOSE) run --rm worker python scripts/reputation_recalculate.py
 
-ledger-report: ## Trace the money through the ledger: make ledger-report [PROJECT=<id>] (§17 Phase 10, D190)
-	$(COMPOSE) run --rm worker python scripts/ledger_report.py $(if $(PROJECT),--project $(PROJECT),)
+# DEMO=1 reads the demo database, without touching the running demo's services.
+ledger-report: ## Trace the money through the ledger: make ledger-report [PROJECT=<id>] [DEMO=1] (§17 Phase 10, D190)
+	$(if $(DEMO),$(COMPOSE_DEMO) run --rm --no-deps,$(COMPOSE) run --rm) worker python scripts/ledger_report.py $(if $(PROJECT),--project $(PROJECT),)
 
 create-admin: ## Create an administrator (prints TOTP setup and recovery codes once)
 	$(COMPOSE) run --rm worker python scripts/create_admin.py

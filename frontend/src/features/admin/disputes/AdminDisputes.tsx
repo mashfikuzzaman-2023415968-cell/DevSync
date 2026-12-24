@@ -6,12 +6,17 @@
  * allows, the partial percentage with the amounts it produces, a new split, a reason of
  * 20–2000 characters, then a preview of the postings; confirming sends the preview's hash with
  * an `Idempotency-Key` and asks for an authenticator code if the step-up has lapsed.
+ *
+ * From Phase 14 (§25.6) a case has five stages: the page adds the stage line, who handles it, the
+ * offers, questions, decisions, appeals and private notes, and the decision record. A case opened
+ * before keeps its decision card (`process` is null).
  */
 import { Gavel } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
 import type {
+  AdminCaseProcess,
   AdminDisputeDetail,
   AdminDisputeItem,
   DisputeOutcomeKind,
@@ -44,37 +49,70 @@ import {
   OutcomeCard,
   StatementsThread,
 } from "@/features/disputes/CaseParts";
-import { disputeCategoryLabel, outcomeLabel } from "@/features/disputes/labels";
+import {
+  disputeCategoryLabel,
+  disputeStatusLabel,
+  offerLabel,
+  outcomeLabel,
+  resultLabel,
+} from "@/features/disputes/labels";
+import { Claim } from "@/features/disputes/Claim";
+import { DecisionRecord, AppealItem } from "@/features/disputes/Decisions";
+import { FactsList } from "@/features/disputes/Offers";
+import { PreviewTable } from "@/features/disputes/OutcomeFields";
+import { StageLine } from "@/features/disputes/StageLine";
 import { formatDate, formatDateTime, formatMoney, formatRelative } from "@/lib/format";
 import { textLength } from "@/lib/text";
+import { CaseDesk, Notes } from "./CaseDesk";
+import { CaseIntegrity, RetentionCard } from "./Integrity";
+import { Appeals, DisputeOverviewCard } from "./Overview";
+import { RecordForm, newRecord, type RecordDraft } from "./RecordForm";
 
 const STATUS_OPTIONS = [
   { value: "OPEN", label: "Not decided" },
-  { value: "EVIDENCE", label: "Collecting evidence" },
-  { value: "UNDER_REVIEW", label: "Ready to decide" },
-  { value: "RESOLVED", label: "Decided" },
-  { value: "WITHDRAWN", label: "Withdrawn" },
-] as const;
-const CATEGORY_OPTIONS = (
-  ["MILESTONE_QUALITY", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "OTHER"] as const
-).map((c) => ({ value: c, label: disputeCategoryLabel(c) }));
+  ...(
+    [
+      "NEGOTIATION", "EVIDENCE", "UNDER_REVIEW", "APPEAL_WINDOW", "APPEALED", "SETTLED", "RESOLVED",
+      "WITHDRAWN", "CLOSED",
+    ] as const
+  ).map((s) => ({ value: s, label: disputeStatusLabel(s) })),
+]; // prettier-ignore
+const SHOW_OPTIONS = [
+  { value: "MINE", label: "Yours" },
+  { value: "UNASSIGNED", label: "Unassigned" },
+  { value: "SENIOR_REVIEW", label: "Senior review" },
+  { value: "OVERDUE", label: "Overdue" },
+];
+const CATEGORY_OPTIONS =
+  ([
+    "MILESTONE_QUALITY", "PAYMENT", "PAYMENT_SPLIT", "UNFAIR_REVIEW", "MEMBER_LEFT", "SCOPE",
+    "DEADLINE", "COMMUNICATION", "ABANDONMENT", "INTELLECTUAL_PROPERTY", "CONFIDENTIALITY",
+    "MISCONDUCT", "OTHER",
+  ] as const) // prettier-ignore
+    .map((c) => ({ value: c, label: disputeCategoryLabel(c) }));
 
 export function DisputeQueue() {
   const [params] = useSearchParams();
-  const query = filterQuery(params, ["status", "category", "q"]);
+  const query = filterQuery(params, ["status", "category", "show", "q"]);
   const pager = usePager(query);
   const q = useDisputeQueue(query, pager.cursor);
   return (
     <>
       <PageHeader
         title="Disputes"
-        description="Oldest first, so the case waiting longest is decided first. A case can be decided once its evidence window closes."
+        description="Oldest first, so the case waiting longest is decided first."
       />
+      <div className="mb-6 flex flex-col gap-6">
+        <DisputeOverviewCard />
+        <Appeals />
+        <RetentionCard />
+      </div>
       <FilterBar
         search={{ label: "Search by project" }}
         filters={[
           { param: "status", label: "Status", options: STATUS_OPTIONS },
           { param: "category", label: "Category", options: CATEGORY_OPTIONS },
+          { param: "show", label: "Cases", options: SHOW_OPTIONS },
         ]}
       />
       <Card>
@@ -123,12 +161,25 @@ export function DisputeQueue() {
                   ),
                 },
                 { key: "category", header: "About", cell: (d) => disputeCategoryLabel(d.category) },
-                { key: "opener", header: "Opened by", cell: (d) => d.opener },
+                // Who opened and who handles it are on the case; at tablet width the table
+                // keeps what decides the order of work (seven columns don't fit).
+                {
+                  key: "opener",
+                  header: "Opened by",
+                  cell: (d) => d.opener,
+                  className: "hidden lg:table-cell",
+                },
                 {
                   key: "amount",
                   header: "Held",
                   numeric: true,
                   cell: (d) => (d.amount_paisa ? formatMoney(d.amount_paisa) : "None"),
+                },
+                {
+                  key: "admin",
+                  header: "Handled by",
+                  cell: (d) => d.assigned_to ?? "Nobody yet",
+                  className: "hidden lg:table-cell",
                 },
                 {
                   key: "age",
@@ -147,6 +198,7 @@ export function DisputeQueue() {
                 facts: [
                   disputeCategoryLabel(d.category),
                   d.amount_paisa ? formatMoney(d.amount_paisa) : "No money held",
+                  d.assigned_to ? `With ${d.assigned_to}` : "Nobody handles it yet",
                   <span key="age" data-volatile>
                     {formatDate(d.created_at)}
                   </span>,
@@ -175,52 +227,7 @@ function amounts(amount: number, bp: number): { released: number; refund: number
   return { released, refund: amount - released };
 }
 
-function PreviewTable({ preview }: { preview: DisputePreview }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {preview.postings.length ? (
-        <table className="w-full text-body-sm">
-          <caption className="sr-only">What the decision posts to the ledger</caption>
-          <thead>
-            <tr className="border-b border-border text-left text-text-muted">
-              <th scope="col" className="py-1.5 font-medium">
-                Account
-              </th>
-              <th scope="col" className="py-1.5 text-right font-medium">
-                Amount
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {preview.postings.map((p, i) => (
-              <tr key={i} className="border-b border-border last:border-0">
-                <td className="py-1.5 text-text">
-                  {p.account === "ESCROW" ? `Escrow of “${p.name}”` : p.name}
-                </td>
-                <td className="py-1.5 text-right tabular text-text">
-                  {p.amount_paisa < 0 ? "−" : "+"}
-                  {formatMoney(Math.abs(p.amount_paisa))}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p className="text-body-sm text-text-muted">No money moves.</p>
-      )}
-      <ul className="flex flex-col gap-1 text-body-sm text-text-muted">
-        {preview.changes.map((c, i) => (
-          <li key={i}>
-            {c.entity.charAt(0) + c.entity.slice(1).toLowerCase()}:{" "}
-            {c.before.toLowerCase().replaceAll("_", " ")} to{" "}
-            {c.after.toLowerCase().replaceAll("_", " ")}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
+/** A case from before Phase 14: one decision, carried out at once (D409). */
 function DecisionCard({ c }: { c: AdminDisputeDetail }) {
   const refresh = useRefreshDisputes();
   const [outcome, setOutcome] = useState<DisputeOutcomeKind>(c.allowed_outcomes[0] ?? "NO_ACTION");
@@ -404,10 +411,110 @@ function DecisionCard({ c }: { c: AdminDisputeDetail }) {
   );
 }
 
+/** What the five stages add to a case, a tab each. */
+function processTabs(c: AdminDisputeDetail, p: AdminCaseProcess, words: Record<string, string>) {
+  const none = (text: string) => <p className="px-5 py-4 text-body-sm text-text-muted">{text}</p>;
+  return [
+    {
+      value: "talks",
+      label: `Offers and questions (${String(p.offers.length + p.questions.length)})`,
+      content: (
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader title="Settlement offers" />
+            {p.offers.length ? (
+              <ol className="divide-y divide-border">
+                {p.offers.map((o) => (
+                  <li key={o.id} className="px-5 py-4">
+                    <p className="font-medium text-text">
+                      {resultLabel(o.outcome.kind)}, {offerLabel(o.status).toLowerCase()}
+                    </p>
+                    <p className="text-caption text-text-muted" data-volatile>
+                      {o.offered_by}, {formatDateTime(o.created_at)}
+                    </p>
+                    <FactsList facts={o.outcome} />
+                    {o.message ? <p className="mt-1 text-body-sm text-text">{o.message}</p> : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              none("No offers were made.")
+            )}
+          </Card>
+          <Card>
+            <CardHeader title="Questions to the parties" />
+            {p.questions.length ? (
+              <ol className="divide-y divide-border">
+                {p.questions.map((x) => (
+                  <li key={x.id} className="px-5 py-4">
+                    <p className="text-body text-text [overflow-wrap:anywhere]">{x.question}</p>
+                    <p className="text-caption text-text-muted" data-volatile>
+                      To {x.addressed_name}.{" "}
+                      {x.status === "OPEN"
+                        ? `Answer due ${formatDateTime(x.due_at)}.`
+                        : x.status === "ANSWERED"
+                          ? "Answered; see Statements."
+                          : "Not answered in time."}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              none("No questions were asked.")
+            )}
+          </Card>
+        </div>
+      ),
+    },
+    {
+      value: "decisions",
+      label: `Decisions (${String(p.decisions.length)})`,
+      content: (
+        <div className="flex flex-col gap-6">
+          <Card>
+            <CardHeader
+              title="Decisions"
+              description={
+                p.accepted_by.length ? `Accepted by ${p.accepted_by.join(", ")}.` : undefined
+              }
+            />
+            {p.decisions.length ? (
+              <div className="divide-y divide-border">
+                {p.decisions.map((d) => (
+                  <DecisionRecord key={d.id} decision={d} terms={words} />
+                ))}
+              </div>
+            ) : (
+              none("Not decided yet.")
+            )}
+          </Card>
+          {p.appeals.length ? (
+            <Card>
+              <CardHeader title="Appeals" />
+              <ol className="divide-y divide-border">
+                {p.appeals.map((a) => (
+                  <AppealItem key={a.id} appeal={a} />
+                ))}
+              </ol>
+            </Card>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      value: "notes",
+      label: `Notes (${String(p.notes.length)})`,
+      content: <Notes caseId={c.id} process={p} />,
+    },
+  ];
+}
+
 export function DisputeCasePage() {
   const { disputeId = "" } = useParams();
   const q = useDisputeCase(disputeId);
   const [tab, setTab] = useState("statements");
+  // Kept here: reading the evidence in another tab must not lose what was written.
+  const [draft, setDraft] = useState<RecordDraft | null>(null);
   if (q.isPending) {
     return (
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
@@ -427,6 +534,10 @@ export function DisputeCasePage() {
     );
   }
   const c = q.data;
+  const p = c.process;
+  const reviewing = p?.appeals.find((a) => a.status === "UNDER_REVIEW");
+  const deciding = p !== null && (p.can_decide_now || p.can_decide_appeal);
+  const words = Object.fromEntries((p?.agreement_terms ?? []).map((t) => [t.key, t.text]));
   return (
     <>
       <PageHeader
@@ -444,6 +555,16 @@ export function DisputeCasePage() {
       />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div className="flex min-w-0 flex-col gap-6">
+          {p ? (
+            <Card className="p-5">
+              <StageLine
+                status={c.status}
+                category={c.category}
+                deadline={c.stage_deadline}
+                skipped={c.origin === "ADMIN"}
+              />
+            </Card>
+          ) : null}
           <Card className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <DisputeStatusBadge status={c.status} />
@@ -473,16 +594,14 @@ export function DisputeCasePage() {
                 </Link>
               </dd>
             </dl>
-            <h2 className="mt-5 text-body font-semibold text-text">The claim</h2>
-            <p className="mt-1 whitespace-pre-line text-body text-text [overflow-wrap:anywhere]">
-              {c.claim}
-            </p>
-            <p className="mt-2 text-body-sm text-text-muted">Asked for: {c.requested_outcome}</p>
+            <div className="mt-5">
+              <Claim claim={c.claim} asked={c.requested_outcome} process={p} />
+            </div>
           </Card>
           {c.outcome ? <OutcomeCard outcome={c.outcome} /> : null}
           <Tabs
             label="Case"
-            value={tab}
+            value={tab === "decide" && !deciding ? "statements" : tab}
             onValueChange={setTab}
             items={[
               {
@@ -507,11 +626,45 @@ export function DisputeCasePage() {
                   </div>
                 ),
               },
+              ...(p ? processTabs(c, p, words) : []),
+              {
+                value: "records",
+                label: "Records",
+                content: <CaseIntegrity caseId={c.id} senior={p?.you_are_senior ?? false} />,
+              },
+              ...(p && deciding
+                ? [
+                    {
+                      value: "decide",
+                      label: p.can_decide_appeal ? "Decide appeal" : "Decide",
+                      content: (
+                        <RecordForm
+                          key={`${c.id}-${c.status}`}
+                          c={c}
+                          process={p}
+                          {...(p.can_decide_appeal && reviewing ? { appealId: reviewing.id } : {})}
+                          draft={draft ?? newRecord(c)}
+                          onChange={setDraft}
+                        />
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
         <div className="xl:sticky xl:top-20 xl:self-start">
-          <DecisionCard key={`${c.id}-${c.status}`} c={c} />
+          {p ? (
+            <CaseDesk
+              c={c}
+              process={p}
+              onDecide={() => {
+                setTab("decide");
+              }}
+            />
+          ) : (
+            <DecisionCard key={`${c.id}-${c.status}`} c={c} />
+          )}
         </div>
       </div>
     </>

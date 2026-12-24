@@ -15,6 +15,7 @@ import sys
 import pyotp
 
 from app.core.config import get_settings
+from app.core.policy_texts import ACCEPT_POLICY, ACCEPT_ROLE, ROLE_ITEMS
 from app.core.security import password_problems
 from app.services.testing.seed import create_user
 
@@ -31,6 +32,14 @@ def main() -> int:
     problems = password_problems(password, [email, name])
     if problems:
         print("Password rejected: " + " ".join(problems))
+        return 1
+    # The same words as the page shows (§25.4.2); the acceptance is stored with the account.
+    print(f"\nRead the policies first: {settings.PUBLIC_ORIGIN}/policies/rights, /terms, /privacy")
+    print(f"\n{ACCEPT_POLICY}\n\n{ACCEPT_ROLE['ADMIN']}")
+    for _, item in ROLE_ITEMS["ADMIN"]:
+        print(f"  - {item}")
+    if input("\nType ACCEPT if the new administrator accepts this: ").strip() != "ACCEPT":
+        print("Not accepted: no account was created.")
         return 1
     result = asyncio.run(
         create_user(

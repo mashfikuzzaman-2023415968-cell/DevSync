@@ -27,6 +27,7 @@ from sqlalchemy import create_engine, text
 
 from app.core.config import Environment
 from app.main import create_app
+from tests.agreements import AGREED, SCOPE
 from tests.conftest import make_settings
 from tests.helpers import ORIGIN, Api, SeededUser, stack_app, stack_available
 from tests.helpers import wait_for_next_totp_window as next_totp
@@ -132,6 +133,7 @@ def publish(
         json={
             "title": "Customer dashboard",
             "summary": "A dashboard with sign in, roles, forms and charts for a restaurant chain.",
+            "requirements": SCOPE,
             "budget_paisa": 12_000_000,
             "deadline_days": 30,
             "team_size": team,
@@ -147,8 +149,20 @@ def publish(
         f"{BASE}/projects/{pid}/milestones",
         json={
             "milestones": [
-                {"name": "Design", "duration_days": 5, "share_bp": 6000, "skill_ids": chosen},
-                {"name": "Build", "duration_days": 10, "share_bp": 4000, "skill_ids": chosen},
+                {
+                    "name": "Design",
+                    "duration_days": 5,
+                    "share_bp": 6000,
+                    "skill_ids": chosen,
+                    **AGREED,
+                },
+                {
+                    "name": "Build",
+                    "duration_days": 10,
+                    "share_bp": 4000,
+                    "skill_ids": chosen,
+                    **AGREED,
+                },
             ]
         },
     )
@@ -515,6 +529,7 @@ def test_status_of_a_draft_project_is_not_found(api: Api) -> None:
         json={
             "title": "Online ordering system",
             "summary": "Order and track restaurant orders.",
+            "requirements": SCOPE,
             "budget_paisa": 12_000_000,
             "deadline_days": 30,
             "team_size": 2,

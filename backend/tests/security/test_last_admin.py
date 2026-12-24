@@ -26,13 +26,14 @@ from app.core.errors import DomainError
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.identity import User, UserRole, UserStatus
-from app.services import admin_users
+from app.schemas.sanctions import SuspensionIn
+from app.services import admin_users, sanctions
 from app.services.context import Ctx
 from tests.helpers import Api
 from tests.security.formation_world import _job, _sql
+from tests.security.sanction_world import suspension
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
-REASON = "Two admins suspending each other at the same moment."
 
 
 def _ctx(db: AsyncSession, uid: uuid.UUID) -> Ctx:
@@ -45,7 +46,7 @@ def _ctx(db: AsyncSession, uid: uuid.UUID) -> Ctx:
 async def _suspend(actor: uuid.UUID, target: uuid.UUID) -> str:
     async with open_session(DbContext.system(), job=True) as db:
         try:
-            await admin_users.suspend(_ctx(db, actor), target, REASON)
+            await admin_users.suspend(_ctx(db, actor), target, SuspensionIn(**suspension()))
         except DomainError as exc:
             return str(exc.code)
     return "OK"
@@ -60,14 +61,14 @@ def test_two_admins_suspending_each_other_leave_one(
 ) -> None:
     a, b = (uuid.UUID(api.seed("ADMIN").user_id) for _ in range(2))
 
-    async def only_these(db: AsyncSession, *, lock: bool) -> list[uuid.UUID]:
+    async def only_these(db: AsyncSession) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
         q = (select(User.id)
              .where(User.id.in_([a, b]), User.role == UserRole.ADMIN,
                     User.status == UserStatus.ACTIVE)
              .order_by(User.id))  # fmt: skip
-        return list(await db.scalars(q.with_for_update() if lock else q))
+        return list(await db.scalars(q.with_for_update())), []
 
-    monkeypatch.setattr(admin_users, "_active_admins", only_these)
+    monkeypatch.setattr(sanctions, "lock_admins", only_these)
     results = _job(_both(a, b))
     assert sorted(results) == ["LAST_ADMIN", "OK"], results
     statuses = {r[0] for r in _sql(migration_url, "SELECT status::text FROM users WHERE id IN "
@@ -82,7 +83,11 @@ def test_the_last_admin_reads_as_not_suspendable(api: Api, monkeypatch: pytest.M
     async def only_a(db: AsyncSession, *, lock: bool) -> list[uuid.UUID]:
         return [a]
 
+    async def only_a_locked(db: AsyncSession) -> tuple[list[uuid.UUID], list[uuid.UUID]]:
+        return [a], []
+
     monkeypatch.setattr(admin_users, "_active_admins", only_a)
+    monkeypatch.setattr(sanctions, "lock_admins", only_a_locked)
 
     async def detail() -> Any:
         async with open_session(DbContext.system(), job=True) as db:

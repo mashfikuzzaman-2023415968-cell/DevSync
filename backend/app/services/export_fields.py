@@ -19,6 +19,7 @@ WATCH = "an integrity signal or its review"
 ADMIN = "which admin decided, or the admin's own note"
 BANK = "test content, or what would reveal it"
 INTERNAL = "bookkeeping with no meaning outside DevSync"
+COUNTED = "shown only as a percentage over several answers, never per review"
 STAMPS = "id created_at updated_at"
 
 
@@ -31,7 +32,7 @@ class Fields:
 def _fields(allowed: str, **left_out: str) -> Fields:
     """`reason="column column"` pairs, with the reasons above as constants' names in lower case."""
     reasons = {"credential": CREDENTIAL, "sign_in": SIGN_IN, "watch": WATCH, "admin": ADMIN,
-               "bank": BANK, "internal": INTERNAL}  # fmt: skip
+               "bank": BANK, "internal": INTERNAL, "counted": COUNTED}  # fmt: skip
     return Fields(
         tuple(allowed.split()),
         {column: reasons[r] for r, columns in left_out.items() for column in columns.split()},
@@ -41,12 +42,13 @@ def _fields(allowed: str, **left_out: str) -> Fields:
 EXPORTED: dict[str, Fields] = {
     "users": _fields(
         f"email phone_e164 role status display_name email_verified_at phone_verified_at "
-        f"payment_verified_at last_login_at deleted_at {STAMPS}",
+        f"payment_verified_at last_login_at deleted_at admin_senior {STAMPS}",
         credential="password_hash",
         sign_in="failed_login_count first_failed_login_at locked_until",
     ),
     "developer_profiles": _fields(
-        f"user_id headline bio hours_per_week github_username timezone visibility version {STAMPS}"
+        f"user_id headline bio hours_per_week github_username timezone visibility "
+        f"search_preferences version {STAMPS}"
     ),
     "client_profiles": _fields(f"user_id organization description website version {STAMPS}"),
     "developer_skills": _fields(f"user_id skill_id self_level {STAMPS}"),
@@ -93,7 +95,7 @@ EXPORTED: dict[str, Fields] = {
     "bids": _fields(
         f"project_id developer_id slot_id price_paisa days_needed proposal expected_contribution "
         f"portfolio_item_ids hours_per_week_committed status evaluated_at version "
-        f"assessment_evidence_id {STAMPS}",
+        f"assessment_evidence_id agreement_version {STAMPS}",
         # The bid's page gives the reasons a developer may know; the raw list has the others too.
         watch="network_hash ineligible_reasons",
     ),
@@ -102,7 +104,9 @@ EXPORTED: dict[str, Fields] = {
         f"deadline_days start_date bidding_deadline team_size status cancel_reason cancelled_at "
         f"on_hold_since completed_at review_window_opens_at review_window_closes_at "
         f"reviews_revealed_at repo_url bidding_extensions version min_performance min_competency "
-        f"{STAMPS}",
+        f"client_provides ip_ownership source_code_included portfolio_use confidentiality "
+        f"confidentiality_notes return_or_delete_on_end extra_terms review_days funding_days "
+        f"response_hours notice_days platform_fee_bp {STAMPS}",
         internal="settings_version current_baseline_id search_vector",
     ),
     "team_members": _fields(
@@ -126,21 +130,68 @@ EXPORTED: dict[str, Fields] = {
     ),
     "milestone_submissions": _fields(
         f"project_id milestone_id round submitted_by description evidence_ids decision rating "
-        f"reason comment submitted_at auto_approve_at decided_at decided_by auto {STAMPS}",
+        f"reason comment submitted_at auto_approve_at decided_at decided_by auto unmet_criteria "
+        f"third_party_components {STAMPS}",
         internal="warned_at",
     ),
     "reviews": _fields(
-        f"project_id reviewer_id reviewee_id kind scores overall comment visibility status "
-        f"{STAMPS}",
+        f"project_id reviewer_id reviewee_id kind scores scores_version overall comment visibility "
+        f"status {STAMPS}",
         watch="weight flags",
+        admin="comment_hidden comment_hidden_reason comment_hidden_at comment_hidden_by",
+        counted="would_work_again",
     ),
     "disputes": _fields(
         f"project_id milestone_id review_id contest_id opened_by respondent_id subject_user_id "
         f"category origin blocking contest_filed claim requested_outcome status evidence_deadline "
-        f"outcome decision_reason resolved_at withdrawn_at {STAMPS}",
-        admin="decided_by",
+        f"outcome decision_reason resolved_at withdrawn_at events file_ids requested_text task_id "
+        f"linked_dispute_id stage_deadline held_until closed_at {STAMPS}",
+        # What a held decision will do is on the case's page, in the decision itself.
+        admin="decided_by assigned_to assigned_at senior_review closed_by closing_note",
+        internal="process_version held_outcome sha256",
     ),
-    "dispute_statements": _fields("id dispute_id author_id body file_ids created_at"),
+    "dispute_statements": _fields(
+        "id dispute_id author_id kind body refs file_ids created_at purged_at", internal="sha256"
+    ),
+    # Phase 14 (§25.9, D439): what you accepted, proposed, offered, appealed and reported, and
+    # the sanctions given to you. A report's target is yours to know; the admin's note is not.
+    "policy_acceptances": _fields(
+        "id user_id document_id kind version role accepted_at role_ack_keys",
+        internal="checkbox_text_sha256",
+    ),
+    "agreement_acceptances": _fields("id agreement_id user_id role accepted_at"),
+    "decision_acceptances": _fields("id decision_id user_id accepted_at"),
+    "plan_change_requests": _fields(
+        f"project_id proposed_by changes status kind milestone_id description added_deliverables "
+        f"added_criteria extra_days extra_paisa respond_by responded_by responded_at "
+        f"response_note agreement_version {STAMPS}"
+    ),
+    "settlement_offers": _fields(
+        "id dispute_id offered_by outcome message status responded_at created_at",
+        internal="preview_hash sha256",
+    ),
+    "appeals": _fields(
+        "id subject dispute_id decision_id sanction_id appellant_id parts grounds "
+        "overlooked_evidence procedural_issue file_ids status result result_reason decided_at "
+        "created_at",
+        admin="reviewer_id",
+        internal="decision_id_out sha256",
+    ),
+    "user_sanctions": _fields(
+        "id user_id kind scopes starts_at ends_at reason policy_sections factors source "
+        "protective status final_at lifted_reason created_at",
+        admin="decided_by",
+        internal="source_id",
+    ),
+    "review_responses": _fields(
+        "id review_id author_id body status created_at", admin="hidden_by hidden_reason hidden_at"
+    ),
+    "reports": _fields(
+        "id reporter_id target_type target_id target_user_id category description file_ids "
+        "status action created_at handled_at",
+        admin="handled_by outcome_note",
+        internal="action_ref",
+    ),
     "notifications": _fields(f"user_id type title body link_path read_at {STAMPS}"),
     "notification_preferences": _fields(f"user_id type in_app email {STAMPS}"),
     "reputation_snapshots": _fields(

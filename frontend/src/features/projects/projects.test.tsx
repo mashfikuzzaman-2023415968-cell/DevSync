@@ -18,7 +18,16 @@ import { MilestonesStep } from "./MilestonesStep";
 import MyProjectsPage from "./MyProjectsPage";
 import PlanPage from "./PlanPage";
 import { TagPicker } from "./TagPicker";
-import { budgetSchema, infoSchema, newKey, toPaisa, toTaka, type MilestoneRow } from "./schemas";
+import { DEFAULT_TERMS } from "@/features/agreement/terms";
+import {
+  budgetSchema,
+  infoSchema,
+  newKey,
+  NOT_AGREED,
+  toPaisa,
+  toTaka,
+  type MilestoneRow,
+} from "./schemas";
 
 const API = "https://testserver/api/v1";
 
@@ -51,6 +60,7 @@ const ME = {
   phone_verified: true,
   totp_enabled: false,
   totp_verified: false,
+  policies_accepted: true,
   payment_verified: false,
   created_at: "2026-10-17T00:00:00Z",
 };
@@ -635,7 +645,7 @@ describe("CreateProjectPage", () => {
       http.get(`${API}/skills`, () => HttpResponse.json(SKILLS)),
       http.post(`${API}/projects`, async ({ request }) => {
         created = await request.json();
-        return HttpResponse.json({ id: "p1", version: 1, status: "DRAFT" });
+        return HttpResponse.json({ ...DEFAULT_TERMS, id: "p1", version: 1, status: "DRAFT" });
       }),
       http.patch(`${API}/projects/p1`, () => HttpResponse.json({ id: "p1", version: 2 })),
     );
@@ -690,6 +700,7 @@ describe("CreateProjectPage", () => {
     const user = userEvent.setup();
     const calls: string[] = [];
     let publishBody: unknown = null;
+    let savedPlan: unknown = null;
     let verified = false;
     server.use(
       http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
@@ -700,7 +711,7 @@ describe("CreateProjectPage", () => {
       }),
       http.get(`${API}/skills`, () => HttpResponse.json(SKILLS)),
       http.post(`${API}/projects`, () =>
-        HttpResponse.json({ id: "p1", version: 1, status: "DRAFT" }),
+        HttpResponse.json({ ...DEFAULT_TERMS, id: "p1", version: 1, status: "DRAFT" }),
       ),
       http.patch(`${API}/projects/p1`, ({ request }) => {
         calls.push(`patch@${request.headers.get("If-Match") ?? "-"}`);
@@ -718,8 +729,9 @@ describe("CreateProjectPage", () => {
           headers: { "X-Version": "40" },
         });
       }),
-      http.put(`${API}/projects/p1/milestones`, ({ request }) => {
+      http.put(`${API}/projects/p1/milestones`, async ({ request }) => {
         calls.push(`milestones@${request.headers.get("If-Match") ?? "-"}`);
+        savedPlan = await request.json();
         return HttpResponse.json([{ id: "m1", name: "Build", position: 0 }], {
           headers: { "X-Version": "41" },
         });
@@ -754,6 +766,10 @@ describe("CreateProjectPage", () => {
     const deadline = await screen.findByLabelText(/Deadline/);
     await user.clear(deadline);
     await user.type(deadline, "20");
+    await user.type(
+      screen.getByLabelText(/^Requirements/),
+      "Online orders, simulated payments and order tracking.",
+    );
     await next();
 
     // Step 2 — Skills & team: pick a skill and two of them.
@@ -778,7 +794,20 @@ describe("CreateProjectPage", () => {
     await user.type(screen.getByLabelText(/Budget \(৳\)/), "120000");
     await next();
 
-    // Step 5 — Review: the plan overruns, so publish needs the acknowledgement, and a
+    // Step 5 — Agreement (§25.5.2): each milestone needs a deliverable and a criterion.
+    expect(await screen.findByText("What each milestone delivers")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /Build/ }));
+    await user.click(await screen.findByRole("button", { name: "Add deliverable" }));
+    await user.type(screen.getByLabelText("Deliverable 1"), "Ordering screens");
+    await user.click(screen.getByRole("button", { name: "Add criterion" }));
+    await user.type(screen.getByLabelText("Criterion 1"), "Too short");
+    expect(screen.getByRole("button", { name: /Continue/ })).toBeDisabled();
+    await user.clear(screen.getByLabelText("Criterion 1"));
+    await user.type(screen.getByLabelText("Criterion 1"), "An order reaches the kitchen list");
+    await next();
+
+    // Step 6 — Review: the plan overruns, so publish needs the acknowledgement, and a
     // (simulated) payment method must be verified first (D39).
     expect(await screen.findByText("Review and publish")).toBeInTheDocument();
     const publish = screen.getByRole("button", { name: /Publish for bidding/ });
@@ -805,7 +834,20 @@ describe("CreateProjectPage", () => {
       "milestones@40",
       "deps@41",
       "patch@42",
+      "patch@7", // the agreement's terms, then what each milestone delivers
+      "milestones@8",
+      "deps@41",
     ]);
+    expect(savedPlan).toMatchObject({
+      milestones: [
+        {
+          name: "Build",
+          deliverables: ["Ordering screens"],
+          acceptance_criteria: ["An order reaches the kitchen list"],
+          revisions_included: 2,
+        },
+      ],
+    });
     expect(calls).not.toContain("reread");
   });
 });
@@ -816,7 +858,8 @@ describe("CreateProjectPage — resuming a draft (D55)", () => {
     title: "Ordering system",
     summary: "Order and track restaurant orders.",
     description: "Menu, cart and checkout.",
-    requirements: "React and FastAPI.",
+    requirements: "React and FastAPI for a restaurant’s online orders and their tracking.",
+    ...DEFAULT_TERMS,
     status: "DRAFT",
     start_date: "2026-11-02",
     deadline_days: 30,
@@ -841,6 +884,9 @@ describe("CreateProjectPage — resuming a draft (D55)", () => {
     position,
     status: "PLANNED",
     skill_ids: ["s-react"],
+    deliverables: [{ id: `${id}-d`, text: "Working screens" }],
+    acceptance_criteria: [{ id: `${id}-c`, text: "Each screen saves its data" }],
+    revisions_included: 2,
   });
 
   function wizardAt(path: string, draft: JsonBodyType, status = 200) {
@@ -867,7 +913,7 @@ describe("CreateProjectPage — resuming a draft (D55)", () => {
       http.get(`${API}/auth/csrf`, () => new HttpResponse(null, { status: 204 })),
       http.get(`${API}/skills`, () => HttpResponse.json(SKILLS)),
       http.post(`${API}/projects`, () =>
-        HttpResponse.json({ id: "p1", version: 1, status: "DRAFT" }),
+        HttpResponse.json({ ...DEFAULT_TERMS, id: "p1", version: 1, status: "DRAFT" }),
       ),
       http.patch(`${API}/projects/p1`, () => HttpResponse.json({ id: "p1", version: 2 })),
     );
@@ -906,7 +952,7 @@ describe("CreateProjectPage — resuming a draft (D55)", () => {
   });
 
   it("never resumes past the first step that still needs input", async () => {
-    wizardAt("/client/projects/new?draft=p1&step=6", {
+    wizardAt("/client/projects/new?draft=p1&step=7", {
       project: draftProject,
       slots: [],
       milestones: [],
@@ -933,9 +979,35 @@ describe("CreateProjectPage — resuming a draft (D55)", () => {
     expect(screen.getByLabelText(/Project title/)).toHaveValue("Ordering system");
   });
 
+  it("resumes at the agreement when a milestone says nothing about its result", async () => {
+    wizardAt("/client/projects/new?draft=p1&step=7", {
+      project: { ...draftProject, budget_paisa: 12_000_000 },
+      slots: [{ id: "s1", skill_id: "s-react", count: 2, label: "" }],
+      milestones: [{ ...milestone("m1", "Design", 0, 10_000), acceptance_criteria: [] }],
+      dependencies: [],
+    });
+    expect(await screen.findByText("What each milestone delivers")).toBeInTheDocument();
+    expect(screen.getByText("Needs a deliverable and a criterion")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue/ })).toBeDisabled();
+  });
+
+  it("sends a client with a very short scope back to Requirements", async () => {
+    const user = userEvent.setup();
+    wizardAt("/client/projects/new?draft=p1&step=6", {
+      project: { ...draftProject, requirements: "A shop.", budget_paisa: 12_000_000 },
+      slots: [{ id: "s1", skill_id: "s-react", count: 2, label: "" }],
+      milestones: [milestone("m1", "Design", 0, 10_000)],
+      dependencies: [],
+    });
+    expect(await screen.findByText("The scope of work is too short")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue/ })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Go to Requirements" }));
+    expect(await screen.findByLabelText(/^Requirements/)).toHaveValue("A shop.");
+  });
+
   it("runs the schedule check when a finished draft reopens on Review", async () => {
     let previewed: unknown = null;
-    wizardAt("/client/projects/new?draft=p1&step=6", {
+    wizardAt("/client/projects/new?draft=p1&step=7", {
       project: { ...draftProject, budget_paisa: 12_000_000, team_size: 2 },
       slots: [{ id: "s1", skill_id: "s-react", count: 2, label: "" }],
       milestones: [milestone("m1", "Design", 0, 4000), milestone("m2", "Build", 1, 6000)],
@@ -1121,6 +1193,7 @@ function Harness({ shareBp = 10_000 }: { shareBp?: number }) {
       share_bp: shareBp,
       skill_ids: [],
       predecessor_keys: [],
+      ...NOT_AGREED,
     },
   ]);
   return (

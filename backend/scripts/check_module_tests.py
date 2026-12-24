@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import functools
 import json
 import re
 import sys
@@ -87,20 +88,21 @@ def backend_test_map(modules: Iterable[str], test_sources: dict[str, str]) -> di
     return covered
 
 
-def _imported(source: str) -> set[str]:
+@functools.cache  # every module asks about every test file: parse each file once
+def _imported(source: str) -> frozenset[str]:
     """Module names imported by a Python source (`import a.b`, `from a import b`)."""
     names: set[str] = set()
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return names
+        return frozenset()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             names |= {alias.name for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
             names.add(node.module)
             names |= {f"{node.module}.{alias.name}" for alias in node.names}
-    return names
+    return frozenset(names)
 
 
 def backend_modules(backend: Path) -> list[str]:

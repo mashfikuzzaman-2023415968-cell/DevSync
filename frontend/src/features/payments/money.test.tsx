@@ -319,7 +319,10 @@ describe("MilestonesTab", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
     expect(within(dialog).getByText("Describe what was delivered.")).toBeInTheDocument();
-    await user.type(within(dialog).getByRole("textbox"), "Stock screens and the alert.");
+    await user.type(
+      within(dialog).getByLabelText(/What was delivered/),
+      "Stock screens and the alert.",
+    );
     await user.click(within(dialog).getByRole("button", { name: "Submit milestone" }));
     await waitFor(() => {
       expect(body).toEqual({ description: "Stock screens and the alert.", evidence_ids: [] });
@@ -338,7 +341,7 @@ describe("MilestonesTab", () => {
       }),
     );
     const inReview = milestoneMoney({
-      status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_open_dispute: true,
+      status: "SUBMITTED", payment_stage: "IN_REVIEW", can_review: true, can_request_changes: true, can_open_dispute: true,
       submission: { id: "s1", round: 2, submitted_at: "2026-11-28T06:00:00Z",
                     auto_approve_at: "2026-12-05T06:00:00Z" },
     }); // prettier-ignore

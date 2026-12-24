@@ -11,6 +11,8 @@ import { describe, expect, it } from "vitest";
 import type { ContestDetail, FlagDetail, FlagRule } from "@/api/types";
 import { Toaster } from "@/components/ui/Toaster";
 import { renderRoutes } from "@/test/render";
+import { policy } from "@/test/policies";
+import { fillSanction } from "@/test/sanctions";
 import { server } from "@/test/server";
 import { FLAG_RULE_LABELS } from "../labels";
 import { ContestPage, FlagPage, FlagQueue } from "./AdminFlags";
@@ -228,13 +230,23 @@ describe("a flag", () => {
             });
       }),
       http.post(`${API}/auth/step-up`, () => new HttpResponse(null, { status: 204 })),
+      http.get(`${API}/policies/RIGHTS_POLICY`, () =>
+        HttpResponse.json(
+          policy("RIGHTS_POLICY", {
+            sections: [{ id: "10.4", heading: "Proportionality", blocks: [] }],
+          }),
+        ),
+      ),
     );
     showFlag(detail());
     await user.click(await screen.findByRole("button", { name: "Confirm flag" }));
     await user.click(screen.getByRole("checkbox", { name: /Also suspend the accounts it names/ }));
-    await user.type(screen.getByRole("textbox", { name: /Reason/ }), "Too short");
+    await user.type(screen.getByRole("textbox", { name: "Reason" }), "Too short");
     expect(screen.getByRole("button", { name: "Confirm flag" })).toBeDisabled();
-    await user.type(screen.getByRole("textbox", { name: /Reason/ }), ` ${REASON}`);
+    await user.type(screen.getByRole("textbox", { name: "Reason" }), ` ${REASON}`);
+    // A suspension needs its own basis before the flag can be confirmed with it (D386).
+    expect(screen.getByRole("button", { name: "Confirm flag" })).toBeDisabled();
+    const basis = await fillSanction(user, "14");
     await user.click(screen.getByRole("button", { name: "Confirm flag" }));
     const go = await screen.findByRole("button", { name: "Confirm and continue" });
     await user.keyboard("123456");
@@ -242,7 +254,10 @@ describe("a flag", () => {
     expect(await screen.findByText("Flag confirmed")).toBeInTheDocument();
     expect(screen.getByText("3 accounts suspended.")).toBeInTheDocument();
     expect(bodies).toHaveLength(2);
-    expect(bodies[1]).toEqual({ reason: `Too short ${REASON}`, sanction: true });
+    expect(bodies[1]).toEqual({
+      reason: `Too short ${REASON}`,
+      suspension: { days: 14, ...basis },
+    });
   });
 
   it("can't be decided by the admin it is about", async () => {

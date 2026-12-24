@@ -51,6 +51,8 @@ TASKS: dict[str, TaskSpec] = {
     ),
     # D282: a user's data export (5 minutes, one retry).
     "export.user_data": TaskSpec("app.jobs.data_jobs.export_job", "low", 300, 1),
+    # §25.9 (D389): a lawful-request export of one case; a retry rebuilds the same ZIP.
+    "case.export": TaskSpec("app.jobs.evidence_jobs.export_job", "low", 600, 1),
     # D280: §19 E3 on simulated jobs (10 minutes, no retry; an admin re-runs).
     "analytics.simulate": TaskSpec("app.jobs.data_jobs.simulate_job", "low", 600, 0),
     # Phase 13 (§11; D312, D327, D331): idempotent by attempt or challenge id.
@@ -60,6 +62,9 @@ TASKS: dict[str, TaskSpec] = {
     # D319: idempotent per project. The client itself waits and retries when GitHub is slow (D358);
     # these retries are for a crash of our own.
     "github.sync": TaskSpec("app.jobs.github_jobs.sync_job", "default", 120, 3),
+    # Phase 14 (§25.4.4): idempotent per user and version.
+    "client_trust.refresh": TaskSpec("app.jobs.client_trust_jobs.refresh_job", "default", 60, 3),
+    "policy.notify": TaskSpec("app.jobs.policy_jobs.notify_job", "low", 600, 1),
     "integrity.scan": TaskSpec("app.jobs.reputation_jobs.integrity_scan_job", "low", 600, 1),
     # D263: tell the admins of a new contest after it committed, like D214's disputes.
     "review.contest_admins": TaskSpec(

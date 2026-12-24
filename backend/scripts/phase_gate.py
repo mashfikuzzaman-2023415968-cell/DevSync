@@ -77,6 +77,11 @@ CRITICAL_MODULES = (
     "app/services/ledger",
     "app/uploads/",
     "app/algorithms/",
+    # Phase 14 (§16.5): the calendar, the hashes, the content rules and the gates.
+    "app/core/workdays.py",
+    "app/core/canonical.py",
+    "app/core/content_checks.py",
+    "app/core/restricted.py",
 )
 INITIAL_JS_BUDGET_GZIP = 250 * 1024
 ROUTE_CHUNK_BUDGET_GZIP = 150 * 1024  # spec §13.7
@@ -614,7 +619,7 @@ def _playwright(
     return last[-1].strip() if last else "ok"
 
 
-DEMO_PHASES = {5, 12, 15}
+DEMO_PHASES = {5, 12, 16}  # Demo 3 moved with the renumbering (D366)
 # Demo phases whose E2E runs in Chromium only (D307 item 9: 480 tests across four browsers
 # outrun the 3,600 s Playwright limit; the user chose Chromium over a longer limit).
 CHROMIUM_ONLY_DEMO_PHASES = {12}
@@ -782,6 +787,7 @@ def step_phase_checks(g: Gate) -> str:
         11: phase11_checks,
         12: phase12_checks,
         13: phase13_checks,
+        14: phase14_checks,
     }
     if g.phase not in checks:
         raise StepFailed(f"no PHASE_CHECKS defined for phase {g.phase}")
@@ -1275,6 +1281,50 @@ def phase13_checks(g: Gate) -> str:
         if not (ROOT / doc).exists():
             raise StepFailed(f"{doc} is missing")
     return f"{p12}; {judge0}; Phase 13 tests"
+
+
+def _phase14_check(flag: str, where: str) -> str:
+    """`scripts/phase14_check.py` (D445): sealed records, audited admin writes, anonymous reports,
+    public policy pages, one version in effect; `--seeded` adds acceptances, agreements, client
+    counts and a case in each stage."""
+    proc = in_tests(["python", "scripts/phase14_check.py", flag])
+    line = next((x for x in proc.stdout.splitlines() if x.startswith("phase14-check:")), "")
+    if "PASS" not in line:
+        raise StepFailed(f"phase 14 check failed on {where}: {line or proc.stdout[-500:]}")
+    return line.removeprefix("phase14-check: PASS ")
+
+
+def phase14_checks(g: Gate) -> str:
+    """Phase 14 checks (spec §17 Phase 14, §25.16, D395, D445): first what the tests and the E2E
+    left (decisions and appeals sealed, admin writes audited, no reporter exposed), before anything
+    reloads the database; then everything of Phase 13 (which loads the stage-2 seed); then the
+    stage-3 seed with its own checks and its money; the named tests; the documents."""
+    tested = _phase14_check("--tested", "the test database")
+    p13 = phase13_checks(g)
+    in_tests(["python", "scripts/demo_reset.py"])
+    in_tests(["python", "scripts/seed_demo.py", "--stage", "3"])
+    seeded = _phase14_check("--seeded", "the stage-3 seed")
+    money = _ledger_check("the stage-3 seed")
+    in_tests(
+        [
+            "pytest", "-q", "-p", "no:cacheprovider",
+            "tests/unit/test_workdays.py", "tests/unit/test_canonical.py",
+            "tests/unit/test_policy_texts.py", "tests/unit/test_fair_work_labels.py",
+            "tests/integration/test_rls_fair_work.py", "tests/integration/test_phase14_check.py",
+        ]
+    )  # fmt: skip
+    for doc in (
+        "docs/plans/phase-14.md",
+        "docs/security-reviews/phase-14.md",
+        "docs/POLICY.md",
+        "docs/policy/rights-policy-v1.json",
+        "docs/policy/terms-of-use-v1.json",
+        "docs/policy/privacy-notice-v1.json",
+    ):
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    return (f"{p13}; E2E: {tested}; stage 3: {seeded}, ledger {money}; "
+            "Phase 14 tests")  # fmt: skip
 
 
 def role_assessment_checks() -> str:

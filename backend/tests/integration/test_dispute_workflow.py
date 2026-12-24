@@ -28,6 +28,7 @@ from app.db.session import open_session
 from app.models.money import ContributionSplit, Dispute, MilestoneSubmission
 from app.models.projects import Milestone, MilestoneStatus, Project, ProjectStatus
 from app.services import disputes, splits
+from app.services.testing import old_disputes
 from tests.helpers import stack_available
 from tests.integration.test_rls_workspace import _workspace
 
@@ -79,7 +80,7 @@ async def _case(w: dict[str, Any], now: datetime) -> uuid.UUID:
     async with system() as db:
         project = await db.get(Project, w["pid"])
         assert project is not None
-        d = await disputes.create_case(
+        d = await old_disputes.create_case(
             db, project=project, category=DisputeCategory.OTHER, claim=CLAIM,
             requested_outcome="An admin's view", opened_by=w["client"],
             respondent_id=w["dev_a"], actor_role="CLIENT", now=now,

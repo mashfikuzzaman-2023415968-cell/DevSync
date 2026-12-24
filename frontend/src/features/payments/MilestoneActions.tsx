@@ -10,8 +10,9 @@
  * - Rounds: every submission and its decision, newest first.
  */
 import { useState } from "react";
+import { Link } from "react-router";
 import { ApiError } from "@/api/client";
-import type { MilestoneMoney, Submission } from "@/api/types";
+import type { AgreementItem, MilestoneMoney, Submission } from "@/api/types";
 import { RatingStars } from "@/components/RatingStars";
 import { Button } from "@/components/ui/Button";
 import { RadioGroup } from "@/components/ui/Choice";
@@ -20,16 +21,18 @@ import { Alert } from "@/components/ui/Feedback";
 import { FormField, Textarea } from "@/components/ui/Field";
 import { Dialog } from "@/components/ui/Overlay";
 import { toast } from "@/components/ui/toast-store";
+import { useAgreement } from "@/features/agreement/api";
+import { OpenDisputeDialog } from "@/features/disputes/OpenDisputeDialog";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import {
   useApprove,
   useFund,
   useIntentKey,
-  useOpenDispute,
   useRequestChanges,
   useSubmissions,
   useSubmitMilestone,
 } from "./api";
+import { CriteriaPicker, unmetBody, unmetOk, type Unmet } from "./CriteriaPicker";
 import { submissionLabel } from "./labels";
 import { DepositDialog } from "./WalletCard";
 
@@ -165,6 +168,7 @@ export function SubmitButton({
 }) {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
+  const [components, setComponents] = useState("");
   const [touched, setTouched] = useState(false);
   const submit = useSubmitMilestone(projectId);
   const err = errorOf(submit.error);
@@ -202,7 +206,11 @@ export function SubmitButton({
             submit.mutate(
               {
                 milestoneId: milestone.milestone_id,
-                body: { description: text.trim(), evidence_ids: [] },
+                body: {
+                  description: text.trim(),
+                  evidence_ids: [],
+                  ...(components.trim() ? { third_party_components: components.trim() } : {}),
+                },
               },
               {
                 onSuccess: () => {
@@ -234,7 +242,22 @@ export function SubmitButton({
               }}
             />
           </FormField>
-          {err && !err.fields.description ? (
+          <FormField
+            label="Third-party components and licences"
+            hint="Needed with the last milestone. Write “None” if there are none."
+            className="mt-4"
+            error={err?.fields.third_party_components}
+          >
+            <Textarea
+              rows={3}
+              value={components}
+              maxLength={2000}
+              onChange={(e) => {
+                setComponents(e.target.value);
+              }}
+            />
+          </FormField>
+          {err && !err.fields.description && !err.fields.third_party_components ? (
             <Alert tone="danger" className="mt-3">
               {err.message}
             </Alert>
@@ -281,6 +304,7 @@ export function ReviewPanel({
         <span data-volatile>{formatDateTime(submission.submitted_at)}</span>. Approving pays the
         team from the escrow; how much depends on the rating, the revisions and the timing.
       </p>
+      <RevisionCount milestone={milestone} projectId={projectId} />
       <RatingStars
         legend="How was the work?"
         value={rating}
@@ -333,20 +357,74 @@ export function ReviewPanel({
         >
           Approve and release payment
         </Button>
-        <ChangesButton projectId={projectId} submissionId={submission.id} />
+        {milestone.can_request_changes ? (
+          <ChangesButton
+            projectId={projectId}
+            submissionId={submission.id}
+            milestoneId={milestone.milestone_id}
+          />
+        ) : null}
         {milestone.can_open_dispute ? (
-          <DisputeButton projectId={projectId} milestone={milestone} />
+          <OpenDisputeDialog
+            only="MILESTONE_QUALITY"
+            milestoneId={milestone.milestone_id}
+            trigger={<Button variant="outline">Open dispute</Button>}
+          />
         ) : null}
       </div>
     </section>
   );
 }
 
-function ChangesButton({ projectId, submissionId }: { projectId: string; submissionId: string }) {
+/** "2 of 3 revisions used", and what is left to do at the limit (§25.5.3). */
+export function RevisionCount({
+  milestone,
+  projectId,
+}: {
+  milestone: MilestoneMoney;
+  projectId: string;
+}) {
+  const { revision_count: used, revisions_included: included } = milestone;
+  if (used < included) {
+    return (
+      <p className="text-body-sm text-text-muted">
+        {used} of {included} included revisions used.
+      </p>
+    );
+  }
+  return (
+    <Alert tone="info" title="No included revisions are left">
+      <p>
+        You can approve the work, open a dispute if it fails an agreed criterion, or{" "}
+        <Link
+          to={`/w/${projectId}/plan-changes`}
+          className="font-medium text-primary underline-offset-2 hover:underline"
+        >
+          propose a plan change
+        </Link>{" "}
+        for new work.
+      </p>
+    </Alert>
+  );
+}
+
+function ChangesButton({
+  projectId,
+  submissionId,
+  milestoneId,
+}: {
+  projectId: string;
+  submissionId: string;
+  milestoneId: string;
+}) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<Reason | "">("");
   const [comment, setComment] = useState("");
+  const [unmet, setUnmet] = useState<Unmet>({});
   const [touched, setTouched] = useState(false);
+  const agreement = useAgreement(projectId, null, open);
+  const criteria =
+    agreement.data?.terms.milestones.find((m) => m.id === milestoneId)?.acceptance_criteria ?? [];
   const changes = useRequestChanges(projectId);
   const err = errorOf(changes.error);
   const missing = touched && (!reason || !comment.trim());
@@ -381,9 +459,12 @@ function ChangesButton({ projectId, submissionId }: { projectId: string; submiss
           onSubmit={(e) => {
             e.preventDefault();
             setTouched(true);
-            if (!reason || !comment.trim()) return;
+            if (!reason || !comment.trim() || !unmetOk(unmet)) return;
             changes.mutate(
-              { submissionId, body: { reason, comment: comment.trim() } },
+              {
+                submissionId,
+                body: { reason, comment: comment.trim(), unmet_criteria: unmetBody(unmet) },
+              },
               {
                 onSuccess: () => {
                   toast({ tone: "success", title: "Changes requested" });
@@ -401,6 +482,27 @@ function ChangesButton({ projectId, submissionId }: { projectId: string; submiss
               setReason(v as Reason);
             }}
           />
+          {agreement.isPending ? (
+            <Skeleton className="h-24 w-full" />
+          ) : agreement.isError ? (
+            <Alert tone="danger" title="The agreed criteria didn’t load">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void agreement.refetch()}
+              >
+                Try again
+              </Button>
+            </Alert>
+          ) : (
+            <CriteriaPicker
+              criteria={criteria}
+              value={unmet}
+              onChange={setUnmet}
+              touched={touched}
+            />
+          )}
           <FormField
             label="What should change"
             error={
@@ -431,104 +533,11 @@ function ChangesButton({ projectId, submissionId }: { projectId: string; submiss
   );
 }
 
-function DisputeButton({ projectId, milestone }: { projectId: string; milestone: MilestoneMoney }) {
-  const [open, setOpen] = useState(false);
-  const [claim, setClaim] = useState("");
-  const [outcome, setOutcome] = useState("");
-  const [touched, setTouched] = useState(false);
-  const dispute = useOpenDispute(projectId);
-  const err = errorOf(dispute.error);
-  const claimError =
-    claim.trim().length < 20 ? "At least 20 characters, so an admin can understand it." : undefined;
-  const outcomeError = outcome.trim() ? undefined : "Say what you would like to happen.";
-  return (
-    <>
-      <Button
-        variant="destructive"
-        onClick={() => {
-          setOpen(true);
-        }}
-      >
-        Open dispute
-      </Button>
-      <Dialog
-        open={open}
-        onOpenChange={(o) => {
-          setOpen(o);
-          if (!o) dispute.reset();
-        }}
-        title="Open a dispute"
-        description="The escrow is frozen and the milestone stops counting down until an admin decides. Use this when talking it through with the team hasn’t worked."
-        footer={
-          <Button
-            variant="destructive"
-            type="submit"
-            form="open-dispute"
-            loading={dispute.isPending}
-          >
-            Open dispute
-          </Button>
-        }
-      >
-        <form
-          id="open-dispute"
-          noValidate
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setTouched(true);
-            if (claimError || outcomeError) return;
-            dispute.mutate(
-              {
-                category: "MILESTONE_QUALITY",
-                milestone_id: milestone.milestone_id,
-                claim: claim.trim(),
-                requested_outcome: outcome.trim(),
-              },
-              {
-                onSuccess: () => {
-                  toast({ tone: "success", title: "Dispute opened; the escrow is frozen" });
-                  setOpen(false);
-                },
-              },
-            );
-          }}
-        >
-          <FormField label="What is wrong" error={touched ? claimError : undefined} required>
-            <Textarea
-              value={claim}
-              maxLength={4000}
-              counter
-              onChange={(e) => {
-                setClaim(e.target.value);
-              }}
-            />
-          </FormField>
-          <FormField
-            label="What you would like to happen"
-            error={touched ? outcomeError : undefined}
-            required
-          >
-            <Textarea
-              value={outcome}
-              maxLength={1000}
-              onChange={(e) => {
-                setOutcome(e.target.value);
-              }}
-            />
-          </FormField>
-          {err ? <Alert tone="danger">{err.message}</Alert> : null}
-        </form>
-      </Dialog>
-    </>
-  );
-}
-
 // --------------------------------------------------------------------------- rounds
 
 const CHANGE_WORDS = Object.fromEntries(REASONS.map((r) => [r.value, r.label]));
 
-function Round({ s }: { s: Submission }) {
+function Round({ s, criteria }: { s: Submission; criteria: AgreementItem[] }) {
   return (
     <li className="space-y-1 py-3 first:pt-0 last:pb-0">
       <p className="flex flex-wrap items-center gap-2 text-body-sm">
@@ -547,12 +556,33 @@ function Round({ s }: { s: Submission }) {
       ) : s.comment ? (
         <p className="text-body-sm text-text-muted">“{s.comment}”</p>
       ) : null}
+      {s.unmet_criteria.length > 0 ? (
+        <ul className="list-disc space-y-1 pl-5 text-body-sm text-text">
+          {s.unmet_criteria.map((u) => (
+            <li key={u.criterion_id}>
+              <span className="text-text-muted">
+                {criteria.find((c) => c.id === u.criterion_id)?.text ?? "An agreed criterion"}:
+              </span>{" "}
+              {u.explanation}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {s.third_party_components ? (
+        <p className="whitespace-pre-line text-body-sm text-text-muted">
+          Third-party components: {s.third_party_components}
+        </p>
+      ) : null}
     </li>
   );
 }
 
 export function Rounds({ projectId, milestoneId }: { projectId: string; milestoneId: string }) {
   const rounds = useSubmissions(projectId, milestoneId);
+  const named = rounds.data?.some((s) => s.unmet_criteria.length > 0) ?? false;
+  const agreement = useAgreement(projectId, null, named);
+  const criteria =
+    agreement.data?.terms.milestones.find((m) => m.id === milestoneId)?.acceptance_criteria ?? [];
   if (rounds.isPending) return <Skeleton className="h-16 w-full" aria-busy="true" />;
   if (rounds.isError) return <Alert tone="danger">The rounds didn’t load. Try again later.</Alert>;
   if (rounds.data.length === 0)
@@ -560,7 +590,7 @@ export function Rounds({ projectId, milestoneId }: { projectId: string; mileston
   return (
     <ul className="divide-y divide-border">
       {rounds.data.map((s) => (
-        <Round key={s.id} s={s} />
+        <Round key={s.id} s={s} criteria={criteria} />
       ))}
     </ul>
   );

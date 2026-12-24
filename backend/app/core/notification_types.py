@@ -35,6 +35,11 @@ class Category(StrEnum):
     FUNDING = "funding"
     REVIEWS = "reviews"
     REPUTATION = "reputation"
+    POLICIES = "policies"
+    AGREEMENT = "agreement"
+    QUESTIONS = "questions"
+    SANCTIONS = "sanctions"
+    REPORTS = "reports"
 
 
 @dataclass(frozen=True)
@@ -43,6 +48,7 @@ class CategoryInfo:
     in_app: bool  # default
     email: bool  # default
     email_available: bool  # §12 has an email for this row (mentions: opt-in, D153)
+    always_on: bool = False  # can't be switched off (D416)
 
 
 CATEGORIES: dict[Category, CategoryInfo] = {
@@ -89,6 +95,16 @@ CATEGORIES: dict[Category, CategoryInfo] = {
         "Review window opened, reviews revealed or contested", True, False, False
     ),
     Category.REPUTATION: CategoryInfo("Your reputation was updated", True, False, False),
+    # Phase 14 (§25.13).
+    Category.SANCTIONS: CategoryInfo(
+        "Warnings, limits and suspensions of your account", True, True, True, always_on=True
+    ),
+    Category.POLICIES: CategoryInfo("Policy updates", True, True, True, always_on=True),
+    Category.REPORTS: CategoryInfo("What happened to your reports", True, True, True),
+    Category.AGREEMENT: CategoryInfo(
+        "Changes to the project agreement and plan changes", True, True, True
+    ),
+    Category.QUESTIONS: CategoryInfo("A question for you with a due time", True, True, True),
 }
 
 
@@ -148,6 +164,18 @@ class NotificationType(StrEnum):
     DISPUTE_UNDER_REVIEW = "DISPUTE_UNDER_REVIEW"
     DISPUTE_WITHDRAWN = "DISPUTE_WITHDRAWN"
     DISPUTE_RESOLVED = "DISPUTE_RESOLVED"
+    # Phase 14 (§25.15): the five stages.
+    DISPUTE_FORMAL_STAGE = "DISPUTE_FORMAL_STAGE"
+    SETTLEMENT_OFFERED = "SETTLEMENT_OFFERED"
+    SETTLEMENT_ACCEPTED = "SETTLEMENT_ACCEPTED"
+    SETTLEMENT_DECLINED = "SETTLEMENT_DECLINED"
+    INFO_REQUESTED = "INFO_REQUESTED"
+    DISPUTE_DECISION = "DISPUTE_DECISION"
+    DECISION_ACCEPTED = "DECISION_ACCEPTED"
+    APPEAL_FILED = "APPEAL_FILED"
+    APPEAL_DECIDED = "APPEAL_DECIDED"
+    OUTCOME_EXECUTED = "OUTCOME_EXECUTED"
+    DISPUTE_CLOSED = "DISPUTE_CLOSED"
     PROJECT_ON_HOLD = "PROJECT_ON_HOLD"
     PROJECT_RESUMED = "PROJECT_RESUMED"
     # Phase 12 (D275, §12 "Certificate verified/rejected"): admins' decisions about people.
@@ -161,6 +189,23 @@ class NotificationType(StrEnum):
     REVIEW_CONTESTED = "REVIEW_CONTESTED"
     REPUTATION_UPDATED = "REPUTATION_UPDATED"
     INTEGRITY_FLAG = "INTEGRITY_FLAG"
+    # Phase 14: policies
+    POLICY_UPDATED = "POLICY_UPDATED"
+    SANCTION_ISSUED = "SANCTION_ISSUED"
+    SANCTION_LIFTED = "SANCTION_LIFTED"
+    SANCTION_ENDING = "SANCTION_ENDING"
+    SANCTION_ENDED = "SANCTION_ENDED"
+    AGREEMENT_CHANGED = "AGREEMENT_CHANGED"
+    AGREEMENT_ACCEPTED = "AGREEMENT_ACCEPTED"
+    PLAN_CHANGE_PROPOSED = "PLAN_CHANGE_PROPOSED"
+    PLAN_CHANGE_APPROVED = "PLAN_CHANGE_APPROVED"
+    PLAN_CHANGE_REJECTED = "PLAN_CHANGE_REJECTED"
+    PLAN_CHANGE_EXPIRED = "PLAN_CHANGE_EXPIRED"
+    QUESTION_ASKED = "QUESTION_ASKED"
+    REVISION_LIMIT_REACHED = "REVISION_LIMIT_REACHED"
+    REVIEW_RESPONSE = "REVIEW_RESPONSE"
+    REPORT_RECEIVED = "REPORT_RECEIVED"
+    REPORT_OUTCOME = "REPORT_OUTCOME"
 
 
 CATEGORY_OF: dict[NotificationType, Category] = {
@@ -214,6 +259,17 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.DISPUTE_UNDER_REVIEW: Category.DISPUTES,
     NotificationType.DISPUTE_WITHDRAWN: Category.DISPUTES,
     NotificationType.DISPUTE_RESOLVED: Category.DISPUTES,
+    NotificationType.DISPUTE_FORMAL_STAGE: Category.DISPUTES,
+    NotificationType.SETTLEMENT_OFFERED: Category.DISPUTES,
+    NotificationType.SETTLEMENT_ACCEPTED: Category.DISPUTES,
+    NotificationType.SETTLEMENT_DECLINED: Category.DISPUTES,
+    NotificationType.INFO_REQUESTED: Category.DISPUTES,
+    NotificationType.DISPUTE_DECISION: Category.DISPUTES,
+    NotificationType.DECISION_ACCEPTED: Category.DISPUTES,
+    NotificationType.APPEAL_FILED: Category.DISPUTES,
+    NotificationType.APPEAL_DECIDED: Category.DISPUTES,
+    NotificationType.OUTCOME_EXECUTED: Category.DISPUTES,
+    NotificationType.DISPUTE_CLOSED: Category.DISPUTES,
     NotificationType.PROJECT_ON_HOLD: Category.DISPUTES,
     NotificationType.PROJECT_RESUMED: Category.DISPUTES,
     NotificationType.MEMBER_SUSPENDED: Category.TEAM,
@@ -226,15 +282,37 @@ CATEGORY_OF: dict[NotificationType, Category] = {
     NotificationType.REPUTATION_UPDATED: Category.REPUTATION,
     # §12 "Integrity flag / platform alert": admins, in-app.
     NotificationType.INTEGRITY_FLAG: Category.PLATFORM_ALERTS,
+    NotificationType.POLICY_UPDATED: Category.POLICIES,
+    NotificationType.SANCTION_ISSUED: Category.SANCTIONS,
+    NotificationType.SANCTION_LIFTED: Category.SANCTIONS,
+    NotificationType.SANCTION_ENDING: Category.SANCTIONS,
+    NotificationType.SANCTION_ENDED: Category.SANCTIONS,
+    NotificationType.AGREEMENT_CHANGED: Category.AGREEMENT,
+    NotificationType.AGREEMENT_ACCEPTED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_PROPOSED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_APPROVED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_REJECTED: Category.AGREEMENT,
+    NotificationType.PLAN_CHANGE_EXPIRED: Category.AGREEMENT,
+    NotificationType.QUESTION_ASKED: Category.QUESTIONS,
+    NotificationType.REVISION_LIMIT_REACHED: Category.MILESTONE_DECISION,
+    NotificationType.REVIEW_RESPONSE: Category.REVIEWS,
+    NotificationType.REPORT_RECEIVED: Category.REPORTS,
+    NotificationType.REPORT_OUTCOME: Category.REPORTS,
 }
 
 if set(CATEGORY_OF) != set(NotificationType):  # import-time guard: every type has its row
     raise RuntimeError("a notification type has no §12 category")
 
+# D416: a person must learn about these whatever their switches say. A type in a category that is
+# always on counts too, so a category can mix switchable and fixed types.
+ALWAYS_SENT: frozenset[NotificationType] = frozenset(
+    kind for kind, cat in CATEGORY_OF.items() if CATEGORIES[cat].always_on
+) | {NotificationType.DISPUTE_DECISION, NotificationType.APPEAL_DECIDED}
+
 # Account and security emails (§12 row 1): always sent, never switchable (D163).
 ACCOUNT_TEMPLATES = frozenset(
     {"verify_email", "reset_password", "account_exists", "account_locked", "new_device",
-     "password_changed", "account_suspended", "account_restored", "admin_invite"}
+     "password_changed", "admin_invite"}
 )  # fmt: skip
 # Every other email template names the type whose category switch governs it.
 TEMPLATE_TYPE: dict[str, NotificationType] = {
@@ -257,6 +335,13 @@ TEMPLATE_TYPE: dict[str, NotificationType] = {
     "dispute_opened": NotificationType.DISPUTE_OPENED,
     "dispute_statement": NotificationType.DISPUTE_STATEMENT,
     "dispute_resolved": NotificationType.DISPUTE_RESOLVED,
+    "dispute_update": NotificationType.DISPUTE_FORMAL_STAGE,
+    "policy_updated": NotificationType.POLICY_UPDATED,
+    "sanction_notice": NotificationType.SANCTION_ISSUED,
+    "agreement_changed": NotificationType.AGREEMENT_CHANGED,
+    "plan_change": NotificationType.PLAN_CHANGE_PROPOSED,
+    "question_asked": NotificationType.QUESTION_ASKED,
+    "report_notice": NotificationType.REPORT_RECEIVED,
 }
 
 

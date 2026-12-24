@@ -21,7 +21,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { cn } from "@/lib/cn";
 import { formatDays } from "@/lib/format";
 import { usePlanPreview } from "./api";
-import { newKey, SHARE_TOTAL_BP, wholeIn, type MilestoneRow } from "./schemas";
+import { newKey, NOT_AGREED, SHARE_TOTAL_BP, wholeIn, type MilestoneRow } from "./schemas";
 import { TagPicker } from "./TagPicker";
 
 type PreviewView = "gantt" | "graph" | "table";
@@ -126,6 +126,7 @@ export function MilestonesStep({
         share_bp: 0,
         skill_ids: [],
         predecessor_keys: [],
+        ...NOT_AGREED,
       },
     ]);
   }

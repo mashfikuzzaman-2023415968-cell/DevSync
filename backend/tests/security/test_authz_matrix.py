@@ -19,8 +19,11 @@ from typing import Any
 import pytest
 
 from app.core.config import Environment, Settings
+from app.core.fair_work_types import SANCTION_FACTORS
 from app.main import create_app
-from tests.helpers import STRONG_PASSWORD, Api
+from app.schemas.dispute_process import CHECKS
+from tests.agreements import UNMET
+from tests.helpers import POLICY_VERSIONS, STRONG_PASSWORD, Api
 
 pytestmark = [pytest.mark.security, pytest.mark.api]
 
@@ -64,6 +67,22 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/me/export"): (ACTIVE, "auth", False),
     ("POST", "/api/v1/me/delete"): (ACTIVE, "auth", False),
     ("GET", "/api/v1/admin/session"): ({ADMIN}, HIDDEN, False),
+    # Phase 14 policies (§25.4): public documents, one's own acceptances, the admin screen.
+    ("GET", "/api/v1/policies"): (EVERYONE, "", False),
+    ("GET", "/api/v1/policies/{kind}"): (EVERYONE, "", True),
+    ("GET", "/api/v1/policies/{kind}/versions/{version}"): (EVERYONE, "", True),
+    ("GET", "/api/v1/policies/{kind}/versions/{version}/download"): (EVERYONE, "", True),
+    ("GET", "/api/v1/me/policy-status"): (SIGNED_IN, "auth", False),
+    ("GET", "/api/v1/me/sanctions"): (SIGNED_IN, "auth", False),
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal"): (SIGNED_IN, "auth", True),
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal/withdraw"): (SIGNED_IN, "auth", True),
+    ("POST", "/api/v1/me/policy-acceptances"): (SIGNED_IN, "auth", False),
+    ("GET", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/policies"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/policies/{document_id}"): ({ADMIN}, HIDDEN, True),
+    ("PATCH", "/api/v1/admin/policies/{document_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/policies/{document_id}/publish"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/policies/{document_id}/legal-review"): ({ADMIN}, HIDDEN, True),
     # Phase 3: profiles, evidence, files, skill tests
     ("GET", "/api/v1/skills"): (ACTIVE, "auth", False),
     ("PUT", "/api/v1/me/skills"): ({DEV}, "auth", False),
@@ -159,6 +178,7 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("PATCH", "/api/v1/comments/{comment_id}"): ({CLIENT, DEV}, "auth", True),
     ("DELETE", "/api/v1/comments/{comment_id}"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/threads"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/questions"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/projects/{project_id}/threads"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/threads/{thread_id}/posts"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/threads/{thread_id}/posts"): ({CLIENT, DEV}, "auth", True),
@@ -256,6 +276,40 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("GET", "/api/v1/disputes/{dispute_id}/evidence/{kind}"): (ACTIVE, "auth", True),
     ("POST", "/api/v1/disputes/{dispute_id}/statements"): ({CLIENT, DEV}, "auth", True),
     ("POST", "/api/v1/disputes/{dispute_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/escalate"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/offers"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/offers/preview"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/offers"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/accept"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/decline"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/offers/{offer_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/accept-decision"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/disputes/{dispute_id}/appeals"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/disputes/{dispute_id}/appeals"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/appeals/{appeal_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/admin/disputes/overview"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/decision-templates"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/appeals"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): ({ADMIN}, HIDDEN, True),
+    # Evidence (§25.9): the manifest, verifying it, the lawful export, the retention dry run.
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/manifest"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/verify"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/export"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/export"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/retention/upcoming"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/info-requests"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/notes"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/escalate-misconduct"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/close"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/disputes/{dispute_id}/notes"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/claim"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision/preview"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/disputes"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/disputes/{dispute_id}"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/disputes/{dispute_id}/evidence/{kind}"): ({ADMIN}, HIDDEN, True),
@@ -275,6 +329,23 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/users/{user_id}/suspend"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/users/{user_id}/restore"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/admins"): ({ADMIN}, HIDDEN, False),
+    # Sanctions, their appeals and senior admins (D386): every write but taking an appeal needs a
+    # step-up.
+    ("GET", "/api/v1/admin/users/{user_id}/sanctions"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/sanctions"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/users/{user_id}/senior"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/sanctions/{sanction_id}/lift"): ({ADMIN}, HIDDEN, True),
+    ("GET", "/api/v1/admin/sanction-appeals"): ({ADMIN}, HIDDEN, False),
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): ({ADMIN}, HIDDEN, True),
+    # Reports (D388): anyone active reports; the queue and its actions are admins'.
+    ("POST", "/api/v1/reports"): (ACTIVE, "auth", True),  # a target you can't see is 404
+    ("GET", "/api/v1/me/reports"): (ACTIVE, "auth", False),
+    ("GET", "/api/v1/admin/reports"): ({ADMIN}, HIDDEN, False),
+    ("GET", "/api/v1/admin/reports/{report_id}"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/reports/{report_id}/action"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/reviews/{review_id}/hide-comment"): ({ADMIN}, HIDDEN, True),
+    ("POST", "/api/v1/admin/review-responses/{response_id}/hide"): ({ADMIN}, HIDDEN, True),
     ("GET", "/api/v1/admin/verifications"): ({ADMIN}, HIDDEN, False),
     ("POST", "/api/v1/admin/certificates/{item_id}/verify"): ({ADMIN}, HIDDEN, True),
     ("POST", "/api/v1/admin/certificates/{item_id}/reject"): ({ADMIN}, HIDDEN, True),
@@ -343,7 +414,27 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/reviews/{review_id}/contest"): ({CLIENT, DEV}, "auth", True),
     ("GET", "/api/v1/projects/{project_id}/post-mortem"): (ACTIVE, "auth", True),
     ("GET", "/api/v1/clients/{client_id}/reputation"): (ACTIVE, "auth", True),
+    # Phase 14 (§25.3): a client's public record; only the reviewed client answers a review.
+    ("GET", "/api/v1/clients/{client_id}/profile"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/reviews"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/payment-records"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/clients/{client_id}/reputation/history"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/reviews/{review_id}/response"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/me/search-preferences"): ({DEV}, "auth", False),
+    ("PUT", "/api/v1/me/search-preferences"): ({DEV}, "auth", False),
     ("GET", "/api/v1/me/client-analytics"): ({CLIENT}, "auth", False),
+    # Phase 14 (§25.5): agreements, plan changes and the payment timeline; the project decides.
+    ("GET", "/api/v1/projects/{project_id}/agreement"): (ACTIVE, "auth", True),
+    ("PATCH", "/api/v1/projects/{project_id}/agreement"): ({CLIENT}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/agreement/versions"): (ACTIVE, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/agreement/versions/{version}"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/agreement/accept"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/plan-changes"): (ACTIVE, "auth", True),
+    ("POST", "/api/v1/projects/{project_id}/plan-changes"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/approve"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/reject"): ({CLIENT, DEV}, "auth", True),
+    ("POST", "/api/v1/plan-changes/{change_id}/withdraw"): ({CLIENT, DEV}, "auth", True),
+    ("GET", "/api/v1/projects/{project_id}/payments/timeline"): (ACTIVE, "auth", True),
     # Admin tools (§12): hidden from everyone else.
     ("GET", "/api/v1/admin/assessments"): ({ADMIN}, HIDDEN, False),
     ("GET", "/api/v1/admin/assessments/{attempt_id}"): ({ADMIN}, HIDDEN, True),
@@ -356,8 +447,44 @@ MATRIX: dict[tuple[str, str], tuple[set[str], str, bool]] = {
     ("POST", "/api/v1/admin/question-bank/{question_id}/retire"): ({ADMIN}, HIDDEN, True),
 }
 
+REASON_20 = "A reason of more than twenty characters."
+DECISION_RECORD = {
+    "summary": REASON_20,
+    "evidence_considered": [{"kind": "SNAPSHOT", "ref": "SUBMISSIONS"}],
+    "policy_sections": ["9.5"],
+    "checklist": dict.fromkeys(CHECKS, True),
+    "findings": REASON_20,
+    "finding_against": "NONE",
+    "explanation": "The records show what was agreed and what was delivered for this milestone.",
+}
+SUSPENSION: dict[str, Any] = {
+    "days": 14,
+    "policy_sections": ["10.4"],
+    "reason": "A reason of more than fifty characters, as the policy asks for.",
+    "factors": dict.fromkeys(SANCTION_FACTORS, "Weighed"),
+}
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
+    ("POST", "/api/v1/invitations/{invitation_id}/accept"): {"agreement_version": 1},
+    ("PATCH", "/api/v1/projects/{project_id}/agreement"): {
+        "reason": "A longer review time.",
+        "review_days": 6,
+    },
+    ("POST", "/api/v1/projects/{project_id}/agreement/accept"): {"version": 1},
+    ("POST", "/api/v1/projects/{project_id}/plan-changes"): {
+        "kind": "EXTEND_MILESTONE",
+        "milestone_id": str(uuid.uuid4()),
+        "description": "The payment provider needs an extra review.",
+        "extra_days": 2,
+    },
+    ("POST", "/api/v1/plan-changes/{change_id}/approve"): {},
+    ("POST", "/api/v1/plan-changes/{change_id}/reject"): {},
     ("PUT", "/api/v1/projects/{project_id}/github"): {"repo_url": None},
+    ("POST", "/api/v1/me/policy-acceptances"): {
+        "versions": POLICY_VERSIONS,
+        "accept_policy": True,
+        "accept_role": True,
+    },
+    ("POST", "/api/v1/admin/policies"): {"kind": "NOPE"},  # no draft is left behind
     ("POST", "/api/v1/auth/otp/verify"): {"code": "123456"},
     ("POST", "/api/v1/auth/totp/confirm"): {"code": "123456"},
     ("POST", "/api/v1/auth/step-up"): {"code": "123456"},
@@ -398,10 +525,50 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     },
     ("POST", "/api/v1/splits/{split_id}/object"): {"reason": "Not fair at all, I did most."},
     ("POST", "/api/v1/disputes"): {
-        "category": "MILESTONE_QUALITY",
-        "milestone_id": str(uuid.uuid4()),
-        "claim": "The delivered work is not what we agreed.",
-        "requested_outcome": "Rework",
+        "category": "SCOPE",
+        "project_id": str(uuid.uuid4()),
+        "description": "The client asks for work that isn't in the agreed deliverables.",
+        "events": [{"date": "2026-01-05", "text": "The request in the discussion"}],
+        "requested_outcome": "REVISED_SCOPE",
+    },
+    ("POST", "/api/v1/disputes/{dispute_id}/offers/preview"): {"outcome": {"kind": "REFUND"}},
+    ("POST", "/api/v1/disputes/{dispute_id}/offers"): {
+        "outcome": {"kind": "REFUND"},
+        "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/disputes/{dispute_id}/appeals"): {
+        "parts": ["OUTCOME"],
+        "grounds": "The decision leaves out the change request that lists both screens.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/export"): {"reason": "R" * 60},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/assign"): {"admin_id": str(uuid.uuid4())},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/recuse"): {"reason": REASON_20},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/senior-review"): {"reason": REASON_20},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/info-requests"): {
+        "addressed_to": str(uuid.uuid4()),
+        "question": REASON_20,
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/notes"): {"body": "A note."},
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision/preview"): {
+        "outcome": {"kind": "REFUND"}
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/decision"): {
+        **DECISION_RECORD,
+        "outcome": {"kind": "REFUND"},
+        "preview_hash": "0" * 64,
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/escalate-misconduct"): {
+        "respondent_id": str(uuid.uuid4()),
+        "item": {"kind": "SNAPSHOT", "ref": "SUBMISSIONS"},
+        "description": "The file's dates don't fit the submission it is said to come from.",
+    },
+    ("POST", "/api/v1/admin/disputes/{dispute_id}/close"): {"note": "Done."},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision/preview"): {"outcome": {"kind": "REFUND"}},
+    ("POST", "/api/v1/admin/appeals/{appeal_id}/decision"): {
+        **DECISION_RECORD,
+        "result": "CONFIRMED",
     },
     ("POST", "/api/v1/disputes/{dispute_id}/statements"): {"body": "My side of it."},
     ("POST", "/api/v1/admin/disputes/{dispute_id}/preview"): {
@@ -423,8 +590,42 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "outcome": "REJECTED",
         "reason": "A reason of more than twenty characters.",
     },
-    ("POST", "/api/v1/admin/users/{user_id}/suspend"): {
+    ("POST", "/api/v1/admin/users/{user_id}/suspend"): SUSPENSION,
+    ("POST", "/api/v1/admin/users/{user_id}/sanctions"): {"kind": "SUSPENSION", **SUSPENSION},
+    ("POST", "/api/v1/admin/users/{user_id}/senior"): {
+        "senior": True,
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/sanctions/{sanction_id}/lift"): {
         "reason": "A reason of more than twenty characters."
+    },
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/claim"): {"no_conflict": True},
+    ("POST", "/api/v1/reports"): {
+        "target_type": "USER",
+        "target_id": "00000000-0000-4000-8000-000000000001",
+        "category": "OTHER",
+        "description": "A description of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/reports/{report_id}/action"): {
+        "action": "NONE",
+        "note": "A note of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/reviews/{review_id}/hide-comment"): {
+        "report_id": "00000000-0000-4000-8000-000000000001",
+        "reason_category": "ABUSE",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/review-responses/{response_id}/hide"): {
+        "report_id": "00000000-0000-4000-8000-000000000001",
+        "reason_category": "ABUSE",
+        "reason": "A reason of more than twenty characters.",
+    },
+    ("POST", "/api/v1/admin/sanction-appeals/{appeal_id}/decision"): {
+        "result": "REVERSED",
+        "reason": "A reason of more than fifty characters, as the policy asks for.",
+    },
+    ("POST", "/api/v1/me/sanctions/{sanction_id}/appeal"): {
+        "grounds": "A reason of more than fifty characters, as the policy asks for."
     },
     ("POST", "/api/v1/admin/users/{user_id}/restore"): {
         "reason": "A reason of more than twenty characters."
@@ -455,14 +656,25 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/api/v1/submissions/{submission_id}/request-changes"): {
         "reason": "BUGS",
         "comment": "Fix it",
+        "unmet_criteria": UNMET,
     },
+    ("POST", "/api/v1/reviews/{review_id}/response"): {
+        "body": "Thank you. The late answer was our fault.",
+    },
+    ("PUT", "/api/v1/me/search-preferences"): {"client_min_rating": 4},
     ("POST", "/api/v1/reviews/{review_id}/contest"): {
         "reason": "The delay was caused by the client's late answers.",
     },
     ("POST", "/api/v1/projects/{project_id}/reviews"): {
         "kind": "DEV_TO_CLIENT",
         "reviewee_id": str(uuid.uuid4()),
-        "scores": {"clarity": 4, "fairness": 4, "timely_approvals": 4},
+        "scores": {
+            "payment_reliability": 4,
+            "communication": 4,
+            "requirement_clarity": 4,
+            "fairness": 4,
+        },
+        "would_work_again": True,
         "overall": 4,
     },
     ("POST", "/api/v1/projects/{project_id}/bidding-terms/preview"): {"budget_paisa": 13_000_000},

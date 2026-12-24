@@ -81,7 +81,7 @@ from app.schemas.bids import (
 )
 from app.schemas.common import Page
 from app.schemas.platform_settings import PlatformSettingsValues
-from app.services import integrity, marketplace, reputation_read, role_assessments
+from app.services import agreements, integrity, marketplace, reputation_read, role_assessments
 from app.services.context import Ctx
 from app.services.role_assessments import AssessmentLine, SlotEvidence
 
@@ -491,6 +491,7 @@ async def create_bid(
         hours_per_week_committed=await _default_hours(ctx, body.hours_per_week_committed),
         status=BidStatus.ACTIVE,
         assessment_evidence_id=evidence_id,
+        agreement_version=await _agreement_version(ctx, project_id),
     )
     ctx.db.add(bid)
     try:
@@ -508,6 +509,12 @@ async def create_bid(
     await ctx.db.refresh(bid)
     await marketplace.forget_recommendations(ctx.uid)
     return _bid_out(bid, await _bid_context(ctx.db, [bid]))
+
+
+async def _agreement_version(ctx: Ctx, project_id: uuid.UUID) -> int | None:
+    """The agreement the developer could read when they placed or last changed the bid."""
+    agreement = await agreements.current(ctx.db, project_id)
+    return agreement.version if agreement is not None else None
 
 
 async def _own_bid(ctx: Ctx, bid_id: uuid.UUID, *, for_update: bool = False) -> Bid:
@@ -558,6 +565,7 @@ async def update_bid(
         bid.expected_contribution = data["expected_contribution"].strip()
     if body.portfolio_item_ids is not None:
         bid.portfolio_item_ids = await _check_portfolio(ctx, body.portfolio_item_ids)
+    bid.agreement_version = await _agreement_version(ctx, bid.project_id)
     bid.version += 1
     await write_audit(
         ctx.db, action="bid.update", entity_type="bid", entity_id=bid.id, actor_id=ctx.uid

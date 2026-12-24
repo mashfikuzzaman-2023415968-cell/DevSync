@@ -25,6 +25,7 @@ from app.models.reviews import FlagRule
 from app.services import integrity
 from tests.helpers import Api
 from tests.security.formation_world import BASE, _code, _job, _sql
+from tests.security.sanction_world import suspension
 from tests.security.test_contests_api import contest, review_about
 from tests.security.test_disputes_api import _step_up
 from tests.security.test_funding_api import ready  # noqa: F401 - fixture
@@ -98,7 +99,7 @@ def test_confirming_a_flag_needs_a_step_up_and_a_reason_and_happens_once(
     assert (no_step_up.status_code, _code(no_step_up)) == (403, "STEP_UP_REQUIRED")
     _step_up(api3, admin)
     for bad in ({"reason": "x" * 19}, {"reason": "x" * 2001}, {"reason": REASON, "x": 1},
-                {"reason": REASON, "sanction": "yes"}, {}):  # fmt: skip
+                {"reason": REASON, "suspension": {"days": 14}}, {}):  # fmt: skip
         assert api3.post(url, json=bad).status_code == 422, bad
     done = api3.post(url, json={"reason": EXACT_20})
     assert done.status_code == 200, done.text
@@ -147,7 +148,7 @@ def test_dismissing_needs_no_step_up_and_a_flag_about_you_is_another_admins(
 
     # The sanction suspends the flagged developer.
     r = api2.post(f"{BASE}/admin/flags/{to_sanction}/confirm",
-                  json={"reason": REASON, "sanction": True})  # fmt: skip
+                  json={"reason": REASON, "suspension": suspension()})  # fmt: skip
     assert r.status_code == 200, r.text
     assert r.json()["suspended"] == 1
     status = _sql(migration_url, "SELECT status::text FROM users WHERE id = :u",

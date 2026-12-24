@@ -12,6 +12,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import {
+  acceptInvitation,
   addSkillEvidence,
   apiSignIn,
   createOrderingProject,
@@ -69,16 +70,6 @@ async function post(page: Page, baseURL: string, path: string, data?: unknown): 
   });
   if (!r.ok()) throw new Error(`${path} → ${String(r.status())} ${await r.text()}`);
   return r.status() === 204 ? null : ((await r.json()) as unknown);
-}
-
-/** Accept the developer's pending invitation for the project through the API. */
-async function acceptByApi(dev: Dev, baseURL: string, projectId: string): Promise<void> {
-  const mine = (await (await dev.page.request.get("/api/v1/me/invitations")).json()) as {
-    invitations: { id: string; project_id: string; state: string }[];
-  };
-  const inv = mine.invitations.find((i) => i.project_id === projectId && i.state === "PENDING");
-  if (!inv) throw new Error(`${dev.name} has no pending invitation`);
-  await post(dev.page, baseURL, `/api/v1/invitations/${inv.id}/accept`);
 }
 
 /** Layout at three sizes plus serious/critical axe findings on the current page. */
@@ -168,8 +159,8 @@ test("FR-INV-1..5: a declined invitation is repaired, a lead chosen and the proj
   await decline.getByRole("textbox").fill("Booked on another project those weeks.");
   await decline.getByRole("button", { name: "Decline invitation" }).click();
   await expect(imran.page.getByText(/You declined the invitation/)).toBeVisible(LOAD);
-  await acceptByApi(tanvir, base, projectId);
-  await acceptByApi(sadia, base, projectId);
+  await acceptInvitation(tanvir.page, base, projectId);
+  await acceptInvitation(sadia.page, base, projectId);
 
   // FR-INV-3: the client's Teams list flags the open place; the Team screen shows the decline
   // and, once the job runs, Zahid ranked first with the impact. The client invites him.

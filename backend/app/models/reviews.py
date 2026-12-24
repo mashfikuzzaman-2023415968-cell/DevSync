@@ -21,6 +21,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -119,8 +120,31 @@ class Review(UUIDPrimaryKey, Timestamps, Base):
         nullable=False,
         server_default=ReviewStatus.ACTIVE.value,
     )
+    # DEV_TO_CLIENT reviews from Phase 14 use version 2's categories (§25.3.1, D374).
+    scores_version: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="1")
+    # Shown only as a total, never per review (§25.3.4).
+    would_work_again: Mapped[bool | None] = mapped_column(Boolean)
+    # An admin hid the comment from a report (§25.3.5); the stars stay. Changes once.
+    comment_hidden: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    comment_hidden_reason: Mapped[str | None] = mapped_column(Text)
+    comment_hidden_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    comment_hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint("scores_version IN (1, 2)", name="scores_version_known"),
+        CheckConstraint(
+            "(scores_version = 2) = (would_work_again IS NOT NULL)", name="would_work_again_iff"
+        ),
+        CheckConstraint("scores_version = 1 OR kind = 'DEV_TO_CLIENT'", name="v2_is_for_clients"),
+        CheckConstraint(
+            "comment_hidden = (comment_hidden_reason IS NOT NULL AND comment_hidden_by IS NOT NULL "
+            "AND comment_hidden_at IS NOT NULL)",
+            name="comment_hidden_iff",
+        ),
+        CheckConstraint(
+            "char_length(comment_hidden_reason) BETWEEN 20 AND 1000",
+            name="comment_hidden_reason_len",
+        ),
         UniqueConstraint("project_id", "reviewer_id", "reviewee_id", name="uq_reviews_pair"),
         ForeignKeyConstraint(
             ["project_id", "reviewer_id", "reviewee_id"],
@@ -246,8 +270,31 @@ class ClientReputation(UUIDPrimaryKey, Timestamps, Base):
     on_time_approval_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     dispute_rate: Mapped[Decimal | None] = mapped_column(Numeric(5, 4))
     completed_projects: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    # Phase 14 (§25.3.3, D375, D376, D408): everything the client profile and the filters show.
+    category_avgs: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default="{}"
+    )
+    wwa_yes: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    wwa_answers: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    pay_on_time: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    pay_late: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    pay_pending: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    pay_disputed: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    pay_resolved: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    open_payment_disputes: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    display_stars: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    last_computed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
+        CheckConstraint("jsonb_typeof(category_avgs) = 'object'", name="category_avgs_object"),
+        CheckConstraint("wwa_yes BETWEEN 0 AND wwa_answers", name="wwa_range"),
+        CheckConstraint(
+            "pay_on_time >= 0 AND pay_late >= 0 AND pay_pending >= 0 AND pay_disputed >= 0 "
+            "AND pay_resolved >= 0 AND open_payment_disputes >= 0",
+            name="payment_counts_nonneg",
+        ),
+        CheckConstraint("display_stars BETWEEN 0 AND 5", name="display_stars_range"),
+        Index("ix_client_reputation_filter", "display_stars", "completed_projects"),
         UniqueConstraint("client_id", name="uq_client_reputation_client"),
         CheckConstraint("avg_rating BETWEEN 0 AND 1", name="avg_rating_range"),
         CheckConstraint("rating_weight >= 0", name="rating_weight_nonneg"),

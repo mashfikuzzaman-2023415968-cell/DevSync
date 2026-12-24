@@ -11,6 +11,7 @@ names a rule.
 from __future__ import annotations
 
 from app.core.review_types import (
+    CLIENT_CATEGORIES,
     ContestStatus,
     FlagRule,
     FlagStatus,
@@ -24,7 +25,7 @@ from app.models.projects import ProjectStatus
 CATEGORIES: dict[ReviewKind, tuple[str, ...]] = {
     ReviewKind.CLIENT_TO_DEV: ("communication", "quality", "timeliness"),
     ReviewKind.DEV_TO_DEV: ("collaboration", "reliability", "help"),
-    ReviewKind.DEV_TO_CLIENT: ("clarity", "fairness", "timely_approvals"),
+    ReviewKind.DEV_TO_CLIENT: CLIENT_CATEGORIES,
 }
 
 CATEGORY_LABELS: dict[str, str] = {
@@ -34,9 +35,9 @@ CATEGORY_LABELS: dict[str, str] = {
     "collaboration": "Collaboration",
     "reliability": "Reliability",
     "help": "Helping teammates",
-    "clarity": "Clear requirements",
+    "payment_reliability": "Payment reliability",
+    "requirement_clarity": "Clear requirements",
     "fairness": "Fairness",
-    "timely_approvals": "Timely approvals",
 }
 
 KIND_LABELS: dict[ReviewKind, str] = {

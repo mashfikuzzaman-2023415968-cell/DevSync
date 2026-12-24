@@ -28,7 +28,8 @@ from app.models.formation import MemberStatus, Team, TeamMember
 from app.models.github import GithubEvent, GithubSync
 from app.models.money import DisputeEvidence, MilestoneSubmission
 from app.models.projects import Milestone, MilestoneDependency, Project
-from app.services import disputes, github_evidence, splits
+from app.services import github_evidence, splits
+from app.services.testing import old_disputes
 from tests.helpers import stack_available
 from tests.integration.test_rls_workspace import _workspace
 
@@ -126,7 +127,7 @@ async def _github_items(w: dict[str, Any], milestone: str | None) -> dict[str, A
     async with system() as db:
         project = await db.get(Project, w["pid"])
         assert project is not None
-        d = await disputes.create_case(
+        d = await old_disputes.create_case(
             db, project=project, category=DisputeCategory.OTHER, opened_by=w["client"],
             claim="The team stopped answering for a week.", requested_outcome="An admin's view",
             respondent_id=w["dev_a"], actor_role="CLIENT", now=NOW,

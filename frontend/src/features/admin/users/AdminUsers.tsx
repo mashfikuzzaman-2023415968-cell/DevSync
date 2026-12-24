@@ -4,7 +4,8 @@
  * The list: search by name, email or phone, role and status filters in the URL, newest first,
  * a table that becomes cards on phones; "Invite an admin" (email and name, authenticator code).
  * A user: their account, reputation summary, projects, live sessions and audit trail, then
- * Suspend (reason, type their name, authenticator code; signs them out everywhere) or Restore.
+ * Suspend (length, reason, rules and factors, type their name, authenticator code; signs them out
+ * everywhere, D386) or Restore. Sanctions and their appeals are in `Sanctions.tsx`.
  * You can't suspend yourself or the last active admin; the card says why. Verifications is the
  * second tab: certificates and external reviews to verify or reject with a reason.
  */
@@ -26,6 +27,9 @@ import { Pagination, usePager } from "@/components/ui/Pagination";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { toast } from "@/components/ui/toast-store";
 import { projectStatusWords } from "@/features/projects/status";
+import { useUserSanctions } from "@/features/sanctions/api";
+import { SanctionDialog } from "@/features/sanctions/SanctionDialog";
+import { MAX_DAYS } from "@/features/sanctions/SanctionFields";
 import { cn } from "@/lib/cn";
 import { formatDate, formatDateTime, formatRelative, formatScore } from "@/lib/format";
 import {
@@ -35,14 +39,16 @@ import {
   VERIFICATION_STATUS_LABELS,
 } from "../labels";
 import {
-  accountAction,
   decideVerification,
   inviteAdmin,
+  restoreAccount,
+  suspendAccount,
   useRefreshUsers,
   useUser,
   useUserList,
   useVerifications,
 } from "./api";
+import { SanctionAppealList, SanctionsCard, SeniorCard } from "./Sanctions";
 
 const ROLE_OPTIONS = (["CLIENT", "DEVELOPER", "ADMIN"] as const).map((r) => ({
   value: r,
@@ -78,6 +84,11 @@ function UsersTabs({ pending }: { pending?: number | undefined }) {
                 <span className="sr-only"> waiting</span>
               </span>
             ) : null}
+          </NavLink>
+        </li>
+        <li>
+          <NavLink to="/admin/users/appeals" className={tab}>
+            Appeals
           </NavLink>
         </li>
       </ul>
@@ -422,6 +433,7 @@ function AuditCard({ u }: { u: AdminUserDetail }) {
 
 function AccountActions({ u }: { u: AdminUserDetail }) {
   const refresh = useRefreshUsers();
+  const sanctions = useUserSanctions(u.user.id).data;
   const name = u.user.display_name;
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -430,20 +442,20 @@ function AccountActions({ u }: { u: AdminUserDetail }) {
       {u.can_suspend ? (
         <>
           <p className="text-body-sm text-text-muted">
-            Suspending signs {name} out everywhere and stops them signing in. They’re emailed your
-            reason. Their projects carry on; leads are told.
+            Suspending signs {name} out everywhere. They can sign in only to read why, appeal,
+            answer an open dispute and get their data. Their projects carry on; leads are told.
           </p>
-          <ReasonDialog
+          <SanctionDialog
             trigger={<Button variant="destructive">Suspend account</Button>}
             title={`Suspend ${name}`}
             description="They’re signed out everywhere at once and emailed your reason. You’ll be asked for an authenticator code."
-            label="Reason"
             actionLabel="Suspend account"
-            destructive
-            stepUp
+            kinds={["SUSPENSION"]}
+            sections={sanctions?.policy_sections ?? []}
+            maxDays={sanctions?.max_days ?? MAX_DAYS}
             confirmText={name}
-            onSubmit={async (reason) => {
-              await accountAction(u.user.id, "suspend", reason);
+            onSubmit={async (body) => {
+              await suspendAccount(u.user.id, body);
               await refresh();
               toast({ tone: "success", title: "Account suspended" });
             }}
@@ -453,17 +465,18 @@ function AccountActions({ u }: { u: AdminUserDetail }) {
       {u.can_restore ? (
         <>
           <p className="text-body-sm text-text-muted">
-            Restoring lets {name} sign in again. Nothing else changes back on its own.
+            Restoring lifts every suspension, so {name} can use DevSync again. A ban is lifted under
+            Sanctions.
           </p>
           <ReasonDialog
             trigger={<Button>Restore account</Button>}
             title={`Restore ${name}`}
-            description="They can sign in again and are emailed. You’ll be asked for an authenticator code."
+            description="Their suspension ends now and they’re emailed your reason. You’ll be asked for an authenticator code."
             label="Reason"
             actionLabel="Restore account"
             stepUp
             onSubmit={async (reason) => {
-              await accountAction(u.user.id, "restore", reason);
+              await restoreAccount(u.user.id, reason);
               await refresh();
               toast({ tone: "success", title: "Account restored" });
             }}
@@ -526,12 +539,14 @@ export function UserPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <AccountCard u={u} />
+          <SanctionsCard userId={u.user.id} />
           <ProjectsCard u={u} />
           <SessionsCard u={u} />
           <AuditCard u={u} />
         </div>
         <div className="xl:sticky xl:top-20 xl:self-start">
           <AccountActions key={`${u.user.id}-${u.user.status}`} u={u} />
+          <SeniorCard userId={u.user.id} />
         </div>
       </div>
     </>
@@ -606,6 +621,20 @@ function VerificationRow({ v }: { v: VerificationItem }) {
         </Badge>
       )}
     </li>
+  );
+}
+
+export function SanctionAppeals() {
+  const pending = useVerifications(null).data?.pending;
+  return (
+    <>
+      <PageHeader
+        title="Users"
+        description="Appeals of sanctions, the oldest first. A senior admin who didn’t issue one reviews it."
+      />
+      <UsersTabs pending={pending} />
+      <SanctionAppealList />
+    </>
   );
 }
 

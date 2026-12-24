@@ -37,6 +37,7 @@ from app.repositories import projects as projrepo
 from app.schemas.bids import ClientBidsOut, TermsChange, TermsOutcome, TermsPreviewOut
 from app.schemas.platform_settings import PlatformSettingsValues
 from app.services import bids as bids_svc
+from app.services.agreements import after_client_change, as_system
 from app.services.context import Ctx
 from app.services.notifications import notify_users
 
@@ -176,16 +177,16 @@ def _audit_values(terms: bids_svc.Terms) -> dict[str, Any]:
     }
 
 
-async def apply(
+async def _apply(
     ctx: Ctx, project_id: uuid.UUID, change: TermsChange, if_match: int | None
-) -> ClientBidsOut:
-    """Apply a validated change, audit it, notify bidders and return the fresh bids view."""
+) -> None:
+    """The change itself, its audit entry and, when the budget moved, the agreement's new version
+    (§25.5.2)."""
     project = await _own_bidding_project(ctx, project_id, if_match)
     settings = await active_settings(ctx.db)
     slots = list(await projrepo.load_slots(ctx.db, project_id))
     current = bids_svc.project_terms(project, slots, settings)
     new = _new_terms(current, slots, change, settings)
-
     default_p, default_c = bids_svc.default_thresholds(settings)
     if new.p0 != current.p0:
         project.min_performance = None if new.p0 == default_p else Decimal(f"{new.p0:.2f}")
@@ -206,9 +207,24 @@ async def apply(
         before=_audit_values(current),
         after=_audit_values(new),
     )
+    await ctx.db.flush()
+    await after_client_change(
+        ctx.db, project, client_id=ctx.uid, reason="The client raised the budget.", now=ctx.now
+    )
     await ctx.db.commit()
-    await ctx.db.refresh(project)
 
+
+async def apply(
+    ctx: Ctx, project_id: uuid.UUID, change: TermsChange, if_match: int | None
+) -> ClientBidsOut:
+    """Apply a validated change, audit it, notify bidders and return the fresh bids view."""
+    async with open_session(DbContext.system(), job=True) as sysdb:
+        # SYSTEM: a raised budget is a new agreement version, in the same transaction.
+        await _apply(as_system(ctx, sysdb), project_id, change, if_match)
+    settings = await active_settings(ctx.db)
+    project = await projrepo.get_project(ctx.db, project_id)
+    if project is None:  # pragma: no cover - changed just above
+        raise NotFoundError
     bidders = await bidrepo.active_bidder_ids(ctx.db, project.id)
     await notify_users(
         bidders,

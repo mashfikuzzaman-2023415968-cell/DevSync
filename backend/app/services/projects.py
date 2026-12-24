@@ -30,6 +30,7 @@ from app.algorithms.cpm import (
 )
 from app.core.audit import write_audit
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
+from app.core.fair_work_types import AgreementRole
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.locks import advisory_xact_lock
@@ -49,6 +50,7 @@ from app.models.projects import (
 from app.repositories import projects as repo
 from app.repositories.bids import active_bidder_ids
 from app.repositories.profiles import existing_skill_ids
+from app.schemas.agreements import AgreementItem
 from app.schemas.common import Page
 from app.schemas.projects import (
     CpmNodeOut,
@@ -70,8 +72,8 @@ from app.schemas.projects import (
     SlotOut,
     SlotsReplace,
 )
+from app.services import agreements, monitoring, role_assessments, workspace
 from app.services import bids as bids_svc
-from app.services import monitoring, role_assessments, workspace
 from app.services import team as team_svc
 from app.services.context import Ctx
 from app.services.notifications import notify_users
@@ -216,7 +218,7 @@ def _cpm_nodes(
     ]
 
 
-def _cpm_to_json(result: CpmResult, names: dict[str, str]) -> dict[str, Any]:
+def cpm_to_json(result: CpmResult, names: dict[str, str]) -> dict[str, Any]:
     """Serialise a CPM result for storage in a plan baseline."""
     return {
         "duration": result.duration,
@@ -256,6 +258,13 @@ async def create_draft(ctx: Ctx, data: ProjectCreate) -> ProjectOut:
         bidding_deadline=data.bidding_deadline,
         status=ProjectStatus.DRAFT,
     )
+    defaults = (await active_settings(ctx.db)).agreement
+    for name in agreements.PROJECT_TERMS:
+        value = getattr(data, name)
+        if value is None:
+            value = getattr(defaults, f"{name}_default", None)
+        if value is not None:
+            setattr(project, name, value)
     ctx.db.add(project)
     await ctx.db.flush()
     await _audit(ctx, "project.created", project.id, {"title": project.title})
@@ -400,6 +409,11 @@ async def replace_slots(
     return Replaced(slots, version)
 
 
+def _numbered(kind: str, texts: Sequence[str]) -> list[dict[str, str]]:
+    """Ids for a draft's items; from the first publish on, an id keeps its text for good."""
+    return [{"id": f"{kind}{n}", "text": text} for n, text in enumerate(texts, 1)]
+
+
 async def replace_milestones(
     ctx: Ctx, project_id: uuid.UUID, data: MilestonesReplace, if_match: int | None = None
 ) -> Replaced[MilestoneOut]:
@@ -408,6 +422,7 @@ async def replace_milestones(
     _require_status(project, {EDITABLE}, "edit the milestones of")
     all_skill_ids = [sid for m in data.milestones for sid in m.skill_ids]
     await _validate_skill_ids(ctx, all_skill_ids, "milestones")
+    revisions = (await active_settings(ctx.db)).agreement.revisions_default
     await repo.delete_milestones(ctx.db, project_id)  # cascades skills + dependencies
     for position, m in enumerate(data.milestones):
         milestone = Milestone(
@@ -418,6 +433,9 @@ async def replace_milestones(
             share_bp=m.share_bp,
             position=position,
             status=MilestoneStatus.PLANNED,
+            deliverables=_numbered("d", m.deliverables),
+            acceptance_criteria=_numbered("c", m.acceptance_criteria),
+            revisions_included=revisions if m.revisions_included is None else m.revisions_included,
         )
         ctx.db.add(milestone)
         await ctx.db.flush()
@@ -499,6 +517,9 @@ async def _milestones_out(db: AsyncSession, project_id: uuid.UUID) -> list[Miles
             position=m.position,
             status=m.status.value,
             skill_ids=skills.get(m.id, []),
+            deliverables=[AgreementItem(**i) for i in m.deliverables],
+            acceptance_criteria=[AgreementItem(**i) for i in m.acceptance_criteria],
+            revisions_included=m.revisions_included,
         )
         for m in milestones
     ]
@@ -640,10 +661,42 @@ async def _plan_forecast(
 # --------------------------------------------------------------------------- lifecycle
 
 
+def _check_agreement(project: Project, milestones: Sequence[Milestone]) -> None:
+    """What the agreement needs before anyone can bid on it (§25.5.1); every gap at once."""
+    fields: dict[str, str] = {}
+    if len(project.requirements.strip()) < agreements.MIN_SCOPE:
+        fields["requirements"] = f"Describe the work in at least {agreements.MIN_SCOPE} characters."
+    for i, m in enumerate(milestones):
+        if not m.deliverables:
+            fields[f"milestones.{i}.deliverables"] = f"“{m.name}” needs at least one deliverable."
+        if not m.acceptance_criteria:
+            fields[f"milestones.{i}.acceptance_criteria"] = (
+                f"“{m.name}” needs at least one acceptance criterion."
+            )
+    if fields:
+        raise DomainError(
+            "Complete the agreement before publishing.",
+            code=ErrorCode.VALIDATION_ERROR,
+            fields=fields,
+        )
+
+
 async def publish(
     ctx: Ctx, project_id: uuid.UUID, acknowledge_schedule_risk: bool, if_match: int | None
 ) -> ProjectOut:
-    """Publish a DRAFT for bidding after the §8 guards; writes baseline v1 (DRAFT → BIDDING)."""
+    """Publish a DRAFT for bidding after the §8 guards (DRAFT → BIDDING): baseline v1 and the
+    agreement's version 1 with the client's acceptance, in one SYSTEM transaction because only
+    SYSTEM writes agreements; the owner check is the service's own (`_load_for_write`).
+    It acts for the client: a draft is visible to its owner only, for SYSTEM too."""
+    async with open_session(DbContext.system(ctx.uid), job=True) as sysdb:
+        return await _publish(
+            agreements.as_system(ctx, sysdb), project_id, acknowledge_schedule_risk, if_match
+        )
+
+
+async def _publish(
+    ctx: Ctx, project_id: uuid.UUID, acknowledge_schedule_risk: bool, if_match: int | None
+) -> ProjectOut:
     project = await _load_for_write(ctx, project_id, if_match)
     _require_status(project, {EDITABLE}, "publish")
     # Count-then-publish under a per-client lock, so two publishes at once can't pass the cap.
@@ -710,6 +763,7 @@ async def publish(
             code=ErrorCode.VALIDATION_ERROR,
             fields={"milestones": f"shares total {_pct(total_share)}, must be 100%"},
         )
+    _check_agreement(project, milestones)
     deps = await repo.load_dependencies(ctx.db, project_id)
     result = _compute_or_cycle(milestones, deps)  # raises 422 on a cycle
     if result.duration > project.deadline_days and not acknowledge_schedule_risk:
@@ -724,7 +778,7 @@ async def publish(
     baseline = PlanBaseline(
         project_id=project_id,
         version=1,
-        cpm=_cpm_to_json(result, names),
+        cpm=cpm_to_json(result, names),
         reason="Initial baseline at publish.",
         created_by=ctx.uid,
         approved_by_client=True,
@@ -735,15 +789,21 @@ async def publish(
     project.settings_version = (
         await ctx.db.execute(select(func.max(PlatformSettings.version)))
     ).scalar_one()
+    settings = await active_settings(ctx.db)
     if project.bidding_deadline is None:
-        bidding = (await active_settings(ctx.db)).bidding
-        project.bidding_deadline = ctx.now + timedelta(days=bidding.extend_days)
+        project.bidding_deadline = ctx.now + timedelta(days=settings.bidding.extend_days)
+    project.platform_fee_bp = settings.pay.platform_fee_bp  # part of the agreement from now on
     project.status = ProjectStatus.BIDDING  # publish-guard trigger re-checks shares/slots
     project.version += 1
     await ctx.db.flush()
     # Each slot's role assessment blueprint is built now and frozen with the published project
     # (role assessment spec §4.4, Decision 2).
-    await role_assessments.ensure_slot_assessments(ctx.db, project, await active_settings(ctx.db))
+    await role_assessments.ensure_slot_assessments(ctx.db, project, settings)
+    agreement = await agreements.write_version(ctx.db, project, actor=ctx.uid, now=ctx.now)
+    if agreement is not None:
+        await agreements.record_acceptance(
+            ctx.db, agreement, ctx.uid, AgreementRole.CLIENT, ctx.now
+        )
     await _audit(ctx, "project.published", project_id, {"duration": result.duration})
     await ctx.db.commit()
     await ctx.db.refresh(project)

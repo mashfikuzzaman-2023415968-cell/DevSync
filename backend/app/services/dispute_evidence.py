@@ -26,6 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.money_types import EVIDENCE_SNAPSHOT_MAX_BYTES, DisputeCategory, EvidenceKind
+from app.models.agreements import AgreementAcceptance, ProjectAgreement
 from app.models.formation import Team, TeamMember
 from app.models.money import (
     ContributionSplit,
@@ -48,8 +49,9 @@ from app.models.workspace import (
     Task,
     TaskEvidence,
 )
-from app.services import github_evidence
-from app.services.reviews import display_names
+from app.services import case_records, github_evidence
+from app.services.people import display_names
+from app.services.workspace import WorkspaceRole
 
 SOURCE = "OPENING"
 NOT_CAPTURED = "Not captured for this dispute."
@@ -69,14 +71,14 @@ def kinds_for(category: DisputeCategory, *, has_milestone: bool, has_split: bool
     """The tabs a case shows (§13.5 screen 49), by category."""
     if category is DisputeCategory.UNFAIR_REVIEW:
         return [EvidenceKind.REQUIREMENTS, EvidenceKind.REVIEW, EvidenceKind.DISCUSSION,
-                EvidenceKind.GITHUB]  # fmt: skip
+                EvidenceKind.GITHUB, EvidenceKind.AGREEMENT]  # fmt: skip
     kinds = [EvidenceKind.REQUIREMENTS]
     if has_milestone:
         kinds += [EvidenceKind.SUBMISSIONS, EvidenceKind.REVISIONS, EvidenceKind.APPROVALS]
     kinds += [EvidenceKind.DISCUSSION, EvidenceKind.TASK_BOARD, EvidenceKind.CHECKINS]
     if has_split:
         kinds.append(EvidenceKind.SPLIT)
-    kinds.append(EvidenceKind.GITHUB)
+    kinds += [EvidenceKind.GITHUB, EvidenceKind.AGREEMENT, EvidenceKind.PAYMENTS]
     return [k.value for k in kinds]
 
 
@@ -331,6 +333,37 @@ class _Builder:
             "merged_at": _iso(e.merged_at),
         } for e in rows]  # fmt: skip
 
+    async def agreement(self) -> list[dict[str, Any]]:
+        """Every version of the project's agreement with its hash and who accepted it (§25.9)."""
+        versions = list(await self.db.scalars(
+            select(ProjectAgreement).where(ProjectAgreement.project_id == self.d.project_id)
+            .order_by(ProjectAgreement.version)
+        ))  # fmt: skip
+        accepted = list(await self.db.scalars(
+            select(AgreementAcceptance).where(
+                AgreementAcceptance.agreement_id.in_([v.id for v in versions]))
+            .order_by(AgreementAcceptance.accepted_at, AgreementAcceptance.id)
+        )) if versions else []  # fmt: skip
+        await self.name_all(a.user_id for a in accepted)
+        return [{
+            "version": v.version, "status": v.status, "legacy": v.legacy, "sha256": v.sha256,
+            "terms": v.terms, "created_at": _iso(v.created_at),
+            "accepted_by": [{"name": self.who(a.user_id), "role": a.role,
+                             "accepted_at": _iso(a.accepted_at)}
+                            for a in accepted if a.agreement_id == v.id],
+        } for v in versions]  # fmt: skip
+
+    async def payments(self) -> list[dict[str, Any]]:
+        """The project's payment timeline as its client sees it: milestone amounts, never one
+        member's own payout (D439)."""
+        from app.services import payment_timeline  # noqa: PLC0415 - it imports the workspace
+
+        if self.project is None:
+            return []
+        events = await payment_timeline.lines(self.db, self.project, role=WorkspaceRole.CLIENT,
+                                              uid=self.project.client_id)  # fmt: skip
+        return [e.model_dump(mode="json") for e in events]
+
 
 async def build(db: AsyncSession, dispute: Dispute, now: datetime) -> list[DisputeEvidence]:
     """Write the snapshot, one row per kind, in the caller's SYSTEM transaction (D267)."""
@@ -348,6 +381,7 @@ async def build(db: AsyncSession, dispute: Dispute, now: datetime) -> list[Dispu
         snapshot, truncated = bounded(items, **extra, **b.about.get(kind, {}))
         row = DisputeEvidence(dispute_id=dispute.id, kind=kind, snapshot=snapshot,
                               file_ids=b.files[before:], truncated=truncated)  # fmt: skip
+        row.sha256 = case_records.seal(row)
         db.add(row)
         rows.append(row)
     await db.flush()
