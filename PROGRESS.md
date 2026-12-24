@@ -6,8 +6,18 @@
   `docs/plans/phase-15.md` (approved 2026-12-24); decisions D449–D466 (binding) and D467–D485
   (Sara's); sprint 13 notes in `docs/sprints/sprint-13.md`.
   - **Done:** item 1 (plan, decisions, stubs for the review and `phase15_checks`, which fails closed
-    until item 9).
-  - **Next:** item 2, failure behaviour (D457: failing tests first) and metrics (D458).
+    until item 9); item 2 (Redis and database outages answer 503 with a request id, sessions keep
+    working from the database while Redis is down, D470, D478, D486; formation recovery, D487;
+    killed-worker tests for money and email; job, queue, cache, pool and rate-limit metrics,
+    D458, D480); item 3 (PgBouncer and the cache Redis in the production overlay, Nginx
+    re-resolving the replicas, the load stack `make load-stack-up`/`load-stack-down`, pooler
+    tests; D488).
+  - **Next:** push item 3 (pre-push checks running), then item 4: the load seed and k6, with a
+    baseline before optimising.
+  - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
+    (9 of 80 requests timed out during a scale-up on this laptop); item 8 measures and fixes it.
+  - **Full backend suite:** not yet run on item 2 + 3; a run on this laptop takes about 4–5 h
+    alone, so it runs before the last push with nothing else on the test stack.
   - **Starting point measured (Sara's WSL laptop):** backend unit 2,318 passed + 1 setup-only
     failure (D473); Vitest 1,171; stage-3 demo up in 245 s, three roles signed in through Nginx,
     `ledger-report DEMO=1` PASS; query baseline in the plan's §6.
