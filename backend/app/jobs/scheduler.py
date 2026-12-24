@@ -23,6 +23,7 @@ from app.jobs import (
     dispute_jobs,
     email_jobs,
     evidence_jobs,
+    formation_jobs,
     github_jobs,
     money_jobs,
     profile_jobs,
@@ -49,6 +50,7 @@ MONITORING_SWEEP_MINUTES = 15  # §11
 MONITORING_FLUSH_SECONDS = 30  # D165: changed projects, debounced 30 s
 GITHUB_SYNC_HOURS = 6  # §11
 LEDGER_VERIFY_HOUR, LEDGER_VERIFY_MINUTE = 3, 30  # daily, Asia/Dhaka (D190)
+FORMATION_RECOVER_SECONDS = 30  # D477: a dead worker's run fails within 2 minutes
 
 
 def enqueue_checkin_reminders() -> None:
@@ -163,6 +165,13 @@ def enqueue_integrity_scan() -> None:
     )
 
 
+def enqueue_formation_recover() -> None:
+    """`formation.recover` every 30 s (D477): runs whose worker died become FAILED."""
+    get_queue("high").enqueue(
+        formation_jobs.formation_recover, job_timeout=60, result_ttl=600, on_failure=ON_FAILURE
+    )
+
+
 def enqueue_integrity_dispatch() -> None:
     """Queue a scan two minutes after a burst of reviews (D165's debounce, D230)."""
     get_queue("default").enqueue(
@@ -258,6 +267,10 @@ def build_scheduler() -> BlockingScheduler:
     scheduler.add_job(
         enqueue_sanctions_expire, "interval", minutes=SANCTIONS_EXPIRE_MINUTES,
         id="sanctions.expire", coalesce=True, max_instances=1,
+    )  # fmt: skip
+    scheduler.add_job(
+        enqueue_formation_recover, "interval", seconds=FORMATION_RECOVER_SECONDS,
+        id="formation.recover", coalesce=True, max_instances=1,
     )  # fmt: skip
     scheduler.add_job(
         enqueue_integrity_dispatch, "interval", minutes=1, id="integrity.dispatch",

@@ -115,3 +115,14 @@ def test_an_unlisted_name_is_refused_before_anything_is_queued(
     with pytest.raises(KeyError):
         task_queue.enqueue(name, "run-1")
     assert recorder == []
+
+
+def test_rq_job_ids_use_only_characters_rq_accepts() -> None:
+    """D477: the formation run's RQ id is predictable, and RQ refuses ids with `.` or `:`."""
+    import re  # noqa: PLC0415
+
+    from app.core.task_queue import rq_job_id  # noqa: PLC0415
+
+    jid = rq_job_id("formation.run", "0b6a1f9e-2c1d-4f5e-9a7b-3c2d1e0f9a8b")
+    assert jid == "formation_run-0b6a1f9e-2c1d-4f5e-9a7b-3c2d1e0f9a8b"
+    assert re.fullmatch(r"[A-Za-z0-9_-]+", jid)

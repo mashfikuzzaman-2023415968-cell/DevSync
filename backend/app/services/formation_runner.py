@@ -20,6 +20,7 @@ import math
 import time
 import uuid
 from collections.abc import Callable
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select, update
@@ -40,7 +41,7 @@ from app.algorithms.repair import (
 from app.core.clock import get_clock
 from app.core.job_events import publish_sync
 from app.core.logging import get_logger
-from app.core.task_queue import sync_redis
+from app.core.task_queue import TASKS, rq_job_id, sync_redis
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.bidding import Bid
@@ -685,3 +686,96 @@ async def execute_verify(run_id: uuid.UUID, job_id: uuid.UUID) -> bool:
         raise
     await _set_job(job_id, status=JobStatus.SUCCEEDED, progress=100, finished_at=get_clock().now())
     return reproduced
+
+
+# ---------------------------------------------------------------------------- recovery (D477)
+
+RUN_TASK = "formation.run"
+# RQ stops a run at its job timeout (60 s); a run still QUEUED or RUNNING 10 s after that has a
+# dead worker. The sweep runs every 30 s, so a killed worker's run fails within 100 s of its
+# start, inside D457's 2 minutes.
+LOST_AFTER = timedelta(seconds=TASKS[RUN_TASK].timeout + 10)
+WORKER_LOST = "WORKER_LOST"
+_RQ_WAITING = frozenset({"queued", "deferred", "scheduled"})
+
+
+def _rq_still_has(run_id: uuid.UUID, now_ts: float) -> bool:
+    """True while RQ holds the run's job: waiting in a queue, or started less than
+    `LOST_AFTER` ago. A job RQ no longer knows (Redis lost its data) or one started long ago (its
+    worker died) can never finish the run."""
+    from rq.exceptions import NoSuchJobError  # noqa: PLC0415 - RQ only here
+    from rq.job import Job as RqJob  # noqa: PLC0415
+
+    try:
+        job = RqJob.fetch(rq_job_id(RUN_TASK, str(run_id)), connection=sync_redis())
+    except NoSuchJobError:
+        return False
+    raw = job.get_status(refresh=False)
+    status = str(getattr(raw, "value", raw) or "")  # RQ's JobStatus is a str Enum
+    if status in _RQ_WAITING:
+        return True
+    if status == "started" and job.started_at is not None:
+        return now_ts - job.started_at.timestamp() < LOST_AFTER.total_seconds()
+    return False
+
+
+async def recover_lost_runs() -> list[uuid.UUID]:
+    """`formation.recover` (D477): mark runs whose worker died FAILED (`WORKER_LOST`), so the
+    client sees "failed, start again" instead of a run that never ends. Never retried: a team
+    is created only by `confirm`, which needs a finished run. Returns the runs closed."""
+    now = get_clock().now()
+    async with open_session(DbContext.system(), job=True) as db:
+        rows = (
+            await db.execute(
+                select(FormationRun.id, FormationRun.status, FormationRun.started_at)
+                .where(FormationRun.status.in_([RunStatus.QUEUED, RunStatus.RUNNING]),
+                       FormationRun.created_at < now - LOST_AFTER)
+                .order_by(FormationRun.created_at)
+                .limit(500)
+            )
+        ).all()  # fmt: skip
+    lost: list[uuid.UUID] = []
+    for run_id, status, started_at in rows:
+        if status is RunStatus.RUNNING:
+            if started_at is not None and started_at > now - LOST_AFTER:
+                continue
+        elif _rq_still_has(run_id, now.timestamp()):
+            continue
+        if await _close_lost(run_id, now):
+            lost.append(run_id)
+    if lost:
+        log.warning("formation_runs_lost", count=len(lost))
+    return lost
+
+
+async def _close_lost(run_id: uuid.UUID, now: datetime) -> bool:
+    async with open_session(DbContext.system(), job=True) as db:
+        closed = (
+            await db.execute(
+                update(FormationRun)
+                .where(FormationRun.id == run_id,
+                       FormationRun.status.in_([RunStatus.QUEUED, RunStatus.RUNNING]))
+                .values(status=RunStatus.FAILED, error_code=WORKER_LOST, finished_at=now)
+                .returning(FormationRun.job_id)
+            )
+        ).first()  # fmt: skip
+        if closed is None:  # finished meanwhile
+            await db.rollback()
+            return False
+        job_id = closed[0]
+        if job_id is not None:
+            await db.execute(
+                update(Job)
+                .where(Job.id == job_id, Job.status.in_([JobStatus.QUEUED, JobStatus.RUNNING]))
+                .values(status=JobStatus.FAILED, error_code=WORKER_LOST, finished_at=now)
+            )
+        await db.commit()
+    try:  # tell a page still watching the run (best effort)
+        publish_sync(
+            sync_redis(),
+            job_id or run_id,
+            {"type": "done", "status": "FAILED", "progress": 100, "run_id": str(run_id)},
+        )
+    except Exception:
+        log.warning("formation_lost_publish_failed")
+    return True

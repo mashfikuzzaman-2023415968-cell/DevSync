@@ -92,12 +92,20 @@ LONG_TASK_LIMIT_SECONDS = 1800
 ON_FAILURE = Callback("app.jobs.failures.alert_on_final_failure")
 
 
-def enqueue(name: str, *args: str) -> str:
+def rq_job_id(name: str, *args: str) -> str:
+    """A predictable RQ job id, so a recovery sweep can ask RQ whether it still holds the job
+    (D477). Only for tasks queued at most once per argument (a formation run). RQ accepts only
+    letters, digits, `_` and `-` in an id."""
+    return "-".join((name.replace(".", "_"), *args))
+
+
+def enqueue(name: str, *args: str, job_id: str | None = None) -> str:
     """Queue task `name` (from TASKS, or LONG_TASKS) with string arguments; returns the RQ id."""
     spec = TASKS[name] if name in TASKS else LONG_TASKS[name]
     job = Queue(spec.queue, connection=sync_redis()).enqueue(
         spec.path,
         *args,
+        job_id=job_id,
         job_timeout=spec.timeout,
         result_ttl=3600,
         retry=Retry(max=spec.retries) if spec.retries else None,

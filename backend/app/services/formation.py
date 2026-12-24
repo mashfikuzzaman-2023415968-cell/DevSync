@@ -342,7 +342,9 @@ async def start_run(
                                    body=accepted.model_dump(mode="json"))  # fmt: skip
         await ctx.db.commit()
     try:
-        task_queue.enqueue(JOB_TYPE, str(run_id))
+        task_queue.enqueue(
+            JOB_TYPE, str(run_id), job_id=task_queue.rq_job_id(JOB_TYPE, str(run_id))
+        )
     except Exception:
         log.exception("formation_enqueue_failed", run_id=str(run_id))
         await mark_failed(run_id, job_id, "ENQUEUE_FAILED")

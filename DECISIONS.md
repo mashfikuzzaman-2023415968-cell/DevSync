@@ -5608,3 +5608,17 @@ matches only a live row (`revoked_at IS NULL`), and 0 rows ends the session, for
 saw no outage. *Rejected:* tracking each skipped write (three kinds now, more later; one missed
 kind would leave a suspended user signed in); a scheduler sweep of recently revoked sessions
 (misses suspensions and step-up ends too).
+
+**D487 · Formation recovery: 70 s after the start, swept every 30 s (2026-12-24, changes D477's
+timing).** D477 planned "older than the RQ timeout plus 30 s (90 s)", checked every minute. A
+worker killed just after it began a run would then be noticed up to 150 s later, past D457's
+2 minutes. Now a RUNNING run is lost 70 s after its start (RQ's 60 s job timeout plus 10 s, in
+which RQ's own timeout closes a live run as FAILED), and `formation.recover` runs every 30 s on
+the high queue, so the run fails within 100 s of its start. A QUEUED run is lost only when RQ no
+longer holds its job: the run is queued under a predictable RQ id (`formation_run-<run id>`,
+`task_queue.rq_job_id`); a job still waiting in a queue keeps its run waiting however long (a
+busy queue is no reason to fail it), and a job RQ doesn't know (Redis lost its data) or one
+started more than 70 s ago (its worker died) closes the run. The `jobs` row gets the same
+`WORKER_LOST` and a `done` event goes to a page still watching. Runs queued before this change
+have no such id and close 70 s after they were queued if still QUEUED (they could never run).
+*Rejected:* RQ's own abandoned-job sweep (every 10 minutes); retrying the run (D477).
