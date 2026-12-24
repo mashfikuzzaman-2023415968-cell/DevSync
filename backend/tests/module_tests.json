@@ -2,7 +2,6 @@
   "_about": "Modules that backend/scripts/check_module_tests.py (gate step 6, spec 16.1) accepts without a test of their own. Every entry says WHY: which suite exercises the module instead, or which phase builds and tests it. Adding an entry is a decision, not a convenience - a module that can be unit-tested gets a unit test. Keys are paths (backend ones relative to backend/, the way the coverage report names them); a directory key covers the modules inside it. The gate fails on an entry whose module no longer exists and reports entries that have since gained tests.",
   "backend": {
     "app/api/v1/auth.py": "Route layer of the auth services; covered end to end by tests/security/test_login_sessions.py, test_registration_verification.py and test_admin_totp.py.",
-    "app/core/metrics.py": "Prometheus middleware; tests/api/test_app.py asserts /metrics is served with route templates and tests/edge/test_edge.py that Nginx blocks it from outside.",
     "app/services/auth/account.py": "Sessions and device list; tested through the API in tests/security/test_login_sessions.py.",
     "app/services/auth/credentials.py": "Password change, forgot and reset; tested through the API in tests/security/test_login_sessions.py (single-use tokens, expiry, sign-out of every device).",
     "app/services/public_stats.py": "Cached homepage counters; tested through the API in tests/api/test_public.py."

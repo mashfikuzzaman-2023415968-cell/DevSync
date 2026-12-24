@@ -13,14 +13,17 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import Any
 
+from sqlalchemy import event
+from sqlalchemy import exc as sa_exc
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
+from app.core import metrics
 from app.core.config import Environment, get_settings
 from app.db.context import CONTEXT_KEY, DbContext, RlsSession
 
@@ -28,8 +31,51 @@ LOCK_TIMEOUT_MS = 3000
 IDLE_IN_TX_TIMEOUT_MS = 10000
 
 
+class _MeteredPool(AsyncAdaptedQueuePool):
+    """Counts the waits for a connection that hit `pool_timeout` (D458)."""
+
+    engine_label = "web"
+
+    def _do_get(self) -> Any:
+        try:
+            return super()._do_get()
+        except sa_exc.TimeoutError:
+            metrics.record_pool_timeout(self.engine_label)
+            raise
+
+
+class _WebPool(_MeteredPool):
+    engine_label = "web"
+
+
+class _JobPool(_MeteredPool):
+    engine_label = "job"
+
+
+def _meter(engine: AsyncEngine, label: str) -> None:
+    """Connections in use and overflow, per process (added up across processes on scrape)."""
+
+    def checked_out(_dbapi: Any, _record: Any, _proxy: Any) -> None:
+        metrics.pool_checked_out(label, 1)
+        pool = engine.sync_engine.pool
+        if isinstance(pool, AsyncAdaptedQueuePool):
+            metrics.pool_overflow(label, pool.overflow())
+
+    def checked_in(_dbapi: Any, _record: Any) -> None:
+        metrics.pool_checked_out(label, -1)
+
+    event.listen(engine.sync_engine, "checkout", checked_out)
+    event.listen(engine.sync_engine, "checkin", checked_in)
+
+
 def make_engine(
-    url: str, statement_timeout_ms: int, pool_size: int, max_overflow: int, *, pooled: bool = False
+    url: str,
+    statement_timeout_ms: int,
+    pool_size: int,
+    max_overflow: int,
+    *,
+    pooled: bool = False,
+    label: str = "web",
 ) -> AsyncEngine:
     """Create an asyncpg engine whose connections carry the §15.3 server-side timeouts.
 
@@ -41,13 +87,14 @@ def make_engine(
         {"poolclass": NullPool}
         if get_settings().DEVSYNC_ENV is Environment.TEST and not pooled
         else {
+            "poolclass": _JobPool if label == "job" else _WebPool,
             "pool_size": pool_size,
             "max_overflow": max_overflow,
             "pool_pre_ping": True,
             "pool_timeout": 3,
         }
     )
-    return create_async_engine(
+    engine = create_async_engine(
         url,
         **pooling,
         connect_args={
@@ -61,6 +108,9 @@ def make_engine(
             },
         },
     )
+    if pooling.get("poolclass") is not NullPool:
+        _meter(engine, label)
+    return engine
 
 
 # Engines and session factories: one shared set, plus (tests only) one set per registered loop.
@@ -102,9 +152,8 @@ def get_job_engine() -> AsyncEngine:
     """Engine for background jobs (`devsync_worker`, 30 s statement timeout)."""
     s = get_settings()
     url = s.WORKER_DATABASE_URL or s.DATABASE_URL
-    engine: AsyncEngine = _cached(
-        "job", lambda pooled: make_engine(url, s.DB_JOB_STATEMENT_TIMEOUT_MS, 5, 2, pooled=pooled)
-    )
+    engine: AsyncEngine = _cached("job", lambda pooled: make_engine(
+        url, s.DB_JOB_STATEMENT_TIMEOUT_MS, 5, 2, pooled=pooled, label="job"))  # fmt: skip
     return engine
 
 

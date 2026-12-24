@@ -20,6 +20,7 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 
 from app.core.logging import get_logger
+from app.core.metrics import record_cache
 
 log = get_logger(__name__)
 LOCK_MS = 5000
@@ -57,7 +58,9 @@ async def cached(
         key = f"cache:v1:{name}:{scope}:{gen}:{':'.join(parts)}"
         hit = await redis.get(key)
         if hit is not None:
+            record_cache(name, "hit")
             return _text(hit)
+        record_cache(name, "miss")
         if not await redis.set(f"{key}:lock", "1", nx=True, px=LOCK_MS):
             waited = 0.0
             while waited < WAIT_SECONDS:  # someone else is loading it: wait for their result
@@ -72,6 +75,7 @@ async def cached(
         return value
     except RedisError as exc:
         log.warning("cache_unavailable", name=name, error=type(exc).__name__)
+        record_cache(name, "error")
         return await loader()
 
 

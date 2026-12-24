@@ -58,6 +58,8 @@ class Settings(BaseSettings):
         repr=False,
     )
     REDIS_URL: str = Field(default="redis://redis:6379/0", repr=False)
+    # Workers serve their metrics here, on the internal network only (D480).
+    WORKER_METRICS_PORT: int = Field(default=9100, ge=1024, le=65535)
     PUBLIC_ORIGIN: str = "https://localhost"
     ALLOWED_HOSTS: str = "localhost"
 

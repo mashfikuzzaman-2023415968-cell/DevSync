@@ -23,6 +23,7 @@ from redis.exceptions import RedisError
 
 from app.core.errors import DomainError, ErrorCode
 from app.core.logging import get_logger
+from app.core.metrics import record_rate_limited
 
 log = get_logger(__name__)
 
@@ -110,6 +111,7 @@ class RateLimiter:
                 if not int(allowed):
                     retry = math.ceil(int(retry_ms) / 1000)
                     log.warning("rate_limited", scope=scope, retry_after=retry)
+                    record_rate_limited(scope)
                     raise RateLimited(retry)
         except RedisError as exc:
             if scope in FAIL_CLOSED_SCOPES:
