@@ -18,7 +18,12 @@ TARGET = ROOT / ".env"
 
 
 # Secrets newer than the first `.env` files: added to an existing one when missing or empty.
-ADDED_LATER = ("JUDGE0_AUTH_TOKEN", "JUDGE0_DB_PASSWORD", "JUDGE0_REDIS_PASSWORD")
+ADDED_LATER = (
+    "JUDGE0_AUTH_TOKEN",
+    "JUDGE0_DB_PASSWORD",
+    "JUDGE0_REDIS_PASSWORD",
+    "REDIS_CACHE_PASSWORD",  # Phase 15: the cache Redis (D452)
+)
 
 
 def render() -> str:

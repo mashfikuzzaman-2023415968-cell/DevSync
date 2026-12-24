@@ -37,6 +37,36 @@ services:
     environment:
       DEVSYNC_ENV: test
 
+  # Only tests marked `pooler` connect through it (D483); 3 server connections for the web role
+  # so concurrent transactions really share them (tests/integration/test_pooler.py).
+  pgbouncer:
+    image: edoburu/pgbouncer@sha256:60da975e9d47dd4785df5f855ee803dd54a185cc9509a6c81497b18756cabc08  # 1.26.2
+    profiles: ["tools"]
+    entrypoint: ["/bin/sh", "/devsync/entrypoint.sh"]
+    command: []
+    environment:
+      PGB_APP_PASSWORD: ${DEVSYNC_APP_PASSWORD}
+      PGB_WORKER_PASSWORD: ${DEVSYNC_WORKER_PASSWORD}
+      PGB_POOL_APP: "3"
+      PGB_POOL_WORKER: "3"
+      PGB_RESERVE: "0"
+      PGB_MAX_DB_CONNECTIONS: "8"
+    volumes:
+      - ./infra/pgbouncer/entrypoint.sh:/devsync/entrypoint.sh:ro
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=8m,mode=1777"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "6432"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [app]
+
   # Backend test runner: same image as dev tooling, connects with the real roles.
   tests:
     build:
@@ -53,6 +83,8 @@ services:
       SMS_PROVIDER: noop
       DATABASE_URL: postgresql+asyncpg://devsync_app:${DEVSYNC_APP_PASSWORD}@postgres:5432/devsync
       WORKER_DATABASE_URL: postgresql+asyncpg://devsync_worker:${DEVSYNC_WORKER_PASSWORD}@postgres:5432/devsync
+      POOLER_DATABASE_URL: postgresql+asyncpg://devsync_app:${DEVSYNC_APP_PASSWORD}@pgbouncer:6432/devsync
+      POOLER_WORKER_DATABASE_URL: postgresql+asyncpg://devsync_worker:${DEVSYNC_WORKER_PASSWORD}@pgbouncer:6432/devsync
       CAPTCHA_HMAC_KEY: ${CAPTCHA_HMAC_KEY}
       PUBLIC_ORIGIN: https://testserver
       MIGRATION_DATABASE_URL: postgresql+psycopg://devsync_migrator:${DEVSYNC_MIGRATOR_PASSWORD}@postgres:5432/devsync
@@ -83,5 +115,7 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      pgbouncer:
         condition: service_healthy
     networks: [app, edge, sandbox]

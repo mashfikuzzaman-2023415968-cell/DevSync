@@ -6,6 +6,8 @@ COMPOSE      := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 COMPOSE_TEST := docker compose -p devsync-test -f docker-compose.yml -f docker-compose.test.yml
 # Demo-day stack (spec §17.0): production settings, two API replicas, offline (Mailpit).
 COMPOSE_DEMO := DEVSYNC_DB_NAME=devsync_demo docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.demo.yml
+# Load and chaos stack (D450): its own project, database and volumes; never publishes a port.
+COMPOSE_LOAD := DEVSYNC_DB_NAME=devsync_load docker compose -p devsync-load -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.load.yml
 PYTEST       := $(COMPOSE_TEST) run --rm tests pytest
 PHASE ?= $(shell p=$$(cat .phase 2>/dev/null); [ "$$p" = "none" -o -z "$$p" ] && echo 0 || echo $$p)
 
@@ -13,7 +15,7 @@ PHASE ?= $(shell p=$$(cat .phase 2>/dev/null); [ "$$p" = "none" -o -z "$$p" ] &&
 .PHONY: help env certs up up-sandbox down logs migrate build lock openapi seed-demo create-admin \
 	test test-unit test-backend test-frontend e2e a11y visual visual-update stills security fuzz zap \
 	load chaos gate demo-check demo-up demo-down demo-reset demo-preflight erd experiments backup \
-	restore-drill docs test-stack-up test-stack-down deps-update ledger-report \
+	restore-drill docs test-stack-up test-stack-down deps-update ledger-report load-stack-up load-stack-down \
 	question-bank question-checks demo-answer-key reputation-recalculate
 
 help: ## Show this help
@@ -59,7 +61,17 @@ test-stack-up: ## Start the ephemeral test stack (used by tests and the gate)
 	$(COMPOSE_TEST) up -d --build --wait postgres redis api nginx
 
 test-stack-down: ## Remove the ephemeral test stack
-	$(COMPOSE_TEST) --profile sandbox down -v --remove-orphans
+	$(COMPOSE_TEST) --profile sandbox --profile tools down -v --remove-orphans
+
+# The load stack (D450, D476): checks its networks are free, starts api ×3 and worker ×2 behind
+# PgBouncer and the cache Redis, and migrates its own database. Removal touches only this project.
+load-stack-up: ## Start the load stack (production mode, no published port; Phase 15)
+	@python3 backend/scripts/load_networks.py
+	$(COMPOSE_LOAD) up -d --build --wait
+	$(COMPOSE_LOAD) run --rm --no-deps migrate
+
+load-stack-down: ## Remove the load stack and its volumes (only project devsync-load)
+	$(COMPOSE_LOAD) --profile sandbox --profile tools down -v --remove-orphans
 
 test: test-backend test-frontend ## Fast backend + frontend tests
 

@@ -38,7 +38,7 @@ from app.core import cache
 from app.core.errors import DomainError, ErrorCode
 from app.core.logging import get_logger
 from app.core.money import gross_weights_bp
-from app.core.redis import get_redis
+from app.core.redis import get_cache_redis, get_redis
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.locks import advisory_xact_lock
@@ -383,7 +383,7 @@ async def evaluate_project(project_id: uuid.UUID, now: datetime) -> dict[str, An
                 once=False,
                 email=EmailSpec("risk_critical", {"project": title, "risk": risk_title}),
             )
-    await cache.invalidate(get_redis(), f"project:{project_id}")
+    await cache.invalidate(get_cache_redis(), f"project:{project_id}")
     return {
         "risks": len(e.risks),
         "critical_opened": len(critical_opened),
@@ -473,7 +473,7 @@ async def mark_dirty(project_id: uuid.UUID, now: datetime) -> None:
         await redis.zadd(DIRTY_KEY, {str(project_id): now.timestamp()}, nx=True)
     except RedisError as exc:  # the 15-minute sweep still catches it
         log.warning("monitoring_mark_failed", error=type(exc).__name__)
-    await cache.invalidate(redis, f"project:{project_id}")
+    await cache.invalidate(get_cache_redis(), f"project:{project_id}")
 
 
 async def due_projects(now: datetime) -> list[tuple[str, float]]:
@@ -566,7 +566,7 @@ async def dashboard(ctx: Ctx, project_id: uuid.UUID) -> DashboardForClient | Das
         return model.model_dump_json()
 
     text = await cache.cached(
-        get_redis(),
+        get_cache_redis(),
         name="dashboard",
         scope=f"project:{project_id}",
         parts=(shape,),

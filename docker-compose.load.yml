@@ -1,0 +1,72 @@
+# Load and chaos stack (spec §16.8, §17 Phase 15; D450, D476, D484), on top of
+# docker-compose.yml and docker-compose.prod.yml, always as its own project:
+#   DEVSYNC_DB_NAME=devsync_load docker compose -p devsync-load \
+#     -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.load.yml …
+# (`make load-stack-up`, and `make load` / `make chaos` from items 4 and 8). Production settings
+# with full startup validation, PgBouncer and the cache Redis from the production overlay, api ×3
+# and worker ×2, its own database and volumes, and no published port: the stack is reached only
+# from containers on `edge` (k6). Mail and texts stay in a local Mailpit (the DEMO_STACK rule).
+x-load-env: &load-env
+  DEVSYNC_ENV: production
+  # Same switches as the demo stack (D61): Mailpit only, and only with a localhost origin.
+  SMS_PROVIDER: mailpit
+  SMTP_HOST: mailpit
+  SMTP_PORT: "1025"
+  DEMO_STACK: "1"
+  # Lets scripts/seed_load.py write to this database only (D459); production validation refuses
+  # it anywhere but a localhost DEMO_STACK.
+  LOAD_STACK: "1"
+  # k6 reaches Nginx as localhost:8443, so the CSRF Origin check and Nginx's host check pass.
+  PUBLIC_ORIGIN: https://localhost:8443
+  ALLOWED_HOSTS: localhost,api
+  # 2 per replica (D450): the default 2×CPU+1 doesn't fit 512 MB.
+  GUNICORN_WORKERS: "2"
+  JUDGE0_URL: http://judge0:2358
+
+services:
+  nginx:
+    ports: !reset []
+    networks:
+      edge:
+        ipv4_address: 172.28.0.2
+      app: {}
+
+  api:
+    environment: *load-env
+    deploy:
+      replicas: 3
+
+  worker:
+    environment: *load-env
+    deploy:
+      replicas: 2
+
+  scheduler:
+    environment: *load-env
+
+  mailpit:
+    image: axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=32m,mode=1777", "/data:size=32m"]
+    deploy:
+      resources:
+        limits: { memory: 64m }
+    networks: [app]
+    restart: unless-stopped
+
+# Fixed ranges so k6 can use 400 source addresses and `make load` can check that nothing else on
+# the machine uses them (D476). Both are inside the trusted 172.16.0.0/12 (TRUSTED_PROXY_IPS).
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/22
+  app:
+    ipam:
+      config:
+        - subnet: 172.28.4.0/24

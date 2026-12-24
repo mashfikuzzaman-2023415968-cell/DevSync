@@ -5622,3 +5622,29 @@ started more than 70 s ago (its worker died) closes the run. The `jobs` row gets
 `WORKER_LOST` and a `done` event goes to a page still watching. Runs queued before this change
 have no such id and close 70 s after they were queued if still QUEUED (they could never run).
 *Rejected:* RQ's own abandoned-job sweep (every 10 minutes); retrying the run (D477).
+
+**D488 · Item 3's stack details, as built (2026-12-24, refines D451, D452, D483, D485).**
+1. **PgBouncer** is the pinned `edoburu/pgbouncer` 1.26.2 image with our own entrypoint mounted
+   read-only (`infra/pgbouncer/entrypoint.sh`), not the image's: it writes `pgbouncer.ini` and
+   `userlist.txt` to `/tmp/pgbouncer` (tmpfs, 0600) and refuses an empty password or a pool size
+   that isn't a whole number. The user list holds the roles' passwords, because PgBouncer needs
+   them to log in to Postgres with SCRAM; it lives only in the container's memory. Its
+   healthcheck is `nc -z` on 6432: `pg_isready` logged "no such user: postgres" every 2 s.
+   `application_name` is not in `ignore_startup_parameters` (PgBouncer tracks it per client).
+2. **The cache Redis** starts as the image's `redis` user (999:1000) with no capabilities: the
+   image's entrypoint otherwise needs `chown` and `setuid`. It persists nothing.
+3. **Nginx's upstream zone** is `api_upstream`: `api` is already the name of the `limit_req` zone.
+4. **The test stack's pooler** is in the `tools` profile and the `tests` service waits for it:
+   `devsync_app` gets 3 server connections there. The concurrency tests first open 12 client
+   connections one by one, as an API worker keeps them open, and then run 50 concurrent
+   transactions over them. 50 fresh connections at once measured the laptop instead: connecting
+   took 8–12 s both directly and through the pooler while the full suite ran.
+5. **What the test container can't see:** it mounts only `backend/`, so the checks that the load
+   networks in `scripts/load_networks.py` match `docker-compose.load.yml`, and that the load stack
+   publishes no port, move to `phase15_checks` on the host (item 9).
+6. **`make load-stack-up` / `load-stack-down`** are the stack's own targets. `make load` and
+   `make chaos` (D484) build on them in items 4 and 8. `make test-stack-down` now also removes the
+   `tools` profile (the pooler).
+7. **Which code uses the cache Redis** is pinned by `tests/unit/test_redis_clients.py`
+   (`CACHE_USERS`): the workspace dashboard, recommended projects and `/public/stats`. Monitoring's
+   work queue (`DIRTY_KEY`) stays on the main Redis, because losing it would lose work.

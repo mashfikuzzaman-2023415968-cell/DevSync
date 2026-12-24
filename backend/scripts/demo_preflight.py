@@ -1,8 +1,9 @@
 """Pre-presentation checks, ~30 minutes before a demo (spec §17.0): Docker is up, the demo stack
-runs two API replicas in production mode, the HTTPS edge answers with a trusted certificate,
-Mailpit (where codes arrive) answers, there is enough disk, the seed is loaded, and the seeded
-client can actually sign in through the login API (the `.local` demo emails once failed
-validation there, D54). Run on the host: `make demo-preflight`.
+runs two API replicas in production mode, PgBouncer and the cache Redis are healthy (D485), the
+HTTPS edge answers with a trusted certificate, Mailpit (where codes arrive) answers, there is
+enough disk, the seed is loaded, and the seeded client can actually sign in through the login API
+(the `.local` demo emails once failed validation there, D54). Run on the host:
+`make demo-preflight`.
 
 Certificate trust: the edge's certificate is verified against the system trust store plus the
 mkcert root (`mkcert -CAROOT`) when mkcert is installed. An untrusted certificate fails the check
@@ -124,6 +125,25 @@ def _api_replicas() -> int:
     return len(out.split())
 
 
+# The production overlay's pooler and cache Redis (D451, D452, D485). Running and healthy also
+# means their images are on the laptop, which the offline demo needs.
+POOLED_SERVICES = ("pgbouncer", "redis-cache")
+
+
+def _healthy(service: str) -> bool:
+    """A running, healthy container of the demo stack's `service`."""
+    out = subprocess.run(
+        [
+            "docker", "ps", "-q",
+            "--filter", "label=com.docker.compose.project=devsync",
+            "--filter", f"label=com.docker.compose.service={service}",
+            "--filter", "health=healthy",
+        ],
+        capture_output=True, text=True, check=True, timeout=10,
+    ).stdout  # fmt: skip
+    return bool(out.split())
+
+
 def _status(url: str, context: ssl.SSLContext | None = None) -> int:
     try:
         with urllib.request.urlopen(url, timeout=5, context=context) as r:  # noqa: S310
@@ -205,6 +225,13 @@ def main() -> int:
         )
     except (subprocess.SubprocessError, OSError) as exc:
         checks.append(_ok("Two API replicas (demo stack)", False, type(exc).__name__))
+
+    for service in POOLED_SERVICES:
+        try:
+            up = _healthy(service)
+            checks.append(_ok(f"{service} healthy", up, "" if up else "`make demo-up`"))
+        except (subprocess.SubprocessError, OSError) as exc:
+            checks.append(_ok(f"{service} healthy", False, type(exc).__name__))
 
     free_gb = shutil.disk_usage("/").free / 1e9
     checks.append(_ok("Disk space", free_gb >= MIN_FREE_GB, f"{free_gb:.1f} GB free"))

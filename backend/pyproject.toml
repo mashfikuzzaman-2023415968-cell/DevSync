@@ -76,6 +76,7 @@ markers = [
     "jobs: background job tests",
     "perf: performance budgets",
     "chaos: resilience tests",
+    "pooler: through the test stack's PgBouncer (D483)",
     "sandbox: hostile programs on the real Judge0 (skipped where it can't run)",
     "edge: tests against the running Nginx edge",
     "a11y: accessibility",

@@ -1,27 +1,40 @@
 # Production overlay (spec §15.2, §15.4, §20.2): replicas, memory limits, no dev tooling.
 # Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --scale api=3 --scale worker=2
+# The app reaches Postgres through PgBouncer (transaction mode, D451) and keeps cache entries in a
+# second Redis with allkeys-lru (D452); migrations and one-off scripts connect to Postgres directly.
+x-pooled-env: &pooled-env
+  DEVSYNC_ENV: production
+  DATABASE_URL: postgresql+asyncpg://devsync_app:${DEVSYNC_APP_PASSWORD:?run make env}@pgbouncer:6432/${DEVSYNC_DB_NAME:-devsync}
+  WORKER_DATABASE_URL: postgresql+asyncpg://devsync_worker:${DEVSYNC_WORKER_PASSWORD:?run make env}@pgbouncer:6432/${DEVSYNC_DB_NAME:-devsync}
+  DB_POOLER: pgbouncer
+  REDIS_CACHE_URL: redis://:${REDIS_CACHE_PASSWORD:?run make env}@redis-cache:6379/0
+  # Metrics shared by the Gunicorn workers of a container (D458); emptied at start.
+  PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
+
 services:
   nginx:
     deploy:
       resources:
         limits: { memory: 128m }
   api:
-    environment:
-      DEVSYNC_ENV: production
+    environment: *pooled-env
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
     deploy:
       replicas: 3
       resources:
         limits: { memory: 512m }
   worker:
-    environment:
-      DEVSYNC_ENV: production
+    environment: *pooled-env
     deploy:
       replicas: 2
       resources:
         limits: { memory: 768m }
   scheduler:
-    environment:
-      DEVSYNC_ENV: production
+    environment: *pooled-env
     deploy:
       resources:
         limits: { memory: 128m }
@@ -35,3 +48,57 @@ services:
     deploy:
       resources:
         limits: { memory: 1g }
+
+  # Transaction pooling between the app and Postgres (D451, D468, D469, D479). Config and
+  # password list are written to tmpfs at start by infra/pgbouncer/entrypoint.sh.
+  pgbouncer:
+    image: edoburu/pgbouncer@sha256:60da975e9d47dd4785df5f855ee803dd54a185cc9509a6c81497b18756cabc08  # 1.26.2
+    entrypoint: ["/bin/sh", "/devsync/entrypoint.sh"]
+    command: []
+    environment:
+      PGB_APP_PASSWORD: ${DEVSYNC_APP_PASSWORD:?run make env}
+      PGB_WORKER_PASSWORD: ${DEVSYNC_WORKER_PASSWORD:?run make env}
+      PGB_READONLY_PASSWORD: ${DEVSYNC_READONLY_PASSWORD:?run make env}
+    volumes:
+      - ./infra/pgbouncer/entrypoint.sh:/devsync/entrypoint.sh:ro
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=8m,mode=1777"]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "6432"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { memory: 64m }
+    restart: unless-stopped
+    networks: [app]
+
+  # Cache-aside entries only (D452): losing or evicting any of them costs a recomputation.
+  redis-cache:
+    image: redis:7-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    command: ["redis-server", "--requirepass", "${REDIS_CACHE_PASSWORD:?run make env}", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_CACHE_PASSWORD:?run make env}
+    # Started as the image's redis user, so its entrypoint needs no chown/setuid capability; with
+    # no persistence nothing is written to /data.
+    user: "999:1000"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/data:size=8m,uid=999,gid=1000"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    deploy:
+      resources:
+        limits: { memory: 128m }
+    restart: unless-stopped
+    networks: [app]

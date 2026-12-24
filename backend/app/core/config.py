@@ -14,6 +14,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from enum import StrEnum
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlparse
 
 from pydantic import Field, field_validator
@@ -58,6 +59,11 @@ class Settings(BaseSettings):
         repr=False,
     )
     REDIS_URL: str = Field(default="redis://redis:6379/0", repr=False)
+    # Cache-aside entries only (D452): a second Redis with `allkeys-lru` in production; empty
+    # means the same instance as REDIS_URL (development and tests).
+    REDIS_CACHE_URL: str = Field(default="", repr=False)
+    # "pgbouncer" when DATABASE_URL points at the pooler (D451, D469).
+    DB_POOLER: Literal["", "pgbouncer"] = ""
     # Workers serve their metrics here, on the internal network only (D480).
     WORKER_METRICS_PORT: int = Field(default=9100, ge=1024, le=65535)
     PUBLIC_ORIGIN: str = "https://localhost"
@@ -106,6 +112,9 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     # Set only by docker-compose.demo.yml: the offline demo may use its local Mailpit (D61).
     DEMO_STACK: bool = False
+    # Set only by docker-compose.load.yml: the load seed may write (D459); production allows it
+    # only on a localhost demo-style stack.
+    LOAD_STACK: bool = False
 
     @field_validator("ADMIN_ALLOWED_CIDRS", "TRUSTED_PROXY_IPS")
     @classmethod
@@ -128,6 +137,11 @@ class Settings(BaseSettings):
     def allowed_hosts(self) -> list[str]:
         """`ALLOWED_HOSTS` as a list (comma separated in the environment)."""
         return [h.strip() for h in self.ALLOWED_HOSTS.split(",") if h.strip()]
+
+    @property
+    def cache_redis_url(self) -> str:
+        """Where cache-aside entries live (D452)."""
+        return self.REDIS_CACHE_URL or self.REDIS_URL
 
     @property
     def is_production(self) -> bool:
@@ -212,6 +226,38 @@ def _mail_problems(settings: Settings) -> list[str]:
     return problems
 
 
+# Behind PgBouncer the startup parameters are ignored (D469), so the roles' `ALTER ROLE` values
+# (infra/postgres/init/01-roles.sh) apply whatever these settings say.
+ROLE_STATEMENT_TIMEOUT_MS = 5000
+ROLE_JOB_STATEMENT_TIMEOUT_MS = 30000
+
+
+def _pooler_problems(settings: Settings) -> list[str]:
+    """The pooler, the second Redis and the load switch (D452, D459, D469)."""
+    problems: list[str] = []
+    if settings.REDIS_CACHE_URL and not urlparse(settings.REDIS_CACHE_URL).password:
+        problems.append("REDIS_CACHE_URL must include a password in production")
+    if settings.DB_POOLER == "pgbouncer":
+        if settings.DB_STATEMENT_TIMEOUT_MS != ROLE_STATEMENT_TIMEOUT_MS:
+            problems.append(
+                f"DB_STATEMENT_TIMEOUT_MS must be {ROLE_STATEMENT_TIMEOUT_MS} behind PgBouncer"
+                " (the role's value applies; another value would be ignored)"
+            )
+        if settings.DB_JOB_STATEMENT_TIMEOUT_MS != ROLE_JOB_STATEMENT_TIMEOUT_MS:
+            problems.append(
+                f"DB_JOB_STATEMENT_TIMEOUT_MS must be {ROLE_JOB_STATEMENT_TIMEOUT_MS} behind"
+                " PgBouncer (the role's value applies; another value would be ignored)"
+            )
+        if not settings.REDIS_CACHE_URL or settings.REDIS_CACHE_URL == settings.REDIS_URL:
+            problems.append(
+                "REDIS_CACHE_URL must name the separate cache Redis (allkeys-lru) in production"
+            )
+    demo_origin = (urlparse(settings.PUBLIC_ORIGIN).hostname or "") in DEMO_ORIGIN_HOSTS
+    if settings.LOAD_STACK and not (settings.DEMO_STACK and demo_origin):
+        problems.append("LOAD_STACK is only allowed on the localhost load stack (DEMO_STACK=1)")
+    return problems
+
+
 def production_problems(
     settings: Settings,
     argv: Sequence[str] | None = None,
@@ -244,6 +290,7 @@ def production_problems(
     redis = urlparse(settings.REDIS_URL)
     if not redis.password:
         problems.append("REDIS_URL must include a password in production")
+    problems.extend(_pooler_problems(settings))
     if "*" in settings.allowed_hosts or not settings.allowed_hosts:
         problems.append("ALLOWED_HOSTS must list explicit host names (no '*')")
     if not settings.SESSION_COOKIE_SECURE:

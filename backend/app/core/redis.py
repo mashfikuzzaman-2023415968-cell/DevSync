@@ -22,11 +22,16 @@ from redis.maint_notifications import MaintNotificationsConfig
 from redis.retry import Retry
 
 from app.core.config import get_settings
-from app.core.redis_health import MAIN, TrackedRedis
+from app.core.redis_health import CACHE, MAIN, TrackedRedis
 
 SOCKET_TIMEOUT_SECONDS = 1.0
-_clients: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Redis] = weakref.WeakKeyDictionary()
-_loopless: Redis | None = None  # built outside any running loop (start-up code)
+# One client per (instance, event loop); `MAIN` holds sessions, limits, queues and locks, `CACHE`
+# only cache-aside entries (D452).
+_clients: dict[str, weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, Redis]] = {
+    MAIN: weakref.WeakKeyDictionary(),
+    CACHE: weakref.WeakKeyDictionary(),
+}
+_loopless: dict[str, Redis] = {}  # built outside any running loop (start-up code)
 
 
 def _running_loop() -> asyncio.AbstractEventLoop | None:
@@ -36,11 +41,13 @@ def _running_loop() -> asyncio.AbstractEventLoop | None:
         return None
 
 
-def _new_client() -> Redis:
+def _new_client(name: str = MAIN) -> Redis:
+    settings = get_settings()
+    url = settings.REDIS_URL if name == MAIN else settings.cache_redis_url
     client = cast(
         TrackedRedis,
         TrackedRedis.from_url(
-            get_settings().REDIS_URL,
+            url,
             socket_connect_timeout=SOCKET_TIMEOUT_SECONDS,
             socket_timeout=SOCKET_TIMEOUT_SECONDS,
             retry=Retry(NoBackoff(), retries=1),
@@ -51,35 +58,47 @@ def _new_client() -> Redis:
             maint_notifications_config=MaintNotificationsConfig(enabled=False),
         ),
     )
-    client.health_name = MAIN  # the outage memory of this instance (D478)
+    client.health_name = name  # the outage memory of this instance (D478)
+    return client
+
+
+def _client(name: str) -> Redis:
+    loop = _running_loop()
+    if loop is None:
+        if name not in _loopless:
+            _loopless[name] = _new_client(name)
+        return _loopless[name]
+    client = _clients[name].get(loop)
+    if client is None:
+        client = _new_client(name)
+        _clients[name][loop] = client
     return client
 
 
 def get_redis() -> Redis:
-    """The Redis client for the current event loop."""
-    global _loopless  # noqa: PLW0603  (one client for code that runs before any loop)
-    loop = _running_loop()
-    if loop is None:
-        if _loopless is None:
-            _loopless = _new_client()
-        return _loopless
-    client = _clients.get(loop)
-    if client is None:
-        client = _new_client()
-        _clients[loop] = client
-    return client
+    """The main Redis (sessions, rate limits, queues, locks, pub/sub) for this event loop."""
+    return _client(MAIN)
+
+
+def get_cache_redis() -> Redis:
+    """The cache Redis (cache-aside entries only, `allkeys-lru`, D452). Nothing whose loss or
+    eviction matters may be written here: `tests/unit/test_redis_clients.py` lists its users."""
+    return _client(CACHE)
 
 
 def forget_clients() -> None:
     """Drop all cached clients without closing them (tests, after loops ended)."""
-    global _loopless  # noqa: PLW0603
-    _clients.clear()
-    _loopless = None
+    for clients in _clients.values():
+        clients.clear()
+    _loopless.clear()
 
 
 async def close_redis() -> None:
-    """Close this loop's client (app shutdown)."""
+    """Close this loop's clients (app shutdown)."""
     loop = _running_loop()
-    client = _clients.pop(loop, None) if loop is not None else None
-    if client is not None:
-        await client.aclose()
+    if loop is None:
+        return
+    for clients in _clients.values():
+        client = clients.pop(loop, None)
+        if client is not None:
+            await client.aclose()

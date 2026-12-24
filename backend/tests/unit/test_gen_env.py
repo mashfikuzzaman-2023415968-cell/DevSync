@@ -18,7 +18,7 @@ def test_missing_and_empty_secrets_are_added_and_nothing_else_changes() -> None:
     assert values["JUDGE0_URL"] == "fake://judge0"
     generated = [values[name] for name in ADDED_LATER]
     assert all(len(v) == 48 for v in generated)
-    assert len(set(generated)) == 3
+    assert len(set(generated)) == len(ADDED_LATER)
     assert text.splitlines()[:3] == OLD.splitlines()[:3]
     assert text.count("JUDGE0_AUTH_TOKEN=") == 1
 

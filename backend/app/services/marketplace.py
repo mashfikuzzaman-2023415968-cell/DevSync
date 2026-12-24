@@ -51,7 +51,7 @@ from app.algorithms import availability as avail
 from app.algorithms.cpm import CpmError, MilestoneInput, compute_cpm
 from app.core.clock import get_clock
 from app.core.errors import DomainError, ErrorCode, NotFoundError
-from app.core.redis import get_redis
+from app.core.redis import get_cache_redis
 from app.db.context import DbContext
 from app.db.session import open_session
 from app.models.bidding import Bid, BidStatus
@@ -457,7 +457,7 @@ async def _free_hours(db: AsyncSession, developer_id: uuid.UUID) -> _FreeHours:
 async def forget_recommendations(developer_id: uuid.UUID) -> None:
     """Drop a developer's cached recommendations (after they bid or withdraw)."""
     try:
-        await get_redis().delete(_rec_key(developer_id))
+        await get_cache_redis().delete(_rec_key(developer_id))
     except (RedisError, OSError) as exc:
         log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
 
@@ -480,7 +480,7 @@ async def recommended(
 ) -> list[RecommendedProject]:
     """Open projects that fit the developer's skills, usual pace and free hours (§9.16)."""
     try:
-        cached = await get_redis().get(_rec_key(developer_id))
+        cached = await get_cache_redis().get(_rec_key(developer_id))
     except (RedisError, OSError) as exc:
         log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
         cached = None
@@ -492,7 +492,7 @@ async def recommended(
     now = now or get_clock().now()
     result = await _recommend(db, developer_id, now)
     try:
-        await get_redis().set(
+        await get_cache_redis().set(
             _rec_key(developer_id),
             json.dumps([r.model_dump(mode="json") for r in result]),
             ex=RECOMMENDED_CACHE_SECONDS,

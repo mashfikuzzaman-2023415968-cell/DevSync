@@ -72,6 +72,13 @@ def test_out_of_range_values_are_rejected(monkeypatch: pytest.MonkeyPatch, value
         Settings()
 
 
+# A production stack behind PgBouncer with its separate cache Redis (D451, D452, D469).
+POOLED: dict[str, object] = {
+    "DB_POOLER": "pgbouncer",
+    "REDIS_CACHE_URL": "redis://:cache-pw@redis-cache:6379/0",
+}
+
+
 def test_secure_production_config_passes() -> None:
     s = secure_production()
     assert production_problems(s, argv=PROD_ARGV, environ={}) == []
@@ -92,6 +99,13 @@ def test_secure_production_config_passes() -> None:
         ({"ALLOWED_HOSTS": ""}, "ALLOWED_HOSTS"),
         ({"SESSION_COOKIE_SECURE": False}, "SESSION_COOKIE_SECURE"),
         ({"CAPTCHA_HMAC_KEY": ""}, "CAPTCHA_HMAC_KEY"),
+        ({"REDIS_CACHE_URL": "redis://redis-cache:6379/0"}, "REDIS_CACHE_URL"),
+        ({"LOAD_STACK": True}, "LOAD_STACK"),
+        ({"LOAD_STACK": True, "DEMO_STACK": True}, "LOAD_STACK"),  # not a localhost origin
+        ({**POOLED, "DB_STATEMENT_TIMEOUT_MS": 8000}, "DB_STATEMENT_TIMEOUT_MS"),
+        ({**POOLED, "DB_JOB_STATEMENT_TIMEOUT_MS": 60000}, "DB_JOB_STATEMENT_TIMEOUT_MS"),
+        ({**POOLED, "REDIS_CACHE_URL": ""}, "REDIS_CACHE_URL"),
+        ({**POOLED, "REDIS_CACHE_URL": "redis://:pw@redis:6379/0"}, "REDIS_CACHE_URL"),
     ],
 )
 def test_each_insecure_production_combo_is_refused(
@@ -102,6 +116,26 @@ def test_each_insecure_production_combo_is_refused(
     assert any(fragment in p for p in problems), problems
     with pytest.raises(InsecureConfigurationError, match=fragment):
         validate_production(s)
+
+
+def test_pooled_production_config_passes() -> None:
+    assert production_problems(secure_production(**POOLED), argv=PROD_ARGV, environ={}) == []
+
+
+def test_the_load_stack_is_allowed_only_on_a_localhost_demo_style_stack() -> None:
+    s = secure_production(
+        LOAD_STACK=True,
+        DEMO_STACK=True,
+        PUBLIC_ORIGIN="https://localhost:8443",
+        SMTP_HOST="mailpit",
+        ALLOWED_HOSTS="localhost",
+    )
+    assert not any("LOAD_STACK" in p for p in production_problems(s, argv=PROD_ARGV, environ={}))
+
+
+def test_an_unknown_pooler_is_refused_at_parse_time() -> None:
+    with pytest.raises(ValueError, match="DB_POOLER"):
+        secure_production(DB_POOLER="pgcat")
 
 
 def test_captcha_bypass_refused_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -128,3 +162,4 @@ def test_secrets_are_hidden_from_repr() -> None:
     s = secure_production()
     assert STRONG_KEY not in repr(s)
     assert "pw@" not in repr(s)
+    assert "cache-pw" not in repr(secure_production(**POOLED))

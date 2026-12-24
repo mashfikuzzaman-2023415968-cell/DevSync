@@ -1,4 +1,4 @@
-"""One Redis client per event loop (`app/core/redis.py`).
+"""One Redis client per instance and event loop (`app/core/redis.py`, D452).
 
 The regression: the cache was keyed by `id(loop)`, and Python reuses the id of a collected loop
 almost every time, so a new loop was handed a client whose connections belong to a loop that no
@@ -9,11 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import gc
+import pathlib
 
 import pytest
 from redis.asyncio import Redis
 
 from app.core import redis as redis_mod
+from app.core.config import get_settings
+from app.core.redis_health import CACHE, MAIN, TrackedRedis
 
 pytestmark = pytest.mark.unit
 
@@ -67,11 +70,11 @@ def test_a_new_loop_never_inherits_a_dead_loops_client_even_with_its_id(
 def test_a_dead_loops_client_is_dropped_with_it() -> None:
     loop = asyncio.new_event_loop()
     _client_in(loop)
-    assert len(redis_mod._clients) == 1
+    assert len(redis_mod._clients[MAIN]) == 1
     loop.close()
     del loop
     gc.collect()
-    assert len(redis_mod._clients) == 0
+    assert len(redis_mod._clients[MAIN]) == 0
 
 
 def test_code_outside_a_loop_shares_one_client() -> None:
@@ -84,7 +87,7 @@ def test_forget_clients_drops_every_cached_client() -> None:
     try:
         _client_in(loop)
         redis_mod.forget_clients()
-        assert len(redis_mod._clients) == 0
+        assert len(redis_mod._clients[MAIN]) == 0
         assert redis_mod.get_redis() is not outside
     finally:
         loop.close()
@@ -95,3 +98,60 @@ def test_clients_skip_the_maintenance_notification_handshake() -> None:
     # redis-py records a disabled config as None; the default is an "auto" config that sends
     # CLIENT MAINT_NOTIFICATIONS on every new connection.
     assert client.connection_pool.connection_kwargs.get("maint_notifications_config") is None
+
+
+def _url_of(client: Redis) -> tuple[str, int, str | None]:
+    kw = client.connection_pool.connection_kwargs
+    return kw["host"], kw["port"], kw.get("password")
+
+
+def test_main_and_cache_are_separate_clients_with_their_own_outage_memory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REDIS_URL", "redis://:main-pw@redis:6379/0")
+    monkeypatch.setenv("REDIS_CACHE_URL", "redis://:cache-pw@redis-cache:6379/0")
+    get_settings.cache_clear()
+    try:
+        main, cache = redis_mod.get_redis(), redis_mod.get_cache_redis()
+        assert main is not cache
+        assert _url_of(main) == ("redis", 6379, "main-pw")
+        assert _url_of(cache) == ("redis-cache", 6379, "cache-pw")
+        assert isinstance(main, TrackedRedis)
+        assert isinstance(cache, TrackedRedis)
+        assert (main.health_name, cache.health_name) == (MAIN, CACHE)
+    finally:
+        get_settings.cache_clear()
+
+
+def test_without_a_cache_url_the_cache_uses_the_main_instance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("REDIS_URL", "redis://:main-pw@redis:6379/0")
+    monkeypatch.delenv("REDIS_CACHE_URL", raising=False)
+    get_settings.cache_clear()
+    try:
+        assert _url_of(redis_mod.get_cache_redis()) == ("redis", 6379, "main-pw")
+        # Still its own client, so a cache outage is remembered apart from the main one.
+        assert redis_mod.get_cache_redis() is not redis_mod.get_redis()
+    finally:
+        get_settings.cache_clear()
+
+
+# Everything written to the cache Redis may be evicted at any moment (allkeys-lru, D452). These
+# are the only modules allowed to use it; each holds cache-aside entries only. A new user must be
+# reviewed and added here.
+CACHE_USERS = {
+    "app/api/v1/public.py",  # /public/stats counts (D471)
+    "app/services/marketplace.py",  # recommended projects
+    "app/services/monitoring.py",  # workspace dashboard
+}
+
+
+def test_only_reviewed_modules_use_the_cache_redis() -> None:
+    root = pathlib.Path(__file__).resolve().parents[2]
+    users = {
+        str(path.relative_to(root)).replace("\\", "/")
+        for path in (root / "app").rglob("*.py")
+        if "get_cache_redis(" in path.read_text(encoding="utf-8") and path.name != "redis.py"
+    }
+    assert users == CACHE_USERS

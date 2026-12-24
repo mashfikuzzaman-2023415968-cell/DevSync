@@ -6,10 +6,10 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from redis.asyncio import Redis
 
-from app.api.deps import DbSession, loop_redis, principal_of, rate_limit
+from app.api.deps import DbSession, principal_of, rate_limit
 from app.core.errors import DomainError, ErrorCode
+from app.core.redis import get_cache_redis
 from app.schemas.common import Page, error_responses
 from app.schemas.marketplace import ProjectCard, ProjectDetail
 from app.schemas.public import ClientErrorReport, PublicStats
@@ -33,12 +33,10 @@ MAX_REPORT_BYTES = 8 * 1024
         **error_responses(429),
     },
 )
-async def public_stats(
-    db: DbSession, redis: Annotated[Redis, Depends(loop_redis)], response: Response
-) -> PublicStats:
+async def public_stats(db: DbSession, response: Response) -> PublicStats:
     """Aggregate counts only, cached for 5 minutes; absent numbers are omitted."""
     response.headers["Cache-Control"] = "public, max-age=300"
-    return await get_public_stats(db, redis)
+    return await get_public_stats(db, get_cache_redis())  # cache entry only (D452)
 
 
 def _limit_body(request: Request) -> None:
