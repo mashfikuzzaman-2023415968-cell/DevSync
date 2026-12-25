@@ -65,10 +65,14 @@ test-stack-down: ## Remove the ephemeral test stack
 
 # The load stack (D450, D476): checks its networks are free, starts api ×3 and worker ×2 behind
 # PgBouncer and the cache Redis, and migrates its own database. Removal touches only this project.
+# The database is migrated before the app, workers and scheduler start: its volume is new every
+# time, and a job run against an empty schema fails (D491).
 load-stack-up: ## Start the load stack (production mode, no published port; Phase 15)
 	@python3 backend/scripts/load_networks.py
-	$(COMPOSE_LOAD) up -d --build --wait
+	$(COMPOSE_LOAD) build
+	$(COMPOSE_LOAD) up -d --wait postgres redis redis-cache pgbouncer
 	$(COMPOSE_LOAD) run --rm --no-deps migrate
+	$(COMPOSE_LOAD) up -d --wait
 
 load-stack-down: ## Remove the load stack and its volumes (only project devsync-load)
 	$(COMPOSE_LOAD) --profile sandbox --profile tools down -v --remove-orphans

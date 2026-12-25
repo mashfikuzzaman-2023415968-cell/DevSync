@@ -5723,3 +5723,15 @@ reports a dependency that is down. It is off in the test environment. Measured o
 laptop, smoke profile, fresh stack: p99 1.29 s → 0.80 s, p95 177 → 218 ms (noise at this size);
 10 requests over 600 ms remain in the first second, each query's first compile. Rejected: a
 staggered k6 start (it would hide what real users see after a deploy).
+
+**D491 · The load stack migrates before its app starts (2026-12-25).** The clean smoke baseline
+(`runs/load/20261225T074005Z`, Sara's WSL laptop with the other programs closed, commit
+`48bcaf6`) passed every scenario, but its metrics showed two failed jobs, one of them
+`formation.recover` with a `ProgrammingError`, and the job engine's checked-out gauge at −1.
+`make load-stack-up` started the scheduler and workers with `up --wait` and only then ran the
+migrations; the load database's volume is new every time, so jobs fired in that gap met an empty
+schema. The same job on a migrated stack succeeds, and a SQL error on a migrated database leaves
+the gauge at 0. `load-stack-up` now builds, starts only Postgres, both Redis instances and
+PgBouncer, migrates, then starts everything else. The demo stack is not affected (`demo-reset`
+runs on a database that already exists). The next run's metrics must show no failed job and the
+gauge at 0. If the gauge drifts again, the metric itself gets fixed.
