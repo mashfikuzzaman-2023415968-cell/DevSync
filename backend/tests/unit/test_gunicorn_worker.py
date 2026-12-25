@@ -54,3 +54,9 @@ def test_gunicorn_uses_the_draining_worker() -> None:
     assert conf["worker_class"] == "app.core.gunicorn_worker.DrainingUvicornWorker"
     assert conf["graceful_timeout"] == 20  # spec §15.3, unchanged
     assert conf["max_requests_jitter"] == 100
+
+
+def test_gunicorn_opens_no_control_socket() -> None:
+    """A management socket nobody uses stays closed (Gunicorn opens one by default, D496)."""
+    conf = runpy.run_path(str(BACKEND / "gunicorn.conf.py"))
+    assert conf["control_socket_disable"] is True

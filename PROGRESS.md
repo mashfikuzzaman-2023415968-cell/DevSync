@@ -42,13 +42,28 @@
     reverted (no gain); kept: the active-projects skeleton sized like the empty card (developer
     dashboard desktop CLS 0.056 → ≤ 0.007), the stats strip holding the research line's place
     (homepage desktop CLS 0.008 → 0), `width`/`height` on every image with a test. All pages
-    meet their targets on Sara's laptop (dashboards 100 desktop, 90–92 mobile).
-  - **Next:** item 8 (chaos, ZAP with three roles and the API scan, fuzzing).
+    meet their targets on Sara's laptop (dashboards 100 desktop, 90–92 mobile). Committed
+    `7c1246b`.
+  - **Item 8 done (D496, D497):** `make chaos` plays the 11 failure scenarios on the load stack
+    (Demo 3: `make chaos SCENARIO=api-kill KEEP=1`). It found three real faults, all fixed: the
+    cache tracker turned a database outage into 500s (test written failing first); Nginx counted
+    the API's 503 as a dead replica and answered 502 for every request (`http_503` removed from
+    `proxy_next_upstream`); PgBouncer kept the API on 503 for 30 s after Postgres was back
+    (`server_login_retry = 1`, now 6.5–7.7 s). Smoke results on Sara's laptop: every scenario
+    within its rules (api-kill 1 error of 981; Postgres outage 975 fast 503s, p95 56 ms); the
+    money scenario now waits one scheduler interval (one run of four ran out of the old 180 s,
+    nothing paid twice). ZAP signs in as developer, client and admin and also requests the
+    API's 150 documented reads: it found the edge-blocked `/metrics` and `/health/ready` 404 had
+    no CSP or HSTS (now the API's full 404), then PASS for all three (`runs/zap/20261225T165454Z`,
+    730 s). `make fuzz` 1,869 passed. Gunicorn's unused control socket is switched off. Gate
+    lint, types, static security, forbidden, migrations pass; edge 34 passed.
+  - **Next:** item 9 (retention fix, `phase15_checks`, `/security-review`, documents), then the
+    full backend suite and the push of items 7–9.
   - **The dev stack is stopped** on this laptop for the load work (D474); `make up` brings it
-    back with its data. The test stack is up.
-  - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
-    (9 of 80 requests timed out during a scale-up on this laptop); item 8 measures and fixes it.
-  - **Full backend suite:** not yet run on items 2–6; a run on this laptop takes about 4–5 h
+    back with its data. The load stack is removed; the test stack is up.
+  - **A new replica getting traffic early** (seen in item 3, D488) didn't show in chaos: after
+    the killed replica restarted (healthy after 16.2 s) it served 89 requests with no error.
+  - **Full backend suite:** not yet run on items 2–8; a run on this laptop takes about 4–5 h
     alone, so it runs before the last push with nothing else on the test stack.
   - **Starting point measured (Sara's WSL laptop):** backend unit 2,318 passed + 1 setup-only
     failure (D473); Vitest 1,171; stage-3 demo up in 245 s, three roles signed in through Nginx,
@@ -603,7 +618,7 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
-### 2026-12-25 — Sara (with Claude Code), Phase 15 items 4–6 (WSL 2 laptop)
+### 2026-12-25 — Sara (with Claude Code), Phase 15 items 4–8 (WSL 2 laptop)
 - Item 4: clean smoke baseline with Windows apps closed, every scenario PASS; load stack now
   migrates before the app starts (D491).
 - Item 5: query audits; one index-free lookup fixed, four N+1 reads batched, query-count tests
@@ -614,6 +629,9 @@
 - Items 4–6 pushed (`cf69b09`).
 - Item 7: Lighthouse on the signed-in dashboards, two layout shifts fixed, image dimensions
   (D495).
+- Item 8: chaos (11 scenarios; three faults found and fixed: cache tracker 500s, Nginx marking
+  every replica down on 503s, PgBouncer's 15 s login retry), ZAP as three roles plus the API's
+  reads (edge 404 headers fixed, then PASS), fuzz 1,869 passed (D496, D497).
 ### 2026-12-24 — Sara (with Claude Code), Phase 15 start (WSL 2 laptop)
 - Steps 0–3 of the start prompt: laptop checked, `phase-15` branched from `origin/main`, stacks up,
   the stage-3 demo walked through Nginx as three roles, Step 2's claims verified (Redis or Postgres

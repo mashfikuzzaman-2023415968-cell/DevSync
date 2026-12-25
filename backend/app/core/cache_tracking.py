@@ -69,29 +69,49 @@ def _only_bookkeeping(statement: str) -> bool:
     return bool(columns) and columns <= USERS_BOOKKEEPING
 
 
+def _info(conn: Connection) -> dict[Any, Any] | None:
+    """The connection's info, or None when the connection is invalidated (the database went
+    away): asking for it then raises, and that error would hide the real one, which the app
+    turns into a 503 (D470). A chaos run found this (D496)."""
+    if conn.invalidated:
+        return None
+    try:
+        return conn.info
+    except sa_exc.SQLAlchemyError:
+        return None
+
+
 def _scan(
     conn: Connection, _cursor: Any, statement: str, _params: Any, _context: Any, _many: bool
 ) -> None:
-    writes = conn.info.get(WRITES_KEY)
+    info = _info(conn)
+    writes = info.get(WRITES_KEY) if info is not None else None
     if writes is not None:
         writes |= tables_written(statement)
 
 
 def _conn_begin(conn: Connection) -> None:
-    conn.info[WRITES_KEY] = set()
-    conn.info.pop(SESSION_KEY, None)
+    info = _info(conn)
+    if info is not None:
+        info[WRITES_KEY] = set()
+        info.pop(SESSION_KEY, None)
 
 
 def _conn_commit(conn: Connection) -> None:
-    writes = conn.info.pop(WRITES_KEY, None)
-    if conn.info.pop(SESSION_KEY, False) or not writes:
+    info = _info(conn)
+    if info is None:
+        return
+    writes = info.pop(WRITES_KEY, None)
+    if info.pop(SESSION_KEY, False) or not writes:
         return  # a session bumps in its own after_commit
-    conn.info.setdefault(PENDING_KEY, set()).update(writes)
+    info.setdefault(PENDING_KEY, set()).update(writes)
 
 
 def _conn_rollback(conn: Connection) -> None:
-    conn.info.pop(WRITES_KEY, None)
-    conn.info.pop(SESSION_KEY, None)
+    info = _info(conn)
+    if info is not None:
+        info.pop(WRITES_KEY, None)
+        info.pop(SESSION_KEY, None)
 
 
 def _checkin(_dbapi: Any, record: Any) -> None:
@@ -103,10 +123,13 @@ def _checkin(_dbapi: Any, record: Any) -> None:
 
 
 def _begin(session: Session, _tx: SessionTransaction, connection: Connection) -> None:
-    writes = connection.info.get(WRITES_KEY)
+    info = _info(connection)
+    if info is None:
+        return
+    writes = info.get(WRITES_KEY)
     if writes is None:
-        writes = connection.info[WRITES_KEY] = set()
-    connection.info[SESSION_KEY] = True
+        writes = info[WRITES_KEY] = set()
+    info[SESSION_KEY] = True
     session.info[WRITES_KEY] = writes
 
 

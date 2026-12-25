@@ -20,6 +20,10 @@ max_requests = int(os.environ.get("MAX_REQUESTS", "1000"))
 max_requests_jitter = 100
 forwarded_allow_ips = os.environ.get("TRUSTED_PROXY_IPS", "127.0.0.1")
 accesslog = None  # request logging is structured, from the app
+# No runtime control socket (Gunicorn ≥ 25.1 opens one by default): nothing here uses it, it
+# would be a management interface inside the container, and on the read-only root it only
+# logged an error at every start (D496).
+control_socket_disable = True
 # Heartbeat files on tmpfs: the root filesystem is read-only (spec §14.12).
 worker_tmp_dir = "/dev/shm"  # noqa: S108 - private per-container tmpfs, not a shared temp dir
 

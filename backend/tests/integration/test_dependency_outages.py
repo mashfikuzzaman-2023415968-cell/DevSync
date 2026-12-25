@@ -236,3 +236,29 @@ def test_postgres_recovers_without_a_restart(api: Api, monkeypatch: pytest.Monke
     _database_at(monkeypatch, None)
     r = api.get("/api/v1/me")
     assert r.status_code == 200, r.text
+
+
+async def test_a_connection_lost_mid_transaction_is_an_outage_not_a_500() -> None:
+    """Postgres going away under an open transaction (a chaos run's `postgres-restart`, D496):
+    the error must stay the driver's, so it becomes a 503. Before the fix the cache tracker's
+    rollback hook asked the invalidated connection for its info, and that `PendingRollbackError`
+    replaced the real error: every request in the outage was a 500."""
+    from app.core.dependency_errors import classify  # noqa: PLC0415
+
+    caught: BaseException | None = None
+    try:
+        async with open_session(DbContext.system(), job=True) as db:
+            pid = await db.scalar(text("SELECT pg_backend_pid()"))
+            await db.execute(text("SELECT count(*) FROM skills"))  # inside a transaction now
+            # Another session of the same role may end it (as a server shutdown would).
+            async with open_session(DbContext.system(), job=True) as killer:
+                await killer.execute(text("SELECT pg_terminate_backend(:p)"), {"p": pid})
+            await db.execute(text("SELECT 1"))
+    except Exception as exc:  # which error it is, is the point of the test
+        caught = exc
+    assert caught is not None
+    assert type(caught).__name__ != "PendingRollbackError", repr(caught)
+    assert classify(caught) == "database", repr(caught)
+    # And the pool hands out a working connection again (no restart).
+    async with open_session(DbContext.system(), job=True) as db:
+        assert await db.scalar(text("SELECT 1")) == 1

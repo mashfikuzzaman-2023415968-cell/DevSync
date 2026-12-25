@@ -17,6 +17,10 @@ because 400 sign-ins would measure Argon2 and the CAPTCHA instead of the app. Th
 `counts` reads what the run wrote (bids, comments, task moves) so the run can compare it with
 k6's success counters.
 
+`chaos <action>` is for `scripts/chaos.py` (D461, D496): start a formation run as a seeded
+client and read its state; make milestones due for automatic approval and count their releases;
+queue a burst of emails and count them in the outbox and in Mailpit. Each prints one JSON line.
+
 It refuses any database but `devsync_load` and any environment without LOAD_STACK=1 (set only
 by docker-compose.load.yml), so it cannot write to the development, demo or test data.
 """
@@ -31,6 +35,8 @@ import random
 import secrets
 import sys
 import time
+import urllib.parse
+import urllib.request
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import asdict, dataclass, field
@@ -39,7 +45,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, insert, select, text, update
 
 from app.core.audit import verify_chain
 from app.core.authz import Principal
@@ -57,8 +63,9 @@ from app.jobs import bidding_jobs
 from app.models.agreements import ProjectAgreement
 from app.models.bidding import Bid, BidStatus
 from app.models.formation import FormationRun, Invitation, Team, TeamMember
-from app.models.foundation import AuditLog
-from app.models.identity import User, UserRole, UserStatus
+from app.models.foundation import AuditLog, Job
+from app.models.identity import EmailOutbox, OutboxStatus, User, UserRole, UserStatus
+from app.models.money import LedgerTransaction, MilestoneSubmission
 from app.models.profiles import ClientProfile, DeveloperProfile, DeveloperSkill, Skill
 from app.models.projects import (
     Milestone,
@@ -70,13 +77,14 @@ from app.models.projects import (
 from app.models.reputation import ReputationSnapshot
 from app.models.workspace import Comment
 from app.schemas.formation import FormationRunCreate
-from app.schemas.money import StartIn
+from app.schemas.money import StartIn, SubmitIn
 from app.schemas.tasks import TaskCreate
 from app.schemas.team import AcceptIn, ChooseLeadIn
 from app.services import agreements as agreements_svc
 from app.services import escrow as escrow_svc
 from app.services import formation as formation_svc
 from app.services import formation_runner, platform_settings, policies
+from app.services import submissions as submissions_svc
 from app.services import tasks as tasks_svc
 from app.services import team as team_svc
 from app.services import wallet as wallet_svc
@@ -693,6 +701,207 @@ async def check() -> dict[str, Any]:
     }
 
 
+# --------------------------------------------------------------------------- chaos helpers
+
+MAILPIT_API = "http://mailpit:8025/api/v1"
+
+
+async def chaos_formation_start(manifest: dict[str, Any], index: int) -> dict[str, Any]:
+    """Queue a formation run as the index-th ready project's client (a real RQ job)."""
+    await refuse_unless_load_database()
+    acc = manifest["accounts"]["formation"][index]
+    accepted = await _as(
+        uuid.UUID(acc["user_id"]),
+        "CLIENT",
+        lambda ctx: formation_svc.start_run(
+            ctx, uuid.UUID(acc["project_id"]), FormationRunCreate(preset="balanced")
+        ),
+    )
+    return {"run_id": str(accepted.run_id), "project_id": acc["project_id"]}
+
+
+async def chaos_formation_state(run_id: uuid.UUID) -> dict[str, Any]:
+    await refuse_unless_load_database()
+    async with open_session(DbContext.system(), job=True) as db:
+        run = await db.get(FormationRun, run_id)
+        if run is None:
+            return {"status": None}
+        teams = await db.scalar(
+            select(func.count()).select_from(Team).where(Team.project_id == run.project_id)
+        )
+        return {"status": run.status.value, "error": run.error_code, "teams": teams or 0}
+
+
+async def _due_milestones(db: Any) -> list[uuid.UUID]:
+    rows = await db.execute(
+        select(MilestoneSubmission.milestone_id).where(
+            MilestoneSubmission.auto_approve_at.is_not(None),
+            MilestoneSubmission.auto_approve_at <= get_clock().now(),
+        )
+    )
+    return [r[0] for r in rows.all()]
+
+
+def _submitting(milestone_id: uuid.UUID) -> Callable[[Ctx], Awaitable[Any]]:
+    async def run(ctx: Ctx) -> Any:
+        body = SubmitIn(description="Chaos test delivery: the first milestone.")
+        return await submissions_svc.submit(ctx, milestone_id, body)
+
+    return run
+
+
+async def chaos_money_prepare(manifest: dict[str, Any], n: int) -> dict[str, Any]:
+    """The leads of n running projects submit their first milestone, then each submission is made
+    due for automatic approval (the only change a client would otherwise wait days for)."""
+    await refuse_unless_load_database()
+    projects = [a["project_id"] for a in manifest["accounts"]["mixed"] if a["role"] == "CLIENT"]
+    submitted: list[str] = []
+    for pid in projects[:n]:
+        async with open_session(DbContext.system(), job=True) as db:
+            lead = await db.scalar(
+                select(TeamMember.developer_id)
+                .join(Team, Team.id == TeamMember.team_id)
+                .where(Team.project_id == uuid.UUID(pid), TeamMember.is_lead.is_(True))
+            )
+            first = await db.scalar(
+                select(Milestone.id)
+                .where(Milestone.project_id == uuid.UUID(pid))
+                .order_by(Milestone.position)
+                .limit(1)
+            )
+        if lead is None or first is None:
+            continue
+        await _as(lead, "DEVELOPER", _submitting(first))
+        submitted.append(str(first))
+    async with open_session(DbContext.system(), job=True) as db:
+        await db.execute(
+            update(MilestoneSubmission)
+            .where(MilestoneSubmission.milestone_id.in_([uuid.UUID(m) for m in submitted]))
+            .where(MilestoneSubmission.auto_approve_at.is_not(None))
+            .values(auto_approve_at=get_clock().now() - timedelta(minutes=1))
+        )
+        await db.commit()
+    return {"milestones": submitted}
+
+
+async def chaos_money_state(milestones: Sequence[str]) -> dict[str, Any]:
+    """RELEASE transactions per milestone, the milestones' status and the last expiry runs (so a
+    failure explains itself: which run failed, and why)."""
+    await refuse_unless_load_database()
+    ids = [uuid.UUID(m) for m in milestones]
+    async with open_session(DbContext.system(), job=True) as db:
+        rows = await db.execute(
+            select(LedgerTransaction.reference_id, func.count())
+            .where(LedgerTransaction.kind == "RELEASE", LedgerTransaction.reference_id.in_(ids))
+            .group_by(LedgerTransaction.reference_id)
+        )
+        releases = {str(r[0]): int(r[1]) for r in rows.all()}
+        statuses = await db.execute(
+            select(Milestone.id, Milestone.status).where(Milestone.id.in_(ids))
+        )
+        status = {str(r[0]): r[1].value for r in statuses.all()}
+        runs = await db.execute(
+            select(Job.status, Job.error_code, Job.started_at, Job.finished_at)
+            .where(Job.type == "lifecycle.expire")
+            .order_by(Job.created_at.desc())
+            .limit(5)
+        )
+        expiry_runs = [
+            {
+                "status": r[0].value,
+                "error": r[1],
+                "started": r[2].isoformat() if r[2] else None,
+                "finished": r[3].isoformat() if r[3] else None,
+            }
+            for r in runs.all()
+        ]
+    return {"releases": releases, "status": status, "expiry_runs": expiry_runs}
+
+
+async def chaos_email_burst(tag: str, n: int) -> dict[str, Any]:
+    await refuse_unless_load_database()
+    async with open_session(DbContext.system(), job=True) as db:
+        await db.execute(
+            insert(EmailOutbox).values(
+                [
+                    {
+                        "to_email": f"chaos-{tag}-{i}@example.com",
+                        "template": "verify_email",
+                        "payload": {
+                            "name": "Chaos",
+                            "link": "https://localhost:8443/verify-email?token=x",
+                        },
+                    }
+                    for i in range(n)
+                ]
+            )
+        )
+        await db.commit()
+    return {"queued": n}
+
+
+def _mailpit_count(tag: str) -> int | None:
+    query = urllib.parse.urlencode({"query": f"to:chaos-{tag}-", "limit": "1"})
+    try:
+        with urllib.request.urlopen(f"{MAILPIT_API}/search?{query}", timeout=5) as r:  # noqa: S310 - fixed internal URL
+            return int(json.loads(r.read())["messages_count"])
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+async def chaos_email_state(tag: str) -> dict[str, Any]:
+    await refuse_unless_load_database()
+    async with open_session(DbContext.system(), job=True) as db:
+        rows = await db.execute(
+            select(EmailOutbox.status, func.count())
+            .where(EmailOutbox.to_email.like(f"chaos-{tag}-%"))
+            .group_by(EmailOutbox.status)
+        )
+        by_status = {OutboxStatus(r[0]).value: int(r[1]) for r in rows.all()}
+        pending = await db.scalar(
+            select(func.count())
+            .select_from(EmailOutbox)
+            .where(EmailOutbox.status == OutboxStatus.PENDING)
+        )
+    return {"outbox": by_status, "pending_all": pending or 0, "mailpit": _mailpit_count(tag)}
+
+
+def chaos_enqueue(name: str) -> dict[str, Any]:
+    """Run a scheduled job now instead of waiting for the scheduler (its own enqueue function)."""
+    from app.jobs import scheduler  # noqa: PLC0415 - only this action needs the queue
+
+    enqueue = {
+        "email.send": scheduler.enqueue_email_send,
+        "lifecycle.expire": scheduler.enqueue_lifecycle_expire,
+    }.get(name)
+    if enqueue is None:
+        raise SystemExit(f"seed_load: no such scheduled job {name!r}")
+    enqueue()
+    return {"enqueued": name}
+
+
+async def chaos(args: argparse.Namespace) -> dict[str, Any]:
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest else {}
+    actions: dict[str, Callable[[], Awaitable[dict[str, Any]]]] = {
+        "formation-start": lambda: chaos_formation_start(manifest, args.n),
+        "formation-state": lambda: chaos_formation_state(uuid.UUID(args.ref)),
+        "money-prepare": lambda: chaos_money_prepare(manifest, args.n),
+        "money-state": lambda: chaos_money_state(args.ref.split(",")),
+        "email-burst": lambda: chaos_email_burst(args.ref, args.n),
+        "email-state": lambda: chaos_email_state(args.ref),
+    }
+    if args.action in actions:
+        return await actions[args.action]()
+    await refuse_unless_load_database()
+    return chaos_enqueue(args.ref)
+
+
+CHAOS_ACTIONS = (
+    "formation-start", "formation-state", "money-prepare", "money-state",
+    "email-burst", "email-state", "enqueue",
+)  # fmt: skip
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -716,6 +925,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_count = sub.add_parser("counts")
     p_count.add_argument("--since", type=datetime.fromisoformat, required=True)
     sub.add_parser("check")
+    p_chaos = sub.add_parser("chaos")
+    p_chaos.add_argument("action", choices=CHAOS_ACTIONS)
+    p_chaos.add_argument("--manifest", type=Path)
+    p_chaos.add_argument("--n", type=int, default=0)
+    p_chaos.add_argument("--ref", default="")
     args = parser.parse_args(argv)
 
     if args.cmd == "seed":
@@ -733,6 +947,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"seed_load: {n} sessions for {args.scenario}")  # never the tokens
     elif args.cmd == "counts":
         print(json.dumps(asyncio.run(counts(args.since))))
+    elif args.cmd == "chaos":
+        print(json.dumps(asyncio.run(chaos(args))))
     else:
         result = asyncio.run(check())
         print(json.dumps(result))

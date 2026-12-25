@@ -61,6 +61,10 @@ max_prepared_statements = 200
 ignore_startup_parameters = statement_timeout,lock_timeout,idle_in_transaction_session_timeout,extra_float_digits
 server_reset_query =
 server_check_query = select 1
+; After Postgres comes back, try again within a second; the default (15 s) kept the API on
+; 503 for 30 s after Postgres was healthy (chaos, D496). Connect bound as the API's (3 s).
+server_login_retry = 1
+server_connect_timeout = 3
 server_idle_timeout = 300
 query_wait_timeout = 10
 client_tls_sslmode = disable

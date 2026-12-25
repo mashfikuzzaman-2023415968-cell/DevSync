@@ -5879,3 +5879,95 @@ WSL laptop; a freshly seeded developer and client, so empty dashboards; not the 
   the session cookie is HttpOnly on purpose, so the page can't know it is signed out without
   asking); Lighthouse's experimental label-content-name-mismatch on the account menu (its visible
   text is the avatar's initials; accessibility scores 100).
+
+**D496 · Chaos as built, and the three faults it found (2026-12-25).** `scripts/chaos.py` plays
+the 11 scenarios of the plan (§10) on the load stack only (`-p devsync-load`, D450): a light k6
+load (`infra/k6/chaos.js`, 20 users of the mixed accounts) → 30 s steady → inject → 45 s (smoke) or
+90 s (full) → restore and wait for health → judge from k6's per-request JSON (deleted after
+judging). Rules per scenario: 5xx or no answer is an error everywhere; with Redis gone a 503 on a
+write is right (D457); with the database or PgBouncer gone a 503 is right and must be fast (p95
+< 4 s, max < 10 s); any 401 is a failure (nobody may be signed out); the error budget is 1 % of the
+window. Then the ledger, the audit chain and one-team checks. Report in
+`runs/chaos/<UTC>/report.md` + `report.json`; `make chaos [PROFILE=smoke|full] [SCENARIO=a,b]`
+removes the stack in a `finally` unless `KEEP=1`; `REUSE=1` reuses a kept stack's accounts. The
+helpers it calls (`seed_load chaos …`) refuse any database but `devsync_load` (D459). Never on the
+dev or demo stack.
+
+- **Demo 3** (two minutes, offline once the images exist): `make chaos SCENARIO=api-kill KEEP=1`
+  the first time, then `make chaos SCENARIO=api-kill REUSE=1 KEEP=1`; `make load-stack-down` at
+  the end. It kills one API replica under load, restarts it and prints the errors and the time
+  until Nginx uses it again. The plan's "on the demo stack" wording is replaced by this: the demo
+  stack has one API replica and chaos never touches it.
+- **Fault 1, the cache tracker turned a database outage into 500s** (my item-6 code). During a
+  Postgres restart 920 of 924 requests were 500: SQLAlchemy's engine events in
+  `core/cache_tracking.py` read `conn.info` on a connection the outage had invalidated, which
+  raises `PendingRollbackError` and hides the driver error that D470 turns into a 503. The hooks
+  now skip an invalidated connection (`_info()`). Test written failing first:
+  `test_a_connection_lost_mid_transaction_is_an_outage_not_a_500` ends the session's own backend
+  mid-transaction (fails on the old code with `PendingRollbackError`, passes now).
+- **Fault 2, Nginx counted the API's 503 as a dead replica** (since Phase 0:
+  `proxy_next_upstream … http_503`). With the database down every replica rightly answers 503;
+  three of them within 10 s marked all three down, and Nginx answered its own 502 "no live
+  upstreams" (1,537 502s against 32 503s). The API answers 503 only when something all replicas
+  share is down, so another replica can't help: `http_503` is removed (`error timeout http_502`
+  stay, so a dead replica is still skipped and the one retry of D264 stays). §15.2's passive
+  checks (`max_fails=3 fail_timeout=10s`) are unchanged.
+- **Fault 3, PgBouncer waited 15 s between login retries.** After Postgres was healthy (5.2 s)
+  the API stayed on 503 until 30 s, because PgBouncer's `server_login_retry` (15 s) refuses
+  clients until it tries again. Now `server_login_retry = 1`, `server_connect_timeout = 3` (the
+  API's own connect bound): back after 6.5–7.7 s.
+- **Seen in the logs on the way: Gunicorn's control socket.** Gunicorn 26 opens a runtime
+  control socket by default (`gunicornc`: worker counts, reload); on the read-only root it
+  failed with an ERROR line at every start. Nothing uses it, so `control_socket_disable = True`
+  in `gunicorn.conf.py` (one management interface fewer), with a unit test.
+- **Money after a killed worker.** The plan's failure table said "RQ retry"; `lifecycle.expire`
+  has no RQ retry. Recovery is the scheduler's next run (every 5 min), and the release is once
+  only through the money lock and the ledger key: D457 asks "the effect happens exactly once",
+  with no time bound. The scenario re-queues the job at once, as before, and now waits one
+  interval + the job's 60 s + 60 s (420 s, was 180 s) and reports the last expiry runs. In 1 of 4
+  runs the immediate re-run didn't pay out and the 180 s wait ran out first (nothing paid twice,
+  ledger ok); its logs went with that stack, so the cause isn't proven. In the passing runs the
+  kill landed before the run wrote its `jobs` row: the scenario mostly kills at job start, and a
+  kill in the middle of a payout is covered by `tests/security/test_killed_workers.py`.
+- **Results** (smoke, this laptop, not the result, D474), `runs/chaos/20261225T143020Z` plus the
+  reruns: api-kill 1 error of 981 (0.1 %), replica healthy after 16.2 s, 89 requests to it after;
+  redis-restart 0/399; redis-wipe 0/406; redis-down 0/935, p95 1,024 ms; cache-down 0/934;
+  worker-kill-formation FAILED with `WORKER_LOST` 82.5 s after the kill, no team; worker-kill-email
+  and mail-down 60 of 60 emails, none pending; postgres-restart 975 fast 503s (p95 56 ms), 1 504
+  (a request in flight when Postgres stopped, cut by the 10 s route guard), back 6.5–7.7 s after
+  the restore; pgbouncer-restart 0 errors, 503s at 3.0 s (the 3 s connect timeout), back 0.5–1.9 s;
+  money 3 milestones, each released once in 3 of 4 runs (alone, after formation, run 2); the
+  fourth is the 180 s case above.
+  Ledger, audit chain and one team per project ok after every run.
+
+**D497 · ZAP as three roles plus the API's reads (2026-12-25).** `make zap` now signs in as a
+developer, a client and an admin (`zap_session.py --role`; the admin through the test router's
+TOTP code, test stack only) and runs the passive scan once per role into
+`runs/zap/<UTC>/<role>/`. Each scan crawls the role's own pages (D157's list plus the client's and
+17 admin routes) and requests every GET operation in `docs/api/openapi.json` (150): path and
+required query parameters are filled with the signed-in user's real ids (user, developer, client,
+the first public project, a slot) where the parameter names one, otherwise with a fixed made-up
+UUID, so an operation answers 200 for the role's own data and 403/404 for anyone else's, and both
+answers are scanned. Event streams, signed file links and the test router are skipped. Every Phase 14
+action that can't be undone (account deletion, policy acceptance, sanctions, suspensions,
+dispute and appeal decisions, report and alert actions, cancellations, offers, invitations,
+withdrawals) is excluded from the crawl by pattern; a unit test checks 14 such URLs are
+excluded and that ordinary reads stay in scope. The rule is
+unchanged: any High or Medium fails unless `infra/zap/ignore.json` lists it (nothing was added).
+
+- **Found:** the two internal endpoints Nginx blocks (`/metrics`, `/api/v1/health/ready`)
+  answered a bare `return 404` with no CSP and no HSTS (Medium 10038, Low 10035) — the first time
+  ZAP asked for them, because the API part requests every documented GET. They now go to the same
+  internal location as the hidden admin API: the API's own JSON 404 with every security header,
+  `no-store` and the request id. `test_internal_endpoints_are_not_reachable` checks the body and
+  the headers, not only the status.
+- **Lows accepted, as before:** the CSRF cookie isn't HttpOnly (double-submit: the page has to read
+  it, D-phase 1); "private IP" in `/auth/sessions` is the signed-in user's own session list, which
+  shows where each session signed in (here the Docker address); "timestamp disclosure" is the
+  captcha challenge's expiry.
+- **Result** (`runs/zap/20261225T165454Z`, this laptop): developer and client High 0, Medium 0,
+  Low 3; admin High 0, Medium 0, Low 2; 150 API reads per role. **Time:** 730 s for the three
+  roles (1,308 s on the first run, developer's cold crawl about 13 min), inside step 17's
+  2,400 s.
+- **Also run:** `make fuzz` 1,869 passed in 58.6 min (contract and property tests, with item 6's
+  ETags and the cache-tracking fix; before the Nginx 404 and Gunicorn changes).

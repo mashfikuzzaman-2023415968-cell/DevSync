@@ -82,6 +82,11 @@ load-stack-down: ## Remove the load stack and its volumes (only project devsync-
 load: ## Load test: make load [PROFILE=smoke|full] [SCENARIO=all|mixed,spike,soak,limits] [KEEP=1]
 	python3 backend/scripts/load_run.py --profile $(or $(PROFILE),smoke) --scenario $(or $(SCENARIO),all) $(if $(KEEP),--keep,)
 
+# A chaos run (D461, D496): D457's failures on a fresh load stack under a light k6 load. Demo 3's
+# two-minute replica kill: `make chaos SCENARIO=api-kill KEEP=1` once, then `... REUSE=1`.
+chaos: ## Chaos run: make chaos [PROFILE=smoke|full] [SCENARIO=all|api-kill,...] [KEEP=1] [REUSE=1]
+	python3 backend/scripts/chaos.py --profile $(or $(PROFILE),smoke) --scenario $(or $(SCENARIO),all) $(if $(KEEP),--keep,) $(if $(REUSE),--reuse,)
+
 test: test-backend test-frontend ## Fast backend + frontend tests
 
 test-unit: ## Unit tests only (backend + frontend)
@@ -200,8 +205,8 @@ fuzz: test-stack-up ## Contract fuzzing (schemathesis) + property tests on the t
 	  -e FUZZ_EXAMPLES -e FUZZ_AUTH_EXAMPLES -e FUZZ_STATEFUL_EXAMPLES -e FUZZ_STATEFUL_STEPS \
 	  tests pytest -q -p no:cacheprovider -m "fuzz or property" $(PYTEST_ARGS)
 
-zap: test-stack-up ## DAST: ZAP's passive scan of the test stack, signed in (D157); reports in runs/zap/
+zap: test-stack-up ## DAST: ZAP passive scan as developer, client and admin + the API reads (D157, D463); runs/zap/
 	python3 backend/scripts/zap_scan.py
 
-chaos experiments backup restore-drill docs deps-update: ## Arrive in later phases
+experiments backup restore-drill docs deps-update: ## Arrive in later phases
 	@echo "make $@: available from the phase that builds it (see DEVSYNC_BUILD_SPEC.md §16.6 / §17)"

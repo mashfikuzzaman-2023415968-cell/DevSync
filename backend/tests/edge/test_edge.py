@@ -122,7 +122,16 @@ def test_notification_stream_location_proxies_to_the_api(edge: httpx.Client) -> 
 
 @pytest.mark.parametrize("path", ["/metrics", "/api/v1/health/ready"])
 def test_internal_endpoints_are_not_reachable(edge: httpx.Client, path: str) -> None:
-    assert edge.get(path).status_code == 404
+    r = edge.get(path)
+    assert r.status_code == 404
+    # The API's own 404, with every security header (D497): nothing tells them apart.
+    assert r.json()["error"]["code"] == "NOT_FOUND"
+    assert r.headers["content-security-policy"].startswith("default-src 'none'")
+    assert r.headers["strict-transport-security"].startswith("max-age=31536000")
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["x-frame-options"] == "DENY"
+    assert r.headers["cache-control"] == "no-store"
+    assert r.headers["x-request-id"]
 
 
 def test_trace_is_blocked(edge: httpx.Client) -> None:
