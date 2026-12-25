@@ -14,14 +14,22 @@
     tests; D488; pushed at `4586c41`); item 4 tooling (`3f725dc`: the load seed, k6 mixed with
     formation, spike, soak with bidders, limits, SSE holders, `make load`, the metrics report,
     workers warming their connections before traffic; D489, D490).
-  - **Item 4 still open:** a clean smoke baseline here. Three `make load PROFILE=smoke` runs:
-    spike, soak and limits passed, database counts always matched k6, ledger, audit chain and
-    teams always ok; mixed passed in five of eight attempts and missed p95 400 ms in three (412 ms
-    to 1.11 s) while Windows was busy with browsers and Roblox (D489 point 15). The full baseline
-    runs on Taeen's laptop.
-  - **Next:** the clean smoke baseline with Windows apps closed, then item 5 (query audits).
-  - **Dev and test stacks are stopped** on this laptop for the load work (D474); `make up` brings
-    the dev stack back with its data.
+  - **Item 4 done:** clean smoke baseline on Sara's WSL laptop with Windows apps closed
+    (`runs/load/20261225T075843Z`, smoke, not the result): every scenario PASS; mixed p95 93 ms,
+    p99 561 ms; formation p95 2.7 s; 30/30 notification streams; counts equal k6; ledger, audit,
+    teams ok. The run before it found jobs firing against an empty schema on a new load stack:
+    `load-stack-up` now migrates before the app starts (D491, `ba7507d`).
+  - **Item 5 done (`743f8f7`, D492):** no read's statement count grows with the data (smoke vs
+    full seed); the workspace name lookup now uses the primary key (33 → 0.5 ms; task board 63 →
+    29 ms, activity 53 → 24 ms on the full data); four N+1 reads batched (client bids view 26 →
+    116 statements for 2 → 20 bids before, flat now; plan changes; admin flags; admin contests;
+    plus admin questions and the case view's admin list); `tests/perf/test_query_counts.py`
+    pins every list endpoint (fails on the old code, passes now). 386 tests of the changed
+    services pass.
+  - **Next:** item 6 (caching and ETags), then push (`phase-15` on GitHub is at `4586c41`; local
+    commits `3f725dc`…`743f8f7` not pushed yet).
+  - **The dev stack is stopped** on this laptop for the load work (D474); `make up` brings it
+    back with its data. The test stack is up for item 5's tests.
   - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
     (9 of 80 requests timed out during a scale-up on this laptop); item 8 measures and fixes it.
   - **Full backend suite:** not yet run on item 2 + 3; a run on this laptop takes about 4–5 h
