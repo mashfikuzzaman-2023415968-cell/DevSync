@@ -153,6 +153,8 @@ export function FileDropzone({
           <img
             src={previewUrl}
             alt=""
+            width={preview === "square" ? 80 : 128}
+            height={80}
             className={cn(
               "rounded-md border border-border object-cover",
               preview === "square" ? "size-20" : "aspect-[16/10] w-32",

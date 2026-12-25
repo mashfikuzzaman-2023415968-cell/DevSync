@@ -81,6 +81,8 @@ function ImageManager({ item }: { item: PortfolioItem }) {
               <img
                 src={fileUrl(img.file.id)}
                 alt={`${item.title}, screenshot ${String(i + 1)}`}
+                width={1600}
+                height={1000}
                 loading="lazy"
                 className="aspect-[16/10] w-full rounded-md border border-border object-cover"
               />
@@ -328,6 +330,8 @@ export function PortfolioCard({ items, skills }: { items: PortfolioItem[]; skill
                   <img
                     src={fileUrl(item.images[0].file.id)}
                     alt=""
+                    width={1600}
+                    height={1000}
                     loading="lazy"
                     className="hidden aspect-[16/10] w-28 shrink-0 rounded-md border border-border object-cover sm:block"
                   />

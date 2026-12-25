@@ -192,7 +192,9 @@ const ACTIVE_ON_HOME = 3;
 function ActiveProjects() {
   const q = useMyProjects("active");
   const items = q.data?.pages[0]?.items ?? [];
-  if (q.isPending) return <Skeleton className="h-32 w-full rounded-lg" />;
+  // As tall as the empty card (342 px at every width, measured), so the cards below don't move
+  // when the list arrives (Lighthouse saw a 0.06 layout shift with the old 128 px block, D495).
+  if (q.isPending) return <Skeleton className="h-[21.375rem] w-full rounded-lg" />;
   if (q.isError || items.length === 0) {
     return (
       <Card>

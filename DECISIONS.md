@@ -5844,3 +5844,38 @@ Measured on Sara's WSL laptop, test stack, small data, in-process, median of 5 a
 | recommended | 13.1 (2: live client stars) | 52.3 (11) |
 `tests/perf/test_query_counts.py` now makes every Redis cache cold before the measured read, so
 it counts the loader's statements (a hit runs none and would hide an N+1).
+
+**D495 · Frontend performance, measured first (2026-12-25).** Lighthouse on the test stack (Sara's
+WSL laptop; a freshly seeded developer and client, so empty dashboards; not the result).
+- **Signed-in pages in `lighthouse.mjs` (D481):** `LH_SIGNED_IN=1` (gate step 16 from Phase 15)
+  seeds a verified developer and a client through the test-only router, signs in through Nginx
+  and audits `/dev` and `/client`, desktop and mobile. Targets as D462: performance ≥ 90 desktop,
+  ≥ 85 mobile, accessibility and best practices ≥ 95, no SEO. A redirect (sign-in, onboarding,
+  policies) fails the check. The cookie stays in the process: never printed, never written.
+  `LH_FULL=1` keeps each full report for diagnosis.
+- **First profile:** every page met its targets (developer dashboard 100/91, client 100/94
+  desktop/mobile performance; homepage 97–100/87–90), but the developer dashboard's desktop CLS
+  reached 0.056 once.
+- **Tried and reverted (no gain):** starting the shell chunk together with the page chunk (router
+  `lazy`), and loading the policy acceptance form only when its sheet opens. Mobile LCP stayed at
+  2.9–3.1 s (simulated throttling is dominated by the 195 KB entry chunk) and the developer
+  dashboard's desktop CLS rose to 0.068 in both runs.
+- **Kept, with before/after:**
+  - The "active projects" skeleton is now as tall as the empty card (342 px, measured at four
+    widths), instead of 128 px: developer dashboard desktop CLS 0.056/0.068 → 0.004–0.006.
+  - The homepage stats strip holds the research line's place while the numbers load (it jumped
+    from left to right once numbers existed): homepage desktop CLS 0.008 → 0.
+  - `width` and `height` on every `<img>` (16:10 screenshots, square thumbnails, upload
+    previews); the CSS aspect ratio still decides the shown size. `src/design/images.test.ts`
+    keeps it so.
+- **After (two runs):** homepage 100/89 performance, CLS 0/0; developer dashboard 100/90–91, CLS
+  ≤ 0.007; client dashboard 100/91–92; accessibility 100 and best practices 96–100 everywhere.
+- **Already in place, not changed:** route prefetch on hover, focus and touch for the main
+  navigation (`app/prefetch.ts`); `VirtualList` on the lists that can pass 50 rows
+  (notifications, comments, files, evidence, check-ins). The other lists are capped by the rules
+  (30 open bids) or by the data (one reputation history row per finished project); no chart was
+  slow (dashboard TBT ≤ 165 ms mobile), so nothing was memoised.
+- **Left as they are:** the homepage's console 401 (anonymous `/auth/me`; best practices 96 ≥ 95;
+  the session cookie is HttpOnly on purpose, so the page can't know it is signed out without
+  asking); Lighthouse's experimental label-content-name-mismatch on the account menu (its visible
+  text is the avatar's initials; accessibility scores 100).

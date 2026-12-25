@@ -51,6 +51,10 @@ export function StatsStrip() {
               <Figure key={stat.key} stat={stat} value={value} />
             ))}
           </div>
+        ) : stats.isPending ? (
+          // Holds the research line where it ends up once the numbers arrive (desktop rows put
+          // it on the right), so it doesn't jump sideways (Lighthouse saw a 0.008 shift, D495).
+          <div aria-hidden="true" className="hidden lg:block" />
         ) : null}
         <p className="flex items-center gap-3 text-body-sm text-text-muted">
           <GraduationCap className="size-5 shrink-0 text-primary" aria-hidden="true" />

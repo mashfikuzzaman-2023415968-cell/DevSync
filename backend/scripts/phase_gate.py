@@ -730,7 +730,12 @@ def step_performance(g: Gate) -> str:
         g,
         "",
         [],
-        env={"LH_URL": "https://localhost:8443/", "LH_OUT": "/runs/lighthouse.json"},
+        env={
+            "LH_URL": "https://localhost:8443/",
+            "LH_OUT": "/runs/lighthouse.json",
+            # From Phase 15 the signed-in developer and client dashboards too (D462, D481).
+            "LH_SIGNED_IN": "1" if g.phase >= 15 else "0",
+        },
         command="node scripts/lighthouse.mjs",
     )
     notes.append(lighthouse)
@@ -745,8 +750,10 @@ def step_performance(g: Gate) -> str:
         notes.append("algorithm budgets met")
     summary = json.loads((RUNS / "lighthouse.json").read_text(encoding="utf-8"))
     scores = "; ".join(
-        f"{r['profile']} {r['scores']['performance']}/{r['scores']['accessibility']}/"
-        f"{r['scores']['best-practices']}/{r['scores']['seo']} LCP {r['lcpMs']}ms"
+        f"{r.get('page', 'home')} {r['profile']} {r['scores']['performance']}/"
+        f"{r['scores']['accessibility']}/{r['scores']['best-practices']}"
+        + (f"/{r['scores']['seo']}" if r.get("page", "home") == "home" else "")
+        + f" LCP {r['lcpMs']}ms"
         for r in summary["results"]
     )
     return f"Lighthouse {scores}; " + "; ".join(notes[1:])

@@ -36,8 +36,14 @@
     52.3 ms. Checks: 43 related test files 2,450 passed (2 test-bookkeeping failures fixed and
     re-run: query counts now measure with the caches cold); edge 34 passed through Nginx; gate
     lint, types, static security, forbidden, migrations pass; npm audit 0; build; Vitest 1,171.
-  - **Next:** push items 4–6 (`phase-15` on GitHub is at `4586c41`), then item 7 (frontend
-    performance and Lighthouse).
+  - **Items 4–6 pushed** (`phase-15` on GitHub at `cf69b09`).
+  - **Item 7 done (D495):** `lighthouse.mjs` also audits the signed-in developer and client
+    dashboards (gate step 16 from Phase 15); profiled first, two loading changes tried and
+    reverted (no gain); kept: the active-projects skeleton sized like the empty card (developer
+    dashboard desktop CLS 0.056 → ≤ 0.007), the stats strip holding the research line's place
+    (homepage desktop CLS 0.008 → 0), `width`/`height` on every image with a test. All pages
+    meet their targets on Sara's laptop (dashboards 100 desktop, 90–92 mobile).
+  - **Next:** item 8 (chaos, ZAP with three roles and the API scan, fuzzing).
   - **The dev stack is stopped** on this laptop for the load work (D474); `make up` brings it
     back with its data. The test stack is up.
   - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
@@ -605,7 +611,9 @@
 - Item 6: caching and ETags (D493, D494); the guard test found four tables a loader read but its
   scope didn't list; the gate's static checks asked for a constant-time compare in the cache lock
   release (done, though the value isn't a secret).
-- Not pushed yet: items 4–6 wait for Sara's token, typed in her own terminal.
+- Items 4–6 pushed (`cf69b09`).
+- Item 7: Lighthouse on the signed-in dashboards, two layout shifts fixed, image dimensions
+  (D495).
 ### 2026-12-24 — Sara (with Claude Code), Phase 15 start (WSL 2 laptop)
 - Steps 0–3 of the start prompt: laptop checked, `phase-15` branched from `origin/main`, stacks up,
   the stage-3 demo walked through Nginx as three roles, Step 2's claims verified (Redis or Postgres

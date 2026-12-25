@@ -145,6 +145,8 @@ function Profile({ p, isMe, canReport }: { p: PublicProfile; isMe: boolean; canR
                         <img
                           src={fileUrl(item.image_ids[0])}
                           alt={`${item.title}, screenshot`}
+                          width={1600}
+                          height={1000}
                           loading="lazy"
                           className="aspect-[16/10] w-full border-b border-border object-cover"
                         />
@@ -180,6 +182,8 @@ function Profile({ p, isMe, canReport }: { p: PublicProfile; isMe: boolean; canR
                                 <img
                                   src={fileUrl(id)}
                                   alt={`${item.title}, screenshot ${String(i + 2)}`}
+                                  width={800}
+                                  height={800}
                                   loading="lazy"
                                   className="aspect-square w-full rounded-md border border-border object-cover"
                                 />
