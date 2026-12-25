@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.core.config import Environment, get_settings
@@ -34,7 +34,7 @@ def connection_count(pool_size: int, max_overflow: int, wanted: int) -> int:
 
 async def _hold_one(engine: AsyncEngine, opened: asyncio.Barrier) -> None:
     async with engine.connect() as conn:
-        await conn.execute(text("SELECT 1"))
+        await conn.execute(select(1))
         # Keep this connection until all are open, so the pool really holds `count` of them
         # (otherwise one connection would be returned and reused by every task).
         await opened.wait()

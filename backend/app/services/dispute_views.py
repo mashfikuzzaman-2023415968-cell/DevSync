@@ -466,8 +466,7 @@ async def _admin_process(db: AsyncSession, ctx: Ctx, d: Dispute) -> AdminCasePro
         assignments=await _assignments(db, d), assigned_to=await _admin(db, d.assigned_to),
         assigned_to_me=mine, you_are_senior=senior, senior_review=d.senior_review,
         conflict=cases.CONFLICT_TEXT[conflict] if conflict is not None else None,
-        eligible_admins=[a for uid in await cases.eligible(db, d, CaseRole.INVESTIGATE)
-                         if (a := await _admin(db, uid)) is not None]
+        eligible_admins=await _admins(db, await cases.eligible(db, d, CaseRole.INVESTIGATE))
         if senior and working and not party else [],
         people=await _people(db, d, client),
         policy_sections=[PolicySectionRef(id=k, heading=v)
@@ -498,6 +497,18 @@ async def _admin(db: AsyncSession, uid: uuid.UUID | None) -> NamedAdmin | None:
     if row is None:
         return None
     return NamedAdmin(user_id=row.id, name=row.display_name, senior=row.admin_senior)
+
+
+async def _admins(db: AsyncSession, uids: list[uuid.UUID]) -> list[NamedAdmin]:
+    """Many admins in one statement, in `uids`' order (one `get` per admin was an N+1, D492)."""
+    if not uids:
+        return []
+    rows = await db.execute(
+        select(User.id, User.display_name, User.admin_senior).where(User.id.in_(uids))
+    )
+    found = {uid: (name, senior) for uid, name, senior in rows.tuples().all()}
+    return [NamedAdmin(user_id=uid, name=found[uid][0], senior=found[uid][1])
+            for uid in uids if uid in found]  # fmt: skip
 
 
 async def _people(db: AsyncSession, d: Dispute, client: uuid.UUID | None) -> list[CasePerson]:

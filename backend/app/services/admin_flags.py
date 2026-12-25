@@ -90,20 +90,6 @@ def _decode(cursor: str) -> tuple[datetime, uuid.UUID]:
                           fields={"cursor": "Invalid"}) from exc  # fmt: skip
 
 
-async def _subjects(db: AsyncSession, flag: IntegrityFlag) -> list[Subject]:
-    ids = list(flag.subject_ids)
-    if flag.subject_type == "REVIEW":
-        rows = (await db.execute(
-            select(Review.id, Review.reviewer_id, Review.reviewee_id).where(Review.id.in_(ids))
-        )).all()  # fmt: skip
-        names = await display_names(db, [r[1] for r in rows] + [r[2] for r in rows])
-        return [Subject(id=r[0], kind="REVIEW",
-                        name=f"{names.get(r[1], 'Deleted user')} about "
-                             f"{names.get(r[2], 'Deleted user')}") for r in rows]  # fmt: skip
-    names = await display_names(db, ids)
-    return [Subject(id=i, kind="USER", name=names.get(i, "Deleted user")) for i in ids]
-
-
 async def _people(db: AsyncSession, flag: IntegrityFlag) -> set[uuid.UUID]:
     """Everyone the flag is about: its users, or the reviewers and reviewees of its reviews."""
     if flag.subject_type != "REVIEW":
@@ -113,13 +99,33 @@ async def _people(db: AsyncSession, flag: IntegrityFlag) -> set[uuid.UUID]:
     return {u for r in rows for u in r}
 
 
-async def _item(db: AsyncSession, f: IntegrityFlag) -> FlagItem:
-    return FlagItem(
-        id=f.id, rule=f.rule.value,
-        rule_label=FLAG_RULE_LABELS[f.rule],
-        status=f.status.value,
-        subjects=await _subjects(db, f), created_at=f.created_at, last_seen_at=f.last_seen_at,
-    )  # fmt: skip
+async def _items(db: AsyncSession, flags: list[IntegrityFlag]) -> list[FlagItem]:
+    """A page of flags with their subjects in two statements, whatever the page holds (one
+    subject lookup per flag was an N+1, D492). Review subjects in the flag's own order."""
+    review_ids = [i for f in flags if f.subject_type == "REVIEW" for i in f.subject_ids]
+    reviews: dict[uuid.UUID, tuple[uuid.UUID, uuid.UUID]] = {}
+    if review_ids:
+        rows = await db.execute(
+            select(Review.id, Review.reviewer_id, Review.reviewee_id)
+            .where(Review.id.in_(review_ids))
+        )  # fmt: skip
+        reviews = {rid: (a, b) for rid, a, b in rows.tuples().all()}
+    people = [i for f in flags if f.subject_type != "REVIEW" for i in f.subject_ids]
+    people += [u for pair in reviews.values() for u in pair]
+    names = await display_names(db, people) if people else {}
+
+    def subjects(f: IntegrityFlag) -> list[Subject]:
+        if f.subject_type == "REVIEW":
+            return [Subject(id=rid, kind="REVIEW",
+                            name=f"{names.get(reviews[rid][0], 'Deleted user')} about "
+                                 f"{names.get(reviews[rid][1], 'Deleted user')}")
+                    for rid in f.subject_ids if rid in reviews]  # fmt: skip
+        return [Subject(id=i, kind="USER", name=names.get(i, "Deleted user"))
+                for i in f.subject_ids]  # fmt: skip
+
+    return [FlagItem(id=f.id, rule=f.rule.value, rule_label=FLAG_RULE_LABELS[f.rule],
+                     status=f.status.value, subjects=subjects(f), created_at=f.created_at,
+                     last_seen_at=f.last_seen_at) for f in flags]  # fmt: skip
 
 
 async def list_flags(
@@ -151,7 +157,7 @@ async def list_flags(
             q.order_by(IntegrityFlag.created_at, IntegrityFlag.id).limit(PAGE + 1)))  # fmt: skip
         more = len(rows) > PAGE
         rows = rows[:PAGE]
-        items = sorted([await _item(db, f) for f in rows], key=lambda i: (i.rule, i.created_at))
+        items = sorted(await _items(db, rows), key=lambda i: (i.rule, i.created_at))
         return FlagList(
             items=items, open_by_rule=dict(counts), total=int(total or 0),
             next_cursor=_cursor(rows[-1].created_at, rows[-1].id) if more and rows else None,
@@ -192,7 +198,7 @@ async def flag_detail(ctx: Ctx, flag_id: uuid.UUID) -> FlagDetail:
         flag = await db.get(IntegrityFlag, flag_id)
         if flag is None:
             raise NotFoundError
-        item = await _item(db, flag)
+        item = (await _items(db, [flag]))[0]
         shown, hidden = await _visible_reviews(db, flag)
         people = await _people(db, flag)
         decider = await db.scalar(select(User.display_name).where(User.id == flag.decided_by)) \
@@ -284,19 +290,38 @@ async def dismiss(ctx: Ctx, flag_id: uuid.UUID, reason: str) -> FlagDecisionOut:
 
 
 async def _contest_item(db: AsyncSession, c: ReviewContest) -> ContestItem:
-    review = await db.get(Review, c.review_id)
-    names = await display_names(db, [review.reviewer_id, review.reviewee_id] if review else [])
-    title = await db.scalar(select(Project.title).where(Project.id == c.project_id))
-    d = await db.scalar(select(Dispute).where(Dispute.review_id == c.review_id)
-                        .order_by(Dispute.created_at.desc()).limit(1))  # fmt: skip
-    return ContestItem(
-        id=c.id, review_id=c.review_id, project_title=title or "",
-        reviewer=names.get(review.reviewer_id, "") if review else "",
-        reviewee=names.get(review.reviewee_id, "") if review else "",
-        status=c.status.value,
-        dispute_id=d.id if d else None, dispute_status=d.status.value if d else None,
-        created_at=c.created_at,
-    )  # fmt: skip
+    return (await _contest_items(db, [c]))[0]
+
+
+async def _contest_items(db: AsyncSession, contests: list[ReviewContest]) -> list[ContestItem]:
+    """Contests with their review, names, project title and latest dispute: four statements for
+    the whole page (four per contest was an N+1, D492)."""
+    if not contests:
+        return []
+    review_ids = list({c.review_id for c in contests})
+    reviews = {r.id: r for r in await db.scalars(select(Review).where(Review.id.in_(review_ids)))}
+    names = await display_names(
+        db, [u for r in reviews.values() for u in (r.reviewer_id, r.reviewee_id)]
+    )
+    titles = dict((await db.execute(
+        select(Project.id, Project.title).where(Project.id.in_({c.project_id for c in contests}))
+    )).tuples().all())  # fmt: skip
+    latest = {d.review_id: d for d in await db.scalars(
+        select(Dispute).where(Dispute.review_id.in_(review_ids))
+        .order_by(Dispute.review_id, Dispute.created_at.desc()).distinct(Dispute.review_id)
+    )}  # fmt: skip
+    items = []
+    for c in contests:
+        review, d = reviews.get(c.review_id), latest.get(c.review_id)
+        items.append(ContestItem(
+            id=c.id, review_id=c.review_id, project_title=titles.get(c.project_id) or "",
+            reviewer=names.get(review.reviewer_id, "") if review else "",
+            reviewee=names.get(review.reviewee_id, "") if review else "",
+            status=c.status.value,
+            dispute_id=d.id if d else None, dispute_status=d.status.value if d else None,
+            created_at=c.created_at,
+        ))  # fmt: skip
+    return items
 
 
 async def list_contests(
@@ -320,7 +345,7 @@ async def list_contests(
         more = len(rows) > PAGE
         rows = rows[:PAGE]
         return ContestList(
-            items=[await _contest_item(db, c) for c in rows], total=int(total or 0),
+            items=await _contest_items(db, rows), total=int(total or 0),
             next_cursor=_cursor(rows[-1].created_at, rows[-1].id) if more and rows else None,
         )  # fmt: skip
 

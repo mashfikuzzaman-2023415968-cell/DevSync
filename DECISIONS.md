@@ -5735,3 +5735,43 @@ the gauge at 0. `load-stack-up` now builds, starts only Postgres, both Redis ins
 PgBouncer, migrates, then starts everything else. The demo stack is not affected (`demo-reset`
 runs on a database that already exists). The next run's metrics must show no failed job and the
 gauge at 0. If the gauge drifts again, the metric itself gets fixed.
+
+**D492 · Query audit: flat statement counts and one indexed lookup (2026-12-25).** Item 5
+measured every read in two ways. First, the Step 3 statement counter on the load stack with the
+smoke and the full seed (90 → 1,351 users, 148 → 7,500 bids, 48 → 480 tasks): no read's
+statement count grew with the data. Second, statement timings on the full data: one statement
+stood out. The workspace's name lookup (`workspace.people`, behind the task board and the
+activity feed) was `users.id = client OR users.id IN (members)`. The OR stopped Postgres from
+using `pk_users`, so it read every user and ran the users RLS policy on each one: 33 ms with
+1,351 users, growing with the table. As one id list (`IN (members UNION ALL client)`) it takes
+0.5 ms on the same data and returns the same rows. On the full data the client's task board went
+from 63 to 29 ms median and the activity feed from 53 to 24 ms. `reports._people_projects` had
+the same shape and is rewritten the same way.
+
+`tests/perf/test_query_counts.py` reads each list endpoint with 2 and then 20 rows behind it and
+fails if the statement count grows, naming the statements that repeat. It covers the task board,
+milestone tasks, activity, plan changes, dashboard and risks (as client and as lead), the public
+list, search with and without client filters, recommended, own bids, the client's bids view,
+notifications, and the admin flag, user and audit lists. It found four real N+1 reads, now each
+fixed with a constant number of statements:
+1. **The client's bids view:** 26 → 116 statements for 2 → 20 bids. A bidder without a
+   reputation snapshot (every new developer until the reputation job first runs for them) cost
+   five statements: the platform β (the same for everyone), evidence domains, user, profile,
+   certificate. `reputation_read.read_many` now computes β once and uses the new
+   `verified_items_many` and `evidence_domains_many`; the single-developer functions call them,
+   so there is one rule.
+2. **Plan changes:** one milestone `get` per request. The session's identity map holds rows
+   weakly, so a preload that nobody keeps a reference to doesn't help; the list now passes the
+   milestones (and the names) to `_out`.
+3. **Admin flags:** one subject lookup per flag; now two statements for the page.
+4. **Admin contests:** four statements per contest; now four for the page.
+The admin question list (a `get` per question for skill and competency) and the admin case view
+(`eligible_admins`, one `get` per admin) are batched the same way. Every test fails on the code
+before these fixes and passes after (the notifications list was already flat).
+
+Also found, not changed: every RLS helper (`app_uid()`, `is_admin()`, …) carries
+`SET search_path`, which stops Postgres from inlining it, so a policy costs about 25 µs per row
+it filters. With the app's indexed reads this is a few rows per request (no statement over
+10 ms remained after the fix above). A policy rewrite (`(SELECT app_uid())` init plans, cheap
+checks first) would touch every table's security and has no measured need yet. It is recorded
+for Phase 16 if a larger data set shows one. No index was added: no plan showed a missing one.

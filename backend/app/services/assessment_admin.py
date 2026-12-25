@@ -278,9 +278,20 @@ async def set_accommodation(
 # --------------------------------------------------------------------- question bank
 
 
-async def _question_out(ctx: Ctx, q: Question) -> QuestionAdminOut:
-    skill = await ctx.db.get(Skill, q.skill_id)
-    comp = await ctx.db.get(Competency, q.competency_id) if q.competency_id else None
+async def _question_out(
+    ctx: Ctx,
+    q: Question,
+    *,
+    skills: dict[uuid.UUID, Skill] | None = None,
+    comps: dict[uuid.UUID, Competency] | None = None,
+) -> QuestionAdminOut:
+    """One question; `skills`/`comps`: what a list already read (D492)."""
+    if skills is not None and comps is not None:
+        skill = skills.get(q.skill_id)
+        comp = comps.get(q.competency_id) if q.competency_id else None
+    else:
+        skill = await ctx.db.get(Skill, q.skill_id)
+        comp = await ctx.db.get(Competency, q.competency_id) if q.competency_id else None
     return QuestionAdminOut(
         id=q.id,
         slug=q.slug,
@@ -328,7 +339,20 @@ async def list_questions(
     if source is not None:
         stmt = stmt.where(Question.source == source)
     stmt = stmt.order_by(Question.slug, Question.id).offset(offset).limit(min(limit, MAX_LIST))
-    return [await _question_out(ctx, q) for q in (await ctx.db.scalars(stmt)).all()]
+    questions = list((await ctx.db.scalars(stmt)).all())
+    # The page's skills and competencies in two statements, not one `get` each (D492).
+    skill_ids = {q.skill_id for q in questions}
+    comp_ids = {q.competency_id for q in questions if q.competency_id}
+    skills = (
+        {s.id: s for s in await ctx.db.scalars(select(Skill).where(Skill.id.in_(skill_ids)))}
+        if skill_ids else {}
+    )  # fmt: skip
+    comps = (
+        {c.id: c for c in await ctx.db.scalars(
+            select(Competency).where(Competency.id.in_(comp_ids)))}
+        if comp_ids else {}
+    )  # fmt: skip
+    return [await _question_out(ctx, q, skills=skills, comps=comps) for q in questions]
 
 
 async def _question(ctx: Ctx, question_id: uuid.UUID, *, lock: bool = False) -> Question:

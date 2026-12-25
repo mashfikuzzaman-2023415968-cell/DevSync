@@ -41,26 +41,38 @@ async def verified_items(db: AsyncSession, developer_id: uuid.UUID) -> int:
 
     "Complete profile" means a headline or a bio (Phase 5's rule). A certificate counts once an
     admin verified it (D94: Phase 5 left this item out although §9.1.3 lists it)."""
-    user = await db.get(User, developer_id)
-    if user is None:
-        return 0
-    items = int(user.phone_verified_at is not None) + int(user.email_verified_at is not None)
-    profile = await db.scalar(
-        select(DeveloperProfile).where(DeveloperProfile.user_id == developer_id)
-    )
-    if profile is not None and (profile.headline or profile.bio):
-        items += 1
-    certificate = await db.scalar(
-        select(Certificate.id)
-        .where(
-            Certificate.user_id == developer_id,
-            Certificate.status == VerificationStatus.VERIFIED,
+    return (await verified_items_many(db, [developer_id]))[developer_id]
+
+
+async def verified_items_many(
+    db: AsyncSession, developer_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """`verified_items` for several developers in three statements, whatever their number (one
+    developer at a time was an N+1 in the client's bids view, D492). A user the session can't
+    read counts 0, as before."""
+    ids = list(dict.fromkeys(developer_ids))
+    if not ids:
+        return {}
+    users = (await db.execute(
+        select(User.id, User.phone_verified_at, User.email_verified_at).where(User.id.in_(ids))
+    )).tuples().all()  # fmt: skip
+    complete = set(await db.scalars(
+        select(DeveloperProfile.user_id).where(
+            DeveloperProfile.user_id.in_(ids),
+            or_(func.coalesce(DeveloperProfile.headline, "") != "",
+                func.coalesce(DeveloperProfile.bio, "") != ""),
         )
-        .limit(1)
-    )
-    if certificate is not None:
-        items += 1
-    return items
+    ))  # fmt: skip
+    certified = set(await db.scalars(
+        select(Certificate.user_id).where(
+            Certificate.user_id.in_(ids), Certificate.status == VerificationStatus.VERIFIED
+        ).distinct()
+    ))  # fmt: skip
+    out = dict.fromkeys(ids, 0)
+    for uid, phone, email in users:
+        out[uid] = (int(phone is not None) + int(email is not None)
+                    + int(uid in complete) + int(uid in certified))  # fmt: skip
+    return out
 
 
 async def evidence_domains(
@@ -69,23 +81,36 @@ async def evidence_domains(
     """Distinct skill domains with a passing skill-evidence score (for ω⁰ and per-skill
     competency). A role assessment counts only while it is a valid pass (passed, not voided, not
     expired; role assessment spec §8.4); practice tests count as before."""
+    return (await evidence_domains_many(db, [developer_id], pass_mark))[developer_id]
+
+
+async def evidence_domains_many(
+    db: AsyncSession, developer_ids: list[uuid.UUID], pass_mark: Decimal
+) -> dict[uuid.UUID, frozenset[str]]:
+    """`evidence_domains` for several developers in one statement (D492)."""
+    ids = list(dict.fromkeys(developer_ids))
+    if not ids:
+        return {}
     role = SkillEvidence.source == EvidenceSource.ROLE_ASSESSMENT
     valid_role_pass = and_(
         SkillEvidence.passed.is_(True),
         SkillEvidence.voided_at.is_(None),
         SkillEvidence.valid_until > func.now(),
     )
-    rows = await db.scalars(
-        select(Skill.domain)
+    rows = await db.execute(
+        select(SkillEvidence.user_id, Skill.domain)
         .join(SkillEvidence, SkillEvidence.skill_id == Skill.id)
         .where(
-            SkillEvidence.user_id == developer_id,
+            SkillEvidence.user_id.in_(ids),
             SkillEvidence.score >= pass_mark,
             or_(~role, valid_role_pass),
         )
         .distinct()
     )
-    return frozenset(str(d.value) for d in rows.all())
+    found: dict[uuid.UUID, set[str]] = {uid: set() for uid in ids}
+    for uid, domain in rows.tuples().all():
+        found[uid].add(str(domain.value))
+    return {uid: frozenset(d) for uid, d in found.items()}
 
 
 async def evidence(

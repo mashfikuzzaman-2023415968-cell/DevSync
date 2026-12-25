@@ -70,17 +70,18 @@ def _view_from_snapshot(snap: ReputationSnapshot, newcomer_threshold: int) -> Re
 newcomer_params = reputation_inputs.newcomer_params
 
 
-async def _computed_newcomer(
-    db: AsyncSession, developer_id: uuid.UUID, settings: PlatformSettingsValues
+def _computed_newcomer(
+    developer_id: uuid.UUID,
+    settings: PlatformSettingsValues,
+    *,
+    verified_items: int,
+    evidence_domains: int,
+    beta: Decimal,
 ) -> ReputationView:
-    beta = await reputation_inputs.newcomer_review(db, settings)
-    domains = await reputation_inputs.evidence_domains(
-        db, developer_id, settings.newcomer.pass_mark
-    )
     snap = newcomer_snapshot(
         NewcomerInputs(
-            verified_items=await reputation_inputs.verified_items(db, developer_id),
-            evidence_domains=len(domains),
+            verified_items=verified_items,
+            evidence_domains=evidence_domains,
             newcomer_review_beta=beta,
         ),
         newcomer_params(settings),
@@ -113,9 +114,20 @@ async def read_many(
         )
         for snap in snapshots:
             out[snap.developer_id] = _view_from_snapshot(snap, settings.newcomer.threshold)
-    for dev_id in developer_ids:
-        if dev_id not in out:
-            out[dev_id] = await _computed_newcomer(db, dev_id, settings)
+    missing = [d for d in dict.fromkeys(developer_ids) if d not in out]
+    if missing:
+        # The platform β once and everyone's evidence in batches: five statements per newcomer
+        # without a snapshot was an N+1 in the client's bids view (D492).
+        beta = await reputation_inputs.newcomer_review(db, settings)
+        items = await reputation_inputs.verified_items_many(db, missing)
+        domains = await reputation_inputs.evidence_domains_many(
+            db, missing, settings.newcomer.pass_mark
+        )
+        for dev_id in missing:
+            out[dev_id] = _computed_newcomer(
+                dev_id, settings, verified_items=items[dev_id],
+                evidence_domains=len(domains[dev_id]), beta=beta,
+            )  # fmt: skip
     return out
 
 

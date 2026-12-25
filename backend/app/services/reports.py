@@ -188,9 +188,11 @@ async def _people_projects(db: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UU
     """Projects the person took part in, as client or team member: where a case can be opened."""
     member = select(Team.project_id).join(TeamMember, TeamMember.team_id == Team.id).where(
         TeamMember.developer_id == user_id)  # fmt: skip
+    own = select(Project.id).where(Project.client_id == user_id)
+    # One id list rather than `client_id = … OR id IN (…)`, which read every project (D492).
     rows = await db.execute(
         select(Project.id, Project.title)
-        .where((Project.client_id == user_id) | Project.id.in_(member))
+        .where(Project.id.in_(member.union(own)))
         .order_by(Project.created_at.desc()).limit(50)
     )  # fmt: skip
     return dict(rows.tuples().all())

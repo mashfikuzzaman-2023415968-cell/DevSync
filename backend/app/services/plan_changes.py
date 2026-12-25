@@ -166,11 +166,21 @@ async def _names(db: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
 
 
 async def _out(
-    db: AsyncSession, ctx: Ctx, project: Project, lead: uuid.UUID | None, r: PlanChangeRequest
+    db: AsyncSession,
+    ctx: Ctx,
+    project: Project,
+    lead: uuid.UUID | None,
+    r: PlanChangeRequest,
+    *,
+    names: dict[uuid.UUID, str] | None = None,
+    milestones: dict[uuid.UUID, Milestone] | None = None,
 ) -> PlanChangeOut:
-    people = {uid for uid in (r.proposed_by, r.responded_by) if uid is not None}
-    names = await _names(db, people)
-    milestone = await db.get(Milestone, r.milestone_id)
+    if names is None:
+        names = await _names(db, {u for u in (r.proposed_by, r.responded_by) if u is not None})
+    if milestones is not None:
+        milestone = milestones.get(r.milestone_id) if r.milestone_id else None
+    else:
+        milestone = await db.get(Milestone, r.milestone_id)
     if r.kind is None or r.milestone_id is None or r.respond_by is None:
         raise RuntimeError("an unfinished plan change")  # a CHECK keeps this from existing
     by_client = r.proposed_by == project.client_id
@@ -238,8 +248,20 @@ async def listing(ctx: Ctx, project_id: uuid.UUID) -> PlanChanges:
         lead = await _lead(db, ws.team)
         why_not = await _why_not(db, ws.project)
         allowed = ctx.uid in (ws.project.client_id, lead)
+        # Everyone's names and every milestone once for the list (two statements per request
+        # was an N+1, D492). Passed in, not left to `get`: the session forgets unreferenced rows.
+        names = await _names(db, {u for r in rows for u in (r.proposed_by, r.responded_by)
+                                  if u is not None})  # fmt: skip
+        ids = {r.milestone_id for r in rows if r.milestone_id is not None}
+        milestones = (
+            {m.id: m for m in await db.scalars(select(Milestone).where(Milestone.id.in_(ids)))}
+            if ids else {}
+        )  # fmt: skip
         return PlanChanges(
-            items=[await _out(db, ctx, ws.project, lead, r) for r in rows],
+            items=[
+                await _out(db, ctx, ws.project, lead, r, names=names, milestones=milestones)
+                for r in rows
+            ],
             can_propose=allowed and why_not is None,
             why_not=why_not if allowed else None,
         )

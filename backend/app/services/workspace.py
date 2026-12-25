@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sqlalchemy import select
+from sqlalchemy import literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import ForbiddenError, InvalidStateTransition, NotFoundError
@@ -106,12 +106,15 @@ async def people(ws: Workspace) -> dict[uuid.UUID, str]:
     departed ones included, so old tasks and comments still show a name). Read as SYSTEM after
     the caller was admitted by `load`: the users table is own-row-only under RLS."""
     async with open_session(DbContext.system(), job=True) as db:
-        devs = select(TeamMember.developer_id).where(TeamMember.team_id == ws.team.id)
-        rows = await db.execute(
-            select(User.id, User.display_name).where(
-                (User.id == ws.project.client_id) | User.id.in_(devs)
-            )
+        # One id list, so Postgres looks each person up by primary key. `id = client OR id IN
+        # (members)` read every user and ran the RLS policy on each: 33 ms with 1,351 users,
+        # 0.5 ms this way, and growing with the users table (D492).
+        everyone = (
+            select(TeamMember.developer_id)
+            .where(TeamMember.team_id == ws.team.id)
+            .union_all(select(literal(ws.project.client_id, User.id.type)))
         )
+        rows = await db.execute(select(User.id, User.display_name).where(User.id.in_(everyone)))
         return dict(rows.tuples().all())
 
 
