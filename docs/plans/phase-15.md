@@ -463,20 +463,29 @@ and DECISIONS from D449, and carry on from the last commit.
 
 ## 17. Hand-over to Phase 16
 
-- **E9's result files:** `runs/load/<UTC>/{summary-mixed.json, summary-spike.json,
-  summary-soak.json, summary-limits.json, formation.json, metrics.md, machine.json}` from the gate
-  laptop's run (commit and machine inside); `run_experiments.py` reads the newest gate run, never
-  a smoke run.
-- **Demo 3 load-and-kill:** on the demo stack after `make demo-up STAGE=3`: open the app in a
-  browser; `make chaos SCENARIO=api-kill` (two minutes, offline): it starts the light k6 load,
-  kills one API replica, restarts it and prints errors and recovery; keep clicking during it.
+- **E9's result files:** `runs/load/<UTC>/{report.json, report.md, summary-mixed.json,
+  summary-spike.json, summary-soak.json, summary-limits.json, metrics-before.json,
+  metrics-after.json, stats.jsonl, machine.json}` from the gate laptop's full run (commit and
+  machine inside; formation's end-to-end times are k6's formation trend in `summary-mixed.json`);
+  `run_experiments.py` reads the newest gate run, never a smoke run (`machine.json` says which).
+- **Demo 3 load-and-kill (as built, D496):** on the load stack, never the demo stack (it has one
+  replica set for the demo and chaos never touches it): `make chaos SCENARIO=api-kill KEEP=1` the
+  first time (stack up and seed, then two minutes), then `make chaos SCENARIO=api-kill REUSE=1
+  KEEP=1` for each showing; `make load-stack-down` at the end. It starts the light k6 load, kills
+  one API replica, restarts it and prints the errors and the time until Nginx uses it again.
+- **Gate time limits to confirm (D498):** the full load and chaos runs have 5,400 s each, set from
+  smoke runs plus the fixed lengths; Taeen's first full gate run measures them.
 - **Deployment guide needs:** the production overlay with PgBouncer and `redis-cache`, the
   connection budget (§5), `REDIS_CACHE_PASSWORD`, `DB_POOLER`, the metrics ports kept internal, the
   CI decision for the 5-hour gate (Taeen), the nightly k6 smoke.
 - **Gate chaining:** Phase 16's checks that need the test stack must run before `phase15_checks`
   or start it again (step 2 above stops it).
-- **Left over:** P13-5, P13-7 (Taeen), P13-6 and P14-4; the `www` → apex redirect, backups and the
-  restore drill.
+- **CI:** the `gate` job still stops at 90 minutes while the gate takes over 5 hours: Taeen
+  decides what CI runs (D464). The nightly `k6-smoke` job is added (`.github/workflows/ci.yml`).
+- **Left over:** P13-5, P13-7 (Taeen), P13-6 and P14-4; P14-3's two jobs (`client_trust.refresh_all`,
+  `disputes.advance`) not yet load-tested; the `www` → apex redirect, backups and the restore
+  drill; the RLS helper rewrite if larger data shows a need (D492); `make demo-reset STAGE=3`
+  timed on the gate laptop (P14-2, D446).
 
 ## 18. Verification (end to end)
 

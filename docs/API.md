@@ -20,7 +20,7 @@ Every state-changing request needs `X-CSRF-Token` (from `GET /auth/csrf`) and a 
 `Origin`. Public forms carry `captcha`, `website` (honeypot) and `started_at_ms`.
 
 ## Phase 2 endpoints
-- `GET /public/stats` (public, cached 5 min, `Cache-Control: public, max-age=300`): live
+- `GET /public/stats` (public, cached 5 min; since Phase 15 `Cache-Control: private, no-cache` with an ETag, D471): live
   homepage numbers; a field is present only when it exists and is non-zero
   (`{"developers": 42}`). Aggregates come from the SECURITY DEFINER function `public_stats()`.
 - `POST /client-errors` (public, CSRF + Origin, ≤ 8 KB, 10/min + 50/h per IP): frontend error
@@ -537,3 +537,18 @@ categories and `would_work_again`; suspend and restore create and lift a sanctio
 `ACCOUNT_SUSPENDED` is 403 (was 401). Test-only: `seed/user` gains `accept_policies` and `senior`;
 POST `/__test__/disputes/advance`, `/sanctions/expire`, `/client-trust/{user_id}/refresh`,
 `/disputes/{id}/stage-deadline`, `/projects/{id}/agreement/accept-all`.
+
+## Phase 15 — caching, ETags and outages (D454, D455, D470; no new routes)
+
+- **ETags on the anonymous public reads:** `GET /public/stats`, `/public/projects` (the plain first
+  page), `/public/projects/{id}` and `/public/developers/{id}` send a strong `ETag` (SHA-256 of the
+  body) with `Cache-Control: private, no-cache`; a request with a matching `If-None-Match` (weak
+  comparison, `*` and lists accepted) gets `304 Not Modified` with no body and the same security
+  headers. `/public/projects/{id}` and `/public/developers/{id}` also send `Vary: Cookie` (a
+  signed-in caller gets a part of their own: the client's name, or the developer's own extras). Every signed-in route stays `Cache-Control: no-store` with no ETag.
+- **Outages:** when Redis or the database can't be reached, any route answers `503` with the
+  standard error body, `code: "DEPENDENCY_UNAVAILABLE"` and the request id; nothing about the
+  dependency, connection or SQL is in the body. Retry later; the frontend's GET retry handles it.
+- **Server-side caches** (no change to responses): the public project list and project, skills,
+  public developer profiles and reputation (others' view), client profiles, recommendations and
+  the CPM inside `/plan`, each cleared by the writes that change it (D493, D494).

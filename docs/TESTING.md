@@ -2,7 +2,7 @@
 
 | Layer | Command | Where |
 |---|---|---|
-| Backend unit + API (fast, no Docker) | `cd backend && .venv/bin/pytest -m "unit or api"` | `backend/tests/unit`, `backend/tests/api` |
+| Backend unit + API (fast, no Docker) | `cd backend && DEVSYNC_ENV=test .venv/bin/pytest -m "unit or api"` (without `DEVSYNC_ENV=test` one settings test fails on the host, D473) | `backend/tests/unit`, `backend/tests/api` |
 | Backend all (in the test stack) | `make test-backend` | all backend markers except perf/chaos |
 | Edge (Nginx) | gate step 13 | `backend/tests/edge` |
 | Frontend unit/component | `make test-frontend` | `frontend/src/**/*.test.tsx`, `frontend/tests` |
@@ -13,6 +13,10 @@
 | Stills | `make stills` (gate checks the manifest hash) | `frontend/scripts/render-stills.mjs` |
 | Contract fuzzing + property tests | `make fuzz` (gate step 11; `FUZZ_EXAMPLES=…` to change the budget) | `backend/tests/api/test_schemathesis.py`, `backend/tests/property` |
 | Every module has tests | part of `make gate` step 6; `python3 backend/scripts/check_module_tests.py` | `backend/tests/module_tests.json` |
+| Query counts (no N+1) | gate step 16 (`-m perf`) | `backend/tests/perf/test_query_counts.py` |
+| Load (k6) | `make load [PROFILE=smoke\|full] [SCENARIO=mixed,spike,soak,limits]`; full in gate step 18 | `infra/k6/`, `backend/scripts/load_run.py`, `runs/load/<UTC>/` |
+| Chaos | `make chaos [PROFILE=smoke\|full] [SCENARIO=api-kill,…] [KEEP=1] [REUSE=1]`; full in gate step 18 | `backend/scripts/chaos.py`, `infra/k6/chaos.js`, `runs/chaos/<UTC>/` |
+| DAST | `make zap` (developer, client and admin, plus the API's GET operations; gate step 17) | `backend/scripts/zap_scan.py`, `runs/zap/<UTC>/<role>/` |
 | Full gate | `make gate PHASE=N` | `backend/scripts/phase_gate.py` |
 
 Phase 3 adds: `tests/unit/test_uploads.py` (detection, polyglots, PDF actions, re-encoding,
@@ -203,6 +207,44 @@ Without Judge0 the `sandbox` tests skip; with `JUDGE0_REQUIRED=1`, as in the gat
 4. Suspend a user: only the policy, export, deletion, their case and the appeal open.
 5. Report a comment; as its author, check nothing names who reported it.
 6. Repeat 2–5 at 390 px and in dark mode; `make demo-reset STAGE=3` (target 30 s, D446).
+
+### Phase 15: load and chaos
+
+Both run only on the load stack (`-p devsync-load`, production settings, 3 API replicas, 2
+workers, PgBouncer, both Redis instances), never on the dev or demo stack. Close browsers and
+other heavy programs first: on a laptop they compete with the stack for the processor.
+
+- **`make load`** brings a fresh load stack up, seeds it (`PROFILE=smoke` small and quick;
+  `full` the gate's ≈ 1,250 users and 7,000 bids), runs the k6 scenarios (mixed with
+  formation runs, spike, soak with bidders, limits), compares the database's counts with k6's
+  passed checks, checks the ledger, the audit chain and one team per project, samples
+  `docker stats` and the metrics, and removes the stack (`KEEP=1` leaves it). **Read**
+  `runs/load/<UTC>/report.md`: one row per scenario with p95/p99, error rate and the threshold
+  it was judged against, then memory growth, metrics and the checks. Thresholds are in the k6
+  scripts and never lowered (§16.8); a smoke run is labelled and is not the result (D474).
+- **`make chaos`** plays the 11 failures of D457 under a light k6 load (20 users): API replica
+  killed, Redis restarted, wiped, unreachable, the cache Redis down, workers killed during a
+  formation, a payout and an email, mail down, Postgres and PgBouncer down. **Read**
+  `runs/chaos/<UTC>/report.md`: per scenario the error rate against the 1 % budget, any 401
+  (nobody may be signed out), how fast the 503s were during a database outage, the time back
+  after the restore, what happened to the formation, payouts and emails, then the ledger, audit
+  chain and one-team checks.
+- **Demo 3** (two minutes, offline once the images exist): `make chaos SCENARIO=api-kill KEEP=1`
+  the first time, then `make chaos SCENARIO=api-kill REUSE=1 KEEP=1`; `make load-stack-down`
+  at the end.
+- **Times on Sara's laptop (smoke):** load ≈ 12 min, chaos ≈ 50 min, ZAP 12 min. The gate's full
+  runs take ≈ 1 h each (limits 5,400 s each, D498).
+
+### Manual check of Phase 15
+
+1. During `make load PROFILE=smoke KEEP=1`, read `runs/load/<UTC>/metrics.md`: requests, job
+   durations, queue depth, cache hits and pool use change while k6 runs.
+2. With the demo stack up (`make demo-up STAGE=3`, two API replicas), click through the app in a
+   browser while you stop one replica by hand (`docker kill` on one `api` container of the demo
+   project): pages keep working; `docker start` on the same container brings it back. No load and no
+   script on the demo stack (the scripted version is `make chaos SCENARIO=api-kill`, load stack).
+3. Sign in, open a public project twice in the browser's network panel: the second answer is
+   304; a signed-in page is never 304.
 
 ## Module → tests → coverage (refreshed at each gate)
 

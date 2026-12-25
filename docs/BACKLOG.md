@@ -65,7 +65,7 @@ authority; proposal IDs are mapped in `FR_MAPPING.md`.
 | P13-6 | Judge0's privileged workers on their own machine | 15 | Expected | todo | — |
 | P14-1 | Legal review of the three policies by a qualified lawyer in Bangladesh (§23 item 14); then "Record the legal review" | — | Core | todo | Taeen |
 | P14-2 | `make demo-reset STAGE=3` measured against the 30 s target on the gate laptop (D446) | 14 | Expected | todo | Taeen |
-| P14-3 | Load test of `client_trust.refresh_all`, `disputes.advance`, the client profile and the case view | 15 | Expected | todo | — |
+| P14-3 | Load test of `client_trust.refresh_all`, `disputes.advance`, the client profile and the case view | 15 | Expected | partly | Phase 15: the case view's per-admin lookups batched and its statement count pinned (D492); the client profile cached, hit vs miss measured (D494). The two jobs were not load-tested: carried to Phase 16 |
 | P14-4 | Public holidays of Bangladesh in the working-day calendar (settings hold none yet) | 15 | Expected | todo | — |
 
 ## Functional requirements (proposal FR-IDs, see `FR_MAPPING.md`)
@@ -99,7 +99,7 @@ Status as of 24 Dec 2026 (Phases 0–14 passed their gates). *done* = built, tes
 | FR-PROJ-2 | Milestones with duration, skills, share (Σ 100 %) | 4 | Core | done | Enforced in service and DB |
 | FR-PROJ-3 | CPM: ES/EF/LS/LF, slack, critical path | 4 | Core | done | Pure `cpm.py` |
 | FR-PROJ-4 | Dependency graph + Gantt + table | 4 | Core | done | Gantt polished 23 Oct |
-| FR-PROJ-5 | Plan changes need client + lead agreement, new baseline | after Demo 2 | Expected | planned | Deferred by D141 (not in §17 Phase 9); `plan_change_requests` table exists |
+| FR-PROJ-5 | Plan changes need client + lead agreement, new baseline | 14 | Expected | done | Built in Phase 14 (`7de3563`, D372, D396): `services/plan_changes.py`, proposed by either side, answered within three working days, approval writes a new baseline and agreement version; `tests/security/test_plan_changes_api.py` |
 | FR-PROJ-6 | Baseline vs forecast | 9 | Expected | done | Plan page and Timeline: forecast bars beside the baseline (D161) |
 | FR-BID-1 | One sealed bid per project with slot, price, days, proposal, portfolio, contribution | 5 | Core | done | Edit and withdraw included |
 | FR-BID-2 | Algorithm 1 filtering with reasons | 5 | Core | done | "How the filter decided" |
@@ -148,8 +148,8 @@ Status as of 24 Dec 2026 (Phases 0–14 passed their gates). *done* = built, tes
 | FR-DIS-2 | Dispute screen with automatic evidence | 12 | Core | done | Snapshot by kind (D267, D293); GitHub evidence since Phase 13 (D322) |
 | FR-DIS-3 | Admin decisions with reasons | 12 | Core | done | Preview hash + step-up (D268, D291) |
 | FR-DIS-4 | Payments and reputation wait for the decision | 12 | Core | done | Escrow frozen, ON_HOLD (D266) |
-| FR-POST-1 | Post-mortem: planned vs actual | 11 | Expected | planned | |
-| FR-POST-2 | Causes of delays from forecast history | 11 | Expected | planned | |
+| FR-POST-1 | Post-mortem: planned vs actual | 11 | Expected | done | Built in Phase 11 (`1a701fb`, D233): `GET /projects/{id}/post-mortem`, `services/post_mortem.py`; `tests/security/test_post_mortem_api.py` |
+| FR-POST-2 | Causes of delays from forecast history | 11 | Expected | done | Phase 11: `post_mortem.delays_from` reads the daily forecast snapshots (D151) and names the milestones behind each slip; `tests/security/test_post_mortem_api.py` |
 | FR-ADM-1 | Admin dashboard | 12 | Core | done | D280 |
 | FR-ADM-2 | Users: search, history, verify certificates, suspend/restore | 12 | Core | done | D275 |
 | FR-ADM-3 | Queues: disputes, flags, alerts | 11, 12 | Core | done | D272, D274 |

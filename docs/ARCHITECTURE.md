@@ -22,7 +22,9 @@ limits). **Only Nginx publishes ports** (plus Mailpit on `127.0.0.1:8025` in dev
 | `worker` | `python -m app.jobs.worker` | RQ worker on queues `high` → `default` → `low`; restarts after 500 jobs; warm shutdown on SIGTERM |
 | `scheduler` | `python -m app.jobs.scheduler` | APScheduler (timezone Asia/Dhaka) that **only enqueues** RQ jobs, so a restart never loses or duplicates work |
 | `postgres` | `postgres:16` + `infra/postgres/init/01-roles.sh` | Data; four least-privilege roles, Row-Level Security on every table |
-| `redis` | `redis:7-alpine` (password, AOF, 256 MB, `noeviction`) | Sessions, rate-limit windows, small caches, RQ queues |
+| `redis` | `redis:7-alpine` (password, AOF, 256 MB, `noeviction`) | Sessions, rate-limit windows, locks, RQ queues (and the read cache in development) |
+| `redis-cache` | same image, production overlay (`allkeys-lru`, 96 MB, no persistence) | The read cache only (D452); losing it only makes reads slower |
+| `pgbouncer` | `edoburu/pgbouncer` 1.26 (production overlay), configured at start by `infra/pgbouncer/entrypoint.sh` | Transaction pooling between the app and Postgres (D451); migrations and seeds connect to Postgres directly |
 | `mailpit` | `axllent/mailpit` (dev and demo overlays only) | Catches all outgoing email in development and demos |
 | `migrate` | backend image, profile `tools` | One-off `alembic upgrade head` as `devsync_migrator` |
 
@@ -36,7 +38,8 @@ Uploaded files live in the `uploads` volume (read-write for api/worker, read-onl
 base + production + demo overlays (`docker-compose.demo.yml`): production settings and
 validation, 2 API replicas behind nginx, 2 workers, the scheduler and Mailpit, with texts
 delivered to Mailpit (`SMS_PROVIDER=mailpit`, refused unless `SMTP_HOST=mailpit`). The
-production overlay is also exercised in Phase 15 (load and chaos) and Phase 16 (deployment).
+production overlay is also exercised by the load stack (`-p devsync-load`, Phase 15: load and
+chaos, §13 below) and in Phase 16 (deployment).
 
 ## 2. Request path
 
@@ -197,7 +200,15 @@ GET /notifications/stream (SSE) ── SUBSCRIBE notif:{user} ──► browser 
 - **Single flight:** one loader at a time per key, using `SET NX PX`; the others wait briefly.
 - **Redis down:** the loader runs directly. The cache is never a security gate.
 - **Use:** the project dashboard is cached for 30 s, per project and per shape (client or
-  member), so two shapes never share an entry.
+  member), so two shapes never share an entry. Phase 15 adds the public project list and
+  project, skills, public developer profiles and reputation, client profiles, recommendations
+  and the CPM inside the plan (D454, D494; table in §13).
+- **Invalidation by the writes themselves (D493):** each cache lists its tables in
+  `core/cache_scopes.py`; `core/cache_tracking.py` records the tables a transaction writes and
+  bumps the matching scopes after the commit. A missing generation becomes a fresh random value,
+  so an evicted generation never brings back old entries; after a cache outage every scope is
+  bumped.
+- **Where:** `get_cache_redis()`, the `redis-cache` instance in production-style stacks.
 
 ## 6. Frontend
 
@@ -268,9 +279,10 @@ The ERD is regenerated from the SQLAlchemy models with `make erd` →
 | 9 (done) | Workspace tables (RLS, `record_activity()` definer, append-only evidence), Kanban, check-ins, comments and discussion, project files, risk engine and forecasts with the debounced evaluation jobs, the dashboard cache, live notifications (SSE + Redis pub/sub) and preferences, DAST (ZAP) in the gate |
 | 10 (done) | Double-entry ledger with `post_transaction()` (SECURITY DEFINER), wallets, escrow funded at the start and per milestone, submission and review with auto-approval, contribution splits, the [PCS] payment policy, the dispute hold, `ledger.verify` and platform alerts, idempotency keys in use |
 | 11–12 | Blind reviews, integrity rules, disputes, the full admin console with step-up |
-| 13 (built) | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
-| 14 | Replicas under load (k6), chaos tests, PgBouncer and caching decisions, ZAP |
-| 15 | Production deployment, backups and restore drill |
+| 13 (done) | GitHub evidence and Judge0 on the isolated `sandbox` network, webhook verification |
+| 14 (done) | Fair work and client trust: policy, sanctions, cases with evidence manifests, reports, client reputation (§12) |
+| 15 (done) | PgBouncer and the cache Redis, Nginx following replicas, caches and ETags, outage behaviour, metrics, load (k6) and chaos tests, ZAP as three roles (§13) |
+| 16 | Experiments, production deployment, backups and restore drill |
 
 ## 10. Phase 11: the review and reputation jobs
 
@@ -334,3 +346,57 @@ browser ─► nginx ─► api ─► Postgres (attempt QUEUED) ─► Redis qu
 
 - **Data:** migration `0021_fair_work` adds 17 tables with RLS (FORCE) and append-only or
   change-once triggers; `policy_documents` survive `demo-reset` (D404).
+
+## 13. Phase 15: scale, caching and failure behaviour
+
+**The production-style stack** (production overlay; the demo stack and the load stack use it):
+
+```
+ browser / k6 ──https──▶ nginx (least_conn over api; re-resolves replicas every 2 s, D453)
+                           │
+          api ×3 (2 Gunicorn workers each) ── worker ×2 (:9100 metrics) ── scheduler
+             │                    │
+         pgbouncer (transaction mode) ── postgres      redis (sessions, limits, queues, locks)
+                                                         redis-cache (read cache, allkeys-lru)
+```
+
+- **Connections (D451):** at most 198 client connections to PgBouncer (3 replicas × 2 workers ×
+  22, 2 workers × 22, the scheduler's 22) against `max_client_conn` 400; PgBouncer keeps at most
+  40 server connections (`devsync_app` 20, `devsync_worker` 10, reserve 5) against Postgres's 100.
+  The roles' `ALTER ROLE` timeouts apply behind the pooler; production refuses timeout settings
+  that the pooler would silently drop (D469). After Postgres comes back, PgBouncer retries within
+  a second (`server_login_retry = 1`, D496).
+- **Caches (D454, D494):**
+
+| Read | Shared by | TTL | Cleared by writes to |
+|---|---|---|---|
+| `/public/projects` (plain first page), `/public/projects/{id}` | everyone (the anonymous shape) | 60 s | projects, bidding terms, the client's status, hiding |
+| `/public/stats` | everyone | 5 min | none (counts; TTL only, D471) |
+| `/skills` | signed-in users | 10 min | skills |
+| public developer profile and reputation (others' view) | everyone allowed to see it | 5 min | snapshots, profile, portfolio, certificates, status |
+| `/clients/{id}/profile` (public part) | signed-in users | 5 min | client trust, reviews and responses, hiding, status |
+| `/projects/recommended` | that developer | 5 min | their bids, skills and hours; any public project change |
+| the CPM inside `/plan` | the computation only | 10 min | a new plan version |
+| the project dashboard | role shape | 30 s | as in §5 |
+
+  Never cached: bids, money, disputes, reports, sanctions, notes, admin-only data, errors. The
+  four anonymous `/public/*` reads answer `If-None-Match` with 304 (`core/etag.py`, D455).
+- **Failure behaviour (D457, proved by `make chaos`, D496):**
+
+| Failure | What users see | How it recovers |
+|---|---|---|
+| An API replica dies | nothing (Nginx routes around it) | the replica restarts; Nginx uses it again |
+| Redis restarts or loses its data | nothing; nobody is signed out | sessions are read from the database, queued jobs found again by the sweeps |
+| Redis unreachable | reads work; sign-in says try again | a per-process "Redis is down" memory retries every 5 s (D478) |
+| The cache Redis down | slower pages | none needed |
+| A worker killed during formation, a payout or an email | "failed, start again" within 2 min; a payout happens once; an email arrives (perhaps twice) | `formation.recover` (D477); the scheduler's next run; the outbox |
+| Mail service down | nothing | the outbox sends when it's back |
+| Postgres or PgBouncer down | a fast 503 "try again" with a request id | the pools reconnect; back seconds after the database |
+
+- **Metrics (D458, D480):** request latency and errors, job durations and failures, queue depth,
+  cache hits, database pool use and timeouts, rate-limit rejections and outages; served on the
+  internal network only (`api:8000/metrics`, `worker:9100`), read by `scripts/metrics_report.py`.
+- **Load and chaos (D450, D460, D461):** `make load` and `make chaos` build a separate Compose
+  project (`devsync-load`, its own networks 172.28.0.0/22 and 172.28.4.0/24), seed it
+  (`scripts/seed_load.py`, refuses any other database), run k6 from 400 source addresses, check
+  the database's counts, the ledger, the audit chain and one team per project, and remove it.

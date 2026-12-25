@@ -59,7 +59,7 @@ per-skill competency. Kept: A2 (the clip). Tests: `test_replication_*` in
 | A9 | ω, μ for < 2 projects | ω⁰ from evidence; μ = 0.5 | 6 | `test_A9_omega_and_mu_below_two_projects` |
 | A10 | Eq. 18 normaliser C | budget after fee | 7 | `test_A10_cost_normaliser_is_the_budget_after_fee` |
 | A11 | Sign in Eq. 23 | ε = e^{−(q − q_max)θ2} | 10 | with the payment policy |
-| A12 | Utility Eq. 24 | as written and U′ | 15 | with the experiments |
+| A12 | Utility Eq. 24 | as written and U′ | 16 | with the experiments |
 | A13 | Inertia in Eq. 14 | 1.0 with v_max clamp | 7 | `test_A13_inertia` |
 
 ## Phase 7 — team formation (Eq. 13–19, Algorithm 2, [PCS] §4.3)

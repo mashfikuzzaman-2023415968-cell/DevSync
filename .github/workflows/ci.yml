@@ -47,6 +47,34 @@ jobs:
         if: always()
         run: docker compose -p devsync-test -f docker-compose.yml -f docker-compose.test.yml down -v
 
+  k6-smoke:
+    # Nightly only (spec §16.9, D464): the short k6 smoke on its own load stack (D450). The full
+    # profile and chaos run in the phase gate on the gate laptop; thresholds live in infra/k6/.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Secrets for the ephemeral load stack
+        run: python3 backend/scripts/gen_env.py && sh infra/nginx/make-certs.sh
+      - name: k6 smoke
+        run: python3 backend/scripts/load_run.py --profile smoke --label github-actions
+      - name: Upload the load report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: k6-smoke
+          # Reports and summaries only: the manifest and k6 logs name the seeded accounts.
+          path: |
+            runs/load/*/report.md
+            runs/load/*/report.json
+            runs/load/*/summary-*.json
+            runs/load/*/machine.json
+          if-no-files-found: ignore
+      - name: Tear down
+        if: always()
+        run: make load-stack-down
+
   production-boot:
     # Proves the app refuses to start with insecure production settings (spec §14.18).
     runs-on: ubuntu-24.04

@@ -150,8 +150,9 @@ E = Elevation of privilege.
 | Reviews (blind visibility, immutability, integrity, trust weighting) | 11 |
 | Disputes, admin console, step-up on sensitive actions, audit viewer, data export/deletion | 12 |
 | GitHub token, webhooks, Judge0 isolation, SSRF and email header tests | 13 |
-| ZAP baseline, load and chaos, final OWASP Top 10 checklist | 14 |
-| Production configuration, backup encryption and restore drill | 15 |
+| Fair work, client trust, sanctions, case evidence | 14 (done, below) |
+| ZAP as three roles, load and chaos, final OWASP Top 10 checklist | 15 (done, below) |
+| Production deployment, backup encryption and restore drill | 16 |
 
 ## Controls implemented (Phase 0)
 | Control | Where | Tests |
@@ -400,3 +401,51 @@ token, leaked hidden tests, cheating in a scored session, forged webhooks, and h
 | Would-work-again guessed in a small team | Shown only from 3 answers, never per review or in an export | With exactly 3 answers, a reviewer may infer the others |
 | The policy is not legally reviewed | Every page and notice says it is proposed; the legal boundary text on every decision; no text claims compliance with a law (a test) | Its terms are not legal advice until a qualified lawyer in Bangladesh reviews them (spec §23 item 14) |
 | A suspended user still signs in | Only the allow-list opens; sessions end when the sanction starts | They can read the policy, export, delete, answer their own case and appeal, by design (policy 9.3) |
+
+## Controls implemented (Phase 15: performance, scaling and hardening, §14.13 row 15)
+
+Threats added: a cache that shows one person's data to another, a pooler that mixes users'
+database settings, an outage that turns into errors with internals or a signed-out user, a dead
+worker leaving money or a team half-done, the edge answering without its headers, and load used
+to get around limits.
+
+| Threat | Control | Test |
+|---|---|---|
+| A cached answer shown to someone it wasn't for | Only shared shapes are cached, after authorisation and visibility; the caller's own part is added after the cache; money, bids, disputes, reports, sanctions, notes and admin-only data are never cached; errors are never cached (D454, D494) | `tests/api/test_cache_scope_reads.py` (two users in both orders per cache), `tests/api/test_cache_rows.py` |
+| A stale cache after a change, a hide or a suspension | Every cache's tables are tracked; any write to them bumps its scope after the commit; a guard test compares each loader's tables with its scope; after a cache outage every scope is bumped (D493) | `tests/unit/test_cache_tracking.py`, `test_cache_core.py` |
+| Signed-in pages kept by a browser or proxy | Signed-in routes stay `no-store` with no ETag; only the four anonymous `/public/*` reads get `private, no-cache` and an ETag (D455, D471) | `tests/unit/test_etag.py`, `tests/edge/test_edge.py` (through Nginx) |
+| One user's row-level security context reused by another through PgBouncer | Transaction pooling with the context set inside each transaction; timeouts the pooler would drop are refused in production (D451, D469) | `tests/integration/test_pooler.py` (50 users over 3 server connections, timeouts, rollback) |
+| An outage answering 500s with internals, or signing people out | Redis or database errors become 503 `DEPENDENCY_UNAVAILABLE` with a request id, also inside middleware; sessions are read from the database while Redis is down, revoked and suspended ones still refused (D470, D478); Nginx doesn't count a 503 as a dead replica, so the 503 reaches the user (D496) | `tests/integration/test_dependency_outages.py`, `scripts/chaos.py` (11 scenarios: no 401, fast 503s) |
+| A killed worker paying twice or leaving a stuck team | Ledger keys and money locks (once only); `formation.recover` fails a run whose worker died within 2 minutes; the outbox resends email (D477) | `tests/security/test_killed_workers.py`, `test_formation_recovery.py`, chaos `worker-kill-*` |
+| Internal endpoints reachable from outside | `/metrics`, readiness and worker metrics (port 9100) on the internal network only; at the edge they get the API's own 404 with every header (D480, D497) | `tests/edge/test_edge.py` |
+| Load used to get past the limits | Limits unchanged and shared by all replicas through Redis; k6 counts an unexpected 429 as an error, so the load test can't pass by being limited (D460) | `tests/security/test_rate_limits.py`, k6 `limits` scenario |
+| Retention deleting a file another case still needs | A file goes only when no unpurged case, appeal or report refers to it (D498) | `tests/security/test_case_evidence_api.py` |
+| An unused management interface | Gunicorn's control socket switched off (D496) | `tests/unit/test_gunicorn_worker.py` |
+
+## OWASP Top 10 checklist
+
+The final checklist (OWASP Top 10, 2021), as of Phase 15. Each row names the control, where it is,
+the test that holds it and the evidence a reviewer can rerun.
+
+| Item | Control | File | Test | Evidence |
+|---|---|---|---|---|
+| A01 Broken access control | Deny by default: every route authorises an action (`authorize`), every table has row-level security, objects of other users answer 404; admin API only from allowed networks | `app/core/authz.py`, `alembic/versions/`, `infra/nginx/nginx.conf` | `tests/security/test_authz_matrix.py`, `tests/integration/test_rls*.py`, `tests/edge/test_edge.py` | Gate step 6 (`check_rls.py`: no table without RLS), step 10, ZAP's API part as three roles (D497) |
+| A02 Cryptographic failures | TLS 1.2/1.3 only, HSTS; Argon2id passwords; session, CSRF and token values random and hashed at rest; HKDF-derived keys for digests | `infra/nginx/nginx.conf`, `app/core/security.py`, `app/core/sessions.py` | `tests/unit/test_security.py`, `tests/edge/test_edge.py` | Gate steps 5 (bandit, semgrep), 17 (ZAP: no HSTS or cookie findings above Low) |
+| A03 Injection | SQLAlchemy with bound parameters only; raw SQL text in f-strings refused by the checker; strict Pydantic schemas; React text rendering and a strict CSP with no inline script; email headers refuse line breaks; CSV cells that start a formula are escaped | `app/repositories/`, `scripts/check_forbidden.py`, `app/core/csv_safe.py`, `integrations/email.py` | `tests/security/test_request_bodies.py`, `tests/unit/test_email_hardening.py`, `tests/api/` (422 for unknown fields) | Gate steps 5–6, 11 (schemathesis fuzz: 1,869 passed in Phase 15) |
+| A04 Insecure design | A threat model per phase (this file); money only through `post_transaction()` with idempotency keys and locks; sealed bids; algorithms pure and tested; fail closed | `post_transaction()` in `alembic/versions/0017_money.py`, `app/services/ledger.py`, `app/algorithms/` | `tests/property/`, `tests/security/test_money_concurrency.py`, `scripts/ledger_check.py` | Ledger check after every load and chaos run (D464) |
+| A05 Security misconfiguration | Production settings refuse defaults, debug, missing passwords and settings a pooler would ignore; security headers on every answer, the edge's own included; containers read-only, no capabilities, no Docker socket | `app/core/config.py`, `infra/nginx/*.conf`, `docker-compose.prod.yml` | `tests/unit/test_config.py`, `tests/unit/test_startup_refusal.py`, `tests/edge/test_edge.py` | ZAP 0 High, 0 Medium for developer, client and admin (`runs/zap/`) |
+| A06 Vulnerable and outdated components | Locked, hashed Python and npm dependencies; images pinned by digest; weekly Dependabot; fixes within 48 h (critical) and 7 days (high) | `backend/requirements*.lock`, `frontend/package-lock.json`, Compose files | — | Gate step 7 (pip-audit with `--require-hashes`, npm audit, Trivy on the images) |
+| A07 Identification and authentication failures | Server-side sessions (rotated, revocable, idle and absolute limits); CSRF double submit; captcha and rate limits on sign-in; TOTP for admins and step-up for sensitive actions; email verification | `app/core/sessions.py`, `app/core/csrf.py`, `app/core/captcha.py`, `app/core/ratelimit.py` | `tests/security/test_login_sessions.py`, `test_admin_totp.py`, `test_step_up_routes.py`, `tests/unit/test_csrf_redirects.py`, `tests/integration/test_sessions_ratelimit.py` | Chaos: no one signed out during Redis outages (D496) |
+| A08 Software and data integrity failures | Hash-chained, append-only audit log; double-entry ledger with a nightly check; sealed decisions and case manifests with SHA-256; webhook signatures verified; dependencies installed by hash | `app/core/audit.py`, `app/services/ledger.py`, `app/core/canonical.py`, `app/core/webhooks.py` | `tests/integration/test_audit_chain_concurrency.py`, `tests/integration/test_ledger_db.py`, `tests/security/test_case_evidence_api.py`, `tests/unit/test_webhooks.py` | Audit-chain and ledger checks after every load and chaos run |
+| A09 Security logging and monitoring failures | JSON logs with request ids, hashed user ids and secrets redacted; admin actions audited; platform alerts; metrics for errors, jobs, queues, pools, caches, limits and outages | `app/core/logging.py`, `app/core/audit.py`, `app/core/metrics.py` | `tests/unit/test_logging.py`, `tests/security/test_admin_audit_api.py`, `tests/security/test_alert_sources.py` | `scripts/metrics_report.py` during every load run |
+| A10 Server-side request forgery | The only outside addresses the server builds are GitHub's, from two validated names; any other host and every redirect refused; Judge0 on an internal network with no internet | `app/core/github_rules.py`, `app/integrations/github.py`, `docker-compose.yml` | `tests/unit/test_github_rules.py`, `tests/sandbox/` | `scripts/judge0_isolation_check.py` |
+
+### Residual risks (Phase 15)
+
+| Risk | What limits it | What remains |
+|---|---|---|
+| The load numbers come from laptops | Every number names its machine and commit; smoke runs are labelled; the gate runs the full profile | Not a production-sized machine; Phase 16's deployment is measured again |
+| A cache serves data up to its TTL after a change the tracker can't see | Writes through the services bump scopes after commit; a guard test lists each loader's tables | A change made directly in the database (not through the app) stays cached until the TTL (at most 10 minutes) |
+| A killed worker during an automatic approval | The release happens once (locks, ledger key) | It may wait for the scheduler's next run, up to 5 minutes (D496) |
+| Nginx's one retry of a POST after a dropped connection | Only Nginx's own 502, never a timeout; money writes carry idempotency keys | A write without a key can run twice if a replica dies after saving and before answering (D264, D453) |
+| No third-party penetration test | ZAP as three roles, fuzzing, chaos, this checklist | Still none |
