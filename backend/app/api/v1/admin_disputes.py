@@ -116,7 +116,10 @@ async def list_disputes(  # noqa: PLR0917 - query parameters, passed by name
         Literal["MINE", "UNASSIGNED", "SENIOR_REVIEW", "OVERDUE"] | None,
         Query(description="Open cases that need something"),
     ] = None,
-    q: Annotated[str | None, Query(max_length=100, description="Project title")] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=100, description="Project title", pattern=r"^[^\x00-\x1f\x7f]*$"),
+    ] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AdminDisputeList:
     """Oldest first, so the longest-waiting case is decided first. `status=OPEN` is every case

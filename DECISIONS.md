@@ -6000,3 +6000,19 @@ unchanged: any High or Medium fails unless `infra/zap/ignore.json` lists it (not
   windows, money up to 420 s). Taeen's first full gate run measures them; where a measurement is
   far from the estimate, that limit is set again to 1.5 × the measurement (no other limit
   changes). Step 18 grows by about 2 h.
+
+**D499 · `make test-backend` and `make fuzz` rebuild the tests image; admin search text refuses
+control characters (2026-12-26).** The first full backend run before the item 9 push reported 13
+failures, and they turned out to come from a stale image: the `tests` service runs
+`devsync/backend-dev:local`, `test-stack-up` rebuilt only `api` and `nginx`, and `compose run`
+never builds. The run, and item 8's `make fuzz` (1,869 passed, D497), had used the image of 24
+Dec, which held item 2's outage tests written before their fix. The per-item runs mounted the
+source and were not affected, and the gate was never affected (step 2 builds the `tools` profile).
+- `test-stack-up` now also runs `--profile tools build tests`. The full suite and `make fuzz`
+  were run again on the current code; their results replace the stale ones in D497 and PROGRESS.
+- The stale run still found one real bug, present since Phase 12: `GET /admin/users`,
+  `/admin/projects` and `/admin/disputes` with `q` holding a NUL ended in a 500, because Postgres
+  rejects a NUL in the ILIKE pattern. The three `q` parameters take the audit filter's rule (no
+  control characters, 422), which the OpenAPI file now documents; a control character can never
+  match a name, email, phone or title. A test covers NUL, an embedded NUL, a newline and DEL on all
+  three routes; it failed on the old code.

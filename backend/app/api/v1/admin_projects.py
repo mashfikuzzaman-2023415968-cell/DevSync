@@ -74,7 +74,9 @@ def _ok(example: object, *errors: int) -> dict[int | str, dict[str, object]]:
 )
 async def list_projects(
     ctx: Reader,
-    q: Annotated[str | None, Query(max_length=100, description="Title")] = None,
+    q: Annotated[
+        str | None, Query(max_length=100, description="Title", pattern=r"^[^\x00-\x1f\x7f]*$")
+    ] = None,
     status: Annotated[ProjectStatusName | None, Query()] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,
 ) -> AdminProjectList:

@@ -59,6 +59,8 @@ erd: ## Generate docs/design/erd.svg from the models (spec §17.0)
 
 test-stack-up: ## Start the ephemeral test stack (used by tests and the gate)
 	$(COMPOSE_TEST) up -d --build --wait postgres redis api nginx
+	# `run tests` never builds: rebuild its image too, or tests run old code (D499).
+	$(COMPOSE_TEST) --profile tools build tests
 
 test-stack-down: ## Remove the ephemeral test stack
 	$(COMPOSE_TEST) --profile sandbox --profile tools down -v --remove-orphans

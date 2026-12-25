@@ -39797,6 +39797,7 @@
               "anyOf": [
                 {
                   "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
                   "type": "string"
                 },
                 {
@@ -47598,6 +47599,7 @@
               "anyOf": [
                 {
                   "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
                   "type": "string"
                 },
                 {
@@ -53839,6 +53841,7 @@
               "anyOf": [
                 {
                   "maxLength": 100,
+                  "pattern": "^[^\\x00-\\x1f\\x7f]*$",
                   "type": "string"
                 },
                 {

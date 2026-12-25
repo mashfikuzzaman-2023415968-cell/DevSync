@@ -100,7 +100,10 @@ def _body(example: object) -> dict[str, object]:
 )
 async def list_users(
     ctx: Reader,
-    q: Annotated[str | None, Query(max_length=100, description="Name, email or phone")] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=100, description="Name, email or phone", pattern=r"^[^\x00-\x1f\x7f]*$"),
+    ] = None,
     role: Annotated[UserRoleName | None, Query()] = None,
     status: Annotated[UserStatusName | None, Query()] = None,
     cursor: Annotated[str | None, Query(max_length=200)] = None,

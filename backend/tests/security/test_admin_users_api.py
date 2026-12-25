@@ -165,3 +165,17 @@ def test_a_certificate_is_verified_once_and_a_rejection_needs_a_reason(api: Api,
     assert api.get(f"{BASE}/me/certificates").json()[0]["status"] == "VERIFIED"
     unknown = api2.post(f"{BASE}/admin/external-reviews/{uuid.uuid4()}/verify", json={})
     assert unknown.status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/admin/users", "/admin/projects", "/admin/disputes"])
+@pytest.mark.parametrize("q", ["\x00", "a\x00b", "line\nbreak", "\x7f"])
+def test_admin_search_text_with_a_control_character_is_refused_not_a_500(
+    api: Api, path: str, q: str
+) -> None:
+    """Fuzzing found `GET /admin/users?q=%00` and `/admin/projects?q=%00` ending in a 500:
+    Postgres rejects a NUL in the ILIKE pattern. A control character can never match a name,
+    email, phone or title, so the search text refuses it with a 422 like the audit filter."""
+    api.sign_in_as("ADMIN")
+    r = api.get(f"{BASE}{path}", params={"q": q})
+    assert r.status_code == 422, r.text
+    assert api.get(f"{BASE}{path}", params={"q": "plain text"}).status_code == 200
