@@ -190,6 +190,58 @@ def test_the_retention_period_removes_texts_but_keeps_the_hashes(
     assert audited[0][0] == 1
 
 
+def _closed_case(api: Api, api3: Api, pid: str, mid: str, file_id: str) -> str:
+    """A case whose opener attached `file_id`, withdrawn and closed by an admin."""
+    form = case_form(pid, mid, category="SCOPE", requested_outcome="REVISED_SCOPE")
+    did = opened(api, form)
+    r = said(api, did, kind="NEGOTIATION", file_ids=[file_id])
+    assert r.status_code == 201, r.text
+    assert api.post(f"{BASE}/disputes/{did}/withdraw", headers=key()).status_code == 200
+    closed = api3.post(f"{BASE}/admin/disputes/{did}/close",
+                       json={"note": "Withdrawn by the opener; nothing pending."})  # fmt: skip
+    assert closed.status_code == 200, closed.text
+    return did
+
+
+def test_a_file_another_case_still_uses_survives_the_retention_period(
+    api: Api, api2: Api, api3: Api, live: dict[str, Any], migration_url: str,  # noqa: F811
+) -> None:  # fmt: skip
+    """D465: a case may attach any live file of its project, so two cases can share one. The
+    first case's purge keeps the file while the second still needs it; the last purge deletes it."""
+    pid, mid = live["pid"], live["design"]["milestone_id"]
+    files = {"file": ("proof.txt", b"The five screens and their dates.", "text/plain")}
+    up = api.post(f"{BASE}/projects/{pid}/files", files=files)
+    assert up.status_code == 201, up.text
+    fid = up.json()["id"]
+    admin_in(api3, migration_url, senior=True)
+    first = _closed_case(api, api3, pid, mid, fid)
+    state = "SELECT deleted_at IS NULL, storage_key FROM files WHERE id = :f"
+
+    # The second case uses the same file and is still open when the first one's time is up.
+    form = case_form(pid, mid, category="SCOPE", requested_outcome="REVISED_SCOPE")
+    second = opened(api, form)
+    assert said(api, second, kind="NEGOTIATION", file_ids=[fid]).status_code == 201
+    later = datetime.now(UTC) + timedelta(days=365 * 5 + 2)
+    done = _job(retention.purge(later))
+    assert done["cases"] >= 1
+    purged = _sql(migration_url, "SELECT bool_and(purged_at IS NOT NULL) FROM dispute_statements "
+                                 "WHERE dispute_id = :d", d=first)  # fmt: skip
+    assert purged[0][0] is True  # the first case's texts went
+    alive, storage_key = _sql(migration_url, state, f=fid)[0]
+    assert alive is True  # ... but not the file the open case still uses
+    assert Storage(get_settings().UPLOAD_DIR).path_for(storage_key).exists()
+
+    # Once the second case is closed and its time is up too, the file goes.
+    assert api.post(f"{BASE}/disputes/{second}/withdraw", headers=key()).status_code == 200
+    closed = api3.post(f"{BASE}/admin/disputes/{second}/close",
+                       json={"note": "Withdrawn by the opener; nothing pending."})  # fmt: skip
+    assert closed.status_code == 200, closed.text
+    assert _job(retention.purge(later))["cases"] >= 1
+    alive, storage_key = _sql(migration_url, state, f=fid)[0]
+    assert alive is False
+    assert not Storage(get_settings().UPLOAD_DIR).path_for(storage_key).exists()
+
+
 def test_retention_dates_count_whole_years() -> None:
     leap = datetime(2024, 2, 29, 9, 0, tzinfo=UTC)
     assert retention.purge_on(leap, 5) == datetime(2029, 2, 28, 9, 0, tzinfo=UTC)

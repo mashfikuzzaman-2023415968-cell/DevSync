@@ -5971,3 +5971,32 @@ unchanged: any High or Medium fails unless `infra/zap/ignore.json` lists it (not
   2,400 s.
 - **Also run:** `make fuzz` 1,869 passed in 58.6 min (contract and property tests, with item 6's
   ETags and the cache-tracking fix; before the Nginx 404 and Gunicorn changes).
+
+**D498 · Retention keeps shared files; the Phase 15 gate as built (2026-12-25).**
+- **Retention (D465).** `retention._purge_one` deleted every file a closed case referred to, but a
+  case may attach any live file of its project (`disputes._check_files`), so two cases, or a case
+  and a report, can share one. Now a file is deleted only when nothing else still refers to it,
+  checked across every table with a `file_ids` column: other disputes, their statements and
+  evidence snapshots while that case isn't purged (open, or closed with any text not yet
+  removed); appeals while their case isn't purged, and always for an appeal against a sanction
+  (no case); reports always (they are never purged). The last case to be purged deletes the
+  file. Test written failing first:
+  `test_a_file_another_case_still_uses_survives_the_retention_period` (the old code deleted the
+  file the open second case still used; now it stays, and goes with the second case's purge).
+  A project file attached to a case is still deleted with the last case that uses it, as §25.9
+  says; the project itself finished years earlier by then.
+- **`phase15_checks` (D464), in order:** `phase14_checks`; the test stack stops (`--profile sandbox
+  --profile tools down`, no `-v`); `load_run.py --profile full` (fresh load stack, seed, mixed with
+  formation, spike, soak, limits, database counts against k6, ledger, audit chain, one team, stack
+  removed); `chaos.py --profile full --scenario all` (fresh stack again, same checks); a
+  `make load-stack-down` in a `finally`, because a timeout kills a script before its own
+  `finally`; both reports must have been written during this step (an older run never counts);
+  the plan, the security review and `docs/SECURITY.md` with its `## OWASP Top 10 checklist`
+  section must exist. Unit tests cover the order, the cleanup after a failed run, an old report
+  and a missing checklist.
+- **Time limits, 5,400 s each** for the full load run and the full chaos run: 1.5 × the expected
+  3,600–3,700 s, from the smoke runs on Sara's laptop (chaos smoke 2,080 s of scenarios; load
+  smoke 700 s) plus the full profile's fixed lengths (soak 30 min, mixed 10 min, 90 s chaos
+  windows, money up to 420 s). Taeen's first full gate run measures them; where a measurement is
+  far from the estimate, that limit is set again to 1.5 × the measurement (no other limit
+  changes). Step 18 grows by about 2 h.

@@ -1335,11 +1335,49 @@ def phase14_checks(g: Gate) -> str:
             "Phase 14 tests")  # fmt: skip
 
 
+# Each from the smoke runs on Sara's laptop plus the full profile's fixed lengths, × 1.5 (D498):
+# load ≈ 3,600 s (mixed 600, spike ≈ 200, soak 1,800, limits ≈ 80, full seed and quiet waits),
+# chaos ≈ 3,700 s (11 scenarios with 90 s windows, money up to 420 s, mail up to 600 s).
+LOAD_FULL_TIMEOUT = 5400
+CHAOS_FULL_TIMEOUT = 5400
+PHASE15_DOCS = ("docs/plans/phase-15.md", "docs/security-reviews/phase-15.md", "docs/SECURITY.md")
+
+
+def _newest_report(kind: str, since: float) -> Path:
+    """The report a run in this step wrote (`runs/<kind>/<UTC>/report.md`), never an older one."""
+    reports = [r for r in (ROOT / "runs" / kind).glob("*/report.md") if r.stat().st_mtime >= since]
+    if not reports:
+        raise StepFailed(f"no runs/{kind}/*/report.md was written by this gate run")
+    return max(reports, key=lambda r: r.stat().st_mtime)
+
+
 def phase15_checks(g: Gate) -> str:
-    """Phase 15 checks (spec §17 Phase 15, D464). Built in item 9 of the plan: Phase 14's checks,
-    then the test stack stops, then the load stack runs k6 and chaos and is removed. Until then it
-    fails closed, so no gate can pass Phase 15 early."""
-    raise StepFailed("phase15_checks is not built yet (docs/plans/phase-15.md, item 9)")
+    """Phase 15 checks (spec §17 Phase 15, D464): Phase 14's (they need the test database the tests
+    and the E2E left); then the test stack stops, Judge0's sandbox included, to free memory
+    (nothing after this needs it); then the full load run and the full chaos run, each on its own
+    fresh load stack that it seeds, checks (counts against k6, ledger, audit chain, one team per
+    project) and removes in a `finally`; then the documents."""
+    p14 = phase14_checks(g)
+    run([*COMPOSE, "--profile", "sandbox", "--profile", "tools", "down"], timeout=600)
+    since = time.time()
+    try:
+        run([sys.executable, "backend/scripts/load_run.py", "--profile", "full"],
+            timeout=LOAD_FULL_TIMEOUT)  # fmt: skip
+        load = _newest_report("load", since)
+        run([sys.executable, "backend/scripts/chaos.py", "--profile", "full", "--scenario", "all"],
+            timeout=CHAOS_FULL_TIMEOUT)  # fmt: skip
+        chaos = _newest_report("chaos", since)
+    finally:  # a timeout kills the script before its own `finally`
+        run(["make", "load-stack-down"], timeout=600, check=False)
+    for doc in PHASE15_DOCS:
+        if not (ROOT / doc).exists():
+            raise StepFailed(f"{doc} is missing")
+    if "\n## OWASP Top 10 checklist" not in (ROOT / "docs/SECURITY.md").read_text(encoding="utf-8"):
+        raise StepFailed("docs/SECURITY.md has no OWASP Top 10 checklist")
+    return (
+        f"{p14}; load (full) PASS, {load.parent.relative_to(ROOT)}; "
+        f"chaos (full) PASS, {chaos.parent.relative_to(ROOT)}"
+    )
 
 
 def role_assessment_checks() -> str:

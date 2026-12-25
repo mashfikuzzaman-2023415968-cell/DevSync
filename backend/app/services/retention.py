@@ -2,7 +2,9 @@
 
 `retention.case_years` (5) after a case is CLOSED, the nightly `retention.purge` replaces statement
 bodies, note bodies and snapshot payloads with "Removed after the retention period" and deletes the
-bytes of the files attached to the case. Hashes, decision records, appeals and the audit log stay,
+bytes of the files attached to the case, unless another case that isn't purged, or a report, still
+uses the file (a case may attach any file of its project, D465). Hashes, decision records, appeals
+and the audit log stay,
 so the manifest still proves what existed. The triggers allow only this one change, only by SYSTEM
 and only on a closed case. Admins see the cases due in the next 30 days.
 """
@@ -21,7 +23,7 @@ from app.core.config import get_settings
 from app.core.money_types import DisputeStatus
 from app.db.context import DbContext
 from app.db.session import open_session
-from app.models.fair_work import Appeal, DisputeNote
+from app.models.fair_work import Appeal, DisputeNote, Report
 from app.models.money import Dispute, DisputeEvidence, DisputeStatement
 from app.models.profiles import StoredFile
 from app.models.projects import Project
@@ -73,6 +75,43 @@ async def _due(db: Any, cutoff: datetime, limit: int) -> list[Dispute]:
     return list(rows)
 
 
+def _not_purged() -> Any:
+    """Cases that still have texts to keep: open, or closed with something not yet removed."""
+    left = select(DisputeStatement.dispute_id).where(DisputeStatement.purged_at.is_(None))
+    snap = select(DisputeEvidence.dispute_id).where(DisputeEvidence.purged_at.is_(None))
+    notes = select(DisputeNote.dispute_id).where(DisputeNote.purged_at.is_(None))
+    return select(Dispute.id).where(
+        (Dispute.status != DisputeStatus.CLOSED)
+        | Dispute.id.in_(left) | Dispute.id.in_(snap) | Dispute.id.in_(notes)
+    )  # fmt: skip
+
+
+async def _still_used(db: Any, d: Dispute, file_ids: set[uuid.UUID]) -> set[uuid.UUID]:
+    """The files of `file_ids` that something other than case `d` still refers to: every table
+    with a `file_ids` column. Another case counts while it isn't purged; an appeal while its case
+    isn't (an appeal against a sanction has no case and always counts); a report always does."""
+    wanted = list(file_ids)
+    others = _not_purged().where(Dispute.id != d.id)
+    queries = [
+        select(Dispute.file_ids).where(Dispute.id.in_(others), Dispute.file_ids.overlap(wanted)),
+        select(DisputeStatement.file_ids).where(
+            DisputeStatement.dispute_id.in_(others), DisputeStatement.purged_at.is_(None),
+            DisputeStatement.file_ids.overlap(wanted)),
+        select(DisputeEvidence.file_ids).where(
+            DisputeEvidence.dispute_id.in_(others), DisputeEvidence.purged_at.is_(None),
+            DisputeEvidence.file_ids.overlap(wanted)),
+        select(Appeal.file_ids).where(
+            Appeal.dispute_id.is_(None) | Appeal.dispute_id.in_(others),
+            Appeal.file_ids.overlap(wanted)),
+        select(Report.file_ids).where(Report.file_ids.overlap(wanted)),
+    ]  # fmt: skip
+    used: set[uuid.UUID] = set()
+    for query in queries:
+        for ids in await db.scalars(query):
+            used.update(ids or [])
+    return used & file_ids
+
+
 async def _purge_one(db: Any, d: Dispute, now: datetime) -> dict[str, int]:
     counts = {"statements": 0, "notes": 0, "snapshots": 0, "files": 0}
     file_ids: set[uuid.UUID] = set(d.file_ids or [])
@@ -94,6 +133,7 @@ async def _purge_one(db: Any, d: Dispute, now: datetime) -> dict[str, int]:
         file_ids.update(a.file_ids or [])
     await db.flush()
     storage = storage_for(get_settings())
+    file_ids -= await _still_used(db, d, file_ids) if file_ids else set()
     if file_ids:
         for f in await db.scalars(select(StoredFile).where(
                 StoredFile.id.in_(list(file_ids)), StoredFile.deleted_at.is_(None))):  # fmt: skip

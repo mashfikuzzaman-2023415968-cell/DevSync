@@ -159,3 +159,88 @@ def test_a_passing_gate_command_saves_nothing(
 )
 def test_audit_exception_only_for_the_approved_version(lock: str, skipped: list[str]) -> None:
     assert audit_exceptions(lock) == skipped
+
+
+def _report(root: Path, kind: str, stamp: str, mtime: float) -> Path:
+    import os  # noqa: PLC0415
+
+    path = root / "runs" / kind / stamp / "report.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("# run\n", encoding="utf-8")
+    os.utime(path, (mtime, mtime))
+    return path
+
+
+def test_phase15_reads_only_a_report_its_own_run_wrote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import phase_gate  # noqa: PLC0415
+
+    monkeypatch.setattr(phase_gate, "ROOT", tmp_path)
+    _report(tmp_path, "chaos", "old", 1_000.0)
+    with pytest.raises(phase_gate.StepFailed, match="written by this gate run"):
+        phase_gate._newest_report("chaos", since=2_000.0)  # an earlier run's report never counts
+    new = _report(tmp_path, "chaos", "new", 3_000.0)
+    _report(tmp_path, "chaos", "newer-but-old", 1_500.0)
+    assert phase_gate._newest_report("chaos", since=2_000.0) == new
+
+
+def _phase15_world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fail: str = "") -> list[str]:
+    """phase15_checks with every command recorded instead of run; `fail` makes one command fail."""
+    from scripts import phase_gate  # noqa: PLC0415
+
+    calls: list[str] = []
+    monkeypatch.setattr(phase_gate, "ROOT", tmp_path)
+    monkeypatch.setattr(phase_gate, "phase14_checks", lambda g: calls.append("phase14") or "p14")
+
+    def fake_run(cmd: list[str], **kw: Any) -> None:
+        text = " ".join(cmd)
+        calls.append(text)
+        if fail and fail in text:
+            raise phase_gate.StepFailed(f"{fail} failed")
+        for kind in ("load", "chaos"):
+            if f"{kind}_run.py" in text or (kind == "chaos" and "chaos.py" in text):
+                _report(tmp_path, kind, f"{kind}-1", 9e9)
+
+    monkeypatch.setattr(phase_gate, "run", fake_run)
+    for doc in phase_gate.PHASE15_DOCS:
+        write(tmp_path, doc, "# doc\n\n## OWASP Top 10 checklist\n")
+    return calls
+
+
+def test_phase15_runs_in_d464s_order_and_removes_the_load_stack(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import phase_gate  # noqa: PLC0415
+
+    calls = _phase15_world(tmp_path, monkeypatch)
+    out = phase_gate.phase15_checks(None)  # type: ignore[arg-type]
+    assert calls[0] == "phase14"  # before the test stack goes
+    assert "down" in calls[1]  # the test stack stops ...
+    assert "sandbox" in calls[1]  # ... Judge0 included
+    assert "load_run.py --profile full" in calls[2]
+    assert "chaos.py --profile full --scenario all" in calls[3]
+    assert calls[-1] == "make load-stack-down"
+    assert "load (full) PASS" in out
+    assert "chaos (full) PASS" in out
+
+
+def test_phase15_removes_the_load_stack_when_a_run_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from scripts import phase_gate  # noqa: PLC0415
+
+    calls = _phase15_world(tmp_path, monkeypatch, fail="load_run.py")
+    with pytest.raises(phase_gate.StepFailed, match=r"load_run\.py failed"):
+        phase_gate.phase15_checks(None)  # type: ignore[arg-type]
+    assert not any("chaos.py" in c for c in calls)  # no chaos on a failed load run
+    assert calls[-1] == "make load-stack-down"
+
+
+def test_phase15_needs_the_owasp_checklist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from scripts import phase_gate  # noqa: PLC0415
+
+    _phase15_world(tmp_path, monkeypatch)
+    write(tmp_path, "docs/SECURITY.md", "# Security\n\nOWASP Top 10 mentioned in passing.\n")
+    with pytest.raises(phase_gate.StepFailed, match="OWASP Top 10 checklist"):
+        phase_gate.phase15_checks(None)  # type: ignore[arg-type]
