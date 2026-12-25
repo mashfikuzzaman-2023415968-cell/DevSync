@@ -5775,3 +5775,72 @@ it filters. With the app's indexed reads this is a few rows per request (no stat
 10 ms remained after the fix above). A policy rewrite (`(SELECT app_uid())` init plans, cheap
 checks first) would touch every table's security and has no measured need yet. It is recorded
 for Phase 16 if a larger data set shows one. No index was added: no plan showed a missing one.
+
+**D493 · Caches are invalidated by the writes themselves (2026-12-25).** D454 asks for
+invalidation "after the commit, from the service that writes"; D482 planned explicit calls per
+service plus a test that greps for them. Counting the write paths changed that: `projects` alone
+is written by publishing, cancelling, the deadline job, formation, team repair, admin actions and
+seeds. A missed call is a stale cache, and a grep can't tell whether a call happens after the
+commit. So the write itself drives the invalidation (`core/cache_tracking.py`):
+- Every statement is scanned for the tables it writes (`INSERT INTO`, `UPDATE`, `DELETE FROM`, in
+  CTEs too), plus calls of SQL functions that write inside the database
+  (`cache_scopes.FUNCTION_WRITES`; a unit test keeps that list equal to the migrations).
+- `core/cache_scopes.py` lists every shared scope and the tables its value is built from. After
+  an ORM session commits, the scopes depending on the written tables get new generations
+  **inside `commit()`** (SQLAlchemy's async bridge), so the caller's next read, and anything
+  hidden or suspended, never waits for a TTL. Never before the commit, which would let a reader
+  cache the old rows under the new generation. Raw connections (test helpers, seeds; the app
+  only reads that way) bump when the connection returns to its pool, which is after the commit.
+- Row scopes: a developer's bids feed only their own recommendations, so a changed `Bid` row
+  (seen at ORM flush) bumps `recommended:{developer}` only, not every developer's entry. A unit
+  test checks the application never writes `bids` with SQL text.
+- A guard test (`tests/api/test_cache_scope_reads.py`) runs each cached read cold and then warm,
+  parses the statements only the cold read ran, expands SQL functions to the tables their bodies
+  read, and fails if a loader reads a table its scope doesn't list. It found four gaps while
+  item 6 was built: the client profile reads platform settings; recommendations read free hours
+  (`availability_reservations`); recommendations read the developer's bids (now a row scope);
+  and `users.updated_at`, which the ORM sets on every update, made each sign-in look like a
+  profile change and would have emptied every profile cache on each sign-in. `updated_at` joined
+  the sign-in bookkeeping columns that don't count as a change to `users`.
+- Generations (D454): a missing generation is a new random token (`SET NX GET`), never "0",
+  tested by deleting the key. Invalidating sets a new token. The single-flight lock is released
+  in `finally` (only our own lock), and errors are never stored.
+- Outages: a bump that fails while the cache instance is unreachable is lost, and a network
+  split keeps the instance's entries. The first time a process reaches the instance again it
+  bumps every shared scope once. Visibility checks that decide 404s (developer profiles,
+  reputation, client profiles) run live on every request anyway, so hiding never depends on a
+  bump.
+- Rejected: Postgres triggers bumping a generation row (every writer of a table would lock the
+  same row until its commit) and `NOTIFY`/listeners (a listener per process, and messages lost
+  while one reconnects).
+
+**D494 · What each cache shares (2026-12-25).** Per D454: authorise and check visibility first,
+cache only what is the same for every caller who passes, add the caller's part afterwards.
+| Read | Shared entry | Caller's part / not cached | TTL |
+|---|---|---|---|
+| `/public/projects`, no `q`, no cursor | the anonymous page per `limit` | search text and cursors aren't cached | 60 s, or until the next bidding deadline or reopened-slot expiry on the page |
+| `/public/projects/{id}` | the project without the client | the client's name for signed-in callers (`Vary: Cookie`) | as above |
+| `/public/stats` | unchanged (TTL only, D471) | — | 300 s |
+| `/skills` | the active list | sign-in checked first | 600 s |
+| `/public/developers/{id}` | PUBLIC profiles only, anonymous and signed-in entries apart (reputation summary) | visibility checked live first; clients-only profiles never cached | 300 s |
+| `/developers/{id}/reputation` | another user's view | visibility live first; the developer's own view (newcomer basis) never cached | 300 s |
+| `/clients/{id}/profile` | everything but `is_you` | "is a client" checked live first; `is_you` added after | 300 s |
+| `/projects/recommended` | per developer, also stale on any project change | client stars re-read on every request (D408) | 300 s |
+| CPM inside `/plan` | the computation, keyed by a hash of every input | the plan response (per-caller money flags, D472) | 600 s |
+ETags (D455) on the four anonymous `/public/*` reads only: a strong tag of the body, weak
+comparison (Nginx weakens tags when it compresses), `Cache-Control: private, no-cache`, a 304
+keeps the security headers. Signed-in routes keep `no-store` and no ETag, checked by tests and at
+the edge.
+Measured on Sara's WSL laptop, test stack, small data, in-process, median of 5 after one warm-up
+(a miss forced by bumping the scope; statements on every engine; not the result):
+| Read | Hit ms (statements) | Miss ms (statements) |
+|---|---|---|
+| public projects | 4.7 (0) | 31.1 (5) |
+| one public project | 4.2 (0) | 24.7 (7) |
+| skills | 7.9 (0) | 20.4 (2) |
+| public developer | 10.9 (2: live visibility) | 20.8 (3) |
+| developer reputation | 12.8 (2) | 22.3 (4) |
+| client profile | 13.2 (2: live "is a client") | 26.4 (6) |
+| recommended | 13.1 (2: live client stars) | 52.3 (11) |
+`tests/perf/test_query_counts.py` now makes every Redis cache cold before the measured read, so
+it counts the loader's statements (a hit runs none and would hide an N+1).

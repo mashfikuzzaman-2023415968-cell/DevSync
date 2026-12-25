@@ -22,7 +22,13 @@ Recommendations (§9.16) are open projects needing at least one of the developer
 deadline is at least the developer's typical days for that skill (median of their past bids on
 it; any deadline when they have none), and whose period fits their free hours; ranked by
 skill-match count then newest, excluding projects already bid on. Cached 5 minutes per developer
-(fails open without Redis) and forgotten when the developer bids or withdraws.
+(fails open without Redis), forgotten when the developer bids or withdraws and when any table it
+reads changes (`core/cache_scopes.py`, D493).
+
+The plain first page of `/public/projects` and one project's public view are cached for
+everyone (D454): their content doesn't depend on the caller (the client's name on a project is
+added afterwards, for signed-in callers only), and an entry never outlives the next bidding
+deadline or reopened-slot expiry on it.
 """
 
 from __future__ import annotations
@@ -30,25 +36,26 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import math
 import re
 import statistics
 import unicodedata
 import uuid
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
 import structlog
-from redis.exceptions import RedisError
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from app.algorithms import availability as avail
 from app.algorithms.cpm import CpmError, MilestoneInput, compute_cpm
+from app.core import cache
 from app.core.clock import get_clock
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.redis import get_cache_redis
@@ -83,12 +90,14 @@ MAX_LIMIT = 100
 RECOMMENDED_LIMIT = 12
 RECOMMENDED_CANDIDATES = 200
 RECOMMENDED_CACHE_SECONDS = 300
+PUBLIC_LIST_TTL = 60
+PUBLIC_PROJECT_TTL = 60
 MAX_SCAN_BATCHES = 5  # pages read to fill one page when filtering by hours a week
 DEFAULT_PROFILE_HOURS = 20  # a developer without a profile row (as in recommendations)
 
 
-def _rec_key(developer_id: uuid.UUID) -> str:
-    return f"marketplace:recommended:{developer_id}"
+def _rec_scope(developer_id: uuid.UUID) -> str:
+    return f"recommended:{developer_id}"
 
 
 # --------------------------------------------------------------------------- cursors
@@ -455,11 +464,8 @@ async def _free_hours(db: AsyncSession, developer_id: uuid.UUID) -> _FreeHours:
 
 
 async def forget_recommendations(developer_id: uuid.UUID) -> None:
-    """Drop a developer's cached recommendations (after they bid or withdraw)."""
-    try:
-        await get_cache_redis().delete(_rec_key(developer_id))
-    except (RedisError, OSError) as exc:
-        log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
+    """Drop a developer's cached recommendations (after they bid or withdraw; after the commit)."""
+    await cache.invalidate(get_cache_redis(), _rec_scope(developer_id))
 
 
 async def _typical_days(db: AsyncSession, developer_id: uuid.UUID) -> dict[uuid.UUID, int]:
@@ -479,27 +485,21 @@ async def recommended(
     db: AsyncSession, developer_id: uuid.UUID, now: datetime | None = None
 ) -> list[RecommendedProject]:
     """Open projects that fit the developer's skills, usual pace and free hours (§9.16)."""
-    try:
-        cached = await get_cache_redis().get(_rec_key(developer_id))
-    except (RedisError, OSError) as exc:
-        log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
-        cached = None
-    if cached:
-        return await _fresh_trust(
-            db, [RecommendedProject.model_validate(r) for r in json.loads(cached)]
-        )
 
-    now = now or get_clock().now()
-    result = await _recommend(db, developer_id, now)
-    try:
-        await get_cache_redis().set(
-            _rec_key(developer_id),
-            json.dumps([r.model_dump(mode="json") for r in result]),
-            ex=RECOMMENDED_CACHE_SECONDS,
-        )
-    except (RedisError, OSError) as exc:
-        log.warning("recommendations_cache_unavailable", error=type(exc).__name__)
-    return result
+    async def load() -> str:
+        result = await _recommend(db, developer_id, now or get_clock().now())
+        return json.dumps([r.model_dump(mode="json") for r in result])
+
+    text = await cache.cached(
+        get_cache_redis(),
+        name="recommended",
+        scope=_rec_scope(developer_id),
+        parts=(),
+        ttl_seconds=RECOMMENDED_CACHE_SECONDS,
+        loader=load,
+        also=("recommended",),
+    )
+    return await _fresh_trust(db, [RecommendedProject.model_validate(r) for r in json.loads(text)])
 
 
 async def _fresh_trust(
@@ -644,6 +644,78 @@ async def _client(client_id: uuid.UUID) -> ProjectClient | None:
     display_name, organization = row
     name = (organization or "").strip() or display_name
     return ProjectClient(id=client_id, name=name, reputation=reputation, trust=trust)
+
+
+async def public_first_page(db: AsyncSession, limit: int) -> str:
+    """`/public/projects` without search text or cursor, as JSON. The same for every caller (the
+    anonymous shape: no client trust), so one entry per page size serves everyone."""
+    limit = max(1, min(limit, MAX_LIMIT))
+
+    async def load() -> cache.Entry:
+        now = get_clock().now()
+        page = await search(db, limit=limit, now=now)
+        return cache.Entry(page.model_dump_json(), await _seconds_until_change(db, page.items, now))
+
+    return await cache.cached(
+        get_cache_redis(),
+        name="public_projects",
+        scope="public-projects",
+        parts=(str(limit),),
+        ttl_seconds=PUBLIC_LIST_TTL,
+        loader=load,
+    )
+
+
+async def public_project_json(db: AsyncSession, project_id: uuid.UUID, *, signed_in: bool) -> str:
+    """One project's public view as JSON: the shared part from the cache, then — for signed-in
+    callers only — who the client is (never cached, never shown to anonymous visitors)."""
+
+    async def load() -> cache.Entry:
+        now = get_clock().now()
+        detail = await get_public(db, project_id, now, signed_in=False)
+        return cache.Entry(detail.model_dump_json(), await _seconds_until_change(db, [detail], now))
+
+    text = await cache.cached(
+        get_cache_redis(),
+        name="public_project",
+        scope="public-project",
+        parts=(str(project_id),),
+        ttl_seconds=PUBLIC_PROJECT_TTL,
+        loader=load,
+    )
+    if not signed_in:
+        return text
+    detail = ProjectDetail.model_validate_json(text)
+    client_id = await db.scalar(select(Project.client_id).where(Project.id == project_id))
+    if client_id is None:  # gone since it was cached
+        raise NotFoundError
+    detail.client = await _client(client_id)
+    return detail.model_dump_json()
+
+
+async def _seconds_until_change(
+    db: AsyncSession, cards: Sequence[ProjectCard], now: datetime
+) -> int:
+    """Whole seconds until a card would change without any write: a bidding deadline passes or
+    a reopened slot stops taking bids. At most the caller's TTL applies anyway."""
+    moments = [
+        c.bidding_deadline
+        for c in cards
+        if c.status == ProjectStatus.BIDDING.value
+        and c.bidding_deadline is not None
+        and c.bidding_deadline > now
+    ]
+    if cards:
+        reopened = await db.scalar(
+            select(func.min(ProjectSlot.reopened_until)).where(
+                ProjectSlot.project_id.in_([c.id for c in cards]), ProjectSlot.reopened_until > now
+            )
+        )
+        if reopened is not None:
+            moments.append(reopened)
+    if not moments:
+        return PUBLIC_LIST_TTL
+    return max(0, math.floor((min(moments) - now).total_seconds()))
 
 
 async def get_public(

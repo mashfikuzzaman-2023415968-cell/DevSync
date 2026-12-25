@@ -22,7 +22,9 @@ from sqlalchemy import and_, or_, select
 
 from app.algorithms.reputation import TraceEntry
 from app.algorithms.reputation_explain import explain_change
+from app.core import cache
 from app.core.errors import DomainError, ErrorCode, NotFoundError
+from app.core.redis import get_cache_redis
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -48,6 +50,7 @@ from app.services import reputation_inputs, reputation_read, reputation_update
 from app.services.context import Ctx
 
 PLACES = Decimal("0.001")
+REPUTATION_TTL = 300
 _ORDER = ("omega", "x", "xm", "beta", "mu", "t", "c", "p")
 
 
@@ -58,9 +61,33 @@ def _q(value: Decimal | float) -> Decimal:
 async def developer_reputation(
     ctx: Ctx, developer_id: uuid.UUID, *, production: bool
 ) -> DeveloperReputation:
-    """The reputation of a developer whose profile the caller may see (404 otherwise)."""
-    if await profile_repo.public_developer_profile(ctx.db, developer_id) is None:
+    """The reputation of a developer whose profile the caller may see (404 otherwise).
+
+    Visibility is checked live on every request; what another user sees is then the same for
+    everyone and cached for 5 minutes (D454). The developer's own view (with the newcomer basis)
+    is never cached."""
+    if not await profile_repo.profile_visible(ctx.db, developer_id):
         raise NotFoundError
+    if ctx.uid == developer_id:
+        return await _reputation(ctx, developer_id, production=production)
+
+    async def load() -> str:
+        return (await _reputation(ctx, developer_id, production=production)).model_dump_json()
+
+    text = await cache.cached(
+        get_cache_redis(),
+        name="developer_reputation",
+        scope="developer-reputation",
+        parts=(str(developer_id), "prod" if production else "dev"),
+        ttl_seconds=REPUTATION_TTL,
+        loader=load,
+    )
+    return DeveloperReputation.model_validate_json(text)
+
+
+async def _reputation(
+    ctx: Ctx, developer_id: uuid.UUID, *, production: bool
+) -> DeveloperReputation:
     settings = await active_settings(ctx.db)
     snap = await ctx.db.scalar(
         select(ReputationSnapshot).where(ReputationSnapshot.developer_id == developer_id)

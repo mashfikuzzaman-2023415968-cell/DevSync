@@ -10,6 +10,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, File, Form, Header, Request, Response, UploadFile
 
 from app.api.deps import DbSession, acting, app_settings, principal_of, rate_limit, require
+from app.core import etag
 from app.core.config import Settings
 from app.schemas.common import ErrorResponse, error_responses, version_conflict_response
 from app.schemas.profiles import (
@@ -490,17 +491,20 @@ async def get_developer(
     dependencies=[Depends(rate_limit("public_stats"))],
     responses={
         200: {"content": {"application/json": {"example": EX_PUBLIC}}},
+        304: {"description": "Not modified: `If-None-Match` named the current ETag."},
         **error_responses(404, 422, 429),
     },
 )
 async def get_public_developer(
     developer_id: uuid.UUID, db: DbSession, request: Request, settings: AppSettings
-) -> DeveloperPublicProfile:
+) -> Response:
     """Never email or phone; a clients-only profile is 'not found' unless a client signed in.
-    The reputation summary is null for anonymous visitors."""
-    return await svc.developer_view(
+    The reputation summary is null for anonymous visitors. ETag and 304 (D455); the body
+    differs for signed-in callers, so it varies by cookie."""
+    text = await svc.developer_view_json(
         db,
         developer_id,
         signed_in=principal_of(request) is not None,
         production=settings.is_production,
     )
+    return etag.json_response(request, text, vary_cookie=True)

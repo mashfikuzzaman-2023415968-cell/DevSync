@@ -13,6 +13,7 @@ Modules driven: `app/services/tasks.py`, `monitoring.py`, `workspace.py`, `plan_
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import re
@@ -27,6 +28,9 @@ import pytest
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 
+from app.core import cache
+from app.core.cache_scopes import SCOPES
+from app.core.redis import forget_clients, get_cache_redis
 from tests.helpers import Api, SeededUser
 from tests.security.formation_world import BASE, _sql
 from tests.security.workspace_world import act_as, reset_limits, started_project
@@ -50,14 +54,28 @@ def counting() -> Iterator[list[str]]:
         event.remove(Engine, "before_cursor_execute", count)
 
 
+def cold() -> None:
+    """Every Redis cache cold, so the measured read runs its loader (from the test's own loop)."""
+
+    async def run() -> None:
+        await cache.invalidate_many(get_cache_redis(), SCOPES)
+
+    try:
+        asyncio.run(run())
+    finally:
+        forget_clients()
+
+
 LAST: dict[str, list[str]] = {}  # each path's statements from its latest read, for failures
 
 
 def statements(api: Api, path: str, *, rows: int | None = None) -> int:
-    """Statements for one read of `path`, after a first read that warms the process caches.
+    """Statements for one read of `path` with the Redis caches cold, after a first read that
+    warms the process caches.
     `rows`: the list must hold at least this many items, so the read really covers them."""
     reset_limits(api)
     assert api.get(f"{BASE}{path}").status_code == 200, path
+    cold()  # a cache hit runs no SQL: count what the loader does (D493)
     with counting() as seen:
         r = api.get(f"{BASE}{path}")
     assert r.status_code == 200, (path, r.text)

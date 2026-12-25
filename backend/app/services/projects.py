@@ -12,6 +12,9 @@ from __future__ import annotations
 
 import base64
 import binascii
+import dataclasses
+import hashlib
+import json
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -23,14 +26,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms.cpm import (
     CpmCycleError,
+    CpmNode,
     CpmResult,
     CpmValidationError,
     MilestoneInput,
     compute_cpm,
 )
+from app.core import cache
 from app.core.audit import write_audit
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
 from app.core.fair_work_types import AgreementRole
+from app.core.redis import get_cache_redis
 from app.core.settings_cache import active_settings
 from app.db.context import DbContext
 from app.db.locks import advisory_xact_lock
@@ -78,6 +84,7 @@ from app.services import team as team_svc
 from app.services.context import Ctx
 from app.services.notifications import notify_users
 
+CPM_TTL = 600
 EDITABLE = ProjectStatus.DRAFT
 CANCELLABLE = {
     ProjectStatus.DRAFT,
@@ -488,6 +495,43 @@ async def replace_dependencies(
     return Replaced(_cpm_nodes(result, names, {str(m.id): m.share_bp for m in milestones}), version)
 
 
+async def _cpm_cached(
+    project_id: uuid.UUID, milestones: Sequence[Milestone], deps: Sequence[MilestoneDependency]
+) -> CpmResult:
+    """The CPM result for exactly these inputs (D472): the key is a hash of every input field,
+    so a changed plan is a new key and nothing needs invalidating. Only the computation is
+    shared; the plan response, with its per-caller parts, is built fresh each time."""
+    inputs = _milestone_inputs(milestones, deps)
+    digest = hashlib.sha256(
+        json.dumps([[m.id, m.duration_days, list(m.predecessors), m.name] for m in inputs]).encode()
+    ).hexdigest()
+
+    async def load() -> str:
+        return json.dumps(_cpm_dump(_compute_or_cycle(milestones, deps)))
+
+    text = await cache.cached(
+        get_cache_redis(), name="cpm", scope=f"plan:{project_id}", parts=(digest,),
+        ttl_seconds=CPM_TTL, loader=load,
+    )  # fmt: skip
+    return _cpm_load(json.loads(text))
+
+
+def _cpm_dump(result: CpmResult) -> dict[str, Any]:
+    return {
+        "duration": result.duration,
+        "nodes": {k: dataclasses.asdict(n) for k, n in result.nodes.items()},
+        "critical_paths": [list(p) for p in result.critical_paths],
+    }
+
+
+def _cpm_load(data: dict[str, Any]) -> CpmResult:
+    return CpmResult(
+        duration=int(data["duration"]),
+        nodes={k: CpmNode(**n) for k, n in data["nodes"].items()},
+        critical_paths=tuple(tuple(p) for p in data["critical_paths"]),
+    )
+
+
 def _compute_or_cycle(
     milestones: Sequence[Milestone], deps: Sequence[MilestoneDependency]
 ) -> CpmResult:
@@ -604,7 +648,7 @@ async def get_plan(ctx: Ctx, project_id: uuid.UUID) -> PlanOut:
         await workspace.load(ctx, project_id)  # a participant, or 404
     milestones = await repo.load_milestones(ctx.db, project_id)
     deps = await repo.load_dependencies(ctx.db, project_id)
-    result = _compute_or_cycle(milestones, deps)
+    result = await _cpm_cached(project_id, milestones, deps)
     names = {str(m.id): m.name for m in milestones}
     shares = {str(m.id): m.share_bp for m in milestones}
     baseline = await repo.latest_baseline(ctx.db, project_id)

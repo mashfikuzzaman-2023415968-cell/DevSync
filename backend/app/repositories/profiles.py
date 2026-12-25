@@ -128,6 +128,11 @@ async def get_or_create_client_profile(
     return row, inserted is not None
 
 
+async def profile_visible(db: AsyncSession, user_id: uuid.UUID) -> bool:
+    """Whether the caller may see this developer's profile (the same rule as below)."""
+    return bool(await db.scalar(select(func.profile_visible(user_id))))
+
+
 async def public_developer_profile(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Any] | None:
     """Visibility-filtered public fields (NULL when the caller may not see the profile)."""
     value: dict[str, Any] | None = await db.scalar(select(func.public_developer_profile(user_id)))

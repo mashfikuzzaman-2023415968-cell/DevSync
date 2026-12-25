@@ -29,7 +29,9 @@ def test_stats_count_only_active_developers_and_never_show_zero(api: Api) -> Non
     _clear_stats_cache()
     before = api.get("/api/v1/public/stats")
     assert before.status_code == 200
-    assert before.headers["cache-control"] == "public, max-age=300"
+    # D471: the body is still cached for 5 minutes on the server, but browsers revalidate.
+    assert before.headers["cache-control"] == "private, no-cache"
+    assert before.headers["etag"].startswith('"')
     assert before.json().get("developers") != 0  # absent rather than zero
     start = before.json().get("developers", 0)
     _clear_stats_cache()

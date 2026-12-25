@@ -23,9 +23,11 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import AsyncAdaptedQueuePool, NullPool
 
-from app.core import metrics
+from app.core import cache_tracking, metrics
 from app.core.config import Environment, get_settings
 from app.db.context import CONTEXT_KEY, DbContext, RlsSession
+
+cache_tracking.install()  # shared caches are bumped after every commit that wrote their tables
 
 LOCK_TIMEOUT_MS = 3000
 IDLE_IN_TX_TIMEOUT_MS = 10000

@@ -12,12 +12,14 @@ from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import cache
 from app.core.audit import write_audit
 from app.core.clock import to_display
 from app.core.errors import DomainError, ErrorCode, InvalidStateTransition, NotFoundError
+from app.core.redis import get_cache_redis
 from app.core.settings_cache import active_settings
 from app.models.profiles import (
     Certificate,
@@ -56,6 +58,9 @@ from app.services.context import Ctx
 from app.services.files import store_upload
 from app.uploads.storage import Readable
 
+SKILLS_TTL = 600
+DEVELOPER_TTL = 300
+_SKILLS = TypeAdapter(list[SkillOut])
 MAX_PORTFOLIO_ITEMS = 20
 MAX_IMAGES_PER_ITEM = 5
 MAX_CERTIFICATES = 20
@@ -106,9 +111,20 @@ def _file_out(f: StoredFile) -> FileOut:
 
 
 async def list_skills(db: AsyncSession) -> list[SkillOut]:
-    return [
-        SkillOut(id=s.id, name=s.name, domain=s.domain.value) for s in await repo.list_skills(db)
-    ]
+    """Active skills by name, shared by every signed-in user for 10 minutes (D454); the route's
+    sign-in check runs before this."""
+
+    async def load() -> str:
+        rows = await repo.list_skills(db)
+        return _SKILLS.dump_json(
+            [SkillOut(id=s.id, name=s.name, domain=s.domain.value) for s in rows]
+        ).decode()
+
+    text = await cache.cached(
+        get_cache_redis(), name="skills", scope="skills", parts=(), ttl_seconds=SKILLS_TTL,
+        loader=load,
+    )  # fmt: skip
+    return _SKILLS.validate_json(text)
 
 
 async def _skills_out(db: AsyncSession, user_id: uuid.UUID) -> list[DeveloperSkillOut]:
@@ -280,15 +296,45 @@ async def developer_view(
     The reputation summary is read in the caller's own session only after the profile itself
     proved visible. Snapshots are readable only when signed in (§14.15), so anonymous visitors
     get `reputation = null` rather than a misleading "newcomer" (D55)."""
-    data = await repo.public_developer_profile(db, developer_id)
-    if data is None:
+    return DeveloperPublicProfile.model_validate_json(
+        await developer_view_json(db, developer_id, signed_in=signed_in, production=production)
+    )
+
+
+async def developer_view_json(
+    db: AsyncSession, developer_id: uuid.UUID, *, signed_in: bool, production: bool
+) -> str:
+    """`developer_view` as JSON. Visibility is checked live first (a hidden or suspended
+    profile is a 404 at once, D454); only PUBLIC profiles are cached, because only they look the
+    same to everyone. Signed-in callers get the reputation summary, so they have their own
+    entry."""
+    if not await repo.profile_visible(db, developer_id):
         raise NotFoundError
-    profile = DeveloperPublicProfile.model_validate(data)
-    if signed_in:
-        settings = await active_settings(db)
-        stored = await reputation_read.read_stored(db, developer_id, settings)
-        profile.reputation = reputation_summary(stored, production=production)
-    return profile
+
+    async def load() -> cache.Entry:
+        data = await repo.public_developer_profile(db, developer_id)
+        if data is None:
+            raise NotFoundError
+        profile = DeveloperPublicProfile.model_validate(data)
+        if signed_in:
+            settings = await active_settings(db)
+            stored = await reputation_read.read_stored(db, developer_id, settings)
+            profile.reputation = reputation_summary(stored, production=production)
+        shared = profile.visibility == "PUBLIC"
+        return cache.Entry(profile.model_dump_json(), DEVELOPER_TTL if shared else 0)
+
+    return await cache.cached(
+        get_cache_redis(),
+        name="developer_public",
+        scope="developer-public",
+        parts=(
+            str(developer_id),
+            "member" if signed_in else "anon",
+            "prod" if production else "dev",
+        ),
+        ttl_seconds=DEVELOPER_TTL,
+        loader=load,
+    )
 
 
 # --------------------------------------------------------------------------- portfolio

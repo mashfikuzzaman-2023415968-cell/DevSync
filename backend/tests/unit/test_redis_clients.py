@@ -144,6 +144,12 @@ CACHE_USERS = {
     "app/api/v1/public.py",  # /public/stats counts (D471)
     "app/services/marketplace.py",  # recommended projects
     "app/services/monitoring.py",  # workspace dashboard
+    "app/services/profiles.py",  # skills, public developer profile (D494)
+    "app/services/reputation.py",  # developer reputation, other viewers only (D494)
+    "app/services/client_reputation.py",  # client profile without `is_you` (D494)
+    "app/services/projects.py",  # the CPM computation only (D472)
+    "app/core/cache_tracking.py",  # invalidation after commit (D493)
+    "app/core/warmup.py",  # opens the connection before traffic (D490)
 }
 
 

@@ -26,13 +26,23 @@
     plus admin questions and the case view's admin list); `tests/perf/test_query_counts.py`
     pins every list endpoint (fails on the old code, passes now). 386 tests of the changed
     services pass.
-  - **Next:** item 6 (caching and ETags), then push (`phase-15` on GitHub is at `4586c41`; local
-    commits `3f725dc`…`743f8f7` not pushed yet).
+  - **Item 6 done (D493, D494):** caches for the public project list and project, skills,
+    public developer profiles, developer reputation (others' view), client profiles,
+    recommendations and the CPM inside the plan; every cache invalidated by tracked table
+    writes after commit (a guard test compares each loader's tables with its scope and found 4
+    gaps, fixed); generations safe under eviction; after a cache outage every scope is bumped;
+    ETags with 304 on the four anonymous `/public/*` reads, signed-in reads stay `no-store`.
+    Hit vs miss on Sara's laptop (D494): public projects 4.7 vs 31.1 ms, recommended 13.1 vs
+    52.3 ms. Checks: 43 related test files 2,450 passed (2 test-bookkeeping failures fixed and
+    re-run: query counts now measure with the caches cold); edge 34 passed through Nginx; gate
+    lint, types, static security, forbidden, migrations pass; npm audit 0; build; Vitest 1,171.
+  - **Next:** push items 4–6 (`phase-15` on GitHub is at `4586c41`), then item 7 (frontend
+    performance and Lighthouse).
   - **The dev stack is stopped** on this laptop for the load work (D474); `make up` brings it
-    back with its data. The test stack is up for item 5's tests.
+    back with its data. The test stack is up.
   - **Seen on the load stack:** a newly started replica gets traffic before its workers are ready
     (9 of 80 requests timed out during a scale-up on this laptop); item 8 measures and fixes it.
-  - **Full backend suite:** not yet run on item 2 + 3; a run on this laptop takes about 4–5 h
+  - **Full backend suite:** not yet run on items 2–6; a run on this laptop takes about 4–5 h
     alone, so it runs before the last push with nothing else on the test stack.
   - **Starting point measured (Sara's WSL laptop):** backend unit 2,318 passed + 1 setup-only
     failure (D473); Vitest 1,171; stage-3 demo up in 245 s, three roles signed in through Nginx,
@@ -587,6 +597,15 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-25 — Sara (with Claude Code), Phase 15 items 4–6 (WSL 2 laptop)
+- Item 4: clean smoke baseline with Windows apps closed, every scenario PASS; load stack now
+  migrates before the app starts (D491).
+- Item 5: query audits; one index-free lookup fixed, four N+1 reads batched, query-count tests
+  (D492).
+- Item 6: caching and ETags (D493, D494); the guard test found four tables a loader read but its
+  scope didn't list; the gate's static checks asked for a constant-time compare in the cache lock
+  release (done, though the value isn't a secret).
+- Not pushed yet: items 4–6 wait for Sara's token, typed in her own terminal.
 ### 2026-12-24 — Sara (with Claude Code), Phase 15 start (WSL 2 laptop)
 - Steps 0–3 of the start prompt: laptop checked, `phase-15` branched from `origin/main`, stacks up,
   the stage-3 demo walked through Nginx as three roles, Step 2's claims verified (Redis or Postgres

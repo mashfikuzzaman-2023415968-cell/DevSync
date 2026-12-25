@@ -19,9 +19,11 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.algorithms.weeks import dhaka_date
+from app.core import cache
 from app.core.authz import authorize
 from app.core.errors import DomainError, ErrorCode, NotFoundError
 from app.core.fair_work_types import ResponseStatus
+from app.core.redis import get_cache_redis
 from app.core.review_types import CLIENT_CATEGORIES, client_scores
 from app.db.context import DbContext
 from app.db.session import open_session
@@ -57,6 +59,7 @@ from app.services import client_trust, platform_settings, review_responses
 from app.services.context import Ctx
 from app.services.people import display_names
 
+CLIENT_PROFILE_TTL = 300
 MONTHS = 12
 CHANGES = 20
 FORMER = "Former member"
@@ -147,23 +150,34 @@ async def profile(ctx: Ctx, client_id: uuid.UUID) -> ClientRecordOut:
     """`GET /clients/{id}/profile` (screen 56)."""
     authorize(ctx.principal, "client_reputation.read")
     async with _system() as db:
-        user = await _client(db, client_id)
-        organisation = await db.scalar(
-            select(ClientProfile.organization).where(ClientProfile.user_id == client_id)
-        )
-        row = await _row(db, client_id)
-        block = await trust(db, client_id)
-        averages = row.category_avgs if row is not None else {}
-        return ClientRecordOut(
-            **block.model_dump(),
-            name=(organisation or "").strip() or user.display_name,
-            member_since=user.created_at,
-            categories={
-                k: CategoryAverage(**averages[k]) for k in CLIENT_CATEGORIES if k in averages
-            },
-            updated_at=row.last_computed_at if row is not None else None,
-            is_you=client_id == ctx.uid,
-        )
+        user = await _client(db, client_id)  # live on every request: 404 for a non-client
+
+        async def load() -> str:
+            organisation = await db.scalar(
+                select(ClientProfile.organization).where(ClientProfile.user_id == client_id)
+            )
+            row = await _row(db, client_id)
+            block = await trust(db, client_id)
+            averages = row.category_avgs if row is not None else {}
+            return ClientRecordOut(
+                **block.model_dump(),
+                name=(organisation or "").strip() or user.display_name,
+                member_since=user.created_at,
+                categories={
+                    k: CategoryAverage(**averages[k]) for k in CLIENT_CATEGORIES if k in averages
+                },
+                updated_at=row.last_computed_at if row is not None else None,
+                is_you=False,
+            ).model_dump_json()
+
+        # The same for every signed-in caller apart from `is_you`, added below (D454).
+        text = await cache.cached(
+            get_cache_redis(), name="client_public", scope="client-public",
+            parts=(str(client_id),), ttl_seconds=CLIENT_PROFILE_TTL, loader=load,
+        )  # fmt: skip
+    out = ClientRecordOut.model_validate_json(text)
+    out.is_you = client_id == ctx.uid
+    return out
 
 
 # --------------------------------------------------------------------------- paging

@@ -6081,7 +6081,8 @@ export interface paths {
     /**
      * A developer's public profile
      * @description Never email or phone; a clients-only profile is 'not found' unless a client signed in.
-     *     The reputation summary is null for anonymous visitors.
+     *     The reputation summary is null for anonymous visitors. ETag and 304 (D455); the body
+     *     differs for signed-in callers, so it varies by cookie.
      */
     get: operations["get_public_developer_api_v1_public_developers__developer_id__get"];
     put?: never;
@@ -6101,7 +6102,8 @@ export interface paths {
     };
     /**
      * Public list of open projects
-     * @description Open projects for anyone (limited columns, never any bid data).
+     * @description Open projects for anyone (limited columns, never any bid data). The plain first page is
+     *     cached (D454); search text and cursors are not.
      */
     get: operations["public_projects_api_v1_public_projects_get"];
     put?: never;
@@ -6122,7 +6124,7 @@ export interface paths {
     /**
      * Public view of one open project
      * @description Limited columns, the published plan and never any bid data; who the client is only for
-     *     signed-in callers.
+     *     signed-in callers (so the response varies by cookie).
      */
     get: operations["public_project_api_v1_public_projects__project_id__get"];
     put?: never;
@@ -6142,7 +6144,8 @@ export interface paths {
     };
     /**
      * Live numbers for the homepage
-     * @description Aggregate counts only, cached for 5 minutes; absent numbers are omitted.
+     * @description Aggregate counts only, cached for 5 minutes (TTL only, D471); absent numbers are
+     *     omitted.
      */
     get: operations["public_stats_api_v1_public_stats_get"];
     put?: never;
@@ -79865,6 +79868,13 @@ export interface operations {
           "application/json": components["schemas"]["DeveloperPublicProfile"];
         };
       };
+      /** @description Not modified: `If-None-Match` named the current ETag. */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description We couldn't find that. */
       404: {
         headers: {
@@ -79966,6 +79976,13 @@ export interface operations {
           "application/json": components["schemas"]["Page_ProjectCard_"];
         };
       };
+      /** @description Not modified: `If-None-Match` named the current ETag. */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
       /** @description The request is too large. */
       413: {
         headers: {
@@ -80042,6 +80059,13 @@ export interface operations {
           /** @example {} */
           "application/json": components["schemas"]["ProjectDetail"];
         };
+      };
+      /** @description Not modified: `If-None-Match` named the current ETag. */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description We couldn't find that. */
       404: {
@@ -80139,6 +80163,13 @@ export interface operations {
            */
           "application/json": components["schemas"]["PublicStats"];
         };
+      };
+      /** @description Not modified: `If-None-Match` named the current ETag. */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description The request is too large. */
       413: {

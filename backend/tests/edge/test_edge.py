@@ -201,3 +201,31 @@ def test_tls_1_1_is_refused() -> None:
         pytest.raises(ssl.SSLError),
     ):
         ctx.wrap_socket(sock, server_hostname="localhost")
+
+
+@pytest.mark.parametrize("path", ["/api/v1/public/stats", "/api/v1/public/projects?limit=100"])
+@pytest.mark.parametrize("encoding", ["gzip", "br", "identity"])
+def test_public_etags_revalidate_through_nginx(
+    edge: httpx.Client, path: str, encoding: str
+) -> None:
+    """D455: Nginx may weaken the tag when it compresses; the weak comparison still matches,
+    and the 304 keeps the security headers once each."""
+    first = edge.get(path, headers={"Accept-Encoding": encoding})
+    assert first.status_code == 200
+    tag = first.headers["etag"]
+    assert tag.removeprefix("W/").startswith('"')
+    assert first.headers["cache-control"] == "private, no-cache"
+    again = edge.get(path, headers={"Accept-Encoding": encoding, "If-None-Match": tag})
+    assert again.status_code == 304
+    assert again.headers["etag"].removeprefix("W/") == tag.removeprefix("W/")
+    assert again.headers.get_list("x-content-type-options") == ["nosniff"]
+    assert "content-length" not in again.headers or again.headers["content-length"] == "0"
+    stale = edge.get(path, headers={"Accept-Encoding": encoding, "If-None-Match": '"stale"'})
+    assert stale.status_code == 200
+
+
+def test_signed_in_reads_stay_no_store_without_an_etag(edge: httpx.Client) -> None:
+    r = edge.get("/api/v1/skills")  # anonymous: refused before any cache
+    assert r.status_code == 401
+    assert "etag" not in r.headers
+    assert r.headers["cache-control"] == "no-store"

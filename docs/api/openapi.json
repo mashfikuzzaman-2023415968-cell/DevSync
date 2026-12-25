@@ -95860,7 +95860,7 @@
     },
     "/api/v1/public/developers/{developer_id}": {
       "get": {
-        "description": "Never email or phone; a clients-only profile is 'not found' unless a client signed in.\nThe reputation summary is null for anonymous visitors.",
+        "description": "Never email or phone; a clients-only profile is 'not found' unless a client signed in.\nThe reputation summary is null for anonymous visitors. ETag and 304 (D455); the body\ndiffers for signed-in callers, so it varies by cookie.",
         "operationId": "get_public_developer_api_v1_public_developers__developer_id__get",
         "parameters": [
           {
@@ -95934,6 +95934,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "304": {
+            "description": "Not modified: `If-None-Match` named the current ETag."
           },
           "404": {
             "content": {
@@ -96012,7 +96015,7 @@
     },
     "/api/v1/public/projects": {
       "get": {
-        "description": "Open projects for anyone (limited columns, never any bid data).",
+        "description": "Open projects for anyone (limited columns, never any bid data). The plain first page is\ncached (D454); search text and cursors are not.",
         "operationId": "public_projects_api_v1_public_projects_get",
         "parameters": [
           {
@@ -96077,6 +96080,9 @@
             },
             "description": "Successful Response"
           },
+          "304": {
+            "description": "Not modified: `If-None-Match` named the current ETag."
+          },
           "413": {
             "content": {
               "application/json": {
@@ -96137,7 +96143,7 @@
     },
     "/api/v1/public/projects/{project_id}": {
       "get": {
-        "description": "Limited columns, the published plan and never any bid data; who the client is only for\nsigned-in callers.",
+        "description": "Limited columns, the published plan and never any bid data; who the client is only for\nsigned-in callers (so the response varies by cookie).",
         "operationId": "public_project_api_v1_public_projects__project_id__get",
         "parameters": [
           {
@@ -96162,6 +96168,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "304": {
+            "description": "Not modified: `If-None-Match` named the current ETag."
           },
           "404": {
             "content": {
@@ -96240,7 +96249,7 @@
     },
     "/api/v1/public/stats": {
       "get": {
-        "description": "Aggregate counts only, cached for 5 minutes; absent numbers are omitted.",
+        "description": "Aggregate counts only, cached for 5 minutes (TTL only, D471); absent numbers are\nomitted.",
         "operationId": "public_stats_api_v1_public_stats_get",
         "responses": {
           "200": {
@@ -96255,6 +96264,9 @@
               }
             },
             "description": "Successful Response"
+          },
+          "304": {
+            "description": "Not modified: `If-None-Match` named the current ETag."
           },
           "413": {
             "content": {
