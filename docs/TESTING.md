@@ -234,6 +234,13 @@ other heavy programs first: on a laptop they compete with the stack for the proc
   at the end.
 - **Times on Sara's laptop (smoke):** load ≈ 12 min, chaos ≈ 50 min, ZAP 12 min. The gate's full
   runs take ≈ 1 h each (limits 5,400 s each, D498).
+- **After Docker Desktop or WSL restarts** (`wsl --shutdown`, or the `docker` command missing
+  in Ubuntu), the test stack's Postgres can come back refusing the roles' passwords
+  (`password authentication failed for user "devsync_migrator"`, every database test erroring).
+  Recreate the stack, then migrate:
+  `docker compose -p devsync-test -f docker-compose.yml -f docker-compose.test.yml up -d --force-recreate --wait postgres redis pgbouncer api nginx`
+  and the same command with `run --rm --no-deps tests alembic upgrade head`. A full suite
+  takes ≈ 2 h: start it from a terminal that stays open, because it stops when that terminal closes.
 
 ### Manual check of Phase 15
 

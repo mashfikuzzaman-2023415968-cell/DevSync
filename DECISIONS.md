@@ -5969,8 +5969,8 @@ unchanged: any High or Medium fails unless `infra/zap/ignore.json` lists it (not
   Low 3; admin High 0, Medium 0, Low 2; 150 API reads per role. **Time:** 730 s for the three
   roles (1,308 s on the first run, developer's cold crawl about 13 min), inside step 17's
   2,400 s.
-- **Also run:** `make fuzz` 1,869 passed in 58.6 min (contract and property tests, with item 6's
-  ETags and the cache-tracking fix; before the Nginx 404 and Gunicorn changes).
+- **Also run:** `make fuzz` 1,869 passed in 58.6 min. That run used a stale tests image (D499); the
+  re-run on `6571e7f` with the image rebuilt also gave 1,869 passed, in 74.7 min (26 Dec).
 
 **D498 · Retention keeps shared files; the Phase 15 gate as built (2026-12-25).**
 - **Retention (D465).** `retention._purge_one` deleted every file a closed case referred to, but a
@@ -6016,3 +6016,12 @@ source and were not affected, and the gate was never affected (step 2 builds the
   control characters, 422), which the OpenAPI file now documents; a control character can never
   match a name, email, phone or title. A test covers NUL, an embedded NUL, a newline and DEL on all
   three routes; it failed on the old code.
+- **Re-run on `6571e7f`, image rebuilt (26 Dec, Sara's WSL laptop):** full backend suite 6,472
+  passed, 1 failed, 67 deselected (7,290 s); `make fuzz` 1,869 passed (4,484 s). The earlier
+  timeouts and the dispute test did not recur. The failure was test isolation, not the code:
+  `test_money_job_killed_before_its_commit_then_rerun_pays_once` runs `auto_approve_due`, which
+  approves every due submission in the database, and earlier tests leave pending ones behind (the
+  retry approved 3, and the simulated kill could hit another test's row). Both killed-money tests
+  now move other pending submissions out of the window first, as the email test empties the
+  outbox; `== 1` is kept. It failed on that database before the change and passes after it,
+  together with `test_auto_approval.py` (9 passed).

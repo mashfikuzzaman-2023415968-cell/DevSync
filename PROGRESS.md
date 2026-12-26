@@ -55,7 +55,7 @@
     nothing paid twice). ZAP signs in as developer, client and admin and also requests the
     API's 150 documented reads: it found the edge-blocked `/metrics` and `/health/ready` 404 had
     no CSP or HSTS (now the API's full 404), then PASS for all three (`runs/zap/20261225T165454Z`,
-    730 s). `make fuzz` 1,869 passed. Gunicorn's unused control socket is switched off. Gate
+    730 s). `make fuzz` 1,869 passed (re-run on `6571e7f` with a fresh image: 1,869, D499). Gunicorn's unused control socket is switched off. Gate
     lint, types, static security, forbidden, migrations pass; edge 34 passed.
   - **Item 9 done (D498):** retention keeps a file while another unpurged case, appeal or report
     uses it (test written failing first); `phase15_checks` (Phase 14's checks, test stack stops,
@@ -65,8 +65,12 @@
     Top 10 checklist and Phase 15 controls in `docs/SECURITY.md`, ARCHITECTURE, TESTING, API,
     PAPER_ALIGNMENT (A12 → 16, checker 0 problems), BACKLOG (FR-PROJ-5, FR-POST-1, FR-POST-2
     done; P14-3 partly), OWNERSHIP, sprint 13, the plan's hand-over; a nightly `k6-smoke` CI job.
-  - **Next:** the full backend suite alone on the test stack, the pre-push checks, then the push
-    of items 7–9 (Sara types the token in her Ubuntu window). Then Taeen: `make gate PHASE=15`.
+  - **Final checks (26 Dec, D499):** a stale tests image had hidden current code from the first
+    full run; `test-stack-up` now rebuilds it. On `6571e7f`: backend 6,472 passed, 1 failed (a
+    test-isolation fault in a killed-worker test, fixed and re-run: 9 passed), fuzz 1,869 passed.
+    The run also found a 500 for a NUL in the admin search text (since Phase 12; now 422).
+  - **Next:** push `phase-15`. Then Taeen: `make gate PHASE=15` (≈ 5 h 10 min) on its head,
+    confirming the 5,400 s limits and the CI decision; tagging and merging are his.
   - **The dev stack is stopped** on this laptop for the load work (D474); `make up` brings it
     back with its data. The load stack is removed; the test stack is up.
   - **A new replica getting traffic early** (seen in item 3, D488) didn't show in chaos: after
@@ -626,6 +630,12 @@
 - **`test_admin_limit_is_per_user` is timing-sensitive on slow machines.** It sends 300 admin requests that must all land inside a 60-second window. Alone on this WSL laptop it passes 3/3 but takes 52–54 s; under the full suite it went over and failed. Not a Phase 6 change; not modified. Watch it in the gate on a faster machine; if it fails there too, fix the test's timing at the cause (not by loosening the limit).
 
 ## Session log (newest first)
+### 2026-12-26 — Sara (with Claude Code), Phase 15 final checks (WSL 2 laptop)
+- Found the stale tests image behind the first full run's 13 failures; `test-stack-up` rebuilds
+  it (D499). Fixed a 500 for control characters in the admin search text.
+- Full backend suite on `6571e7f`: 6,472 passed, 1 test-isolation failure fixed and re-run;
+  fuzz 1,869 passed. Two runs were lost to the session ending and to Docker losing WSL; the
+  recovery steps are in `docs/TESTING.md`.
 ### 2026-12-25 — Sara (with Claude Code), Phase 15 items 4–9 (WSL 2 laptop)
 - Item 4: clean smoke baseline with Windows apps closed, every scenario PASS; load stack now
   migrates before the app starts (D491).

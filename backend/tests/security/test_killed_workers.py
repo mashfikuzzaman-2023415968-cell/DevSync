@@ -53,6 +53,17 @@ def _money(url: str, milestone_id: str) -> tuple[int, int, int, str]:
     return int(releases), int(payouts[0]), int(payouts[1]), str(status)
 
 
+def _alone_in_the_window(url: str, milestone_id: str) -> None:
+    """The job approves every due submission in the database; earlier tests leave pending ones
+    behind. Move them out of the window so the kill and the retry act on this milestone only."""
+    _sql(
+        url,
+        "UPDATE milestone_submissions SET auto_approve_at = auto_approve_at + interval '100 years'"
+        " WHERE decision = 'PENDING' AND milestone_id <> :m",
+        m=milestone_id,
+    )
+
+
 def test_money_job_killed_before_its_commit_then_rerun_pays_once(
     api2: Api,
     live: dict[str, Any],  # noqa: F811 - the shared fixture
@@ -61,6 +72,7 @@ def test_money_job_killed_before_its_commit_then_rerun_pays_once(
 ) -> None:
     mid = live["design"]["milestone_id"]
     when = _at(submit(api2, mid).json()) + timedelta(seconds=1)
+    _alone_in_the_window(migration_url, mid)
     real = submissions_svc.decide_approval
 
     async def dies_after_the_release(*args: Any, **kwargs: Any) -> Any:
@@ -89,6 +101,7 @@ def test_money_job_killed_after_its_commit_then_rerun_pays_once(
     """Committed, then the worker died before RQ marked the job done: RQ runs it again."""
     mid = live["design"]["milestone_id"]
     when = _at(submit(api2, mid).json()) + timedelta(seconds=1)
+    _alone_in_the_window(migration_url, mid)
 
     async def dies_after_commit(*_a: Any, **_k: Any) -> None:
         raise _Killed
